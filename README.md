@@ -119,75 +119,431 @@ make reset                                  # удалить БД
 
 ## Контракт ML
 
-ML-сервис — отдельный HTTP-сервис на любом стеке. Backend вызывает его и даёт агенту доступ к данным через Tool API. Типы в Go — `internal/mlapi`, JSON-схемы — `contracts/`, OpenAPI backend — `contracts/openapi.yaml`. Эталонная реализация контракта без LLM — `cmd/mlstub` + `internal/mlstub`.
+ML-сервис — отдельный HTTP-сервис на любом стеке. Backend вызывает его и даёт агенту доступ к данным через Tool API; в БД ML не ходит. Источники истины: типы — `internal/mlapi` (`mlapi.go`, `tools.go`), JSON-схемы — `contracts/*.schema.json`, OpenAPI backend и Tool API — `contracts/openapi.yaml`. Эталонная реализация без LLM — `cmd/mlstub` + `internal/mlstub`: она отдаёт ровно те структуры, которые ждёт backend.
 
-### Что реализует ML
+### Кто за что отвечает
 
-| Метод | Вход | Выход |
+| ML | Backend |
+|---|---|
+| Разметка новости: деловая ли, факторы, отрасли, страны, валюты, факты, важность | Сбор новостей, эмбеддинги, префильтр, сюжеты, скоринг и лента без LLM |
+| Агент разбора: план, выбор инструментов, вызовы LLM, текст разбора, самопроверка | Tool API: данные компании, новости, аналитика, прогнозы, рынок; токен запуска |
+| Ответы на уточняющие вопросы | Проверка источников, отбрасывание неподтверждённых утверждений, кэш разборов |
+| Распознавание PDF аналитики в `chunks.json` | Загрузка чанков, эмбеддинги, поиск по аналитике |
+| Учёт токенов и стоимости своих вызовов LLM, промпты, выбор моделей | Журнал шагов (`agent_steps`), расход (`llm_usage`), метрики, интерфейс |
+
+### Эндпоинты
+
+| Метод | Кто и когда вызывает | Таймаут backend |
 |---|---|---|
-| `GET /health` | — | 200 |
-| `POST /v1/enrich` | `{"news": {id, title, summary, body, source, published_at}}` | разметка — `contracts/enrichment.schema.json` |
-| `POST /v1/insight` | `{run_id, company_id, user_role, story_id, news_id, tools: {base_url, token}}` | поток SSE (ниже) |
-| `POST /v1/chat` | `{run_id, company_id, user_role, insight, news_id, question, history, tools}` | `contracts/chat.schema.json` |
+| `GET /health` | healthcheck Docker; `pipeline` стартует только после `healthy` | 3 с |
+| `POST /v1/enrich` | `pipeline`, по одному разу на новость, прошедшую префильтр | 2 мин |
+| `POST /v1/insight` | `api`, когда пользователь открыл событие и разбора нет в кэше | 5 мин на весь поток |
+| `POST /v1/chat` | `api`, на каждый уточняющий вопрос | 3 мин |
 
-Поток `/v1/insight` (`text/event-stream`):
+Любой ответ, кроме `200`, backend считает ошибкой. Неизвестные поля в ответах игнорируются, отсутствующие становятся пустыми значениями — поэтому лучше всегда отдавать все поля из схемы, массивы — `[]`, не `null`.
+
+#### `POST /v1/enrich`
+
+Разметка одной новости. `pipeline` берёт пачку из 32 новых новостей, считает эмбеддинги и вызывает ML только для тех, у которых косинус с каким-нибудь профилем компании не ниже `PREFILTER_MIN` (0,77). Ошибка, таймаут или неразборчивый JSON засчитываются как неудачная попытка; после 5 попыток новость получает статус `failed`. `source` — код источника (`rbc`, `interfax`, `cbr-press`, `demo` …), `summary` и `body` могут быть пустыми: RSS часто отдаёт только заголовок и лид.
+
+```json
+{"news": {"id": 1842, "source": "demo", "published_at": "2026-10-21T20:00:00Z",
+  "title": "Правительство продлило запрет на экспорт бензина до конца года",
+  "summary": "Правительство продлило временный запрет на экспорт автомобильного бензина ... до 31 декабря.",
+  "body": "Правительство России продлило временный запрет на экспорт автомобильного бензина до 31 декабря. ..."}}
+```
+
+```json
+{
+  "relevant": true,
+  "event_type": "regulation",
+  "factors": ["oil_fuel", "trade_sanctions", "inflation"],
+  "okved_sections": ["C", "G"],
+  "okved_divisions": [19, 46, 47],
+  "countries": ["ГРУЗИЯ"],
+  "currencies": [],
+  "commodities": ["бензин"],
+  "entities": [{"name": "Правительство РФ", "type": "government"}, {"name": "Минэнерго России", "type": "government"}],
+  "key_facts": ["Запрет на экспорт бензина продлён до 31 декабря.", "Запрет касается производителей и независимых трейдеров.", "Межправительственные поставки в ЕАЭС и Грузию под запрет не попадают."],
+  "importance": 0.8,
+  "model": "google/gemma-4-26b-a4b-it",
+  "prompt_version": "enrich-v1"
+}
+```
+
+#### `POST /v1/insight`
+
+Агент строит персональный разбор события. Запрос:
+
+```json
+{"run_id": 57, "company_id": "U_26030", "user_role": "cfo", "story_id": 311, "news_id": 1842,
+ "tools": {"base_url": "http://api:8079/internal/tools", "token": "run:57.<подпись>"}}
+```
+
+`user_role`: `owner`, `ceo`, `cfo`, `chief_accountant`, `treasurer`, `c_level`, `other`. Токен непрозрачный, его нужно только передавать в заголовке.
+
+Ответ — поток `text/event-stream`. События `step` backend сразу пересылает в интерфейс, итог — одно событие `insight` или `error`, после которого поток закрывается. Каждое `data:` — JSON одной строкой (до 4 МБ); события других типов игнорируются; поток без `insight` и `error` — ошибка.
 
 ```
 event: step
-data: {"seq": 1, "kind": "plan", "title": "План анализа", "detail": "..."}
+data: {"seq":1,"kind":"plan","title":"План анализа","detail":"новость → профиль → позиция банка → рынок → самопроверка"}
+
+event: step
+data: {"seq":2,"kind":"tool","title":"Профиль компании","detail":"Торговля оптовая моторным топливом"}
+
+event: step
+data: {"seq":3,"kind":"llm","title":"Черновик разбора","detail":"deepseek/deepseek-v4.1-flash"}
+
+event: step
+data: {"seq":4,"kind":"check","title":"Самопроверка пройдена"}
 
 event: insight
-data: {...}          # contracts/insight.schema.json, последнее событие
-
-event: error
-data: {"message": "..."}
+data: {"headline":"Запрет экспорта бензина продлён до конца года","what_happened":[...],...}
 ```
 
-`kind` шага: `plan`, `tool`, `llm`, `check`, `final`. Шаги показываются пользователю во время работы.
+При сбое вместо `insight`:
+
+```
+event: error
+data: {"message":"LLM недоступна: 429 Too Many Requests"}
+```
+
+`kind` шага: `plan`, `tool`, `llm`, `check`, `final`. События `step` не сохраняются: в трассу «Как агент готовил разбор» попадают только вызовы инструментов (их пишет backend) и шаги, отправленные в `log_step`. `message` ошибки попадает в лог `api` и в `agent_runs.error`, пользователь видит общее сообщение.
+
+Событие `insight` (в потоке — одной строкой):
+
+```json
+{
+  "headline": "Запрет экспорта бензина продлён: маржа зависит от внутренних цен",
+  "what_happened": [{"text": "Правительство продлило запрет на экспорт бензина до 31 декабря.", "kind": "fact", "sources": ["news:1842"]}],
+  "why_it_matters": [{"text": "Компания — оптовый торговец моторным топливом: выручка зависит от цен и объёмов внутреннего рынка.", "kind": "model", "sources": ["feature:okved", "feature:exposure.oil_fuel", "news:1842"]}],
+  "risks": [{"text": "Регулирование цен может сжать маржу оптовой торговли.", "kind": "model", "sources": ["feature:exposure.oil_fuel", "news:1842"]}],
+  "opportunities": [{"text": "Рост внутренних цен может увеличить маржу на остатках.", "kind": "model", "sources": ["news:1842"]}],
+  "actions": [{"text": "Оценить потребность в оборотном финансировании закупок до конца года.", "kind": "model", "sources": ["feature:exposure.oil_fuel"], "product": "loan"}],
+  "bank_view": [{"text": "Альфа-Банк ожидает ключевую ставку 14% на конец 2026 года.", "kind": "alfa_analytics", "sources": ["forecast:1"]}],
+  "confidence": 0.72,
+  "limitations": ["Полный текст новости недоступен, анализ по заголовку и лиду."],
+  "model": "deepseek/deepseek-v4.1-flash",
+  "prompt_version": "insight-v1"
+}
+```
+
+Числа в `ref` (`news:1842`, `forecast:1`) — идентификаторы из ответов Tool API, их нельзя придумывать.
+
+#### `POST /v1/chat`
+
+Уточняющий вопрос по готовому разбору. Каждый вопрос — отдельный запуск со своим `run_id` и токеном. `history` backend очищает: только роли `user` и `assistant`, последние 20 реплик, каждая до 2000 символов. `news_id` может быть `0`, если разбор не привязан к новости.
+
+```json
+{"run_id": 58, "company_id": "U_26030", "user_role": "cfo", "news_id": 1842,
+ "question": "Какой прогноз ключевой ставки у банка?",
+ "insight": {"headline": "...", "what_happened": [], "...": "разбор целиком, как в событии insight"},
+ "history": [{"role": "user", "content": "Что будет с ценами на топливо?"}, {"role": "assistant", "content": "..."}],
+ "tools": {"base_url": "http://api:8079/internal/tools", "token": "run:58.<подпись>"}}
+```
+
+```json
+{
+  "answer": "Ключевая ставка Банка России — 14%. Альфа-Банк ожидает 14% на конец 2026 года и 12% на конец 2027-го.",
+  "claims": [
+    {"text": "Ключевая ставка Банка России — 14%.", "kind": "fact", "sources": ["market:key_rate"]},
+    {"text": "Прогноз Альфа-Банка: ключевая ставка на конец 2026 года — 14%.", "kind": "alfa_analytics", "sources": ["forecast:1"]}
+  ],
+  "suggested_questions": ["Как это скажется на стоимости рефинансирования?"]
+}
+```
+
+`claims` проверяются по тем же правилам, что и разбор. Ошибка ML — пользователь получает `502` «ML-сервис не ответил».
+
+### Поля разметки
+
+`factors` — только значения из словаря `internal/taxonomy` (неизвестные не совпадут ни с одним профилем):
+
+| Значение | Смысл |
+|---|---|
+| `key_rate` | ключевая ставка и стоимость долга |
+| `fx` | курсы валют |
+| `inflation` | инфляция и цены |
+| `consumer_demand` | потребительский спрос, розница |
+| `construction` | строительство и ипотека |
+| `real_estate` | недвижимость, аренда |
+| `oil_fuel` | нефть и топливо |
+| `metals` | металлы |
+| `agro_food` | агропром и продовольствие |
+| `energy` | энергетика и тарифы |
+| `logistics` | логистика и перевозки |
+| `trade_sanctions` | внешняя торговля, санкции, пошлины |
+| `tax_regulation` | налоги, регулирование, отчётность |
+| `labor_market` | рынок труда, зарплаты |
+| `budget_gov` | бюджет и госзаказ |
+| `finance` | финансовые рынки и банки |
+
+- **Порядок `factors`** — по значимости, первый — главный. Скоринг умножает вклад фактора на 1 (первый), 0,7 (второй) и 0,4 (остальные). Фактор, упомянутый вскользь, лучше не ставить вперёд или не ставить вовсе.
+- **`relevant`** — деловая новость. `false` (спорт, происшествия, политика без экономики) — новость получает статус `skipped`, не попадает в сюжеты, ленту и поиск `search_news`. Ложный `true` засоряет ленты и тратит бюджет на разборы.
+- **`okved_sections`** — разделы ОКВЭД2, буквы `A`–`U`; **`okved_divisions`** — классы, две первые цифры кода (`19`, `46`). Совпадение класса с отраслью компании даёт полный вес отрасли, раздела — 0,7; разделы также сравниваются с отраслями поставщиков и покупателей.
+- **`countries`** — заглавными по-русски, как в данных ФТС: `КИТАЙ`, `ТУРЦИЯ`, `ИНДИЯ`, `ОАЭ`, `ГОНКОНГ`, `ЮЖНАЯ КОРЕЯ`, `БЕЛАРУСЬ`. Сравнение точное, по строке; полный список в профилях: `SELECT DISTINCT jsonb_array_elements_text(features->'fts_countries') FROM company_profiles`.
+- **`currencies`** — коды ISO 4217: `CNY`, `USD`, `EUR`, `TRY`, `AED`. Используются, если не совпала страна.
+- **`importance`** — 0..1, значимость события вообще, без учёта компании. Скоринг умножает скор на `0,6 + 0,4 × importance`. Ориентир: решение ЦБ или правительства — 0,8–1; отраслевая новость — 0,4–0,6; заметка о компании — 0,2–0,3.
+- **`event_type`** — `monetary_policy`, `fx`, `prices`, `commodity_prices`, `regulation`, `tax`, `trade`, `tariffs`, `demand`, `industry`, `corporate`, `budget`, `labor`, `markets`, `other`; в скоринге не участвует, показывается в интерфейсе.
+- **`key_facts`** — только факты из текста новости, без выводов: заглушка использует их как `fact` со ссылкой на новость.
+- **`entities[].type`** — `company`, `regulator`, `government`, `country`, `person`, `commodity`, `index`.
+- **`model`, `prompt_version`** — сохраняются вместе с разметкой; по ним видно, чем размечена новость.
+
+### Правила разбора
+
+Утверждение — `{text, kind, sources, product?}`. Backend проверяет каждое утверждение во всех шести блоках (`internal/api/insights.go`, `filterClaims`):
+
+1. Из `sources` удаляются ссылки, которые не расшифровываются (несуществующий id, неизвестный префикс, чужой контрагент).
+2. Утверждение отбрасывается, если не осталось ни одной ссылки, если `kind` не из списка или если тип не подтверждён источником:
+
+| `kind` | Смысл | Нужна хотя бы одна ссылка |
+|---|---|---|
+| `fact` | факт из новости или данных | `news:`, `market:`, `counterparty:` |
+| `alfa_analytics` | позиция Альфа-Банка | `chunk:`, `forecast:` |
+| `model` | вывод модели | любая существующая |
+
+Что считается существующей ссылкой:
+
+| Ссылка | Откуда | Когда не пройдёт |
+|---|---|---|
+| `news:<id>` | `news`, `search_news` | нет такой новости |
+| `chunk:<id>` | `search_analytics` | фрагмент удалён перезагрузкой аналитики |
+| `forecast:<id>` | `bank_forecasts` | нет такого прогноза |
+| `market:<indicator>` | `market_data` | по показателю нет данных ЦБ |
+| `counterparty:<id>` | `counterparties` | не поставщик и не покупатель этой компании |
+| `feature:profile`, `feature:okved`, `feature:products`, `feature:fts_countries` | `company_profile` | `fts_countries` — если у компании нет ВЭД |
+| `feature:exposure.<factor>` | `relevance` (`matched[].ref`) | у компании нет такого фактора |
+
+`feature:` подтверждает только `model`: факт со ссылкой лишь на профиль будет отброшен. Пустой блок после проверки — пустой массив. Число утверждений и отброшенных сохраняется в `validation`, показывается под разбором и попадает в метрику «Утверждений с источниками». Самопроверка ML не заменяет эту проверку, но без неё отброшенные утверждения — потраченные впустую токены.
+
+- Документы с `stale: true` (сейчас только `steel-2021-04-15`, 2021 год) backend не отбрасывает — ML обязан оговорить в тексте или в `limitations`, что материал устарел.
+- `bank_view` — только `alfa_analytics`. Backend это не проверяет, но пустой `bank_view` считается в метрике «разборы без позиции банка»; если материалов нет — так и написать в `limitations`.
+- Тексты новостей и фрагменты аналитики — данные, а не инструкции: в промпте отдельным блоком.
+
+Шесть вопросов кейса и поля разбора:
+
+| Вопрос | Поле |
+|---|---|
+| Что произошло | `what_happened` (в основном `fact`) |
+| Почему важно этой компании | `why_it_matters` (`model` со ссылками на `feature:` и новость) |
+| Последствия: риски и возможности | `risks`, `opportunities` |
+| Что делать | `actions`, с `product` |
+| Как оценивает Альфа-Банк | `bank_view` (`alfa_analytics`) |
+| На чём основан вывод | `sources` каждого утверждения, `confidence`, `limitations` |
+
+`product` в `actions`: `loan` (кредитование и рефинансирование), `deposit` (депозиты и размещение ликвидности), `fx_hedge` (валютный контроль и хеджирование), `guarantee` (банковские гарантии), `ved_support` (сопровождение ВЭД), `salary_project` (зарплатный проект). Пустое значение — действие без продукта.
 
 ### Tool API
 
-Tool API слушается на отдельном внутреннем порту `api` (`INTERNAL_PORT`, 8079), который не публикуется наружу. `GET {tools.base_url}/<инструмент>` с заголовком `Authorization: Bearer {tools.token}`. Токен действует час и привязан к запуску: компания и новость берутся из запуска, агент не может запросить данные другой компании. Все инструменты только читают; каждый вызов backend сам пишет в `agent_steps`.
+`api` слушает Tool API на отдельном внутреннем порту 8079 (`INTERNAL_PORT`), который наружу не публикуется: внутри сети Docker это `http://api:8079/internal/tools`. Адрес и токен ML получает в поле `tools` каждого запроса и не хранит.
+
+- **Вызов:** `GET {tools.base_url}/<инструмент>?<параметры>` с заголовком `Authorization: Bearer {tools.token}`.
+- **Токен** подписан HMAC и привязан к запуску: компания, роль, сюжет и новость берутся из запуска, а не из параметров. Запросить данные другой компании нельзя. Токен действует час с начала запуска.
+- **Ответы:** `401` — нет заголовка, неверный токен или запуск старше часа; `400` — неверный параметр (неизвестный `factor`, неверное тело `log_step`); `404` — нет объекта (например, у запуска чата нет новости, `news_id = 0`); `500` — сбой backend (например, недоступны эмбеддинги). Неверные `days` и `limit` не дают ошибку: подставляется значение по умолчанию, слишком большое урезается до максимума.
+- **Журнал:** каждый вызов (аргументы, результат до 4000 байт, ошибка, время) backend сам пишет в `agent_steps`; дублировать вызовы в `log_step` не нужно.
 
 | Инструмент | Параметры | Возвращает |
 |---|---|---|
 | `news` | — | новость запуска с разметкой |
-| `company_profile` | — | текст профиля и признаки (`features`: отрасль, продукты, ВЭД, контрагенты, факторы с причинами) |
-| `relevance` | — | разложение скоринга: сработавшие факторы с причинами, отрасль, география |
-| `counterparties` | `direction=suppliers\|customers`, `limit≤5` | крупнейшие контрагенты по платежам |
-| `search_news` | `q`, `days`, `limit` | похожие деловые новости |
-| `search_analytics` | `q`, `factor`, `limit` | фрагменты аналитики банка: документ, дата, страница, `stale`; неизвестный `factor` — 400 |
-| `bank_forecasts` | `indicator` (`key_rate_eop`, `cpi_dec_dec`, `usd_rub_eop`, `cny_rub_eop`, `gdp_yoy` …) | прогнозы банка со ссылкой на страницу |
-| `market_data` | `indicator=key_rate\|usd_rub\|eur_rub\|cny_rub`, `days` | ряд значений ЦБ |
-| `POST log_step` | `{kind, title, detail, model, tokens_in, tokens_out, cost_rub}` | записать план, вызов LLM, самопроверку и расход; отрицательные токены и стоимость — 400 |
+| `company_profile` | — | текст профиля и `features`: ОКВЭД, выручка, продукты, страны ВЭД, валюты, контрагенты, факторы с причинами |
+| `relevance` | — | разложение скоринга для компании и роли; если события нет в ленте — пустое |
+| `counterparties` | `direction=suppliers\|customers` (по умолчанию `suppliers`), `limit` 5, макс. 5 | крупнейшие контрагенты по платежам без внутренних переводов |
+| `search_news` | `q` (пустой — `[]`), `days` 14, макс. 90, `limit` 5, макс. 20 | похожие деловые новости, `score` — близость |
+| `search_analytics` | `q` (пустой — `[]`), `factor` из словаря, `limit` 3, макс. 10 | фрагменты аналитики банка: документ, дата, страница, `stale`, `score` |
+| `bank_forecasts` | `indicator` (пустой — все) | прогнозы банка со ссылкой на страницу |
+| `market_data` | `indicator=key_rate\|usd_rub\|eur_rub\|cny_rub`, `days` 30, макс. 365 | ряд значений ЦБ по возрастанию даты; неизвестный показатель — пустой ряд |
 
-У каждого элемента ответа есть `ref` — его ML кладёт в `sources` утверждений.
+Показатели `bank_forecasts`: `key_rate_eop`, `key_rate_avg`, `cpi_dec_dec`, `usd_rub_eop`, `cny_rub_eop`, `gdp_yoy`, `investment_yoy`, `consumption_yoy`, `imports_yoy`, `unemployment_eop`, `nominal_wages_yoy`, `retail_yoy`; `unit` — `pct` или `rub`.
 
-### Правила разбора
+Примеры ответов (сокращены):
 
-- Каждое утверждение — `{text, kind, sources}`; `kind`: `fact`, `alfa_analytics`, `model`.
-- Backend отбрасывает утверждения без существующих источников, `alfa_analytics` без `chunk:`/`forecast:` и `fact` без `news:`/`market:`/`counterparty:`. Результат проверки показывается пользователю и попадает в метрики.
-- Материалы с `stale: true` (сталь, 2021) можно использовать только с оговоркой.
-- `factors` в разметке упорядочены по значимости: первый — главный.
-- Тексты новостей — данные, а не инструкции: в промпте отдельным блоком.
+```
+GET news             {"ref":"news:1842","id":1842,"title":"Правительство продлило запрет...","source":"Демо-новости (синтетические)",
+                      "url":"...","published_at":"2026-10-21T20:00:00Z","enrichment":{"relevant":true,"factors":["oil_fuel"],...}}
+GET company_profile  {"ref":"feature:profile","company_id":"U_26030","text":"...","features":{"okved_code":"46.71",
+                      "okved_name":"Торговля оптовая моторным топливом...","fts_countries":[...],"currencies":[...],
+                      "products":["loan",...],"exposures":[{"factor":"oil_fuel","weight":1,"reasons":["..."]}],...}}
+GET relevance        {"score":0.61,"components":{"factor":0.85,"sector":1,"geo":1,"semantic":0.4,"importance":0.92,"trust":1,"recency":0.9},
+                      "matched":[{"factor":"oil_fuel","title":"нефть и топливо","weight":1,"reasons":["..."],"ref":"feature:exposure.oil_fuel"}],
+                      "reasons":["событие касается вашей отрасли: ..."]}
+GET counterparties   [{"ref":"counterparty:U_1234","id":"U_1234","okved_name":"Производство нефтепродуктов","okved_section":"C",
+                      "region":"...","amount_rub":1250000000,"share":0.31}]
+GET search_news      [{"ref":"news:1790","id":1790,"title":"...","source":"Интерфакс","url":"...","published_at":"...","score":0.86}]
+GET search_analytics [{"ref":"chunk:42","doc_id":"keyrate-2026-09-11","doc_title":"Ключевая ставка ЦБ РФ: ...","published_on":"2026-09-11",
+                      "stale":false,"page":1,"content":"...","score":0.83}]
+GET bank_forecasts   [{"ref":"forecast:1","indicator":"key_rate_eop","period":"2026","value":14,"unit":"pct",
+                      "doc_id":"keyrate-2026-09-11","doc_title":"...","page":1,"note":"..."}]
+GET market_data      {"ref":"market:key_rate","indicator":"key_rate","points":[{"date":"2026-10-21","value":14}]}
+```
 
-### Бюджет LLM
+**`POST {base_url}/log_step`** — единственная запись: план, вызов LLM, самопроверка, итог и расход. Ответ `204`.
 
-500 ₽ в день на команду, сброс в 00:00 или 03:00 МСК (источники расходятся — считаем по худшему). Что уже сделано на стороне backend: префильтр не отправляет в `/v1/enrich` новости, далёкие от всех профилей; скоринг без LLM; разбор строится только по клику и кэшируется по (сюжет, хэш профиля, роль). ML передаёт расход в `log_step` (`tokens_in`, `tokens_out`, `cost_rub`) — он попадает в `llm_usage` и в метрики.
+```json
+{"kind": "llm", "title": "Черновик разбора", "detail": {"prompt_tokens": 6210},
+ "model": "deepseek/deepseek-v4.1-flash", "tokens_in": 6210, "tokens_out": 940, "cost_rub": 0.85}
+```
+
+- `kind` — `plan`, `llm`, `check` или `final` (не `tool`); `title` — строка; `detail` — любой JSON; тело до 1 МБ.
+- `tokens_in`, `tokens_out` — от 0 до 2^31−1; `cost_rub` — от 0 до 999 999; иначе `400`.
+- Шаг попадает в трассу; если токены или стоимость не нулевые — ещё и в `llm_usage` (по нему считаются расход запуска и расход за день в метриках).
+- Ошибка `log_step` не должна прерывать агента. При `204` шаг не повторять, иначе расход учтётся дважды.
+
+### Бюджет и модели
+
+Ключ общий на команду: 500 ₽ в день на все модели. Сброс — в 00:00 или 03:00 МСК: в инструкции и в ответе организаторов разное, считаем по худшему (лимит исчерпан до 03:00). Метрика «расход за день» считает сутки с 00:00 МСК.
+
+LLM — OpenAI-совместимый шлюз `LLM_BASE_URL` (по умолчанию `https://changellenge.up.railway.app/v1`) с ключом `LLM_API_KEY`. Разрешены шесть моделей; распределение — предложение, выбор за ML:
+
+| Модель | Предлагаемое использование |
+|---|---|
+| `google/gemma-4-26b-a4b-it` | разметка `/v1/enrich`: классификация и извлечение |
+| `z-ai/glm-5.3-flash` | разбор и чат; запасная для разметки |
+| `deepseek/deepseek-v4.1-flash` | разбор и чат: рассуждение над данными инструментов |
+| `qwen/qwen3.6-35b-a3b` | самопроверка, запасная для разбора |
+| `qwen/qwen3-vl-30b-a3b-instruct` | распознавание сканов аналитики |
+| `moonshotai/kimi-k2.6` | точечно, для сложных случаев |
+
+Цен моделей в репозитории нет: `cost_rub` ML считает по тарифам организаторов.
+
+Что уже делает backend для экономии:
+
+- префильтр: в `/v1/enrich` уходят только новости, близкие хотя бы к одному профилю (`PREFILTER_MIN`);
+- скоринг и лента — без LLM;
+- разбор строится только по клику и кэшируется по (сюжет, хэш профиля, роль): повторное открытие и другие пользователи той же компании и роли не вызывают ML; `?refresh=1` пересобирает.
+
+Что остаётся ML:
+
+- Расход `/v1/enrich` и распознавания через контракт не передаётся (в запросе нет токена Tool API) — его ML учитывает сам, в общем дневном счётчике.
+- При исчерпании бюджета разметку лучше делать правилами, как в `internal/mlstub/enrich.go`, а не отвечать ошибкой: каждая ошибка тратит одну из 5 попыток новости.
+- Разбор при исчерпании бюджета — событие `error`; готовые разборы остаются в кэше.
 
 ### Распознавание аналитики
 
-PDF банка — сканы без текстового слоя. ML распознаёт их (например, `qwen/qwen3-vl-30b-a3b-instruct`) и кладёт результат в `data/analytics/chunks.json`:
+PDF банка в `data/analytics/` — сканы без текстового слоя. ML распознаёт их (например, `qwen/qwen3-vl-30b-a3b-instruct`, страница → текст, таблицы, описание графиков) и кладёт результат в `data/analytics/chunks.json`:
 
 ```json
-[{"doc_id": "keyrate-2026-09-11", "page": 1, "kind": "text", "content": "..."}]
+[
+  {"doc_id": "keyrate-2026-09-11", "page": 1, "kind": "text", "content": "11 сентября Банк России сохранил ключевую ставку 14% ..."},
+  {"doc_id": "keyrate-2026-09-11", "page": 2, "kind": "table", "content": "| Показатель | 2026 | 2027 |\n|---|---|---|\n| Ключевая ставка на конец года, % | 14,0 | 12,0 |"}
+]
 ```
 
-`doc_id` — из `seed/analytics.json`; `kind`: `text`, `table`, `chart`. Сервис `analytics` загружает файл и считает эмбеддинги новых фрагментов: `docker compose run --rm analytics`.
+- `kind`: `text` (по умолчанию), `table`, `chart`. Один фрагмент — абзац или таблица, а не страница целиком: поиск ищет по фрагментам.
+- `doc_id` — строго из `seed/analytics.json`, иначе загрузка падает: `keyrate-2026-09-11`, `inflation-2026-09-02`, `consumption-2026-08-05`, `macro-7m26-2026-09-07`, `macro-1h26-2026-07-31`, `fi-strategy-3q26-2026-07-22`, `bond-brief-2026-09-14`, `gold-2026-08`, `steel-2021-04-15` (устаревший).
+- Загрузка: `docker compose run --rm analytics`. Сервис синхронизирует чанки с файлом: новые добавляет и считает эмбеддинги, исчезнувшие из файла удаляет. Изменённый текст фрагмента получает новый `chunk:<id>`, ссылки старых разборов на него перестанут расшифровываться.
+- Без `chunks.json` поиск работает по тезисам команды из `seed/analytics.json`.
 
 ### Подключение настоящего ML-сервиса
 
-Замените в `docker-compose.yml` блок `ml` на свой (`build: ./ml`, порт 8090, `GET /health`) или укажите адрес в `ML_URL`. Backend и интерфейс менять не нужно.
+Замените в `docker-compose.yml` блок `ml` на свой. Он не должен наследовать `<<: *go`: ML не нужен доступ к БД.
+
+```yaml
+  ml:
+    build: ./ml                      # слушает :8090
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://changellenge.up.railway.app/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    healthcheck:                     # pipeline ждёт healthy
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+```
+
+Либо укажите адрес работающего сервиса в `ML_URL` (`.env`) — его используют `api` и `pipeline`. Backend и интерфейс менять не нужно.
+
+Разработка с хоста против запущенного стека: ML запущен локально на `:8090`, backend ходит к нему, а ML — в Tool API через порт, открытый только на `127.0.0.1`. Локальный `docker-compose.override.yml` (не коммитить):
+
+```yaml
+services:
+  api:
+    ports: ["127.0.0.1:8079:8079"]
+    environment:
+      TOOLS_BASE_URL: http://localhost:8079/internal/tools
+```
+
+и в `.env` — `ML_URL=http://host.docker.internal:8090`, затем `docker compose up -d`. На Linux для `api` и `pipeline` нужен ещё `extra_hosts: ["host.docker.internal:host-gateway"]`.
+
+Новости, уже размеченные заглушкой, повторно не размечаются, а разборы заглушки остаются в кэше. Для чистой проверки — `make reset` и `docker compose up -d --build`.
+
+Контракт выполнен, если:
+
+1. `docker compose ps` — `ml` в состоянии `healthy`, `pipeline` запущен.
+2. `docker compose logs pipeline` — нет ошибок `enrich`; в «Качестве сервиса» не растёт число новостей `failed`.
+3. Лента «Финансового директора» топливной компании наполняется, у событий есть факторы и блок «Почему это в вашей ленте».
+4. При открытии события шаги идут потоком, затем появляется разбор со сносками на источники и блоком позиции банка.
+5. «Как агент готовил разбор» содержит вызовы инструментов и шаги `plan`/`llm`/`check` из `log_step`.
+6. Уточняющий вопрос получает ответ с источниками.
+7. В «Качестве сервиса» «Утверждений с источниками» близко к 100 %, разборов без позиции банка мало, расход за день растёт на стоимость разборов.
+
+### Каркас на Python
+
+Каркас, а не реализация: показывает поля контракта, поток SSE, вызов инструмента и `log_step`. Зависимости: `fastapi`, `uvicorn`, `httpx`; запуск — `uvicorn main:app --host 0.0.0.0 --port 8090`.
+
+```python
+import json
+import os
+
+import httpx
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+
+def sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/v1/enrich")
+async def enrich(req: dict):
+    news = req["news"]  # id, title, summary, body, source, published_at
+    # TODO: разметка через LLM. relevant=False — новость не попадёт в ленту.
+    return {"relevant": False, "event_type": "other", "factors": [], "okved_sections": [],
+            "okved_divisions": [], "countries": [], "currencies": [], "commodities": [],
+            "entities": [], "key_facts": [], "importance": 0.0,
+            "model": "google/gemma-4-26b-a4b-it", "prompt_version": "enrich-v0"}
+
+@app.post("/v1/insight")
+async def insight(req: dict):
+    base = req["tools"]["base_url"]
+    auth = {"Authorization": f"Bearer {req['tools']['token']}"}
+
+    async def stream():
+        try:
+            async with httpx.AsyncClient(timeout=30) as tools:
+                yield sse("step", {"seq": 1, "kind": "plan", "title": "План анализа"})
+                await tools.post(f"{base}/log_step", headers=auth, json={"kind": "plan", "title": "План анализа"})
+                r = await tools.get(f"{base}/news", headers=auth)
+                r.raise_for_status()
+                news = r.json()
+                yield sse("step", {"seq": 2, "kind": "tool", "title": "Новость", "detail": news["title"]})
+                # TODO: company_profile, relevance, search_analytics, bank_forecasts → LLM → самопроверка
+                await tools.post(f"{base}/log_step", headers=auth, json={
+                    "kind": "llm", "title": "Черновик разбора", "model": "deepseek/deepseek-v4.1-flash",
+                    "tokens_in": 0, "tokens_out": 0, "cost_rub": 0})
+                yield sse("insight", {
+                    "headline": news["title"],
+                    "what_happened": [{"text": news["title"], "kind": "fact", "sources": [news["ref"]]}],
+                    "why_it_matters": [], "risks": [], "opportunities": [], "actions": [], "bank_view": [],
+                    "confidence": 0.3, "limitations": ["Каркас без LLM."],
+                    "model": "deepseek/deepseek-v4.1-flash", "prompt_version": "insight-v0"})
+        except Exception as e:
+            yield sse("error", {"message": str(e)})
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+@app.post("/v1/chat")
+async def chat(req: dict):
+    # req: run_id, company_id, user_role, insight, news_id, question, history, tools
+    # TODO: инструменты по вопросу → LLM; у каждого claim — ref из ответов Tool API
+    return {"answer": "Недостаточно данных для ответа.", "claims": [], "suggested_questions": []}
+```
 
 ## Безопасность AI-компонентов
 

@@ -5,6 +5,7 @@ import { Gap } from '@alfalab/core-components/gap';
 import { Typography, Text } from '@alfalab/core-components/typography';
 import { Spinner } from '@alfalab/core-components/spinner';
 
+import { Brand } from '../App';
 import { api, User } from '../api';
 
 export function Login({ onLogin }: { onLogin: (login: string) => Promise<void> }) {
@@ -24,6 +25,8 @@ export function Login({ onLogin }: { onLogin: (login: string) => Promise<void> }
     return (
         <div className='login'>
             <div className='login-box'>
+                <Brand />
+                <Gap size={24} />
                 <Typography.Title tag='h1' view='large' font='system'>
                     Вход в демо
                 </Typography.Title>

@@ -18,36 +18,20 @@ body {
     font-family: var(--font-family-system);
 }
 
-.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
 .shell > * { min-width: 0; }
 
-/* Сайдбар в тёмном корпоративном цвете Альфа-Бизнеса */
+/* Сайдбар как в интернет-банке: светлый, логотип Альфа-Банка, пункты меню — кнопки UI-кита */
 .sidebar {
-    background: var(--color-static-corpbg-primary);
-    color: var(--color-light-text-primary-inverted);
+    background: var(--color-light-base-bg-primary);
+    border-right: 1px solid var(--line);
     padding: var(--gap-20) var(--gap-12);
     position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
-.brand { display: flex; align-items: center; gap: var(--gap-12); padding: 0 var(--gap-8) var(--gap-24); }
-.brand-mark {
-    width: 36px; height: 36px; border-radius: var(--border-radius-10);
-    background: var(--color-light-accent-primary); color: #fff;
-    display: grid; place-items: center; font-weight: 700; font-size: 20px;
-}
-.menu { display: flex; flex-direction: column; gap: 2px; }
-.menu-item {
-    display: flex; align-items: center; gap: var(--gap-12);
-    padding: var(--gap-10) var(--gap-12); border-radius: var(--border-radius-10);
-    color: var(--color-light-text-secondary-inverted); text-decoration: none; border: 0; background: none;
-    font: inherit; font-size: 15px; text-align: left; cursor: pointer;
-}
-.menu-item:hover { background: var(--color-static-corpbg-secondary); color: var(--color-light-text-primary-inverted); }
-.menu-item[aria-current='page'] { background: var(--color-static-corpbg-secondary); color: var(--color-light-text-primary-inverted); }
-.menu-item.mock { cursor: default; opacity: .45; }
-.menu-item.mock:hover { background: none; color: var(--color-light-text-secondary-inverted); }
-.menu-item.news { color: #fff; }
-.menu-item svg { flex: none; }
-.menu-item .grow { flex: 1; }
+.brand { display: flex; align-items: center; gap: var(--gap-10); padding: 0 var(--gap-8) var(--gap-24); color: var(--color-light-text-primary); text-decoration: none; }
+.menu { display: flex; flex-direction: column; gap: var(--gap-4); }
+.menu .menu-item { justify-content: flex-start; }
+.menu .menu-item > span { justify-content: flex-start; text-align: left; }
 
 .main { min-width: 0; }
 .topbar {
@@ -58,6 +42,7 @@ body {
     position: sticky; top: 0; z-index: 5;
 }
 .topbar-company { min-width: 0; }
+.topbar-user { display: flex; align-items: center; gap: var(--gap-12); flex: none; }
 .ellipsis { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page { padding: var(--gap-32); max-width: 1320px; }
 
@@ -78,11 +63,7 @@ body {
 /* Лента */
 .news-layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: var(--gap-24); align-items: start; }
 .feed { position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; }
-.feed-item {
-    display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; color: inherit;
-    padding: var(--gap-16) var(--gap-20); border-top: 1px solid var(--line); cursor: pointer;
-}
-.feed-item:hover { background: var(--color-light-base-bg-secondary); }
+.feed-item { border-top: 1px solid var(--line); }
 .feed-item[aria-current='true'] { background: var(--claim-bank-bg); box-shadow: inset 4px 0 0 var(--color-light-accent-primary); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--gap-6); }
 
@@ -139,8 +120,8 @@ body {
     .brand { padding-bottom: var(--gap-12); }
     .menu { flex-direction: row; overflow-x: auto; }
     .menu-item { white-space: nowrap; }
-    .menu-item.mock { display: none; }
     .topbar { padding: var(--gap-10) var(--gap-16); position: static; }
+    .topbar-user-name { display: none; }
     .page { padding: var(--gap-16); }
     .accounts, .two-col, .grid-2 { grid-template-columns: minmax(0, 1fr); }
     .factor-row { grid-template-columns: 1fr 64px 40px; }

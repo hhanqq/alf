@@ -1,17 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
-import { Button } from '@alfalab/core-components/button';
-import { Notification } from '@alfalab/core-components/notification';
-import { Text } from '@alfalab/core-components/typography';
-import { Spinner } from '@alfalab/core-components/spinner';
 import { Badge } from '@alfalab/core-components/badge';
+import { Button } from '@alfalab/core-components/button';
+import { Circle } from '@alfalab/core-components/icon-view/circle';
+import { Notification } from '@alfalab/core-components/notification';
+import { Spinner } from '@alfalab/core-components/spinner';
+import { Text } from '@alfalab/core-components/typography';
+import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
 import { NavigationHomeMIcon } from '@alfalab/icons-glyph/NavigationHomeMIcon';
 import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
-import { NavigationPaymentMIcon } from '@alfalab/icons-glyph/NavigationPaymentMIcon';
-import { DocumentLinesMIcon } from '@alfalab/icons-glyph/DocumentLinesMIcon';
-import { UsersGroupMIcon } from '@alfalab/icons-glyph/UsersGroupMIcon';
-import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
-import { RubMIcon } from '@alfalab/icons-glyph/RubMIcon';
 import { OfficeMIcon } from '@alfalab/icons-glyph/OfficeMIcon';
 import { ChartLineAscMIcon } from '@alfalab/icons-glyph/ChartLineAscMIcon';
 import { LogOutMIcon } from '@alfalab/icons-glyph/LogOutMIcon';
@@ -52,6 +49,18 @@ function useRoute(): [string, string | undefined] {
         return () => window.removeEventListener('hashchange', on);
     }, []);
     return route;
+}
+
+/** Логотип Альфа-Банка и название продукта — как в шапке интернет-банка. */
+export function Brand() {
+    return (
+        <a className='brand' href='#/'>
+            <AlfaBankLogoMIcon width={40} height={40} color='var(--color-light-accent-primary)' />
+            <Text view='primary-large' weight='bold'>
+                Альфа-Бизнес
+            </Text>
+        </a>
+    );
 }
 
 export function App() {
@@ -121,49 +130,36 @@ export function App() {
 
     const fresh = feed.filter((f) => !f.insight_id).length;
     const session: Session = { me, profile, feed, reloadFeed, notify };
+    const initials = me.role_title
+        .split(' ')
+        .slice(0, 2)
+        .map((w) => w[0])
+        .join('')
+        .toUpperCase();
 
     return (
         <SessionContext.Provider value={session}>
             <div className='shell'>
                 <aside className='sidebar' aria-label='Разделы интернет-банка'>
-                    <a className='brand' href='#/' style={{ color: 'inherit', textDecoration: 'none' }}>
-                        <span className='brand-mark' aria-hidden='true'>
-                            А
-                        </span>
-                        <Text view='primary-large' weight='bold' color='primary-inverted'>
-                            Бизнес
-                        </Text>
-                        <Text view='primary-small' color='secondary-inverted'>
-                            демо
-                        </Text>
-                    </a>
+                    <Brand />
                     <nav className='menu'>
-                        <MenuLink href='#/' current={page === ''} icon={<NavigationHomeMIcon />} title='Главная' />
-                        <MenuLink
+                        <MenuItem href='#/' current={page === ''} icon={<NavigationHomeMIcon />}>
+                            Главная
+                        </MenuItem>
+                        <MenuItem
                             href='#/news'
                             current={page === 'news'}
                             icon={<NavigationNewsMIcon />}
-                            title='Новости для бизнеса'
-                            className='news'
                             badge={fresh > 0 ? <Badge view='count' content={fresh} size='m' /> : undefined}
-                        />
-                        <MockItem icon={<BankMIcon />} title='Счета и выписки' />
-                        <MockItem icon={<NavigationPaymentMIcon />} title='Платежи' />
-                        <MockItem icon={<UsersGroupMIcon />} title='Зарплатный проект' />
-                        <MockItem icon={<RubMIcon />} title='Кредиты и гарантии' />
-                        <MockItem icon={<DocumentLinesMIcon />} title='ВЭД и валюта' />
-                        <MenuLink
-                            href='#/profile'
-                            current={page === 'profile'}
-                            icon={<OfficeMIcon />}
-                            title='Профиль компании'
-                        />
-                        <MenuLink
-                            href='#/metrics'
-                            current={page === 'metrics'}
-                            icon={<ChartLineAscMIcon />}
-                            title='Качество сервиса'
-                        />
+                        >
+                            Новости для бизнеса
+                        </MenuItem>
+                        <MenuItem href='#/profile' current={page === 'profile'} icon={<OfficeMIcon />}>
+                            Профиль компании
+                        </MenuItem>
+                        <MenuItem href='#/metrics' current={page === 'metrics'} icon={<ChartLineAscMIcon />}>
+                            Качество сервиса
+                        </MenuItem>
                     </nav>
                 </aside>
                 <div className='main'>
@@ -176,9 +172,24 @@ export function App() {
                                 {me.region}, {me.company_id}
                             </Text>
                         </div>
-                        <Button view='secondary' size={40} rightAddons={<LogOutMIcon />} onClick={logout}>
-                            {me.role_title}
-                        </Button>
+                        <div className='topbar-user'>
+                            <Circle size={40} backgroundColor='var(--color-light-neutral-translucent-100)'>
+                                <Text view='primary-small' weight='bold'>
+                                    {initials}
+                                </Text>
+                            </Circle>
+                            <div className='topbar-user-name'>
+                                <Text view='primary-small' weight='medium' tag='div'>
+                                    {me.role_title}
+                                </Text>
+                                <Text view='primary-small' color='secondary' tag='div'>
+                                    демо-пользователь
+                                </Text>
+                            </div>
+                            <Button view='transparent' size={40} leftAddons={<LogOutMIcon />} onClick={logout}>
+                                Сменить
+                            </Button>
+                        </div>
                     </header>
                     <main className='page'>
                         {page === 'news' && <News storyId={arg ? Number(arg) : undefined} />}
@@ -189,47 +200,35 @@ export function App() {
                 </div>
             </div>
             {note && (
-            <Notification
-                visible={true}
-                badge='positive-checkmark'
-                title={note?.title}
-                onClose={() => setNote(null)}
-                onCloseTimeout={() => setNote(null)}
-                autoCloseDelay={4000}
-            >
-                {note?.text}
-            </Notification>
+                <Notification
+                    visible={true}
+                    badge='positive-checkmark'
+                    title={note.title}
+                    onClose={() => setNote(null)}
+                    onCloseTimeout={() => setNote(null)}
+                    autoCloseDelay={4000}
+                >
+                    {note.text}
+                </Notification>
             )}
         </SessionContext.Provider>
     );
 }
 
-function MenuLink(props: {
-    href: string;
-    current: boolean;
-    icon: React.ReactNode;
-    title: string;
-    className?: string;
-    badge?: React.ReactNode;
-}) {
+/** Пункт меню — кнопка UI-кита: выбранный раздел подсвечен, остальные прозрачные. */
+function MenuItem(props: { href: string; current: boolean; icon: ReactNode; badge?: ReactNode; children: ReactNode }) {
     return (
-        <a
+        <Button
             href={props.href}
-            className={`menu-item ${props.className ?? ''}`}
+            view={props.current ? 'secondary' : 'transparent'}
+            size={48}
+            block={true}
+            leftAddons={props.icon}
+            rightAddons={props.badge}
+            className='menu-item'
             aria-current={props.current ? 'page' : undefined}
         >
-            {props.icon}
-            <span className='grow'>{props.title}</span>
-            {props.badge}
-        </a>
-    );
-}
-
-function MockItem(props: { icon: React.ReactNode; title: string }) {
-    return (
-        <span className='menu-item mock' aria-disabled='true' title='В демо не реализовано'>
-            {props.icon}
-            <span className='grow'>{props.title}</span>
-        </span>
+            {props.children}
+        </Button>
     );
 }

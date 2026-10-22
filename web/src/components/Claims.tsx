@@ -1,5 +1,13 @@
+import { ReactNode } from 'react';
+
 import { Button } from '@alfalab/core-components/button';
+import { Plate } from '@alfalab/core-components/plate';
+import { Space } from '@alfalab/core-components/space';
+import { Status } from '@alfalab/core-components/status';
 import { Text } from '@alfalab/core-components/typography';
+import { CheckmarkCircleMIcon } from '@alfalab/icons-glyph/CheckmarkCircleMIcon';
+import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
+import { MagicWandMIcon } from '@alfalab/icons-glyph/MagicWandMIcon';
 import { CheckmarkCircleSIcon } from '@alfalab/icons-glyph/CheckmarkCircleSIcon';
 import { BankSIcon } from '@alfalab/icons-glyph/BankSIcon';
 import { MagicWandSIcon } from '@alfalab/icons-glyph/MagicWandSIcon';
@@ -7,10 +15,11 @@ import { MagicWandSIcon } from '@alfalab/icons-glyph/MagicWandSIcon';
 import { Claim, ClaimKind } from '../api';
 import { KIND_TITLE, PRODUCTS } from '../format';
 
-const KIND_ICON: Record<ClaimKind, React.ReactNode> = {
-    fact: <CheckmarkCircleSIcon />,
-    alfa_analytics: <BankSIcon />,
-    model: <MagicWandSIcon />,
+/** Происхождение утверждения: цвет плашки, иконка и подпись. */
+const KIND_STYLE: Record<ClaimKind, { icon: ReactNode; color: string; background: string }> = {
+    fact: { icon: <CheckmarkCircleMIcon />, color: 'var(--claim-fact)', background: 'var(--claim-fact-bg)' },
+    alfa_analytics: { icon: <BankMIcon />, color: 'var(--claim-bank)', background: 'var(--claim-bank-bg)' },
+    model: { icon: <MagicWandMIcon />, color: 'var(--claim-ai)', background: 'var(--claim-ai-bg)' },
 };
 
 /** Номер сноски для ссылки на источник; null — источник не подтверждён и не показывается. */
@@ -30,71 +39,70 @@ export function Claims(props: {
         );
     }
     return (
-        <ul className='claims'>
-            {props.claims.map((c, i) => (
-                <li className={`claim ${c.kind}`} key={i}>
-                    <span className='claim-kind'>
-                        {KIND_ICON[c.kind]}
-                        {KIND_TITLE[c.kind] ?? c.kind}
-                    </span>
-                    <Text view='primary-medium'>
-                        {c.text}
-                        {c.sources.map((ref) => {
-                            const n = props.cite(ref);
-                            return n === null ? null : (
-                                <button
-                                    type='button'
-                                    className='cite'
-                                    key={ref}
-                                    aria-label={`Источник ${n}`}
-                                    onClick={() => props.onCite?.(n)}
-                                >
-                                    {n}
-                                </button>
-                            );
-                        })}
-                    </Text>
-                    {c.product && PRODUCTS[c.product] && (
-                        <div
-                            style={{
-                                display: 'flex',
-                                gap: 'var(--gap-12)',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                marginTop: 'var(--gap-8)',
-                                flexWrap: 'wrap',
-                            }}
-                        >
-                            <Text view='primary-small' color='secondary'>
-                                Продукт банка: {PRODUCTS[c.product]}
+        <Space size={10} fullWidth={true}>
+            {props.claims.map((c, i) => {
+                const style = KIND_STYLE[c.kind] ?? KIND_STYLE.model;
+                return (
+                    <Plate
+                        key={i}
+                        view='custom'
+                        background={style.background}
+                        borderColor={style.color}
+                        rounded={true}
+                        limitContentWidth={false}
+                        leftAddons={<span style={{ color: style.color, display: 'flex' }}>{style.icon}</span>}
+                        title={
+                            <Text view='primary-small' weight='bold' style={{ color: style.color }}>
+                                {KIND_TITLE[c.kind] ?? c.kind}
                             </Text>
-                            <Button view='secondary' size={32} onClick={() => props.onProduct?.(c.product!)}>
-                                Обсудить с менеджером
-                            </Button>
-                        </div>
-                    )}
-                </li>
-            ))}
-        </ul>
+                        }
+                        titleView='light'
+                        buttons={
+                            c.product && PRODUCTS[c.product]
+                                ? [
+                                      <Button key='m' view='secondary' size={32} onClick={() => props.onProduct?.(c.product!)}>
+                                          Обсудить с менеджером: {PRODUCTS[c.product]}
+                                      </Button>,
+                                  ]
+                                : undefined
+                        }
+                    >
+                        <Text view='primary-medium'>
+                            {c.text}
+                            {c.sources.map((ref) => {
+                                const n = props.cite(ref);
+                                return n === null ? null : (
+                                    <button
+                                        type='button'
+                                        className='cite'
+                                        key={ref}
+                                        aria-label={`Источник ${n}`}
+                                        onClick={() => props.onCite?.(n)}
+                                    >
+                                        {n}
+                                    </button>
+                                );
+                            })}
+                        </Text>
+                    </Plate>
+                );
+            })}
+        </Space>
     );
 }
 
 export function Legend() {
-    const items: [string, string][] = [
-        ['var(--claim-fact)', 'Факт из новости или данных'],
-        ['var(--claim-bank)', 'Позиция Альфа-Банка'],
-        ['var(--claim-ai)', 'Вывод AI на основе фактов и профиля'],
-    ];
     return (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--gap-16)' }} aria-label='Обозначения'>
-            {items.map(([color, title]) => (
-                <span key={title} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--gap-6)' }}>
-                    <i className='legend-dot' style={{ background: color }} />
-                    <Text view='primary-small' color='secondary'>
-                        {title}
-                    </Text>
-                </span>
-            ))}
-        </div>
+        <Space direction='horizontal' size={8} wrap={true} aria-label='Обозначения'>
+            <Status color='blue' view='soft' uppercase={false} size={24} leftAddons={<CheckmarkCircleSIcon />}>
+                Факт из новости или данных
+            </Status>
+            <Status color='red' view='soft' uppercase={false} size={24} leftAddons={<BankSIcon />}>
+                Позиция Альфа-Банка
+            </Status>
+            <Status color='purple' view='soft' uppercase={false} size={24} leftAddons={<MagicWandSIcon />}>
+                Вывод AI на основе фактов и профиля
+            </Status>
+        </Space>
     );
 }
