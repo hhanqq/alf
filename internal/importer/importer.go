@@ -7,6 +7,7 @@ package importer
 
 import (
 	"bufio"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -172,7 +174,7 @@ func Run(ctx context.Context, conn *pgx.Conn, dataDir string, force bool, log *s
 }
 
 func copyFile(ctx context.Context, tx pgx.Tx, dataDir string, src source, stats *FileStats) (int64, error) {
-	f, err := os.Open(filepath.Join(dataDir, src.file))
+	f, err := openData(dataDir, src.file)
 	if err != nil {
 		return 0, err
 	}
@@ -349,11 +351,39 @@ func paymentRow(f *csvFile) ([]any, error) {
 	}
 }
 
-// filesChecksum — sha256 по именам и содержимому файлов.
+// openData открывает файл данных; если его нет, читает сжатый name.gz — так данные лежат в репозитории.
+func openData(dir, name string) (io.ReadCloser, error) {
+	f, err := os.Open(filepath.Join(dir, name))
+	if !errors.Is(err, fs.ErrNotExist) {
+		return f, err
+	}
+	gzf, err := os.Open(filepath.Join(dir, name+".gz"))
+	if err != nil {
+		return nil, fmt.Errorf("%s: neither the file nor %s.gz found in %s", name, name, dir)
+	}
+	zr, err := gzip.NewReader(gzf)
+	if err != nil {
+		gzf.Close()
+		return nil, fmt.Errorf("%s.gz: %w", name, err)
+	}
+	return gzipFile{Reader: zr, file: gzf}, nil
+}
+
+type gzipFile struct {
+	*gzip.Reader
+	file *os.File
+}
+
+func (g gzipFile) Close() error {
+	return errors.Join(g.Reader.Close(), g.file.Close())
+}
+
+// filesChecksum — sha256 по именам и распакованному содержимому файлов:
+// сжатый и обычный файл с одинаковыми данными дают одну сумму.
 func filesChecksum(dir string, names ...string) (string, error) {
 	h := sha256.New()
 	for _, name := range names {
-		f, err := os.Open(filepath.Join(dir, name))
+		f, err := openData(dir, name)
 		if err != nil {
 			return "", err
 		}
