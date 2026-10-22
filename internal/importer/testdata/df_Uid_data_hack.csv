@@ -1,0 +1,7 @@
+SYNTHETIC_U;ORG_TYPE;OKFS_NAME;COMPANY_AGE_YEARS_GRADATION;ECO_MARK_LABEL;MAINOKVED_CODE;MAINOKVED_NAME;NEGATIVEMARK;AMOUNT_WORKERS_FNS_GRADATION;AMOUNT_WORKERS_SPARK_GRADATION;CL_TYPE;CL_PRODUCT_RKO_MARK;CL_PRODUCT_GAR_MARK;CL_PRODUCT_LOA_MARK;CL_PRODUCT_LEA_MARK;CL_PRODUCT_DEP_MARK;CL_PRODUCT_ZPP_MARK;FTS_FLAG;FTS_COUNTRY_NAME;FACTORING_MARK;REVENUE_COMPANY;GROUP_ID;CITY;REGION
+U_1;КОММ_ОРГ;ЧАСТНАЯ СОБСТВЕННОСТЬ;16-25;Оптимизация;46.71;"Торговля оптовая топливом; прочая";0.0;101-250;;CLIENT;1.0;0.0;1.0;0.0;0.0;1.0;1.0;китай, ТУРЦИЯ, КИТАЙ;0.0;20000000000.0;group_1_sb;г. Москва;Москва
+U_2;КОММ_ОРГ;ЧАСТНАЯ СОБСТВЕННОСТЬ;0-3;;41.20;Строительство жилых и нежилых зданий;0.0;Менее 15;;PROSPECT;0.0;0.0;0.0;0.0;0.0;0.0;0.0;;0.0;1000.0;group_2_sb;г. Казань;Республика Татарстан
+U_2;КОММ_ОРГ;ЧАСТНАЯ СОБСТВЕННОСТЬ;8-15;;47.91;Торговля розничная через Интернет;0.0;Менее 15;;PROSPECT;0.0;0.0;0.0;0.0;0.0;0.0;0.0;;0.0;2000.0;group_3_sb;г. Москва;Москва
+U_3;КОММ_ОРГ;ЧАСТНАЯ СОБСТВЕННОСТЬ;8-15;Рождение;68.32.1;Управление эксплуатацией жилого фонда;x;0.0;Менее 15;CLIENT;1.0;0.0;0.0;0.0;1.0;0.0;0.0;;0.0;abc;group_1_sb;г. Тольятти;Самарская область
+X_5;КОММ_ОРГ;ЧАСТНАЯ СОБСТВЕННОСТЬ;8-15;;46.90;Торговля;0.0;Менее 15;;PROSPECT;0.0;0.0;0.0;0.0;0.0;0.0;0.0;;0.0;1.0;group_5_sb;г. Москва;Москва
+U_6;КОММ_ОРГ;too;few;fields

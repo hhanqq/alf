@@ -1,0 +1,610 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"alf/internal/mlapi"
+	"alf/internal/profile"
+	"alf/internal/taxonomy"
+)
+
+// generateInsight запускает агента ML для сюжета из ленты пользователя и стримит шаги через SSE.
+// Готовый разбор кэшируется по (сюжет, хэш профиля, роль); ?refresh=1 — пересчитать.
+func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User) {
+	storyID, ok := pathID(r)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "неверный id")
+		return
+	}
+	ctx := r.Context()
+	var (
+		newsID      int64
+		profileHash string
+	)
+	err := s.db.QueryRow(ctx, `
+		SELECT f.news_id, p.profile_hash FROM feed_items f JOIN company_profiles p ON p.company_id = f.company_id
+		WHERE f.company_id = $1 AND f.user_role = $2 AND f.story_id = $3`, u.CompanyID, u.Role, storyID).
+		Scan(&newsID, &profileHash)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("X-Accel-Buffering", "no")
+	flusher, _ := w.(http.Flusher)
+	send := func(event string, data any) {
+		raw, _ := json.Marshal(data)
+		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, raw)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+
+	if r.URL.Query().Get("refresh") != "1" {
+		var cached int64
+		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
+			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role).Scan(&cached)
+		if err == nil {
+			send("done", map[string]any{"insight_id": cached, "cached": true})
+			return
+		}
+	}
+
+	var runID int64
+	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, story_id, news_id, kind)
+		VALUES ($1, $2, $3, $4, 'insight') RETURNING id`, u.CompanyID, u.ID, storyID, newsID).Scan(&runID)
+	if err != nil {
+		send("error", map[string]string{"message": "не удалось начать анализ"})
+		s.log.Error("create run", "err", err)
+		return
+	}
+	send("run", map[string]int64{"run_id": runID})
+
+	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	ins, err := s.ml.Insight(runCtx, mlapi.InsightRequest{
+		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: storyID, NewsID: newsID,
+		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
+	}, func(st mlapi.Step) { send("step", st) })
+	if err != nil {
+		s.finishRun(runID, err)
+		s.log.Error("insight run", "run", runID, "err", err)
+		send("error", map[string]string{"message": "ML-сервис не смог подготовить разбор, попробуйте позже"})
+		return
+	}
+
+	// Разбор уже оплачен: проверку и сохранение доводим до конца, даже если клиент отключился.
+	saveCtx, cancelSave := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancelSave()
+	f, _, err := s.companyFeatures(saveCtx, u.CompanyID)
+	if err != nil {
+		s.finishRun(runID, err)
+		send("error", map[string]string{"message": "профиль компании недоступен"})
+		return
+	}
+	validation, err := s.validate(saveCtx, &ins, f)
+	if err != nil {
+		s.finishRun(runID, err)
+		s.log.Error("validate insight", "run", runID, "err", err)
+		send("error", map[string]string{"message": "не удалось проверить источники разбора"})
+		return
+	}
+	payload, _ := json.Marshal(ins)
+	validationJSON, _ := json.Marshal(validation)
+
+	var insightID int64
+	err = s.db.QueryRow(saveCtx, `
+		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, validation, model, prompt_version, agent_run_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		ON CONFLICT (story_id, profile_hash, user_role) DO UPDATE SET payload = EXCLUDED.payload,
+			validation = EXCLUDED.validation, model = EXCLUDED.model, prompt_version = EXCLUDED.prompt_version,
+			agent_run_id = EXCLUDED.agent_run_id, created_at = now()
+		RETURNING id`, u.CompanyID, u.Role, storyID, profileHash, payload, validationJSON,
+		ins.Model, ins.PromptVersion, runID).Scan(&insightID)
+	if err != nil {
+		s.finishRun(runID, err)
+		s.log.Error("save insight", "run", runID, "err", err)
+		send("error", map[string]string{"message": "не удалось сохранить разбор"})
+		return
+	}
+	s.finishRun(runID, nil)
+	send("done", map[string]any{"insight_id": insightID, "cached": false})
+}
+
+func (s *Server) finishRun(runID int64, runErr error) {
+	status, errText := "done", ""
+	if runErr != nil {
+		status, errText = "failed", runErr.Error()
+	}
+	_, err := s.db.Exec(context.Background(), `
+		UPDATE agent_runs SET status = $2, error = nullif($3, ''), finished_at = now(),
+			tokens_in = (SELECT coalesce(sum(tokens_in), 0) FROM llm_usage WHERE run_id = $1),
+			tokens_out = (SELECT coalesce(sum(tokens_out), 0) FROM llm_usage WHERE run_id = $1),
+			cost_rub = (SELECT coalesce(sum(cost_rub), 0) FROM llm_usage WHERE run_id = $1)
+		WHERE id = $1`, runID, status, errText)
+	if err != nil {
+		s.log.Warn("finish run", "run", runID, "err", err)
+	}
+}
+
+// Validation — проверка разбора backend: утверждения без подтверждённых источников отбрасываются.
+type Validation struct {
+	Claims   int      `json:"claims"`
+	Dropped  int      `json:"dropped"`
+	Problems []string `json:"problems"`
+}
+
+// validate оставляет только существующие источники и проверяет соответствие типа утверждения источнику:
+// позиция банка — только из материалов банка, факт — из новости, рыночных данных или платежей.
+func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features) (Validation, error) {
+	var refs []string
+	for _, block := range claimBlocks(ins) {
+		for _, c := range *block {
+			refs = append(refs, c.Sources...)
+		}
+	}
+	known, err := s.resolve(ctx, refs, f)
+	if err != nil {
+		return Validation{}, err
+	}
+	return filterClaims(ins, known), nil
+}
+
+// filterClaims убирает неизвестные источники и утверждения, тип которых не подтверждён источником.
+// Пустые блоки становятся пустыми массивами: в сохранённом JSON не бывает null.
+func filterClaims(ins *mlapi.Insight, known map[string]Source) Validation {
+	v := Validation{Problems: []string{}}
+	if ins.Limitations == nil {
+		ins.Limitations = []string{}
+	}
+	for _, block := range claimBlocks(ins) {
+		kept := make([]mlapi.Claim, 0, len(*block))
+		for _, c := range *block {
+			v.Claims++
+			var valid []string
+			for _, ref := range c.Sources {
+				if _, ok := known[ref]; ok {
+					valid = append(valid, ref)
+				}
+			}
+			c.Sources = valid
+			problem := ""
+			switch {
+			case len(valid) == 0:
+				problem = "нет подтверждённых источников"
+			case c.Kind == mlapi.KindAnalytics && !hasPrefix(valid, "chunk:", "forecast:"):
+				problem = "позиция банка без ссылки на материалы банка"
+			case c.Kind == mlapi.KindFact && !hasPrefix(valid, "news:", "market:", "counterparty:"):
+				problem = "факт без ссылки на новость или данные"
+			case c.Kind != mlapi.KindFact && c.Kind != mlapi.KindAnalytics && c.Kind != mlapi.KindModel:
+				problem = "неизвестный тип утверждения " + c.Kind
+			}
+			if problem != "" {
+				v.Dropped++
+				v.Problems = append(v.Problems, problem+": "+truncate(c.Text, 80))
+				continue
+			}
+			kept = append(kept, c)
+		}
+		*block = kept
+	}
+	return v
+}
+
+func claimBlocks(ins *mlapi.Insight) []*[]mlapi.Claim {
+	return []*[]mlapi.Claim{&ins.WhatHappened, &ins.WhyItMatters, &ins.Risks, &ins.Opportunities, &ins.Actions, &ins.BankView}
+}
+
+func hasPrefix(refs []string, prefixes ...string) bool {
+	for _, r := range refs {
+		for _, p := range prefixes {
+			if strings.HasPrefix(r, p) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func truncate(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n]) + "…"
+}
+
+type insightView struct {
+	ID         int64             `json:"id"`
+	StoryID    int64             `json:"story_id"`
+	CreatedAt  time.Time         `json:"created_at"`
+	Insight    mlapi.Insight     `json:"insight"`
+	Validation Validation        `json:"validation"`
+	Sources    map[string]Source `json:"sources"`
+	Trace      []traceStep       `json:"trace"`
+	News       mlapi.ToolNews    `json:"news"`
+	Feedback   *int              `json:"feedback"`
+}
+
+type traceStep struct {
+	Seq        int             `json:"seq"`
+	Kind       string          `json:"kind"`
+	Tool       string          `json:"tool,omitzero"`
+	Args       json.RawMessage `json:"args,omitzero"`
+	Result     json.RawMessage `json:"result,omitzero"`
+	Error      string          `json:"error,omitzero"`
+	DurationMs int             `json:"duration_ms,omitzero"`
+}
+
+func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
+	id, ok := pathID(r)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "неверный id")
+		return
+	}
+	ctx := r.Context()
+	var (
+		v                   insightView
+		payload, validation []byte
+		runID               *int64
+		newsID              int64
+	)
+	err := s.db.QueryRow(ctx, `
+		SELECT i.id, i.story_id, i.created_at, i.payload, i.validation, i.agent_run_id, coalesce(ar.news_id, f.news_id),
+			(SELECT rating FROM feedback fb WHERE fb.insight_id = i.id AND fb.user_id = $3 ORDER BY fb.id DESC LIMIT 1)
+		FROM insights i
+		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
+		LEFT JOIN feed_items f ON f.company_id = i.company_id AND f.user_role = i.user_role AND f.story_id = i.story_id
+		WHERE i.id = $1 AND i.company_id = $2`, id, u.CompanyID, u.ID).
+		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &validation, &runID, &newsID, &v.Feedback)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := json.Unmarshal(payload, &v.Insight); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	json.Unmarshal(validation, &v.Validation) //nolint:errcheck
+
+	if v.News, err = s.toolNews(ctx, newsID); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	f, _, err := s.companyFeatures(r.Context(), u.CompanyID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	var refs []string
+	for _, block := range claimBlocks(&v.Insight) {
+		for _, c := range *block {
+			refs = append(refs, c.Sources...)
+		}
+	}
+	if v.Sources, err = s.resolve(ctx, refs, f); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	v.Trace = []traceStep{}
+	if runID != nil {
+		rows, err := s.db.Query(ctx, `SELECT seq, kind, coalesce(tool, ''), args, result, coalesce(error, ''), coalesce(duration_ms, 0)
+			FROM agent_steps WHERE run_id = $1 ORDER BY seq, id`, *runID)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		v.Trace, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (traceStep, error) {
+			var t traceStep
+			err := row.Scan(&t.Seq, &t.Kind, &t.Tool, &t.Args, &t.Result, &t.Error, &t.DurationMs)
+			return t, err
+		})
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	writeJSON(w, v)
+}
+
+func (s *Server) chat(w http.ResponseWriter, r *http.Request, u User) {
+	id, ok := pathID(r)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "неверный id")
+		return
+	}
+	var req struct {
+		Question string              `json:"question"`
+		History  []mlapi.ChatMessage `json:"history"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil || strings.TrimSpace(req.Question) == "" {
+		httpError(w, http.StatusBadRequest, "пустой вопрос")
+		return
+	}
+	ctx := r.Context()
+	var (
+		payload []byte
+		storyID int64
+		newsID  int64
+		ins     mlapi.Insight
+	)
+	err := s.db.QueryRow(ctx, `
+		SELECT i.payload, i.story_id, coalesce(ar.news_id, 0) FROM insights i
+		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
+		WHERE i.id = $1 AND i.company_id = $2`, id, u.CompanyID).Scan(&payload, &storyID, &newsID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	json.Unmarshal(payload, &ins) //nolint:errcheck
+
+	var runID int64
+	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, story_id, news_id, kind)
+		VALUES ($1, $2, $3, nullif($4, 0), 'chat') RETURNING id`, u.CompanyID, u.ID, storyID, newsID).Scan(&runID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	resp, err := s.ml.Chat(ctx, mlapi.ChatRequest{
+		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, Insight: ins, NewsID: newsID,
+		Question: req.Question, History: sanitizeHistory(req.History),
+		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
+	})
+	s.finishRun(runID, err)
+	if err != nil {
+		s.log.Error("chat", "run", runID, "err", err)
+		httpError(w, http.StatusBadGateway, "ML-сервис не ответил, попробуйте позже")
+		return
+	}
+	f, _, err := s.companyFeatures(r.Context(), u.CompanyID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	check := mlapi.Insight{WhatHappened: resp.Claims}
+	validation, err := s.validate(ctx, &check, f)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	resp.Claims = check.WhatHappened
+	var refs []string
+	for _, c := range resp.Claims {
+		refs = append(refs, c.Sources...)
+	}
+	sources, err := s.resolve(ctx, refs, f)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, map[string]any{"run_id": runID, "response": resp, "validation": validation, "sources": sources})
+}
+
+var feedbackReasons = map[string]bool{
+	"useful": true, "not_relevant": true, "wrong_facts": true, "too_generic": true, "no_bank_view": true, "other": true,
+}
+
+func (s *Server) feedback(w http.ResponseWriter, r *http.Request, u User) {
+	id, ok := pathID(r)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "неверный id")
+		return
+	}
+	var req struct {
+		Rating  int    `json:"rating"`
+		Reason  string `json:"reason"`
+		Comment string `json:"comment"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil ||
+		(req.Rating != 1 && req.Rating != -1) || (req.Reason != "" && !feedbackReasons[req.Reason]) {
+		httpError(w, http.StatusBadRequest, "rating: 1 или -1; reason: useful, not_relevant, wrong_facts, too_generic, no_bank_view, other")
+		return
+	}
+	tag, err := s.db.Exec(r.Context(), `
+		INSERT INTO feedback (user_id, insight_id, rating, reason, comment)
+		SELECT $1, i.id, $3, nullif($4, ''), nullif($5, '') FROM insights i WHERE i.id = $2 AND i.company_id = $6`,
+		u.ID, id, req.Rating, req.Reason, truncate(req.Comment, 2000), u.CompanyID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		httpError(w, http.StatusNotFound, "разбор не найден")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Source — расшифровка ссылки на источник для интерфейса.
+type Source struct {
+	Ref   string  `json:"ref"`
+	Kind  string  `json:"kind"` // news, analytics, forecast, market, counterparty, feature
+	Title string  `json:"title"`
+	Text  string  `json:"text,omitzero"`
+	URL   string  `json:"url,omitzero"`
+	Date  string  `json:"date,omitzero"`
+	Page  int     `json:"page,omitzero"`
+	Stale bool    `json:"stale,omitzero"`
+	Value float64 `json:"value,omitzero"`
+}
+
+func (s *Server) resolveSources(w http.ResponseWriter, r *http.Request, u User) {
+	f, _, err := s.companyFeatures(r.Context(), u.CompanyID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	refs := strings.Split(r.URL.Query().Get("refs"), ",")
+	sources, err := s.resolve(r.Context(), refs[:min(len(refs), 100)], f)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, sources)
+}
+
+// resolve расшифровывает ссылки. Несуществующие ссылки и чужие контрагенты в результат не попадают;
+// другие ошибки БД возвращаются, чтобы не отбросить верные утверждения из-за сбоя.
+func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features) (map[string]Source, error) {
+	out := map[string]Source{}
+	for _, ref := range refs {
+		if _, done := out[ref]; done {
+			continue
+		}
+		kind, id, ok := strings.Cut(ref, ":")
+		if !ok || id == "" {
+			continue
+		}
+		var (
+			src Source
+			err error
+		)
+		src.Ref = ref
+		switch kind {
+		case "news":
+			n, e := strconv.ParseInt(id, 10, 64)
+			if e != nil {
+				continue
+			}
+			src.Kind = "news"
+			var published time.Time
+			err = s.db.QueryRow(ctx, `SELECT n.title, src.name, n.url, coalesce(n.published_at, n.fetched_at)
+				FROM news n JOIN sources src ON src.id = n.source_id WHERE n.id = $1`, n).
+				Scan(&src.Title, &src.Text, &src.URL, &published)
+			src.Date = published.Format(time.DateOnly)
+		case "chunk":
+			n, e := strconv.ParseInt(id, 10, 64)
+			if e != nil {
+				continue
+			}
+			src.Kind = "analytics"
+			err = s.db.QueryRow(ctx, `SELECT d.title, c.content, d.published_on::text, c.page, d.stale
+				FROM analytics_chunks c JOIN analytics_docs d ON d.id = c.doc_id WHERE c.id = $1`, n).
+				Scan(&src.Title, &src.Text, &src.Date, &src.Page, &src.Stale)
+		case "forecast":
+			n, e := strconv.ParseInt(id, 10, 64)
+			if e != nil {
+				continue
+			}
+			src.Kind = "forecast"
+			var indicator, period, unit string
+			err = s.db.QueryRow(ctx, `SELECT f.indicator, f.period, f.value::float8, f.unit, d.title, d.published_on::text, f.page
+				FROM bank_forecasts f JOIN analytics_docs d ON d.id = f.doc_id WHERE f.id = $1`, n).
+				Scan(&indicator, &period, &src.Value, &unit, &src.Title, &src.Date, &src.Page)
+			src.Text = fmt.Sprintf("%s, %s: %s", cmp.Or(taxonomy.IndicatorTitle[indicator], indicator), period, formatUnit(src.Value, unit))
+		case "market":
+			src.Kind = "market"
+			var date string
+			err = s.db.QueryRow(ctx, `SELECT date::text, value::float8 FROM market_data WHERE indicator = $1 ORDER BY date DESC LIMIT 1`, id).
+				Scan(&date, &src.Value)
+			src.Title = "Банк России: " + marketTitle(id)
+			src.Date = date
+			src.URL = "https://www.cbr.ru/"
+		case "counterparty":
+			// Только контрагенты самой компании: иначе ссылка раскрывала бы данные любой компании выгрузки.
+			cp, found := findCounterparty(f, id)
+			if !found {
+				continue
+			}
+			src.Kind = "counterparty"
+			src.Title = "Контрагент " + id + " по данным платежей"
+			src.Text = strings.Trim(cp.OkvedName+", "+cp.Region, ", ")
+		case "feature":
+			src.Kind = "feature"
+			src.Title, src.Text, ok = featureSource(id, f)
+			if !ok {
+				continue
+			}
+		default:
+			continue
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("resolve %s: %w", ref, err)
+		}
+		out[ref] = src
+	}
+	return out, nil
+}
+
+func findCounterparty(f profile.Features, id string) (profile.Counterparty, bool) {
+	for _, c := range slices.Concat(f.Suppliers, f.Customers) {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return profile.Counterparty{}, false
+}
+
+// sanitizeHistory оставляет только реплики пользователя и ассистента в разумных пределах:
+// клиент не может подсунуть модели системные сообщения.
+func sanitizeHistory(in []mlapi.ChatMessage) []mlapi.ChatMessage {
+	const maxMessages, maxLen = 20, 2000
+	out := []mlapi.ChatMessage{}
+	for _, m := range in[max(0, len(in)-maxMessages):] {
+		if m.Role == "user" || m.Role == "assistant" {
+			out = append(out, mlapi.ChatMessage{Role: m.Role, Content: truncate(m.Content, maxLen)})
+		}
+	}
+	return out
+}
+
+func featureSource(id string, f profile.Features) (string, string, bool) {
+	if factor, ok := strings.CutPrefix(id, "exposure."); ok {
+		for _, e := range f.Exposures {
+			if e.Factor == factor {
+				return "Профиль компании: " + taxonomy.FactorTitle[factor], strings.Join(e.Reasons, "; "), true
+			}
+		}
+		return "", "", false
+	}
+	switch id {
+	case "profile":
+		return "Профиль компании", f.OkvedName, true
+	case "okved":
+		return "Профиль компании: вид деятельности", f.OkvedCode + " " + f.OkvedName, true
+	case "fts_countries":
+		return "Профиль компании: внешняя торговля", strings.Join(f.FTSCountries, ", "), len(f.FTSCountries) > 0
+	case "products":
+		return "Профиль компании: продукты банка", strings.Join(f.Products, ", "), true
+	}
+	return "", "", false
+}
+
+func marketTitle(indicator string) string {
+	switch indicator {
+	case "key_rate":
+		return "ключевая ставка"
+	case "usd_rub":
+		return "официальный курс доллара"
+	case "eur_rub":
+		return "официальный курс евро"
+	case "cny_rub":
+		return "официальный курс юаня"
+	}
+	return indicator
+}
+
+func formatUnit(v float64, unit string) string {
+	s := strings.ReplaceAll(strconv.FormatFloat(v, 'f', -1, 64), ".", ",")
+	if unit == "pct" {
+		return s + "%"
+	}
+	return s + " ₽"
+}

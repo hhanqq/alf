@@ -1,0 +1,228 @@
+// Package api — HTTP API для интерфейса и Tool API для агента ML.
+//
+// Публичное API (/api/*) работает от имени демо-пользователя (подписанная cookie).
+// Tool API (/internal/tools/*) обслуживается отдельным внутренним обработчиком (ToolsHandler) и доступен ML
+// по токену запуска агента: токен привязан к запуску, а запуск — к компании пользователя,
+// поэтому агент видит данные только этой компании.
+package api
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"alf/internal/embed"
+	"alf/internal/mlapi"
+)
+
+type Config struct {
+	Secret       string // подпись cookie и токенов запусков
+	ToolsBaseURL string // адрес Tool API, по которому ML обращается к backend
+}
+
+type Server struct {
+	cfg Config
+	db  *pgxpool.Pool
+	emb *embed.Client
+	ml  *mlapi.Client
+	log *slog.Logger
+	web fs.FS
+}
+
+func New(cfg Config, db *pgxpool.Pool, emb *embed.Client, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
+	return &Server{cfg: cfg, db: db, emb: emb, ml: ml, web: web, log: log}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.db.Ping(r.Context()); err != nil {
+			httpError(w, http.StatusServiceUnavailable, "database unavailable")
+			return
+		}
+		writeJSON(w, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("GET /api/users", s.listUsers)
+	mux.HandleFunc("POST /api/session", s.login)
+	mux.HandleFunc("DELETE /api/session", s.logout)
+
+	user := func(h func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			u, err := s.currentUser(r)
+			if err != nil {
+				httpError(w, http.StatusUnauthorized, "выберите пользователя")
+				return
+			}
+			h(w, r, u)
+		}
+	}
+	mux.HandleFunc("GET /api/me", user(s.me))
+	mux.HandleFunc("GET /api/profile", user(s.profile))
+	mux.HandleFunc("GET /api/feed", user(s.feed))
+	mux.HandleFunc("GET /api/stories/{id}", user(s.story))
+	mux.HandleFunc("POST /api/stories/{id}/insight", user(s.generateInsight))
+	mux.HandleFunc("GET /api/insights/{id}", user(s.getInsight))
+	mux.HandleFunc("POST /api/insights/{id}/chat", user(s.chat))
+	mux.HandleFunc("POST /api/insights/{id}/feedback", user(s.feedback))
+	mux.HandleFunc("GET /api/market", user(s.market))
+	mux.HandleFunc("GET /api/analytics/docs", user(s.analyticsDocs))
+	mux.HandleFunc("GET /api/sources", user(s.resolveSources))
+	mux.HandleFunc("GET /api/metrics", user(s.metrics))
+
+	if s.web != nil {
+		mux.Handle("GET /", http.FileServerFS(s.web))
+	}
+	return logRequests(s.log, mux)
+}
+
+// ToolsHandler — Tool API для ML. Слушается на внутреннем порту, наружу не публикуется.
+func (s *Server) ToolsHandler() http.Handler {
+	mux := http.NewServeMux()
+	s.registerTools(mux)
+	return logRequests(s.log, mux)
+}
+
+// User — демо-пользователь: человек с ролью в компании.
+type User struct {
+	ID          int64  `json:"id"`
+	Login       string `json:"login"`
+	DisplayName string `json:"display_name"`
+	Role        string `json:"role"`
+	RoleTitle   string `json:"role_title"`
+	CompanyID   string `json:"company_id"`
+	Company     string `json:"company"` // вид деятельности: компании в данных обезличены
+	Region      string `json:"region"`
+}
+
+const sessionCookie = "alf_session"
+
+// Назначение подписи входит в подписываемую строку: подпись сессии не годится как токен Tool API и наоборот.
+const (
+	purposeSession = "session"
+	purposeTool    = "tool"
+)
+
+func (s *Server) sign(purpose, value string) string {
+	mac := hmac.New(sha256.New, []byte(s.cfg.Secret))
+	mac.Write([]byte(purpose + "|" + value))
+	return hex.EncodeToString(mac.Sum(nil))[:32]
+}
+
+// seal — «значение.подпись».
+func (s *Server) seal(purpose, value string) string {
+	return value + "." + s.sign(purpose, value)
+}
+
+func (s *Server) verify(purpose, token string) (string, bool) {
+	i := strings.LastIndexByte(token, '.')
+	if i < 0 {
+		return "", false
+	}
+	value, sig := token[:i], token[i+1:]
+	if !hmac.Equal([]byte(sig), []byte(s.sign(purpose, value))) {
+		return "", false
+	}
+	return value, true
+}
+
+func (s *Server) currentUser(r *http.Request) (User, error) {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return User{}, err
+	}
+	login, ok := s.verify(purposeSession, c.Value)
+	if !ok {
+		return User{}, errors.New("bad session")
+	}
+	return s.userByLogin(r.Context(), login)
+}
+
+func (s *Server) userByLogin(ctx context.Context, login string) (User, error) {
+	var u User
+	err := s.db.QueryRow(ctx, `
+		SELECT u.id, u.login, u.display_name, u.role, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
+		FROM users u JOIN companies c ON c.id = u.company_id WHERE u.login = $1`, login).
+		Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &u.CompanyID, &u.Company, &u.Region)
+	u.RoleTitle = roleTitle(u.Role)
+	return u, err
+}
+
+// runToken — токен Tool API для запуска агента.
+func (s *Server) runToken(runID int64) string {
+	return s.seal(purposeTool, "run:"+strconv.FormatInt(runID, 10))
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(v) //nolint:errcheck
+}
+
+func httpError(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]string{"error": msg}) //nolint:errcheck
+}
+
+// serverError логирует причину и не раскрывает её клиенту.
+func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpError(w, http.StatusNotFound, "не найдено")
+		return
+	}
+	s.log.Error("request failed", "path", r.URL.Path, "err", err)
+	httpError(w, http.StatusInternalServerError, "внутренняя ошибка")
+}
+
+func pathID(r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return id, err == nil && id > 0
+}
+
+func queryInt(r *http.Request, name string, def, maxValue int) int {
+	v, err := strconv.Atoi(r.URL.Query().Get(name))
+	if err != nil || v <= 0 {
+		return def
+	}
+	return min(v, maxValue)
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+// Flush нужен SSE: обёртка не должна прятать http.Flusher.
+func (r *statusRecorder) Flush() {
+	if f, ok := r.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func logRequests(log *slog.Logger, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/internal/") {
+			log.Info("http", "method", r.Method, "path", r.URL.Path, "status", rec.status, "took", time.Since(start).Round(time.Millisecond))
+		}
+	})
+}

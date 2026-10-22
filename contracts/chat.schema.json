@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chat.schema.json",
+  "title": "Ответ на уточняющий вопрос: POST /v1/chat",
+  "type": "object",
+  "required": ["answer", "claims", "suggested_questions"],
+  "properties": {
+    "answer": {"type": "string"},
+    "claims": {"type": "array", "items": {"$ref": "insight.schema.json#/$defs/claim"}},
+    "suggested_questions": {"type": "array", "items": {"type": "string"}}
+  }
+}

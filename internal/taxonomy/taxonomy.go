@@ -1,0 +1,154 @@
+// Package taxonomy — общий словарь факторов влияния для профиля компании, разметки новостей и скоринга.
+package taxonomy
+
+import (
+	"slices"
+	"strings"
+)
+
+// Факторы влияния: через них новость связывается с бизнесом клиента.
+const (
+	KeyRate        = "key_rate"        // ключевая ставка, стоимость долга
+	FX             = "fx"              // курсы валют
+	Inflation      = "inflation"       // инфляция, цены
+	ConsumerDemand = "consumer_demand" // потребительский спрос, розница
+	Construction   = "construction"    // стройка, ипотека, девелопмент
+	RealEstate     = "real_estate"     // коммерческая недвижимость, аренда
+	OilFuel        = "oil_fuel"        // нефть, топливо
+	Metals         = "metals"          // металлы, сталь
+	AgroFood       = "agro_food"       // агро и продукты
+	Energy         = "energy"          // электроэнергия, газ, тарифы
+	Logistics      = "logistics"       // перевозки, логистика
+	TradeSanctions = "trade_sanctions" // ВЭД, санкции, пошлины
+	TaxRegulation  = "tax_regulation"  // налоги, регулирование, отчётность
+	LaborMarket    = "labor_market"    // рынок труда, зарплаты
+	BudgetGov      = "budget_gov"      // бюджет, госзаказ
+	Finance        = "finance"         // банки, облигации, фондовый рынок
+)
+
+// Factors — все факторы в порядке вывода.
+var Factors = []string{
+	KeyRate, FX, Inflation, ConsumerDemand, Construction, RealEstate, OilFuel, Metals, AgroFood,
+	Energy, Logistics, TradeSanctions, TaxRegulation, LaborMarket, BudgetGov, Finance,
+}
+
+// FactorTitle — подписи для интерфейса и промптов.
+var FactorTitle = map[string]string{
+	KeyRate:        "ключевая ставка и стоимость долга",
+	FX:             "курсы валют",
+	Inflation:      "инфляция и цены",
+	ConsumerDemand: "потребительский спрос",
+	Construction:   "строительство и ипотека",
+	RealEstate:     "недвижимость",
+	OilFuel:        "нефть и топливо",
+	Metals:         "металлы",
+	AgroFood:       "агропром и продовольствие",
+	Energy:         "энергетика и тарифы",
+	Logistics:      "логистика и перевозки",
+	TradeSanctions: "внешняя торговля и санкции",
+	TaxRegulation:  "налоги и регулирование",
+	LaborMarket:    "рынок труда",
+	BudgetGov:      "бюджет и госзаказ",
+	Finance:        "финансовые рынки и банки",
+}
+
+// Roles — роли пользователей из кейса.
+var Roles = []string{"owner", "ceo", "cfo", "chief_accountant", "treasurer", "c_level", "other"}
+
+var RoleTitle = map[string]string{
+	"owner":            "Собственник",
+	"ceo":              "Генеральный директор",
+	"cfo":              "Финансовый директор",
+	"chief_accountant": "Главный бухгалтер",
+	"treasurer":        "Руководитель казначейства",
+	"c_level":          "Руководитель направления",
+	"other":            "Сотрудник",
+}
+
+// RoleFactorWeight — насколько роль чувствительна к фактору. По умолчанию 1.
+var RoleFactorWeight = map[string]map[string]float64{
+	"treasurer":        {KeyRate: 1.6, FX: 1.6, Finance: 1.4, Inflation: 1.1},
+	"cfo":              {KeyRate: 1.4, FX: 1.3, TaxRegulation: 1.5, Inflation: 1.2, Finance: 1.2},
+	"chief_accountant": {TaxRegulation: 3.0, LaborMarket: 1.3, KeyRate: 0.8, FX: 0.9},
+	"ceo":              {ConsumerDemand: 1.2, Construction: 1.2, TradeSanctions: 1.2, Logistics: 1.1},
+	"owner":            {ConsumerDemand: 1.2, Construction: 1.2, TradeSanctions: 1.2, BudgetGov: 1.1},
+}
+
+func RoleWeight(role, factor string) float64 {
+	if w, ok := RoleFactorWeight[role][factor]; ok {
+		return w
+	}
+	return 1
+}
+
+// CountryCurrency — валюта расчётов с контрагентами страны. Неизвестные страны считаем долларовыми.
+var CountryCurrency = map[string]string{
+	"КИТАЙ": "CNY", "ГОНКОНГ": "CNY", "ТУРЦИЯ": "TRY", "ОАЭ": "AED", "ИНДИЯ": "INR",
+	"КАЗАХСТАН": "KZT", "УЗБЕКИСТАН": "UZS", "КИРГИЗИЯ": "KGS", "БЕЛАРУСЬ": "BYN", "БЕЛОРУССИЯ": "BYN",
+	"АРМЕНИЯ": "AMD", "ТАДЖИКИСТАН": "TJS", "АЗЕРБАЙДЖАН": "AZN", "ГРУЗИЯ": "GEL", "МОНГОЛИЯ": "MNT",
+	"США": "USD", "ВЕЛИКОБРИТАНИЯ": "GBP", "ЯПОНИЯ": "JPY", "КОРЕЯ, РЕСПУБЛИКА": "KRW", "ЮЖНАЯ КОРЕЯ": "KRW",
+	"ГЕРМАНИЯ": "EUR", "ИТАЛИЯ": "EUR", "ФРАНЦИЯ": "EUR", "ИСПАНИЯ": "EUR", "НИДЕРЛАНДЫ": "EUR",
+	"ЛАТВИЯ": "EUR", "ЛИТВА": "EUR", "ЭСТОНИЯ": "EUR", "ФИНЛЯНДИЯ": "EUR", "АВСТРИЯ": "EUR",
+	"БЕЛЬГИЯ": "EUR", "ПОЛЬША": "EUR", "ЧЕХИЯ": "EUR", "СЛОВАКИЯ": "EUR", "ГРЕЦИЯ": "EUR", "КИПР": "EUR",
+}
+
+// Currencies — валюты по списку стран без повторов.
+func Currencies(countries []string) []string {
+	var out []string
+	for _, c := range countries {
+		cur, ok := CountryCurrency[c]
+		if !ok {
+			cur = "USD"
+		}
+		if !slices.Contains(out, cur) {
+			out = append(out, cur)
+		}
+	}
+	return out
+}
+
+// okvedFactor — фактор, заданный префиксом кода ОКВЭД. Более длинный префикс точнее.
+type okvedFactor struct {
+	prefix string
+	factor string
+}
+
+var okvedFactors = []okvedFactor{
+	{"06", OilFuel}, {"09.1", OilFuel}, {"19", OilFuel}, {"46.71", OilFuel}, {"47.3", OilFuel}, {"49.5", OilFuel},
+	{"07", Metals}, {"24", Metals}, {"25", Metals}, {"46.72", Metals},
+	{"01", AgroFood}, {"03", AgroFood}, {"10", AgroFood}, {"11", AgroFood}, {"46.2", AgroFood}, {"46.3", AgroFood}, {"46.17", AgroFood},
+	{"05", Energy}, {"35", Energy}, {"36", Energy},
+	{"23", Construction}, {"41", Construction}, {"42", Construction}, {"43", Construction}, {"46.73", Construction},
+	{"68", RealEstate},
+	{"45", ConsumerDemand}, {"47", ConsumerDemand}, {"55", ConsumerDemand}, {"56", ConsumerDemand}, {"13", ConsumerDemand}, {"14", ConsumerDemand},
+	{"49", Logistics}, {"50", Logistics}, {"51", Logistics}, {"52", Logistics}, {"53", Logistics},
+	{"64", Finance}, {"65", Finance}, {"66", Finance},
+	{"42.1", BudgetGov}, {"84", BudgetGov},
+}
+
+// OkvedFactors — отраслевые факторы для кода ОКВЭД.
+func OkvedFactors(code string) []string {
+	var out []string
+	for _, of := range okvedFactors {
+		if strings.HasPrefix(code, of.prefix) && !slices.Contains(out, of.factor) {
+			out = append(out, of.factor)
+		}
+	}
+	return out
+}
+
+// IndicatorTitle — названия показателей прогнозов банка.
+var IndicatorTitle = map[string]string{
+	"key_rate_eop":      "ключевая ставка на конец года",
+	"key_rate_avg":      "средняя ключевая ставка за год",
+	"cpi_dec_dec":       "инфляция (дек./дек.)",
+	"usd_rub_eop":       "курс доллара на конец года",
+	"cny_rub_eop":       "курс юаня на конец года",
+	"gdp_yoy":           "рост ВВП",
+	"investment_yoy":    "динамика инвестиций",
+	"consumption_yoy":   "рост потребления",
+	"imports_yoy":       "рост импорта",
+	"unemployment_eop":  "безработица на конец года",
+	"nominal_wages_yoy": "рост номинальных зарплат",
+	"retail_yoy":        "рост розничного оборота",
+}

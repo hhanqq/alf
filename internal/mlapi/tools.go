@@ -1,0 +1,99 @@
+package mlapi
+
+import (
+	"encoding/json"
+	"time"
+)
+
+// Ответы Tool API. Поле Ref — идентификатор источника для Claim.Sources.
+//
+//	GET  {base}/news               новость текущего запуска            → ToolNews
+//	GET  {base}/company_profile    профиль компании пользователя       → ToolProfile
+//	GET  {base}/relevance          почему новость отобрана для компании → ToolRelevance
+//	GET  {base}/counterparties     ?direction=suppliers|customers&limit → []ToolCounterparty
+//	GET  {base}/search_news        ?q=&days=&limit=                    → []ToolNews
+//	GET  {base}/search_analytics   ?q=&factor=&limit=                  → []ToolChunk
+//	GET  {base}/bank_forecasts     ?indicator=                         → []ToolForecast
+//	GET  {base}/market_data        ?indicator=key_rate|usd_rub|eur_rub|cny_rub&days= → ToolMarket
+//	POST {base}/log_step           LogStep                             → 204
+
+type ToolNews struct {
+	Ref         string      `json:"ref"`
+	ID          int64       `json:"id"`
+	Title       string      `json:"title"`
+	Summary     string      `json:"summary,omitzero"`
+	Body        string      `json:"body,omitzero"`
+	Source      string      `json:"source"`
+	URL         string      `json:"url"`
+	PublishedAt time.Time   `json:"published_at"`
+	Enrichment  *Enrichment `json:"enrichment,omitzero"`
+	Score       float64     `json:"score,omitzero"` // близость к запросу в search_news
+}
+
+type ToolProfile struct {
+	Ref       string          `json:"ref"`
+	CompanyID string          `json:"company_id"`
+	Text      string          `json:"text"`
+	Features  json.RawMessage `json:"features"` // profile.Features
+}
+
+// MatchedFactor — фактор, по которому новость связана с компанией.
+type MatchedFactor struct {
+	Factor  string   `json:"factor"`
+	Title   string   `json:"title"`
+	Weight  float64  `json:"weight"`
+	Reasons []string `json:"reasons"` // почему компания чувствительна к фактору
+	Ref     string   `json:"ref"`     // feature:exposure.<factor>
+}
+
+// ToolRelevance — разложение скоринга «компания × новость».
+type ToolRelevance struct {
+	Score      float64            `json:"score"`
+	Components map[string]float64 `json:"components"` // factor, sector, geo, semantic, importance, trust, recency
+	Matched    []MatchedFactor    `json:"matched"`
+	Reasons    []string           `json:"reasons"` // отрасль, география, контрагенты — человекочитаемо
+}
+
+type ToolCounterparty struct {
+	Ref       string  `json:"ref"`
+	ID        string  `json:"id"`
+	OkvedName string  `json:"okved_name,omitzero"`
+	Section   string  `json:"okved_section,omitzero"`
+	Region    string  `json:"region,omitzero"`
+	AmountRub float64 `json:"amount_rub"`
+	Share     float64 `json:"share"`
+}
+
+type ToolChunk struct {
+	Ref         string  `json:"ref"`
+	DocID       string  `json:"doc_id"`
+	DocTitle    string  `json:"doc_title"`
+	PublishedOn string  `json:"published_on"`
+	Stale       bool    `json:"stale"`
+	Page        int     `json:"page"`
+	Content     string  `json:"content"`
+	Score       float64 `json:"score"`
+}
+
+type ToolForecast struct {
+	Ref       string  `json:"ref"`
+	Indicator string  `json:"indicator"`
+	Period    string  `json:"period"`
+	Value     float64 `json:"value"`
+	Unit      string  `json:"unit"`
+	DocID     string  `json:"doc_id"`
+	DocTitle  string  `json:"doc_title"`
+	Page      int     `json:"page"`
+	Note      string  `json:"note,omitzero"`
+}
+
+type MarketPoint struct {
+	Date  string  `json:"date"`
+	Value float64 `json:"value"`
+}
+
+type ToolMarket struct {
+	Ref       string        `json:"ref"`
+	Indicator string        `json:"indicator"`
+	Points    []MarketPoint `json:"points"` // по возрастанию даты
+}

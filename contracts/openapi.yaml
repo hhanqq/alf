@@ -1,0 +1,299 @@
+openapi: 3.1.0
+info:
+  title: Новостная аналитика для крупного бизнеса
+  version: 0.1.0
+  description: |
+    Публичное API интерфейса (/api) работает от имени демо-пользователя: сессия — подписанная cookie `alf_session`.
+    Tool API (/internal/tools, отдельный внутренний порт 8079, наружу не публикуется) вызывает агент ML с токеном запуска (Authorization: Bearer run:<id>.<подпись>);
+    токен привязан к запуску агента и компании пользователя, инструменты только читают, каждый вызов пишется в agent_steps.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: session
+  - name: feed
+  - name: insights
+  - name: data
+  - name: tools
+    description: Инструменты агента ML
+
+paths:
+  /api/health:
+    get:
+      tags: [session]
+      summary: Проверка доступности
+      responses:
+        "200": {description: OK}
+  /api/users:
+    get:
+      tags: [session]
+      summary: Демо-пользователи для входа
+      responses:
+        "200":
+          description: Пользователи с ролями и компаниями
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/User"}}
+  /api/session:
+    post:
+      tags: [session]
+      summary: Войти как демо-пользователь
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, required: [login], properties: {login: {type: string, example: fuel-cfo}}}
+      responses:
+        "200": {description: Сессия создана, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "404": {description: Нет такого пользователя}
+    delete:
+      tags: [session]
+      summary: Выйти
+      responses:
+        "204": {description: Сессия закрыта}
+  /api/me:
+    get:
+      tags: [session]
+      responses:
+        "200": {description: Текущий пользователь, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "401": {description: Нет сессии}
+  /api/profile:
+    get:
+      tags: [data]
+      summary: Профиль компании — «как мы видим вашу компанию»
+      responses:
+        "200": {description: Признаки, факторы влияния с объяснениями, текст профиля}
+  /api/feed:
+    get:
+      tags: [feed]
+      summary: Персональная лента для компании и роли
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
+      responses:
+        "200":
+          description: Сюжеты по убыванию релевантности
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/FeedItem"}}
+  /api/stories/{id}:
+    get:
+      tags: [feed]
+      summary: Все публикации сюжета (переход к первоисточникам)
+      parameters: [{$ref: "#/components/parameters/id"}]
+      responses:
+        "200": {description: Публикации}
+  /api/stories/{id}/insight:
+    post:
+      tags: [insights]
+      summary: Получить разбор сюжета (агент ML), поток SSE
+      description: |
+        События: `run` {run_id}, `step` (Step — ход работы агента), `done` {insight_id, cached}, `error` {message}.
+        Готовый разбор кэшируется по (сюжет, хэш профиля, роль). `?refresh=1` — пересобрать.
+      parameters:
+        - {$ref: "#/components/parameters/id"}
+        - {name: refresh, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200": {description: text/event-stream}
+        "404": {description: Сюжета нет в ленте пользователя}
+  /api/insights/{id}:
+    get:
+      tags: [insights]
+      summary: Разбор с расшифровкой источников и трассой агента
+      parameters: [{$ref: "#/components/parameters/id"}]
+      responses:
+        "200": {description: "insight (contracts/insight.schema.json), validation, sources, trace, news"}
+  /api/insights/{id}/chat:
+    post:
+      tags: [insights]
+      summary: Уточняющий вопрос по разбору
+      parameters: [{$ref: "#/components/parameters/id"}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: {type: string}
+                history: {type: array, items: {type: object, properties: {role: {type: string}, content: {type: string}}}}
+      responses:
+        "200": {description: "response (contracts/chat.schema.json), validation, sources"}
+        "502": {description: ML-сервис не ответил}
+  /api/insights/{id}/feedback:
+    post:
+      tags: [insights]
+      summary: Оценка разбора
+      parameters: [{$ref: "#/components/parameters/id"}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: {type: integer, enum: [1, -1]}
+                reason: {type: string, enum: [useful, not_relevant, wrong_facts, too_generic, no_bank_view, other]}
+                comment: {type: string}
+      responses:
+        "204": {description: Принято}
+  /api/market:
+    get:
+      tags: [data]
+      summary: Данные ЦБ и прогноз банка по показателю
+      parameters:
+        - {name: indicator, in: query, schema: {type: string, enum: [key_rate, usd_rub, eur_rub, cny_rub]}}
+        - {name: days, in: query, schema: {type: integer, default: 90}}
+      responses:
+        "200": {description: market (ToolMarket) и forecasts}
+  /api/analytics/docs:
+    get:
+      tags: [data]
+      summary: Каталог аналитики Альфа-Банка
+      responses:
+        "200": {description: Документы с датой, факторами и признаком устаревания}
+  /api/sources:
+    get:
+      tags: [data]
+      summary: Расшифровка ссылок на источники
+      parameters:
+        - {name: refs, in: query, schema: {type: string}, example: "news:1,chunk:5"}
+      responses:
+        "200": {description: Карта ref → Source}
+  /api/metrics:
+    get:
+      tags: [data]
+      summary: Метрики качества и мониторинга
+      responses:
+        "200": {description: Конвейер, обоснованность разборов, обратная связь, расход LLM}
+
+  /internal/tools/news:
+    get:
+      tags: [tools]
+      summary: Новость текущего запуска с разметкой
+      security: [{runToken: []}]
+      responses: {"200": {description: ToolNews}}
+  /internal/tools/company_profile:
+    get:
+      tags: [tools]
+      summary: Профиль компании пользователя
+      security: [{runToken: []}]
+      responses: {"200": {description: ToolProfile}}
+  /internal/tools/relevance:
+    get:
+      tags: [tools]
+      summary: Почему новость отобрана для компании (разложение скоринга)
+      security: [{runToken: []}]
+      responses: {"200": {description: ToolRelevance}}
+  /internal/tools/counterparties:
+    get:
+      tags: [tools]
+      summary: Крупнейшие контрагенты по платежам (без внутренних переводов)
+      security: [{runToken: []}]
+      parameters:
+        - {name: direction, in: query, schema: {type: string, enum: [suppliers, customers]}}
+        - {name: limit, in: query, schema: {type: integer, maximum: 5}}
+      responses: {"200": {description: "ToolCounterparty[]"}}
+  /internal/tools/search_news:
+    get:
+      tags: [tools]
+      summary: Семантический поиск по деловым новостям
+      security: [{runToken: []}]
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string}}
+        - {name: days, in: query, schema: {type: integer, default: 14}}
+        - {name: limit, in: query, schema: {type: integer, default: 5}}
+      responses: {"200": {description: "ToolNews[]"}}
+  /internal/tools/search_analytics:
+    get:
+      tags: [tools]
+      summary: RAG по аналитике Альфа-Банка
+      security: [{runToken: []}]
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string}}
+        - {name: factor, in: query, schema: {type: string}, description: Фильтр по фактору влияния документа}
+        - {name: limit, in: query, schema: {type: integer, default: 3}}
+      responses: {"200": {description: "ToolChunk[] с датой документа, страницей и признаком устаревания"}}
+  /internal/tools/bank_forecasts:
+    get:
+      tags: [tools]
+      summary: Прогнозы Альфа-Банка
+      security: [{runToken: []}]
+      parameters:
+        - {name: indicator, in: query, schema: {type: string}, example: key_rate_eop}
+      responses: {"200": {description: "ToolForecast[]"}}
+  /internal/tools/market_data:
+    get:
+      tags: [tools]
+      summary: Ставка и курсы ЦБ
+      security: [{runToken: []}]
+      parameters:
+        - {name: indicator, in: query, required: true, schema: {type: string, enum: [key_rate, usd_rub, eur_rub, cny_rub]}}
+        - {name: days, in: query, schema: {type: integer, default: 30}}
+      responses: {"200": {description: ToolMarket}}
+  /internal/tools/log_step:
+    post:
+      tags: [tools]
+      summary: Записать шаг агента (план, вызов LLM, самопроверку) и расход токенов
+      security: [{runToken: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, title]
+              properties:
+                kind: {type: string, enum: [plan, llm, check, final]}
+                title: {type: string}
+                detail: {}
+                model: {type: string}
+                tokens_in: {type: integer}
+                tokens_out: {type: integer}
+                cost_rub: {type: number}
+      responses: {"204": {description: Записано}}
+
+components:
+  securitySchemes:
+    runToken: {type: http, scheme: bearer}
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: integer}}
+  schemas:
+    User:
+      type: object
+      properties:
+        id: {type: integer}
+        login: {type: string}
+        display_name: {type: string}
+        role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, c_level, other]}
+        role_title: {type: string}
+        company_id: {type: string}
+        company: {type: string, description: Вид деятельности — компании в данных обезличены}
+        region: {type: string}
+    FeedItem:
+      type: object
+      properties:
+        story_id: {type: integer}
+        news_id: {type: integer}
+        title: {type: string}
+        summary: {type: string}
+        source: {type: string}
+        url: {type: string}
+        published_at: {type: string, format: date-time}
+        score: {type: number}
+        relevance:
+          type: object
+          description: Разложение скора — блок «почему вам»
+          properties:
+            score: {type: number}
+            components: {type: object, additionalProperties: {type: number}}
+            matched:
+              type: array
+              items:
+                type: object
+                properties:
+                  factor: {type: string}
+                  title: {type: string}
+                  weight: {type: number}
+                  reasons: {type: array, items: {type: string}}
+                  ref: {type: string}
+            reasons: {type: array, items: {type: string}}
+        factors: {type: array, items: {type: string}}
+        sources: {type: integer, description: Публикаций в сюжете}
+        insight_id: {type: [integer, "null"]}

@@ -1,0 +1,138 @@
+name: alf
+
+x-go: &go
+  build: .
+  image: alf-go
+  environment: &go-env
+    DATABASE_URL: postgres://${POSTGRES_USER:-alf}:${POSTGRES_PASSWORD:-alf}@postgres:5432/${POSTGRES_DB:-alf}?sslmode=disable
+    EMBEDDINGS_URL: http://embeddings
+    ML_URL: ${ML_URL:-http://ml:8090}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-alf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alf}
+      POSTGRES_DB: ${POSTGRES_DB:-alf}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Локальные эмбеддинги multilingual-e5-base (768). Модель скачивается при первом старте (~1,1 ГБ).
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    command: ["--model-id", "intfloat/multilingual-e5-base", "--revision", "d128750597153bb5987e10b1c3493a34e5a4502a"]
+    ports:
+      - "127.0.0.1:${EMBEDDINGS_PORT:-8081}:80"
+    volumes:
+      - hfcache:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 120
+    restart: unless-stopped
+
+  migrate:
+    <<: *go
+    command: ["/app/migrate", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Загрузка CSV кейса. Повторный запуск на тех же файлах пропускается по контрольной сумме.
+  importer:
+    <<: *go
+    command: ["/app/importer", "-data", "/data"]
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Профили компаний целевого сегмента и демо-пользователи.
+  profiler:
+    <<: *go
+    command: ["/app/profiler"]
+    depends_on:
+      importer:
+        condition: service_completed_successfully
+      embeddings:
+        condition: service_healthy
+
+  # Аналитика Альфа-Банка: каталог, прогнозы, тезисы; распознанный текст от ML — data/analytics/chunks.json.
+  analytics:
+    <<: *go
+    command: ["/app/analytics", "-seed", "/app/seed/analytics.json", "-chunks", "/data/analytics/chunks.json"]
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      embeddings:
+        condition: service_healthy
+
+  collector:
+    <<: *go
+    command: ["/app/collector", "-demo", "/app/seed/demo_news.json"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ML-сервис. Сейчас — заглушка по контракту (internal/mlapi). Настоящий сервис ML подменяет этот блок
+  # (build: ./ml) или задаётся через ML_URL.
+  ml:
+    <<: *go
+    command: ["/app/mlstub"]
+    environment:
+      PORT: "8090"
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://changellenge.up.railway.app/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8090/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  pipeline:
+    <<: *go
+    command: ["/app/pipeline"]
+    depends_on:
+      profiler:
+        condition: service_completed_successfully
+      ml:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    <<: *go
+    command: ["/app/api"]
+    environment:
+      <<: *go-env
+      # Пустой APP_SECRET — случайный секрет при старте: сессии сбрасываются при перезапуске.
+      APP_SECRET: ${APP_SECRET:-}
+      # Tool API слушается на внутреннем порту, который наружу не публикуется: к нему обращается только ML.
+      INTERNAL_PORT: "8079"
+      TOOLS_BASE_URL: http://api:8079/internal/tools
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      embeddings:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  hfcache:

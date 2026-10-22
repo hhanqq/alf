@@ -1,0 +1,292 @@
+// Клиент API backend. Типы повторяют internal/api и internal/mlapi.
+
+export type ClaimKind = 'fact' | 'alfa_analytics' | 'model';
+
+export interface Claim {
+    text: string;
+    kind: ClaimKind;
+    sources: string[];
+    product?: string;
+}
+
+export interface Insight {
+    headline: string;
+    what_happened: Claim[];
+    why_it_matters: Claim[];
+    risks: Claim[];
+    opportunities: Claim[];
+    actions: Claim[];
+    bank_view: Claim[];
+    confidence: number;
+    limitations: string[];
+    model: string;
+    prompt_version: string;
+}
+
+export interface User {
+    id: number;
+    login: string;
+    display_name: string;
+    role: string;
+    role_title: string;
+    company_id: string;
+    company: string;
+    region: string;
+}
+
+export interface MatchedFactor {
+    factor: string;
+    title: string;
+    weight: number;
+    reasons: string[];
+    ref: string;
+}
+
+export interface Relevance {
+    score: number;
+    components: Record<string, number>;
+    matched: MatchedFactor[];
+    reasons: string[];
+}
+
+export interface FeedItem {
+    story_id: number;
+    news_id: number;
+    title: string;
+    summary: string;
+    source: string;
+    source_id: string;
+    url: string;
+    published_at: string;
+    score: number;
+    relevance: Relevance;
+    factors: string[];
+    event_type: string;
+    sources: number;
+    insight_id: number | null;
+}
+
+export interface Counterparty {
+    id: string;
+    okved_name?: string;
+    okved_section?: string;
+    region?: string;
+    amount_rub: number;
+    share: number;
+}
+
+export interface Exposure {
+    factor: string;
+    title: string;
+    weight: number;
+    reasons: string[];
+}
+
+export interface Features {
+    company_id: string;
+    okved_code: string;
+    okved_name: string;
+    okved_section: string;
+    okved_section_name: string;
+    revenue_rub: number;
+    region?: string;
+    products: string[];
+    fts_countries: string[];
+    currencies: string[];
+    suppliers: Counterparty[];
+    customers: Counterparty[];
+    group_size: number;
+    linked_companies: number;
+}
+
+export interface Profile {
+    company_id: string;
+    text: string;
+    features: Features;
+    exposures: Exposure[];
+}
+
+export interface Source {
+    ref: string;
+    kind: 'news' | 'analytics' | 'forecast' | 'market' | 'counterparty' | 'feature';
+    title: string;
+    text?: string;
+    url?: string;
+    date?: string;
+    page?: number;
+    stale?: boolean;
+    value?: number;
+}
+
+export interface TraceStep {
+    seq: number;
+    kind: string;
+    tool?: string;
+    args?: Record<string, string>;
+    result?: { title?: string; detail?: unknown } & Record<string, unknown>;
+    error?: string;
+    duration_ms?: number;
+}
+
+export interface NewsItem {
+    id: number;
+    title: string;
+    summary?: string;
+    source: string;
+    url: string;
+    published_at: string;
+    enrichment?: { event_type?: string; factors?: string[] };
+}
+
+export interface InsightView {
+    id: number;
+    story_id: number;
+    created_at: string;
+    insight: Insight;
+    validation: { claims: number; dropped: number; problems: string[] };
+    sources: Record<string, Source>;
+    trace: TraceStep[];
+    news: NewsItem;
+    feedback: number | null;
+}
+
+export interface ChatResult {
+    response: { answer: string; claims: Claim[]; suggested_questions: string[] };
+    sources: Record<string, Source>;
+}
+
+export interface MarketPoint {
+    date: string;
+    value: number;
+}
+
+export interface Forecast {
+    ref: string;
+    indicator: string;
+    period: string;
+    value: number;
+    unit: string;
+    doc_title: string;
+    page: number;
+}
+
+export interface MarketData {
+    market: { indicator: string; points: MarketPoint[] };
+    forecasts: Forecast[];
+}
+
+export interface Metrics {
+    news_by_status: Record<string, number>;
+    insights: {
+        total: number;
+        failed_runs: number;
+        avg_confidence: number;
+        avg_agent_steps: number;
+        claims: number;
+        dropped_claims: number;
+        grounded_share: number;
+        without_bank_view: number;
+    };
+    feedback: { likes: number; dislikes: number };
+    dislike_reasons: Record<string, number>;
+    llm_spent_today_rub: number;
+    sources_with_errors: number;
+}
+
+export interface AgentStep {
+    seq: number;
+    kind: string;
+    title: string;
+    detail?: string;
+}
+
+export class UnauthorizedError extends Error {}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const r = await fetch(path, {
+        credentials: 'same-origin',
+        ...init,
+        headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+    });
+    if (r.status === 401) throw new UnauthorizedError('Нужно выбрать пользователя');
+    if (!r.ok) {
+        const body = (await r.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Сервер ответил ${r.status}`);
+    }
+    return (r.status === 204 ? null : await r.json()) as T;
+}
+
+export const api = {
+    users: () => request<User[]>('/api/users'),
+    login: (login: string) => request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login }) }),
+    logout: () => request<null>('/api/session', { method: 'DELETE' }),
+    me: () => request<User>('/api/me'),
+    profile: () => request<Profile>('/api/profile'),
+    feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
+    story: (id: number) =>
+        request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
+    insight: (id: number) => request<InsightView>(`/api/insights/${id}`),
+    chat: (id: number, question: string, history: { role: string; content: string }[]) =>
+        request<ChatResult>(`/api/insights/${id}/chat`, {
+            method: 'POST',
+            body: JSON.stringify({ question, history }),
+        }),
+    feedback: (id: number, rating: 1 | -1, reason: string) =>
+        request<null>(`/api/insights/${id}/feedback`, {
+            method: 'POST',
+            body: JSON.stringify({ rating, reason }),
+        }),
+    market: (indicator: string, days = 90) =>
+        request<MarketData>(`/api/market?indicator=${indicator}&days=${days}`),
+    metrics: () => request<Metrics>('/api/metrics'),
+};
+
+/**
+ * Запускает агента для сюжета и читает SSE-поток шагов.
+ * Возвращает id готового разбора.
+ */
+export async function runInsight(
+    storyId: number,
+    refresh: boolean,
+    onStep: (step: AgentStep) => void,
+    signal?: AbortSignal,
+): Promise<number> {
+    const r = await fetch(`/api/stories/${storyId}/insight${refresh ? '?refresh=1' : ''}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal,
+    });
+    if (r.status === 401) throw new UnauthorizedError('Нужно выбрать пользователя');
+    if (!r.ok || !r.body) {
+        const body = (await r.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? 'Не удалось запустить разбор');
+    }
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    let insightId: number | null = null;
+    let failure: string | null = null;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+            const chunk = buf.slice(0, i);
+            buf = buf.slice(i + 2);
+            let event = 'message';
+            let data = '';
+            for (const line of chunk.split('\n')) {
+                if (line.startsWith('event:')) event = line.slice(6).trim();
+                else if (line.startsWith('data:')) data += line.slice(5).trim();
+            }
+            const payload = data ? JSON.parse(data) : {};
+            if (event === 'step') onStep(payload as AgentStep);
+            if (event === 'done') insightId = payload.insight_id;
+            if (event === 'error') failure = payload.message;
+        }
+    }
+    if (failure) throw new Error(failure);
+    if (insightId === null) throw new Error('Разбор не получен, попробуйте ещё раз');
+    return insightId;
+}

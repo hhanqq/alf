@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "insight.schema.json",
+  "title": "Персональный разбор события: событие insight в SSE-потоке POST /v1/insight",
+  "type": "object",
+  "required": ["headline", "what_happened", "why_it_matters", "risks", "opportunities", "actions", "bank_view", "confidence", "limitations", "model", "prompt_version"],
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "required": ["text", "kind", "sources"],
+      "properties": {
+        "text": {"type": "string"},
+        "kind": {
+          "enum": ["fact", "alfa_analytics", "model"],
+          "description": "fact — факт из новости или данных; alfa_analytics — позиция Альфа-Банка из его материалов; model — вывод модели"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^(news|chunk|forecast|market|counterparty|feature):.+$"},
+          "description": "Значения поля ref из ответов Tool API. Backend отбрасывает утверждение, если: источников нет или они не существуют; alfa_analytics без chunk:/forecast:; fact без news:/market:/counterparty:"
+        },
+        "product": {"type": "string", "description": "Только для actions: loan, deposit, fx_hedge, guarantee, ved_support, salary_project"}
+      }
+    },
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}}
+  },
+  "properties": {
+    "headline": {"type": "string", "description": "Суть для этой компании одной строкой"},
+    "what_happened": {"$ref": "#/$defs/claims", "description": "Что произошло: факты, участники, сроки"},
+    "why_it_matters": {"$ref": "#/$defs/claims", "description": "Почему важно этой компании: связь с признаками профиля"},
+    "risks": {"$ref": "#/$defs/claims"},
+    "opportunities": {"$ref": "#/$defs/claims"},
+    "actions": {"$ref": "#/$defs/claims", "description": "Что делать: конкретные направления действий, вопросы для анализа"},
+    "bank_view": {"$ref": "#/$defs/claims", "description": "Как оценивает банк: только kind=alfa_analytics"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "limitations": {"type": "array", "items": {"type": "string"}, "description": "Чего не хватило для вывода, противоречия, устаревшие материалы"},
+    "model": {"type": "string"},
+    "prompt_version": {"type": "string"}
+  }
+}
