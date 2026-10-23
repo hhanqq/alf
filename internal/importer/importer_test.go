@@ -31,8 +31,12 @@ func TestRun(t *testing.T) {
 			t.Errorf("%s: nulled columns %v, want %v", name, keys, nulled)
 		}
 	}
-	checkFile("companies", stats.Companies, 6, 2,
+	checkFile("companies", stats.Companies, 7, 2,
 		"AMOUNT_WORKERS_FNS_GRADATION", "NEGATIVEMARK", "REVENUE_COMPANY")
+	// Заполнитель 1000 — у U_4 и у одной из строк неоднозначного U_2; невалидное «abc» у U_3 считается отдельно.
+	if stats.Companies.RevenuePlaceholders != 2 || stats.Companies.Nulled["REVENUE_COMPANY"] != 1 {
+		t.Errorf("revenue placeholders = %d, nulled = %d", stats.Companies.RevenuePlaceholders, stats.Companies.Nulled["REVENUE_COMPANY"])
+	}
 	checkFile("person links", stats.PersonLinks, 4, 0)
 	checkFile("payments", stats.Payments, 5, 1)
 
@@ -41,7 +45,7 @@ func TestRun(t *testing.T) {
 		PersonLinks:         stats.PersonLinks,
 		Payments:            stats.Payments,
 		AmbiguousCompanyIDs: []string{"U_2"},
-		CompaniesLoaded:     2,
+		CompaniesLoaded:     3,
 		PersonLinksLoaded:   3,
 		PersonLinksSkipped:  1,
 		PaymentsLoaded:      2,
@@ -79,6 +83,10 @@ func TestRun(t *testing.T) {
 	if negative != nil || revenue != nil || workers != nil {
 		t.Errorf("U_3 invalid values must be NULL: %v %v %v", negative, revenue, workers)
 	}
+	var placeholder *float64
+	if err := conn.QueryRow(ctx, `SELECT revenue::float8 FROM companies WHERE id = 'U_4'`).Scan(&placeholder); err != nil || placeholder != nil {
+		t.Errorf("U_4 revenue placeholder 1000 must be NULL: %v, err %v", placeholder, err)
+	}
 
 	var city string
 	err = conn.QueryRow(ctx, `SELECT city FROM person_links WHERE person_id = 'F_1' AND company_id = 'U_3'`).Scan(&city)
@@ -108,11 +116,11 @@ func TestRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	forced, err := Run(ctx, conn, "testdata", true, log)
-	if err != nil || forced.CompaniesLoaded != 2 || forced.PaymentsLoaded != 2 || forced.CompaniesDeleted != 1 {
+	if err != nil || forced.CompaniesLoaded != 3 || forced.PaymentsLoaded != 2 || forced.CompaniesDeleted != 1 {
 		t.Errorf("forced run: %+v err=%v", forced, err)
 	}
 	var left []string
-	rows, err := conn.Query(ctx, `SELECT id FROM companies WHERE id LIKE 'U\_%' ESCAPE '\' AND id NOT IN ('U_1', 'U_3') ORDER BY id`)
+	rows, err := conn.Query(ctx, `SELECT id FROM companies WHERE id LIKE 'U\_%' ESCAPE '\' AND id NOT IN ('U_1', 'U_3', 'U_4') ORDER BY id`)
 	if err == nil {
 		left, err = pgx.CollectRows(rows, pgx.RowTo[string])
 	}

@@ -16,6 +16,8 @@ type FileStats struct {
 	Rows     int            `json:"rows"`
 	Rejected int            `json:"rejected"`               // строки, которые нельзя загрузить
 	Nulled   map[string]int `json:"nulled_values,omitzero"` // невалидные значения, заменённые на NULL
+
+	RevenuePlaceholders int `json:"revenue_placeholders,omitzero"` // REVENUE_COMPANY = 1000 («нет данных») → NULL
 }
 
 func (s *FileStats) null(col string) {
@@ -133,6 +135,19 @@ func (r record) number(col string) any {
 		return nil
 	}
 	return *v
+}
+
+// revenuePlaceholder — технический заполнитель выручки в выгрузке: 1000 означает «нет данных».
+const revenuePlaceholder = 1000.0
+
+// revenue — выручка; заполнитель 1000 становится NULL и учитывается отдельно от невалидных значений.
+func (r record) revenue(col string) any {
+	v := r.number(col)
+	if v == any(revenuePlaceholder) {
+		r.stats.RevenuePlaceholders++
+		return nil
+	}
+	return v
 }
 
 // okvedDivision — раздел ОКВЭД2 верхнего уровня (две первые цифры): "46.51" → 46, "41.2" → 41.

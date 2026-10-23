@@ -18,7 +18,7 @@
           "type": "array",
           "minItems": 1,
           "items": {"type": "string", "pattern": "^(news|chunk|forecast|market|counterparty|feature):.+$"},
-          "description": "Значения поля ref из ответов Tool API. Backend отбрасывает утверждение, если: источников нет или они не существуют; alfa_analytics без chunk:/forecast:; fact без news:/market:/counterparty:"
+          "description": "Значения поля ref из ответов Tool API. Backend проверяет только существование ссылок и соответствие типа: убирает несуществующие ссылки и отбрасывает утверждение, если ссылок не осталось, если alfa_analytics без chunk:/forecast:, fact без news:/market:/counterparty:. Подтверждает ли источник текст по смыслу, backend не проверяет"
         },
         "product": {"type": "string", "description": "Только для actions: loan, deposit, fx_hedge, guarantee, ved_support, salary_project"}
       }
@@ -32,8 +32,8 @@
     "risks": {"$ref": "#/$defs/claims"},
     "opportunities": {"$ref": "#/$defs/claims"},
     "actions": {"$ref": "#/$defs/claims", "description": "Что делать: конкретные направления действий, вопросы для анализа"},
-    "bank_view": {"$ref": "#/$defs/claims", "description": "Как оценивает банк: только kind=alfa_analytics"},
-    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "bank_view": {"$ref": "#/$defs/claims", "description": "Как оценивает банк: только kind=alfa_analytics. Нет материалов банка по теме — пустой массив и запись об этом в limitations"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1, "description": "Полнота оснований (эвристика), не вероятность того, что вывод верен"},
     "limitations": {"type": "array", "items": {"type": "string"}, "description": "Чего не хватило для вывода, противоречия, устаревшие материалы"},
     "model": {"type": "string"},
     "prompt_version": {"type": "string"}

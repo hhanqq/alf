@@ -26,7 +26,7 @@ paths:
   /api/users:
     get:
       tags: [session]
-      summary: Демо-пользователи для входа
+      summary: Демо-пользователи — подсказка на странице входа (без паролей)
       responses:
         "200":
           description: Пользователи с ролями и компаниями
@@ -36,14 +36,20 @@ paths:
   /api/session:
     post:
       tags: [session]
-      summary: Войти как демо-пользователь
+      summary: Войти как демо-пользователь по логину и паролю (пароль — DEMO_PASSWORD, по умолчанию alfa-demo-2026)
       requestBody:
         content:
           application/json:
-            schema: {type: object, required: [login], properties: {login: {type: string, example: fuel-cfo}}}
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login: {type: string, example: fuel-cfo}
+                password: {type: string, example: alfa-demo-2026}
       responses:
         "200": {description: Сессия создана, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
-        "404": {description: Нет такого пользователя}
+        "400": {description: Тело запроса не JSON}
+        "401": {description: "Неверный логин или пароль — один ответ для неизвестного логина и неверного пароля: {\"error\": \"Неверный логин или пароль\"}"}
     delete:
       tags: [session]
       summary: Выйти
@@ -175,7 +181,7 @@ paths:
       tags: [tools]
       summary: Профиль компании пользователя
       security: [{runToken: []}]
-      responses: {"200": {description: ToolProfile}}
+      responses: {"200": {description: "ToolProfile: features — признаки компании (profile.Features), в т.ч. fts_countries, assumed_currencies (валюта расчётов — предположение по стране, в данных её нет), payment_recipients, payment_senders, recipient_sections, sender_sections, top_recipient_share, top_sender_share"}}
   /internal/tools/relevance:
     get:
       tags: [tools]
@@ -185,12 +191,13 @@ paths:
   /internal/tools/counterparties:
     get:
       tags: [tools]
-      summary: Крупнейшие контрагенты по платежам (без внутренних переводов)
+      summary: Крупнейшие получатели или отправители платежей компании (без переводов самой себе)
+      description: Платёж подтверждает денежное взаимодействие, но не тип отношений (поставка, аренда, заём).
       security: [{runToken: []}]
       parameters:
-        - {name: direction, in: query, schema: {type: string, enum: [suppliers, customers]}}
+        - {name: direction, in: query, schema: {type: string, enum: [recipients, senders], default: recipients}, description: "recipients — кому компания платит, senders — кто платит компании; другое значение — 400"}
         - {name: limit, in: query, schema: {type: integer, maximum: 5}}
-      responses: {"200": {description: "ToolCounterparty[]"}}
+      responses: {"200": {description: "ToolCounterparty[]: share — доля в платежах (recipients) или поступлениях (senders)"}, "400": {description: Неверный direction}}
   /internal/tools/search_news:
     get:
       tags: [tools]

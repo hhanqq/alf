@@ -36,15 +36,18 @@ type Features struct {
 	City        string  `json:"city,omitzero"`
 
 	Products     []string `json:"products"`      // продукты банка: loan, deposit, leasing ...
-	FTSCountries []string `json:"fts_countries"` // страны внешней торговли по ФТС
-	Currencies   []string `json:"currencies"`
+	FTSCountries []string `json:"fts_countries"` // страны внешней торговли по ФТС: без направления (импорт или экспорт) и валюты
+	// AssumedCurrencies — гипотеза о валютах расчётов по странам ФТС (taxonomy.CountryCurrency): в данных валюты нет.
+	AssumedCurrencies []string `json:"assumed_currencies"`
 
-	Suppliers        []Counterparty     `json:"suppliers"` // кому компания платит
-	Customers        []Counterparty     `json:"customers"` // кто платит компании
-	SupplierSections map[string]float64 `json:"supplier_sections"`
-	CustomerSections map[string]float64 `json:"customer_sections"`
-	TopSupplierShare float64            `json:"top_supplier_share"`
-	TopCustomerShare float64            `json:"top_customer_share"`
+	// Контрагенты по платежам. Платёж подтверждает денежное взаимодействие, но не тип отношений:
+	// получатель платежа не обязательно поставщик, отправитель — не обязательно покупатель.
+	PaymentRecipients []Counterparty     `json:"payment_recipients"` // кому компания платит
+	PaymentSenders    []Counterparty     `json:"payment_senders"`    // кто платит компании
+	RecipientSections map[string]float64 `json:"recipient_sections"` // доля платежей по разделам ОКВЭД получателей
+	SenderSections    map[string]float64 `json:"sender_sections"`    // доля поступлений по разделам ОКВЭД отправителей
+	TopRecipientShare float64            `json:"top_recipient_share"`
+	TopSenderShare    float64            `json:"top_sender_share"`
 
 	GroupID         string   `json:"group_id,omitzero"`
 	GroupSize       int      `json:"group_size"`
@@ -118,22 +121,22 @@ func (b *Builder) Build(ctx context.Context, companyID string) (Features, error)
 		}
 	}
 	slices.Sort(f.Products)
-	f.Currencies = taxonomy.Currencies(f.FTSCountries)
-	if f.Currencies == nil {
-		f.Currencies = []string{}
+	f.AssumedCurrencies = taxonomy.Currencies(f.FTSCountries)
+	if f.AssumedCurrencies == nil {
+		f.AssumedCurrencies = []string{}
 	}
 
-	if f.Suppliers, f.SupplierSections, err = b.counterparties(ctx, companyID, "payer_id", "beneficiary_id"); err != nil {
+	if f.PaymentRecipients, f.RecipientSections, err = b.counterparties(ctx, companyID, "payer_id", "beneficiary_id"); err != nil {
 		return f, err
 	}
-	if f.Customers, f.CustomerSections, err = b.counterparties(ctx, companyID, "beneficiary_id", "payer_id"); err != nil {
+	if f.PaymentSenders, f.SenderSections, err = b.counterparties(ctx, companyID, "beneficiary_id", "payer_id"); err != nil {
 		return f, err
 	}
-	if len(f.Suppliers) > 0 {
-		f.TopSupplierShare = f.Suppliers[0].Share
+	if len(f.PaymentRecipients) > 0 {
+		f.TopRecipientShare = f.PaymentRecipients[0].Share
 	}
-	if len(f.Customers) > 0 {
-		f.TopCustomerShare = f.Customers[0].Share
+	if len(f.PaymentSenders) > 0 {
+		f.TopSenderShare = f.PaymentSenders[0].Share
 	}
 
 	f.GroupSections = []string{}
@@ -221,7 +224,8 @@ func exposures(f Features) []Exposure {
 		}
 	}
 	if len(f.FTSCountries) > 0 {
-		add(taxonomy.FX, 0.9, "внешняя торговля: "+strings.Join(f.FTSCountries, ", ")+" (валюты "+strings.Join(f.Currencies, ", ")+")")
+		add(taxonomy.FX, 0.9, "страны внешней торговли по ФТС: "+strings.Join(f.FTSCountries, ", ")+
+			"; валюта расчётов в данных отсутствует, предположительно "+strings.Join(f.AssumedCurrencies, ", "))
 		add(taxonomy.TradeSanctions, 0.7, "есть внешнеторговые операции по данным ФТС")
 		add(taxonomy.Logistics, 0.3, "импорт или экспорт требует международной логистики")
 		add(taxonomy.TaxRegulation, 0.3, "ВЭД: таможенное оформление и НДС при импорте")
@@ -232,13 +236,13 @@ func exposures(f Features) []Exposure {
 	if f.Section == "F" || f.Section == "L" {
 		add(taxonomy.KeyRate, 0.4, "строительство и недвижимость зависят от стоимости проектного финансирования и ипотеки")
 	}
-	for section, share := range f.CustomerSections {
+	for section, share := range f.SenderSections {
 		if section == "O" && share > 0.1 {
-			add(taxonomy.BudgetGov, 0.6, fmt.Sprintf("госсектор — %.0f%% поступлений", share*100))
+			add(taxonomy.BudgetGov, 0.6, fmt.Sprintf("отправители платежей из госсектора — %.0f%% поступлений", share*100))
 		}
 	}
-	if f.TopCustomerShare > 0.3 {
-		add(taxonomy.Finance, 0.2, fmt.Sprintf("концентрация выручки: крупнейший покупатель — %.0f%% поступлений", f.TopCustomerShare*100))
+	if f.TopSenderShare > 0.3 {
+		add(taxonomy.Finance, 0.2, fmt.Sprintf("доля поступлений от одного отправителя — %.0f%%", f.TopSenderShare*100))
 	}
 	if f.Workers == "Более 251" || f.Workers == "101-250" {
 		add(taxonomy.LaborMarket, 0.3, "крупный штат: "+f.Workers+" сотрудников")
@@ -276,11 +280,11 @@ func Text(f Features) string {
 	if len(f.FTSCountries) > 0 {
 		fmt.Fprintf(&b, "Внешняя торговля: %s. ", strings.Join(f.FTSCountries, ", "))
 	}
-	if names := counterpartyNames(f.Suppliers); names != "" {
-		fmt.Fprintf(&b, "Основные поставщики: %s. ", names)
+	if names := counterpartyNames(f.PaymentRecipients); names != "" {
+		fmt.Fprintf(&b, "Основные получатели платежей: %s. ", names)
 	}
-	if names := counterpartyNames(f.Customers); names != "" {
-		fmt.Fprintf(&b, "Основные покупатели: %s. ", names)
+	if names := counterpartyNames(f.PaymentSenders); names != "" {
+		fmt.Fprintf(&b, "Основные отправители платежей: %s. ", names)
 	}
 	var factors []string
 	for _, e := range f.Exposures {

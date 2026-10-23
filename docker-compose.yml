@@ -39,6 +39,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 120
+      # Первый запуск качает модель (~1 ГБ); пока идёт загрузка, неудачные проверки не считаются.
+      start_period: 30m
+      start_interval: 5s
     restart: unless-stopped
 
   migrate:
@@ -58,10 +61,13 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Профили компаний целевого сегмента и демо-пользователи.
+  # Профили компаний целевого сегмента и демо-пользователи. Пароль демо-пользователей — DEMO_PASSWORD.
   profiler:
     <<: *go
     command: ["/app/profiler"]
+    environment:
+      <<: *go-env
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-alfa-demo-2026}
     depends_on:
       importer:
         condition: service_completed_successfully

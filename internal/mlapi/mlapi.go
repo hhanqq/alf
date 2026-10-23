@@ -105,8 +105,8 @@ type Insight struct {
 	Risks         []Claim  `json:"risks"`          // последствия: риски
 	Opportunities []Claim  `json:"opportunities"`  // последствия: возможности
 	Actions       []Claim  `json:"actions"`        // что делать
-	BankView      []Claim  `json:"bank_view"`      // как оценивает банк
-	Confidence    float64  `json:"confidence"`     // 0..1
+	BankView      []Claim  `json:"bank_view"`      // как оценивает банк; нет материалов — пусто и запись в Limitations
+	Confidence    float64  `json:"confidence"`     // 0..1: полнота оснований (эвристика), не вероятность
 	Limitations   []string `json:"limitations"`    // чего не хватило для вывода
 	Model         string   `json:"model"`
 	PromptVersion string   `json:"prompt_version"`

@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 
 	"alf/internal/dbtest"
 	"alf/internal/mlapi"
@@ -32,9 +33,9 @@ func newFixture(t *testing.T) fixture {
 	_, err := pool.Exec(ctx, `
 		INSERT INTO companies (id, okved_name, region) VALUES ('C1', 'Торговля топливом', 'Москва'), ('C2', 'Строительство', 'Казань');
 		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash) VALUES
-			('C1', '{"company_id": "C1", "suppliers": [{"id": "S1", "amount_rub": 10, "share": 0.5}],
-				"customers": [{"id": "K1", "amount_rub": 5, "share": 1}]}', 'профиль C1', 'h1'),
-			('C2', '{"company_id": "C2", "suppliers": [{"id": "S2", "amount_rub": 7, "share": 1}]}', 'профиль C2', 'h2');
+			('C1', '{"company_id": "C1", "payment_recipients": [{"id": "S1", "amount_rub": 10, "share": 0.5}],
+				"payment_senders": [{"id": "K1", "amount_rub": 5, "share": 1}]}', 'профиль C1', 'h1'),
+			('C2', '{"company_id": "C2", "payment_recipients": [{"id": "S2", "amount_rub": 7, "share": 1}]}', 'профиль C2', 'h2');
 		INSERT INTO users (login, display_name, role, company_id) VALUES ('c1_cfo', 'Финдиректор', 'cfo', 'C1');`)
 	if err != nil {
 		t.Fatal(err)
@@ -115,10 +116,10 @@ func TestToolsScopedToRunCompany(t *testing.T) {
 	tools := f.srv.ToolsHandler()
 
 	for _, tc := range []struct {
-		run       int64
-		company   string
-		suppliers []string
-		customers []string
+		run        int64
+		company    string
+		recipients []string
+		senders    []string
 	}{
 		{f.run, "C1", []string{"S1"}, []string{"K1"}},
 		{f.runB, "C2", []string{"S2"}, []string{}},
@@ -129,7 +130,7 @@ func TestToolsScopedToRunCompany(t *testing.T) {
 		if code != http.StatusOK || json.Unmarshal([]byte(body), &p) != nil || p.CompanyID != tc.company {
 			t.Errorf("run %d profile: status %d, body %s", tc.run, code, body)
 		}
-		for direction, want := range map[string][]string{"suppliers": tc.suppliers, "customers": tc.customers} {
+		for direction, want := range map[string][]string{"recipients": tc.recipients, "senders": tc.senders, "": tc.recipients} {
 			code, body := call(t, tools, "GET", "/internal/tools/counterparties?direction="+direction, token, "", nil)
 			var list []mlapi.ToolCounterparty
 			if code != http.StatusOK || json.Unmarshal([]byte(body), &list) != nil {
@@ -169,6 +170,11 @@ func TestToolBadRequests(t *testing.T) {
 
 	if code, body := call(t, tools, "GET", "/internal/tools/search_analytics?q=ставка&factor=bogus", token, "", nil); code != http.StatusBadRequest {
 		t.Errorf("unknown factor: status %d, body %s", code, body)
+	}
+	for _, direction := range []string{"suppliers", "customers", "bogus"} {
+		if code, body := call(t, tools, "GET", "/internal/tools/counterparties?direction="+direction, token, "", nil); code != http.StatusBadRequest {
+			t.Errorf("direction %s: status %d, body %s", direction, code, body)
+		}
 	}
 	for _, body := range []string{
 		`{"kind": "llm", "tokens_in": -1}`,
@@ -243,5 +249,54 @@ func TestMetricsNullBankView(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(body), &m); err != nil || m.Insights.Total != 4 || m.Insights.WithoutBankView != 3 {
 		t.Errorf("metrics insights = %+v, err %v", m.Insights, err)
+	}
+}
+
+func TestLogin(t *testing.T) {
+	f := newFixture(t)
+	hash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// c1_cfo — с паролем; c1_nopass — без хэша (profiler ещё не задал пароль), войти нельзя.
+	_, err = f.pool.Exec(t.Context(), `UPDATE users SET password_hash = $1 WHERE login = 'c1_cfo'`, string(hash))
+	if err == nil {
+		_, err = f.pool.Exec(t.Context(), `INSERT INTO users (login, display_name, role, company_id) VALUES ('c1_nopass', 'Казначей', 'treasurer', 'C1')`)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := f.srv.Handler()
+	login := func(body string) (int, string, []*http.Cookie) {
+		t.Helper()
+		req := httptest.NewRequestWithContext(t.Context(), "POST", "/api/session", strings.NewReader(body))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String(), rec.Result().Cookies()
+	}
+
+	code, body, cookies := login(`{"login": "c1_cfo", "password": "secret"}`)
+	var u User
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &u) != nil || u.Login != "c1_cfo" || len(cookies) != 1 {
+		t.Fatalf("correct password: status %d, body %s", code, body)
+	}
+	if code, _ := call(t, h, "GET", "/api/me", "", "", cookies[0]); code != http.StatusOK {
+		t.Errorf("session after login: status %d", code)
+	}
+
+	for name, body := range map[string]string{
+		"wrong password":   `{"login": "c1_cfo", "password": "Secret"}`,
+		"missing password": `{"login": "c1_cfo"}`,
+		"unknown login":    `{"login": "nobody", "password": "secret"}`,
+		"no hash":          `{"login": "c1_nopass", "password": ""}`,
+	} {
+		code, resp, cookies := login(body)
+		var e map[string]string
+		if code != http.StatusUnauthorized || json.Unmarshal([]byte(resp), &e) != nil || e["error"] != "Неверный логин или пароль" || len(cookies) != 0 {
+			t.Errorf("%s: status %d, body %s, cookies %d", name, code, resp, len(cookies))
+		}
+	}
+	if code, _, _ := login(`not json`); code != http.StatusBadRequest {
+		t.Errorf("bad body: status %d", code)
 	}
 }

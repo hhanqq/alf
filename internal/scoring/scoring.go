@@ -1,9 +1,9 @@
 // Package scoring считает релевантность новости для компании и роли без LLM.
 //
 // Итоговый скор складывается из объяснимых компонент: совпадение факторов влияния с экспозициями
-// компании (с весом роли), совпадение отрасли (своей, поставщиков, покупателей), география ВЭД и валюты,
-// семантическая близость новости к профилю. Затем умножается на важность события, доверие к источнику
-// и свежесть. Разложение сохраняется в feed_items.score_breakdown — это блок «почему вам».
+// компании (с весом роли), совпадение отрасли (своей, получателей и отправителей платежей, группы), страны ВЭД
+// и предполагаемые валюты расчётов, семантическая близость новости к профилю. Затем умножается на важность
+// события, доверие к источнику и свежесть. Разложение сохраняется в feed_items.score_breakdown — это блок «почему вам».
 package scoring
 
 import (
@@ -89,13 +89,13 @@ func Score(in Input, f profile.Features, role string, now time.Time) (Breakdown,
 		b.Reasons = append(b.Reasons, "событие касается вашего сектора: "+f.SectionName)
 	default:
 		for _, s := range in.Enrichment.OkvedSections {
-			if share := f.SupplierSections[s]; share >= 0.15 {
+			if share := f.RecipientSections[s]; share >= 0.15 {
 				sectorScore = max(sectorScore, 0.5)
-				b.Reasons = append(b.Reasons, fmt.Sprintf("затрагивает отрасль ваших поставщиков (%.0f%% платежей)", share*100))
+				b.Reasons = append(b.Reasons, fmt.Sprintf("затрагивает отрасль получателей ваших платежей (%.0f%% платежей)", share*100))
 			}
-			if share := f.CustomerSections[s]; share >= 0.15 {
+			if share := f.SenderSections[s]; share >= 0.15 {
 				sectorScore = max(sectorScore, 0.5)
-				b.Reasons = append(b.Reasons, fmt.Sprintf("затрагивает отрасль ваших покупателей (%.0f%% поступлений)", share*100))
+				b.Reasons = append(b.Reasons, fmt.Sprintf("затрагивает отрасль отправителей платежей вам (%.0f%% поступлений)", share*100))
 			}
 			if slices.Contains(f.GroupSections, s) {
 				sectorScore = max(sectorScore, 0.3)
@@ -114,9 +114,9 @@ func Score(in Input, f profile.Features, role string, now time.Time) (Breakdown,
 	}
 	if geoScore == 0 {
 		for _, c := range in.Enrichment.Currencies {
-			if slices.Contains(f.Currencies, c) {
+			if slices.Contains(f.AssumedCurrencies, c) {
 				geoScore = 0.8
-				b.Reasons = append(b.Reasons, "касается валюты ваших расчётов: "+c)
+				b.Reasons = append(b.Reasons, "касается предполагаемой валюты расчётов: "+c)
 				break
 			}
 		}

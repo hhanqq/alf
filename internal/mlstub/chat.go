@@ -19,7 +19,7 @@ func (Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespons
 		SuggestedQuestions: []string{
 			"Как менялся курс юаня за последний месяц?",
 			"Какой прогноз ключевой ставки у банка?",
-			"Кто мои крупнейшие поставщики?",
+			"Кто крупнейшие получатели моих платежей?",
 			"На какие источники опирается вывод?",
 		},
 	}
@@ -77,11 +77,10 @@ func (Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespons
 			}
 		}
 
-	case containsAny(q, "поставщ", "покупат", "контрагент", "клиент"):
-		direction := "suppliers"
-		if containsAny(q, "покупат", "клиент") {
-			direction = "customers"
-		}
+	// Платежи показывают денежное взаимодействие, а не тип отношений: вопрос про поставщиков отвечаем
+	// получателями платежей, про покупателей и клиентов — отправителями, и говорим об этом прямо.
+	case paymentDirection(q) != "":
+		direction := paymentDirection(q)
 		cps, err := toolGet[[]mlapi.ToolCounterparty](ctx, t, "counterparties", url.Values{"direction": {direction}, "limit": {"5"}})
 		if err != nil {
 			return resp, err
@@ -90,14 +89,18 @@ func (Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespons
 			resp.Answer = "По данным платежей контрагенты не найдены."
 			return resp, nil
 		}
-		title := map[string]string{"suppliers": "Крупнейшие поставщики", "customers": "Крупнейшие покупатели"}[direction]
+		title, share := "Крупнейшие получатели ваших платежей", "платежей"
+		if direction == "senders" {
+			title, share = "Крупнейшие отправители платежей вам", "поступлений"
+		}
 		var lines []string
 		for _, c := range cps {
-			line := fmt.Sprintf("%s — %s, %.0f%% оборота", c.ID, cmp(c.OkvedName, "отрасль неизвестна"), c.Share*100)
+			line := fmt.Sprintf("%s — %s, %.0f%% %s", c.ID, cmp(c.OkvedName, "отрасль неизвестна"), c.Share*100, share)
 			lines = append(lines, line)
 			resp.Claims = append(resp.Claims, mlapi.Claim{Text: line, Kind: mlapi.KindFact, Sources: []string{c.Ref}})
 		}
-		resp.Answer = title + " по данным платежей: " + strings.Join(lines, "; ") + "."
+		resp.Answer = title + " (без переводов самой компании): " + strings.Join(lines, "; ") +
+			". Платёж подтверждает денежное взаимодействие, но не говорит о характере отношений (поставка, аренда, заём и т. п.)."
 
 	case containsAny(q, "источник", "основан", "откуда"):
 		var parts []string
@@ -124,6 +127,18 @@ func (Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespons
 	}
 	resp.Answer = strings.TrimSpace(resp.Answer)
 	return resp, nil
+}
+
+// paymentDirection — список контрагентов для вопроса: senders для покупателей, клиентов и отправителей,
+// recipients для поставщиков, получателей и контрагентов вообще; пусто — вопрос не о контрагентах.
+func paymentDirection(q string) string {
+	switch {
+	case containsAny(q, "покупат", "клиент", "отправител"):
+		return "senders"
+	case containsAny(q, "поставщ", "получател", "контрагент"):
+		return "recipients"
+	}
+	return ""
 }
 
 func containsAny(s string, subs ...string) bool {

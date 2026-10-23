@@ -10,7 +10,7 @@ import (
 //	GET  {base}/news               новость текущего запуска            → ToolNews
 //	GET  {base}/company_profile    профиль компании пользователя       → ToolProfile
 //	GET  {base}/relevance          почему новость отобрана для компании → ToolRelevance
-//	GET  {base}/counterparties     ?direction=suppliers|customers&limit → []ToolCounterparty
+//	GET  {base}/counterparties     ?direction=recipients|senders&limit → []ToolCounterparty (по платежам)
 //	GET  {base}/search_news        ?q=&days=&limit=                    → []ToolNews
 //	GET  {base}/search_analytics   ?q=&factor=&limit=                  → []ToolChunk
 //	GET  {base}/bank_forecasts     ?indicator=                         → []ToolForecast
@@ -54,6 +54,8 @@ type ToolRelevance struct {
 	Reasons    []string           `json:"reasons"` // отрасль, география, контрагенты — человекочитаемо
 }
 
+// ToolCounterparty — получатель или отправитель платежей компании. Share — доля в платежах (recipients)
+// или поступлениях (senders) без переводов самой себе. Платёж не говорит о типе отношений (поставка, аренда, заём).
 type ToolCounterparty struct {
 	Ref       string  `json:"ref"`
 	ID        string  `json:"id"`

@@ -1,6 +1,7 @@
 package scoring
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -11,8 +12,8 @@ import (
 func fuelTrader() profile.Features {
 	return profile.Features{
 		OkvedCode: "46.71.2", OkvedName: "Торговля оптовая моторным топливом", Section: "G", Division: 46,
-		FTSCountries: []string{"ГРУЗИЯ", "ПОЛЬША"}, Currencies: []string{"GEL", "EUR"},
-		SupplierSections: map[string]float64{"C": 0.6}, CustomerSections: map[string]float64{"H": 0.4},
+		FTSCountries: []string{"ГРУЗИЯ", "ПОЛЬША"}, AssumedCurrencies: []string{"GEL", "EUR"},
+		RecipientSections: map[string]float64{"C": 0.6}, SenderSections: map[string]float64{"H": 0.4},
 		Exposures: []profile.Exposure{
 			{Factor: "key_rate", Weight: 1, Reasons: []string{"есть кредиты"}},
 			{Factor: "oil_fuel", Weight: 1, Reasons: []string{"торговля топливом"}},
@@ -79,5 +80,23 @@ func TestScoreRecency(t *testing.T) {
 	old, _ := Score(in, fuelTrader(), "cfo", now)
 	if old.Score >= fresh.Score {
 		t.Errorf("old news should score lower: %v >= %v", old.Score, fresh.Score)
+	}
+}
+
+// Отрасли контрагентов называются по направлению платежей, валюта — предполагаемой.
+func TestScorePaymentReasons(t *testing.T) {
+	now := time.Now()
+	f := fuelTrader()
+	f.FTSCountries = nil
+	in := Input{Enrichment: mlapi.Enrichment{OkvedSections: []string{"C", "H"}, Currencies: []string{"EUR"}, Importance: 0.8},
+		Semantic: 0.8, PublishedAt: now}
+	b, _ := Score(in, f, "ceo", now)
+	want := []string{
+		"затрагивает отрасль получателей ваших платежей (60% платежей)",
+		"затрагивает отрасль отправителей платежей вам (40% поступлений)",
+		"касается предполагаемой валюты расчётов: EUR",
+	}
+	if !slices.Equal(b.Reasons, want) {
+		t.Errorf("reasons = %q", b.Reasons)
 	}
 }

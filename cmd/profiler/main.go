@@ -1,5 +1,6 @@
-// Команда profiler строит профили компаний целевого сегмента и заводит демо-пользователей.
-// Идемпотентна: профиль пересчитывается, только если изменились признаки или нет эмбеддинга.
+// Команда profiler строит профили компаний целевого сегмента и заводит демо-пользователей с паролем DEMO_PASSWORD.
+// Идемпотентна: профиль пересчитывается, только если изменились признаки или нет эмбеддинга;
+// хэш пароля — только если его нет или он не подходит к DEMO_PASSWORD.
 package main
 
 import (
@@ -13,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 
 	"alf/internal/db"
 	"alf/internal/embed"
@@ -57,6 +59,9 @@ func main() {
 	}
 }
 
+// defaultDemoPassword — пароль демо-пользователей, если DEMO_PASSWORD не задан. Публикуется в README для жюри.
+const defaultDemoPassword = "alfa-demo-2026"
+
 func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	for _, u := range demoUsers {
 		_, err := pool.Exec(ctx, `
@@ -67,6 +72,11 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 			return err
 		}
 	}
+	updated, err := setPasswords(ctx, pool, cmp.Or(os.Getenv("DEMO_PASSWORD"), defaultDemoPassword))
+	if err != nil {
+		return err
+	}
+	log.Info("demo users ready", "users", len(demoUsers), "passwords_updated", updated)
 
 	minRevenue, err := strconv.ParseFloat(cmp.Or(os.Getenv("PROFILE_MIN_REVENUE"), "0"), 64)
 	if err != nil || minRevenue <= 0 {
@@ -146,4 +156,28 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	}
 	log.Info("profiles saved", "count", len(todo))
 	return nil
+}
+
+// setPasswords ставит демо-пользователям хэш пароля, если его нет или он не подходит к password.
+// Возвращает число обновлённых пользователей.
+func setPasswords(ctx context.Context, pool *pgxpool.Pool, password string) (int, error) {
+	updated := 0
+	for _, u := range demoUsers {
+		var hash *string
+		if err := pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE login = $1`, u.login).Scan(&hash); err != nil {
+			return updated, err
+		}
+		if hash != nil && bcrypt.CompareHashAndPassword([]byte(*hash), []byte(password)) == nil {
+			continue
+		}
+		fresh, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			return updated, err
+		}
+		if _, err := pool.Exec(ctx, `UPDATE users SET password_hash = $2 WHERE login = $1`, u.login, string(fresh)); err != nil {
+			return updated, err
+		}
+		updated++
+	}
+	return updated, nil
 }

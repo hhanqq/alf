@@ -544,7 +544,7 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features)
 }
 
 func findCounterparty(f profile.Features, id string) (profile.Counterparty, bool) {
-	for _, c := range slices.Concat(f.Suppliers, f.Customers) {
+	for _, c := range slices.Concat(f.PaymentRecipients, f.PaymentSenders) {
 		if c.ID == id {
 			return c, true
 		}

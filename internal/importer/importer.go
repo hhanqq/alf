@@ -309,7 +309,7 @@ func companyRow(f *csvFile) ([]any, error) {
 			r.flag("FACTORING_MARK"),
 			r.flag("FTS_FLAG"),
 			r.list("FTS_COUNTRY_NAME"),
-			r.number("REVENUE_COMPANY"),
+			r.revenue("REVENUE_COMPANY"),
 			r.text("GROUP_ID"),
 			r.text("CITY"),
 			r.text("REGION"),

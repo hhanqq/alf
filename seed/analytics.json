@@ -1,5 +1,5 @@
 {
-  "_comment": "Каталог аналитических материалов Альфа-Банка из кейса, прогнозы в цифрах и тезисы, пересказанные командой своими словами со ссылкой на страницу. Полный распознанный текст (OCR) готовит ML в data/analytics/chunks.json — PDF и распознанный текст в репозиторий не входят.",
+  "_comment": "Каталог аналитических материалов Альфа-Банка из кейса, прогнозы в цифрах и тезисы, пересказанные командой своими словами со ссылкой на страницу. Распознанный текст PDF (OCR) — data/analytics/chunks.json, собирается cmd/ocrchunks; сами PDF в репозиторий не входят.",
   "docs": [
     {"id": "keyrate-2026-09-11", "title": "Ключевая ставка ЦБ РФ: ставка без изменения на 14,0%, риторика стала жестче", "published_on": "2026-09-11", "topic": "key_rate", "factors": ["key_rate", "inflation", "fx", "finance"], "file_name": "ALFA-Macro_Insights-Policy_Rate_11Sep.pdf", "pages": 4},
     {"id": "inflation-2026-09-02", "title": "Инфляция 25–31 августа: основные выводы", "published_on": "2026-09-02", "topic": "inflation", "factors": ["inflation", "oil_fuel", "agro_food", "fx"], "file_name": "Inflation_tracker_02.pdf", "pages": 3},

@@ -2,11 +2,15 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/crypto/bcrypt"
 
 	"alf/internal/mlapi"
 	"alf/internal/profile"
@@ -36,17 +40,41 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, users)
 }
 
+const badCredentials = "Неверный логин или пароль"
+
+// dummyHash — с ним сравнивается пароль неизвестного логина: ответ занимает столько же времени,
+// и по нему нельзя узнать, существует ли логин.
+var dummyHash = sync.OnceValue(func() []byte {
+	h, _ := bcrypt.GenerateFromPassword([]byte(rand.Text()), bcrypt.DefaultCost)
+	return h
+})
+
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Login string `json:"login"`
+		Login    string `json:"login"`
+		Password string `json:"password"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
 		httpError(w, http.StatusBadRequest, "неверный запрос")
+		return
+	}
+	var hash *string
+	err := s.db.QueryRow(r.Context(), `SELECT password_hash FROM users WHERE login = $1`, req.Login).Scan(&hash)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		s.serverError(w, r, err)
+		return
+	}
+	stored := dummyHash()
+	if hash != nil {
+		stored = []byte(*hash)
+	}
+	if bcrypt.CompareHashAndPassword(stored, []byte(req.Password)) != nil || hash == nil {
+		httpError(w, http.StatusUnauthorized, badCredentials)
 		return
 	}
 	u, err := s.userByLogin(r.Context(), req.Login)
 	if err != nil {
-		httpError(w, http.StatusNotFound, "пользователь не найден")
+		s.serverError(w, r, err)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{

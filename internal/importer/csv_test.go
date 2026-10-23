@@ -102,6 +102,33 @@ func TestOkvedDivision(t *testing.T) {
 	}
 }
 
+func TestRevenuePlaceholder(t *testing.T) {
+	tests := map[string]any{
+		"1000":            nil,
+		"1000.0":          nil,
+		"1e3":             nil,
+		"1000.5":          1000.5,
+		"10000":           10000.0,
+		"999":             999.0,
+		"20000000000.0":   20000000000.0,
+		"":                nil,
+		"abc":             nil,
+		"-1000":           -1000.0,
+		"1000000000000.0": 1000000000000.0,
+	}
+	for raw, want := range tests {
+		stats := FileStats{}
+		r := record{fields: []string{raw}, index: map[string]int{"R": 0}, stats: &stats}
+		if got := r.revenue("R"); got != want {
+			t.Errorf("revenue(%q) = %v, want %v", raw, got, want)
+		}
+		placeholder := want == nil && raw != "" && raw != "abc"
+		if (stats.RevenuePlaceholders == 1) != placeholder || (stats.Nulled["R"] == 1) != (raw == "abc") {
+			t.Errorf("revenue(%q): stats %+v", raw, stats)
+		}
+	}
+}
+
 func TestValidID(t *testing.T) {
 	tests := map[string]bool{
 		"U_67": true, "U_": false, "F_1": false, "U_1a": false, "": false, "U_-1": false,

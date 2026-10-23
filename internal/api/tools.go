@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"alf/internal/mlapi"
+	"alf/internal/profile"
 	"alf/internal/taxonomy"
 )
 
@@ -255,9 +256,14 @@ func (s *Server) toolCounterparties(r *http.Request, rn run) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	list := f.Suppliers
-	if r.URL.Query().Get("direction") == "customers" {
-		list = f.Customers
+	var list []profile.Counterparty
+	switch direction := r.URL.Query().Get("direction"); direction {
+	case "", "recipients":
+		list = f.PaymentRecipients
+	case "senders":
+		list = f.PaymentSenders
+	default:
+		return nil, badRequest(fmt.Sprintf("direction: recipients или senders, не %q", direction))
 	}
 	limit := queryInt(r, "limit", 5, 5)
 	out := []mlapi.ToolCounterparty{}

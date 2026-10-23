@@ -20,15 +20,15 @@ type Agent struct{}
 
 // state — общий контекст запуска: результаты шагов, на которые опираются следующие шаги.
 type state struct {
-	news      mlapi.ToolNews
-	profile   mlapi.ToolProfile
-	features  profile.Features
-	relevance mlapi.ToolRelevance
-	factors   []string
-	chunks    []mlapi.ToolChunk
-	forecasts []mlapi.ToolForecast
-	markets   []mlapi.ToolMarket
-	suppliers []mlapi.ToolCounterparty
+	news       mlapi.ToolNews
+	profile    mlapi.ToolProfile
+	features   profile.Features
+	relevance  mlapi.ToolRelevance
+	factors    []string
+	chunks     []mlapi.ToolChunk
+	forecasts  []mlapi.ToolForecast
+	markets    []mlapi.ToolMarket
+	recipients []mlapi.ToolCounterparty
 }
 
 // Run выполняет запуск. emit получает шаги для SSE-потока.
@@ -94,7 +94,7 @@ func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.
 	}
 	step("tool", "Аналитика Альфа-Банка", fmt.Sprintf("найдено фрагментов: %d, прогнозов: %d", len(s.chunks), len(s.forecasts)))
 
-	for _, ind := range marketIndicators(s.factors, s.features.Currencies) {
+	for _, ind := range marketIndicators(s.factors, s.features.AssumedCurrencies) {
 		m, err := toolGet[mlapi.ToolMarket](ctx, t, "market_data", url.Values{"indicator": {ind}, "days": {"30"}})
 		if err != nil {
 			return mlapi.Insight{}, err
@@ -110,37 +110,39 @@ func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.
 	if slices.ContainsFunc(s.factors, func(f string) bool {
 		return f == taxonomy.Logistics || f == taxonomy.TradeSanctions || f == taxonomy.OilFuel || f == taxonomy.Metals
 	}) {
-		if s.suppliers, err = toolGet[[]mlapi.ToolCounterparty](ctx, t, "counterparties",
-			url.Values{"direction": {"suppliers"}, "limit": {"3"}}); err != nil {
+		if s.recipients, err = toolGet[[]mlapi.ToolCounterparty](ctx, t, "counterparties",
+			url.Values{"direction": {"recipients"}, "limit": {"3"}}); err != nil {
 			return mlapi.Insight{}, err
 		}
-		step("tool", "Контрагенты", fmt.Sprintf("крупнейших поставщиков: %d", len(s.suppliers)))
+		step("tool", "Контрагенты по платежам", fmt.Sprintf("крупнейших получателей платежей: %d", len(s.recipients)))
 	}
 
 	ins := compose(s)
 
-	// Самопроверка: позиция банка обязательна; если по факторам ничего не нашлось — расширяем поиск.
-	if problems := check(ins); len(problems) > 0 {
-		step("check", "Самопроверка: найдены проблемы", strings.Join(problems, "; "))
-		if len(ins.BankView) == 0 {
-			chunks, err := toolGet[[]mlapi.ToolChunk](ctx, t, "search_analytics",
-				url.Values{"q": {s.news.Title + ". " + s.profile.Text}, "limit": {"3"}})
-			if err != nil {
-				return mlapi.Insight{}, err
-			}
-			for _, c := range chunks {
-				if c.Score >= 0.8 {
-					s.chunks = appendChunks(s.chunks, []mlapi.ToolChunk{c})
-				}
-			}
-			step("tool", "Повторный поиск в аналитике без фильтра по фактору", fmt.Sprintf("подходящих фрагментов: %d", len(s.chunks)))
-			ins = compose(s)
+	// Самопроверка: если по факторам позиции банка не нашлось — расширяем поиск. Не нашлось и так —
+	// bank_view остаётся пустым, а в ограничениях прямо сказано, что материалов банка по теме нет.
+	if len(ins.BankView) == 0 {
+		step("check", "Самопроверка: нет позиции Альфа-Банка", "повторный поиск в аналитике без фильтра по фактору")
+		chunks, err := toolGet[[]mlapi.ToolChunk](ctx, t, "search_analytics",
+			url.Values{"q": {s.news.Title + ". " + s.profile.Text}, "limit": {"3"}})
+		if err != nil {
+			return mlapi.Insight{}, err
 		}
+		for _, c := range chunks {
+			if c.Score >= 0.8 {
+				s.chunks = appendChunks(s.chunks, []mlapi.ToolChunk{c})
+			}
+		}
+		step("tool", "Повторный поиск в аналитике без фильтра по фактору", fmt.Sprintf("подходящих фрагментов: %d", len(s.chunks)))
+		ins = compose(s)
 	}
-	if problems := check(ins); len(problems) > 0 {
+	switch problems := check(ins); {
+	case len(problems) > 0:
 		ins.Limitations = append(ins.Limitations, problems...)
 		step("check", "Самопроверка: остались ограничения", strings.Join(problems, "; "))
-	} else {
+	case len(ins.BankView) == 0:
+		step("check", "Самопроверка пройдена", "у каждого вывода есть источник; материалов Альфа-Банка по теме нет — это указано в ограничениях")
+	default:
 		step("check", "Самопроверка пройдена", "у каждого вывода есть источник, позиция банка подтверждена материалами")
 	}
 	step("final", "Разбор готов", ins.Headline)
@@ -156,16 +158,18 @@ func appendChunks(dst, src []mlapi.ToolChunk) []mlapi.ToolChunk {
 	return dst
 }
 
-func marketIndicators(factors, currencies []string) []string {
+// marketIndicators — данные ЦБ для разбора. Курс выбирается по предполагаемой валюте расчётов (assumed_currencies):
+// в данных ФТС валюты нет, она выведена из страны.
+func marketIndicators(factors, assumedCurrencies []string) []string {
 	var out []string
 	if slices.Contains(factors, taxonomy.KeyRate) || slices.Contains(factors, taxonomy.Finance) {
 		out = append(out, "key_rate")
 	}
 	if slices.Contains(factors, taxonomy.FX) || slices.Contains(factors, taxonomy.TradeSanctions) {
 		switch {
-		case slices.Contains(currencies, "CNY"):
+		case slices.Contains(assumedCurrencies, "CNY"):
 			out = append(out, "cny_rub")
-		case slices.Contains(currencies, "EUR"):
+		case slices.Contains(assumedCurrencies, "EUR"):
 			out = append(out, "eur_rub")
 		default:
 			out = append(out, "usd_rub")
@@ -208,20 +212,20 @@ func compose(s state) mlapi.Insight {
 		ins.WhyItMatters = append(ins.WhyItMatters, mlapi.Claim{Text: capitalize(r) + ".", Kind: mlapi.KindModel,
 			Sources: []string{"feature:okved", newsRef}})
 	}
-	if len(s.suppliers) > 0 {
+	if len(s.recipients) > 0 {
 		var names []string
-		for _, c := range s.suppliers {
+		for _, c := range s.recipients {
 			if c.OkvedName != "" {
 				names = append(names, fmt.Sprintf("%s (%.0f%%)", c.OkvedName, c.Share*100))
 			}
 		}
 		if len(names) > 0 {
 			refs := []string{newsRef}
-			for _, c := range s.suppliers {
+			for _, c := range s.recipients {
 				refs = append(refs, c.Ref)
 			}
 			ins.WhyItMatters = append(ins.WhyItMatters, mlapi.Claim{
-				Text: "Ключевые поставщики по платежам: " + strings.Join(names, "; ") + " — изменения на их рынках отразятся на ваших закупках.",
+				Text: "Крупнейшие получатели ваших платежей: " + strings.Join(names, "; ") + " — изменения в их отраслях могут сказаться на ваших расходах.",
 				Kind: mlapi.KindModel, Sources: refs,
 			})
 		}
@@ -242,6 +246,10 @@ func compose(s state) mlapi.Insight {
 		text := fmt.Sprintf("«%s» (%s, с. %d): %s", c.DocTitle, ruDate(c.PublishedOn), c.Page, c.Content)
 		if c.Stale {
 			text += " Материал устарел — используем только как исторический контекст."
+			stale := fmt.Sprintf("Материал Альфа-Банка «%s» от %s устарел и использован только как исторический контекст.", c.DocTitle, ruDate(c.PublishedOn))
+			if !slices.Contains(ins.Limitations, stale) {
+				ins.Limitations = append(ins.Limitations, stale)
+			}
 		}
 		ins.BankView = append(ins.BankView, mlapi.Claim{Text: text, Kind: mlapi.KindAnalytics, Sources: []string{c.Ref}})
 	}
@@ -255,6 +263,12 @@ func compose(s state) mlapi.Insight {
 		ins.BankView = append(ins.BankView, mlapi.Claim{Text: text, Kind: mlapi.KindAnalytics, Sources: []string{fc.Ref}})
 	}
 
+	if len(ins.BankView) == 0 {
+		ins.BankView = []mlapi.Claim{}
+		ins.Limitations = append(ins.Limitations, noBankViewLimitation)
+	}
+
+	// Уверенность — полнота оснований (эвристика по числу материалов банка и релевантности), не вероятность.
 	ins.Confidence = 0.4 + 0.1*float64(min(3, len(ins.BankView))) + 0.2*min(1, s.relevance.Score*2)
 	ins.Confidence = float64(int(min(0.95, ins.Confidence)*100)) / 100
 	ins.Limitations = append(ins.Limitations, "Разбор собран заглушкой ML по шаблонам без генеративной модели.")
@@ -264,12 +278,13 @@ func compose(s state) mlapi.Insight {
 	return ins
 }
 
-// check — самопроверка: обязательные блоки и источники у каждого утверждения.
+// noBankViewLimitation — ограничение разбора, когда в материалах банка ничего по теме не нашлось.
+const noBankViewLimitation = "В материалах Альфа-Банка нет данных по теме события: разбор основан только на внешних источниках"
+
+// check — самопроверка: связь с бизнесом компании и источники у каждого утверждения.
+// Отсутствие позиции банка — не ошибка: compose оговаривает его в ограничениях.
 func check(ins mlapi.Insight) []string {
 	var problems []string
-	if len(ins.BankView) == 0 {
-		problems = append(problems, "нет позиции Альфа-Банка по теме события")
-	}
 	if len(ins.WhyItMatters) == 0 {
 		problems = append(problems, "не объяснена связь с бизнесом компании")
 	}
