@@ -4,6 +4,7 @@ import { Button } from '@alfalab/core-components/button';
 import { Collapse } from '@alfalab/core-components/collapse';
 import { Gap } from '@alfalab/core-components/gap';
 import { Link } from '@alfalab/core-components/link';
+import { Plate } from '@alfalab/core-components/plate';
 import { ProgressBar } from '@alfalab/core-components/progress-bar';
 import { Select } from '@alfalab/core-components/select';
 import { Spinner } from '@alfalab/core-components/spinner';
@@ -14,6 +15,7 @@ import { ThumbDownMIcon } from '@alfalab/icons-glyph/ThumbDownMIcon';
 import { ArrowsCwMIcon } from '@alfalab/icons-glyph/ArrowsCwMIcon';
 import { OutsideSIcon } from '@alfalab/icons-glyph/OutsideSIcon';
 import { CheckmarkCircleSIcon } from '@alfalab/icons-glyph/CheckmarkCircleSIcon';
+import { InformationCircleMIcon } from '@alfalab/icons-glyph/InformationCircleMIcon';
 
 import { useSession } from '../App';
 import { AgentStep, api, FeedItem, InsightView, NewsItem, runInsight, TraceStep } from '../api';
@@ -158,6 +160,13 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
             </Typography.Title>
             <Gap size={12} />
             <Legend />
+            <Gap size={12} />
+            <Plate view='attention' leftAddons={<InformationCircleMIcon />} limitContentWidth={false}>
+                <Text view='primary-small'>
+                    Выводы AI сформированы автоматически: это не официальная позиция Альфа-Банка и не инвестиционная
+                    рекомендация. Позиция банка — только в блоке «Позиция Альфа-Банка», с датой материала.
+                </Text>
+            </Plate>
             {item.relevance.matched.length > 0 && (
                 <>
                     <Gap size={20} />
@@ -206,9 +215,21 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
                 'Что можно сделать',
                 <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} />,
             )}
-            {section('Позиция Альфа-Банка', <Claims claims={ins.bank_view} cite={cite} onCite={onCite} />)}
+            {section(
+                'Позиция Альфа-Банка',
+                ins.bank_view.length > 0 ? (
+                    <Claims claims={ins.bank_view} cite={cite} onCite={onCite} />
+                ) : (
+                    <Plate view='common' leftAddons={<InformationCircleMIcon />} limitContentWidth={false}>
+                        <Text view='primary-medium'>
+                            В материалах Альфа-Банка нет данных по теме события: разбор основан только на внешних
+                            источниках и данных компании.
+                        </Text>
+                    </Plate>
+                ),
+            )}
             <Gap size={28} />
-            <Market relevance={item.relevance} currencies={profile.features.currencies} />
+            <Market relevance={item.relevance} currencies={profile.features.assumed_currencies} />
             {section(
                 'На чём основан вывод',
                 <>
@@ -255,12 +276,12 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
                     </ol>
                     <Gap size={12} />
                     <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
-                        Уверенность {Math.round(ins.confidence * 100)}%. Проверка источников: {view.validation.claims}{' '}
-                        утверждений
+                        Полнота оснований: {Math.round(ins.confidence * 100)}% (эвристика по числу и типу источников, не
+                        вероятность). Проверка источников: {view.validation.claims} утверждений
                         {view.validation.dropped
-                            ? `, отброшено без подтверждения: ${view.validation.dropped}`
-                            : ', все подтверждены'}
-                        . {ins.limitations.join(' ')}
+                            ? `, отброшено из-за отсутствующего или неподходящего источника: ${view.validation.dropped}`
+                            : ', у каждого есть существующий источник подходящего типа'}
+                        . Смысловое соответствие текста источнику автоматически не проверяется. {ins.limitations.join(' ')}
                     </Text>
                 </>,
             )}

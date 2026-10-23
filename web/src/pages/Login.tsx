@@ -1,23 +1,45 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@alfalab/core-components/button';
 import { Gap } from '@alfalab/core-components/gap';
+import { Input } from '@alfalab/core-components/input';
+import { PureCell } from '@alfalab/core-components/pure-cell';
 import { Typography, Text } from '@alfalab/core-components/typography';
 import { Spinner } from '@alfalab/core-components/spinner';
 
 import { Brand } from '../App';
 import { api, User } from '../api';
 
-export function Login({ onLogin }: { onLogin: (login: string) => Promise<void> }) {
+/** Окно авторизации: тестовые логин и пароль для жюри указаны в README. */
+export function Login({ onLogin }: { onLogin: (login: string, password: string) => Promise<void> }) {
     const [users, setUsers] = useState<User[] | null>(null);
-    const [busy, setBusy] = useState<string | null>(null);
+    const [login, setLogin] = useState('');
+    const [password, setPassword] = useState('');
+    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const passwordRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         api.users()
             .then(setUsers)
-            .catch((e: Error) => setError(e.message));
+            .catch(() => setUsers([]));
     }, []);
+
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!login.trim() || !password) {
+            setError('Введите логин и пароль');
+            return;
+        }
+        setBusy(true);
+        setError(null);
+        try {
+            await onLogin(login.trim(), password);
+        } catch (err) {
+            setError((err as Error).message);
+            setBusy(false);
+        }
+    };
 
     const companies = new Map<string, User[]>();
     for (const u of users ?? []) companies.set(u.company_id, [...(companies.get(u.company_id) ?? []), u]);
@@ -27,53 +49,100 @@ export function Login({ onLogin }: { onLogin: (login: string) => Promise<void> }
             <div className='login-box'>
                 <Brand />
                 <Gap size={24} />
-                <Typography.Title tag='h1' view='large' font='system'>
-                    Вход в демо
-                </Typography.Title>
-                <Gap size={8} />
-                <Text view='primary-medium' color='secondary' tag='p' defaultMargins={false}>
-                    Выберите пользователя. Компании обезличены и показаны по виду деятельности. У одной компании
-                    несколько людей с разными ролями — у каждого своя лента.
-                </Text>
-                <Gap size={24} />
-                {error && (
-                    <Text view='primary-medium' color='negative'>
-                        {error}
-                    </Text>
-                )}
-                {!users && !error && <Spinner preset={24} visible={true} />}
-                {[...companies.values()].map((list) => (
-                    <div className='card' key={list[0].company_id} style={{ marginBottom: 'var(--gap-16)' }}>
-                        <Text view='primary-medium' weight='medium' tag='div'>
-                            {list[0].company}
+                <div className='login-grid'>
+                <section className='hero login-hero' aria-label='О сервисе'>
+                    <div>
+                        <Text view='primary-medium' className='hero-muted' tag='div'>
+                            Новости для бизнеса
                         </Text>
-                        <Text view='primary-small' color='secondary' tag='div'>
-                            {list[0].region}
-                        </Text>
+                        <Gap size={8} />
+                        <Typography.Title tag='div' view='medium' font='system' color='primary-inverted'>
+                            Что в новостях важно именно вашей компании
+                        </Typography.Title>
                         <Gap size={12} />
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--gap-8)' }}>
-                            {list.map((u) => (
-                                <Button
-                                    key={u.login}
-                                    view='secondary'
-                                    size={40}
-                                    loading={busy === u.login}
-                                    onClick={async () => {
-                                        setBusy(u.login);
-                                        try {
-                                            await onLogin(u.login);
-                                        } catch (e) {
-                                            setError((e as Error).message);
-                                            setBusy(null);
-                                        }
-                                    }}
-                                >
-                                    {u.role_title}
-                                </Button>
-                            ))}
-                        </div>
+                        <Text view='primary-medium' className='hero-muted' tag='p' defaultMargins={false}>
+                            События отбираются по профилю компании и вашей роли. К каждому — разбор с источниками и
+                            позицией аналитиков Альфа-Банка.
+                        </Text>
+                    </div>
+                </section>
+                <div className='card'>
+                    <Typography.Title tag='h1' view='small' font='system'>
+                        Вход в интернет-банк
+                    </Typography.Title>
+                    <Gap size={16} />
+                    <form onSubmit={submit} noValidate={true}>
+                        <Input
+                            block={true}
+                            size={56}
+                            label='Логин'
+                            value={login}
+                            autoComplete='username'
+                            onChange={(_, { value }) => setLogin(value)}
+                        />
+                        <Gap size={12} />
+                        <Input
+                            block={true}
+                            size={56}
+                            label='Пароль'
+                            type='password'
+                            value={password}
+                            ref={passwordRef}
+                            autoComplete='current-password'
+                            onChange={(_, { value }) => setPassword(value)}
+                            error={error ?? undefined}
+                        />
+                        <Gap size={16} />
+                        <Button view='primary' size={56} block={true} type='submit' loading={busy}>
+                            Войти
+                        </Button>
+                    </form>
+                </div>
+                </div>
+                <Gap size={32} />
+                <Typography.Title tag='h2' view='xsmall' font='system'>
+                    Демо-пользователи
+                </Typography.Title>
+                <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
+                    Нажмите на пользователя, чтобы подставить логин. Пароль для всех демо-учёток — в README, раздел
+                    «Тестовые учётные записи». Компании обезличены и показаны по виду деятельности; у одной компании
+                    несколько людей с разными ролями, у каждого своя лента.
+                </Text>
+                <Gap size={12} />
+                {!users && <Spinner preset={24} visible={true} />}
+                <div className='login-users'>
+                {[...companies.values()].map((list) => (
+                    <div className='card login-company' key={list[0].company_id}>
+                        <Text view='primary-small' color='secondary' tag='div' style={{ padding: 'var(--gap-8) 0 0' }}>
+                            {list[0].company}, {list[0].region}
+                        </Text>
+                        {list.map((u) => (
+                            <PureCell
+                                key={u.login}
+                                verticalPadding='compact'
+                                onClick={() => {
+                                    setLogin(u.login);
+                                    setError(null);
+                                    passwordRef.current?.focus();
+                                }}
+                            >
+                                <PureCell.Content>
+                                    <PureCell.Main>
+                                        <Text view='component-primary' tag='div'>
+                                            {u.role_title}
+                                        </Text>
+                                    </PureCell.Main>
+                                    <PureCell.Addon verticalAlign='center'>
+                                        <Text view='primary-small' color='secondary' style={{ fontFamily: 'monospace' }}>
+                                            {u.login}
+                                        </Text>
+                                    </PureCell.Addon>
+                                </PureCell.Content>
+                            </PureCell>
+                        ))}
                     </div>
                 ))}
+                </div>
             </div>
         </div>
     );

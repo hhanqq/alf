@@ -92,9 +92,9 @@ export interface Features {
     region?: string;
     products: string[];
     fts_countries: string[];
-    currencies: string[];
-    suppliers: Counterparty[];
-    customers: Counterparty[];
+    assumed_currencies: string[];
+    payment_recipients: Counterparty[];
+    payment_senders: Counterparty[];
     group_size: number;
     linked_companies: number;
 }
@@ -208,9 +208,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         ...init,
         headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
     });
-    if (r.status === 401) throw new UnauthorizedError('Нужно выбрать пользователя');
     if (!r.ok) {
         const body = (await r.json().catch(() => ({}))) as { error?: string };
+        if (r.status === 401) throw new UnauthorizedError(body.error ?? 'Нужно войти');
         throw new Error(body.error ?? `Сервер ответил ${r.status}`);
     }
     return (r.status === 204 ? null : await r.json()) as T;
@@ -218,7 +218,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
     users: () => request<User[]>('/api/users'),
-    login: (login: string) => request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login }) }),
+    login: (login: string, password: string) =>
+        request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password }) }),
     logout: () => request<null>('/api/session', { method: 'DELETE' }),
     me: () => request<User>('/api/me'),
     profile: () => request<Profile>('/api/profile'),
@@ -256,7 +257,7 @@ export async function runInsight(
         credentials: 'same-origin',
         signal,
     });
-    if (r.status === 401) throw new UnauthorizedError('Нужно выбрать пользователя');
+    if (r.status === 401) throw new UnauthorizedError('Нужно войти');
     if (!r.ok || !r.body) {
         const body = (await r.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? 'Не удалось запустить разбор');
