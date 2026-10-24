@@ -1,0 +1,125 @@
+"""Перенос тестов заглушки (scoring_test.go, enrich_test.go): fallback и формула должны вести себя как в Go."""
+
+from datetime import datetime, timedelta, timezone
+
+from app import rules
+from app.scoring import ScoreInput, SemanticRange, score
+
+E5 = SemanticRange(0.75, 0.90)  # шкала заглушки, на ней написаны исходные тесты
+NOW = datetime.now(timezone.utc)
+
+
+def fuel_trader() -> dict:
+    return {
+        "okved_code": "46.71.2", "okved_name": "Торговля оптовая моторным топливом", "okved_section": "G",
+        "okved_division": 46, "fts_countries": ["ГРУЗИЯ", "ПОЛЬША"], "assumed_currencies": ["GEL", "EUR"],
+        "recipient_sections": {"C": 0.6}, "sender_sections": {"H": 0.4},
+        "exposures": [
+            {"factor": "key_rate", "weight": 1, "reasons": ["есть кредиты"]},
+            {"factor": "oil_fuel", "weight": 1, "reasons": ["торговля топливом"]},
+            {"factor": "fx", "weight": 0.9, "reasons": ["ВЭД"]},
+            {"factor": "tax_regulation", "weight": 0.3, "reasons": ["налоги"]},
+        ],
+    }
+
+
+def test_relevant_above_irrelevant():
+    f = fuel_trader()
+    key_rate = ScoreInput({"factors": ["key_rate", "inflation"], "importance": 0.9}, 0.82, 1.2, NOW - timedelta(hours=2))
+    gasoline = ScoreInput({"factors": ["oil_fuel", "trade_sanctions"], "okved_divisions": [46, 19],
+                           "countries": ["ГРУЗИЯ"], "importance": 0.8}, 0.86, 1, NOW - timedelta(hours=3))
+    wheat = ScoreInput({"factors": ["agro_food"], "okved_divisions": [1], "importance": 0.6}, 0.78, 1,
+                       NOW - timedelta(hours=3))
+    kr, ok_kr = score(key_rate, f, "treasurer", NOW, E5)
+    gas, ok_gas = score(gasoline, f, "ceo", NOW, E5)
+    _, ok_wheat = score(wheat, f, "ceo", NOW, E5)
+    assert ok_kr and ok_gas and not ok_wheat
+    assert gas["score"] > kr["score"]
+    assert gas["matched"][0]["factor"] == "oil_fuel"
+    assert gas["matched"][0]["ref"] == "feature:exposure.oil_fuel"
+    assert gas["reasons"]
+    assert 0 < kr["score"] <= 1  # trust 1.2 не выводит скор за 1
+
+
+def test_role_weights():
+    inp = ScoreInput({"factors": ["key_rate"], "importance": 0.8}, 0.8, 0, NOW)
+    treasurer, _ = score(inp, fuel_trader(), "treasurer", NOW, E5)
+    accountant, _ = score(inp, fuel_trader(), "chief_accountant", NOW, E5)
+    assert treasurer["score"] > accountant["score"]
+
+
+def test_recency():
+    inp = ScoreInput({"factors": ["oil_fuel"], "importance": 0.8}, 0.8, 1, NOW)
+    fresh, _ = score(inp, fuel_trader(), "cfo", NOW, E5)
+    inp.published_at = NOW - timedelta(hours=96)
+    old, _ = score(inp, fuel_trader(), "cfo", NOW, E5)
+    assert old["score"] < fresh["score"]
+
+
+def test_payment_reasons():
+    f = fuel_trader()
+    f["fts_countries"] = []
+    inp = ScoreInput({"okved_sections": ["C", "H"], "currencies": ["EUR"], "importance": 0.8}, 0.8, 1, NOW)
+    b, _ = score(inp, f, "ceo", NOW, E5)
+    assert b["reasons"] == [
+        "затрагивает отрасль получателей ваших платежей (60% платежей)",
+        "затрагивает отрасль отправителей платежей вам (40% поступлений)",
+        "касается предполагаемой валюты расчётов: EUR",
+    ]
+
+
+def test_rules_enrich():
+    kr = rules.enrich({"title": "Банк России сохранил ключевую ставку на уровне 14% годовых",
+                       "summary": "Регулятор указал на ускорение роста цен в устойчивых компонентах.",
+                       "source": "cbr-press"})
+    assert kr["relevant"] and kr["factors"][0] == "key_rate" and kr["event_type"] == "monetary_policy"
+    assert kr["importance"] >= 0.6
+
+    gas = rules.enrich({"title": "Правительство продлило запрет на экспорт бензина до конца года",
+                        "summary": "Поставки в страны ЕАЭС и Грузию под запрет не попадают."})
+    assert {"oil_fuel", "trade_sanctions"} <= set(gas["factors"])
+    assert 46 in gas["okved_divisions"] and "ГРУЗИЯ" in gas["countries"]
+
+    football = rules.enrich({"title": "Сборная завершила сбор матчем с командой из Азии"})
+    assert not football["relevant"] and football["factors"] == []
+
+    assert "metals" not in rules.enrich({"title": "Стало известно о переносе сроков"})["factors"]
+
+
+def test_sentences():
+    assert rules.sentences("Первое. Второе! Третье?", 2) == ["Первое.", "Второе!"]
+
+
+def test_profile_vectors_not_recomputed():
+    """Профиль с тем же hash берётся из хранилища — как из Qdrant после рестарта; новый hash считается."""
+    import asyncio
+    from datetime import timedelta
+
+    import numpy as np
+
+    from app.dedup import DedupConfig, Deduper
+    from app.ranker import Ranker
+    from app.stories import StoryIndex
+    from app.vectors import ProfileVectors
+
+    class Emb:
+        def __init__(self):
+            self.texts = []
+
+        async def embed(self, texts):
+            self.texts += texts
+            return np.ones((len(texts), 2), dtype=np.float32)
+
+    store = ProfileVectors()
+    profiles = [{"company_id": "C1", "hash": "h1", "text": "профиль", "features": {}}]
+    for _ in range(2):  # два «процесса» с общим хранилищем
+        emb = Emb()
+        r = Ranker(emb, None, Deduper(StoryIndex(timedelta(hours=72)), None, None, [], DedupConfig()), None, store)
+        asyncio.run(r._profiles(profiles))
+        if _ == 0:
+            assert emb.texts == ["профиль"]
+    assert emb.texts == []
+    emb = Emb()
+    r = Ranker(emb, None, Deduper(StoryIndex(timedelta(hours=72)), None, None, [], DedupConfig()), None, store)
+    asyncio.run(r._profiles([{**profiles[0], "hash": "h2", "text": "новый профиль"}]))
+    assert emb.texts == ["новый профиль"]

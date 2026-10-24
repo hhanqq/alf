@@ -1,0 +1,62 @@
+"""Настройки из переменных окружения. Значения по умолчанию — для docker-compose."""
+
+import os
+from dataclasses import dataclass, field
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name) or default
+
+
+def _float(name: str, default: float) -> float:
+    try:
+        return float(os.environ[name])
+    except (KeyError, ValueError):
+        return default
+
+
+def _int(name: str, default: int) -> int:
+    try:
+        return int(os.environ[name])
+    except (KeyError, ValueError):
+        return default
+
+
+@dataclass
+class Settings:
+    embeddings_url: str = field(default_factory=lambda: _env("EMBEDDINGS_URL", "http://localhost:8081"))
+    # Qdrant: кэш эмбеддингов, индекс аналитики (гибридный поиск), индекс сюжетов. Пусто — всё в памяти.
+    qdrant_url: str = field(default_factory=lambda: os.environ.get("QDRANT_URL", ""))
+    qdrant_api_key: str = field(default_factory=lambda: os.environ.get("QDRANT_API_KEY", ""))
+    # Гибридный поиск по аналитике: константа RRF (классика из статьи Cormack и др. — 60; у Qdrant по умолчанию 2).
+    # Большое k ценит согласие BM25 и векторного поиска, малое — первое место в одном из списков.
+    rrf_k: int = field(default_factory=lambda: _int("RRF_K", 60))
+
+    llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL", "https://changellenge.up.railway.app/v1"))
+    llm_api_key: str = field(default_factory=lambda: os.environ.get("LLM_API_KEY", ""))
+    classify_model: str = field(default_factory=lambda: _env("CLASSIFY_MODEL", "google/gemma-4-26b-a4b-it"))
+    classify_fallback_model: str = field(default_factory=lambda: _env("CLASSIFY_FALLBACK_MODEL", "z-ai/glm-5.3-flash"))
+    classify_body_chars: int = field(default_factory=lambda: _int("CLASSIFY_BODY_CHARS", 0))  # 0 — новость целиком
+    llm_concurrency: int = field(default_factory=lambda: _int("LLM_CONCURRENCY", 8))
+    llm_timeout_s: float = field(default_factory=lambda: _float("LLM_TIMEOUT_S", 60))
+    # Дневной лимит на разметку внутри общих 500 ₽; сброс — 00:00 UTC, как у ключа.
+    rank_daily_budget_rub: float = field(default_factory=lambda: _float("RANK_DAILY_BUDGET_RUB", 100))
+
+    # Агент разбора и чат. Список моделей через запятую: первая основная, дальше запасные.
+    plan_models: str = field(default_factory=lambda: _env("PLAN_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))
+    draft_models: str = field(default_factory=lambda: _env("DRAFT_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))
+    verify_models: str = field(default_factory=lambda: _env("VERIFY_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))
+    chat_models: str = field(default_factory=lambda: _env("CHAT_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))
+    # Дневной лимит на разборы и чат; вместе с разметкой — не больше 500 ₽ ключа.
+    insight_daily_budget_rub: float = field(default_factory=lambda: _float("INSIGHT_DAILY_BUDGET_RUB", 350))
+
+    # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль без LLM от STORY_SIM_AUTO,
+    # между ними решает LLM (DEDUP_MODELS); без LLM — дубль от STORY_SIM.
+    story_sim: float = field(default_factory=lambda: _float("STORY_SIM", 0.82))
+    story_sim_low: float = field(default_factory=lambda: _float("STORY_SIM_LOW", 0.70))
+    story_sim_auto: float = field(default_factory=lambda: _float("STORY_SIM_AUTO", 0.92))
+    dedup_models: str = field(default_factory=lambda: _env("DEDUP_MODELS", "google/gemma-4-26b-a4b-it,z-ai/glm-5.3-flash"))
+    story_window_h: float = field(default_factory=lambda: _float("STORY_WINDOW_H", 72))
+    # Нормировка semantic: косинус bge-m3 новости и профиля ниже low — 0, выше high — 1.
+    semantic_low: float = field(default_factory=lambda: _float("SEMANTIC_LOW", 0.45))
+    semantic_high: float = field(default_factory=lambda: _float("SEMANTIC_HIGH", 0.60))

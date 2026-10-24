@@ -25,11 +25,12 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # Локальные эмбеддинги multilingual-e5-base (768) для ML-сервиса: backend с векторами не работает.
-  # Модель скачивается при первом старте (~1,1 ГБ).
+  # Локальные эмбеддинги BAAI/bge-m3 (1024, до 8192 токенов) для ML-сервиса: backend с векторами не работает.
+  # Модель скачивается при первом старте (~2,3 ГБ).
   embeddings:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
-    command: ["--model-id", "intfloat/multilingual-e5-base", "--revision", "d128750597153bb5987e10b1c3493a34e5a4502a"]
+    # max-batch-tokens ограничивает пиковую память на CPU (прогрев с 16384 токенами не помещается в 3 ГБ).
+    command: ["--model-id", "BAAI/bge-m3", "--revision", "5617a9f61b028005a4858fdac845db406aefb181", "--max-batch-tokens", "4096"]
     ports:
       - "127.0.0.1:${EMBEDDINGS_PORT:-8081}:80"
     volumes:
@@ -39,7 +40,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 120
-      # Первый запуск качает модель (~1 ГБ); пока идёт загрузка, неудачные проверки не считаются.
+      # Первый запуск качает модель (~2,3 ГБ); пока идёт загрузка, неудачные проверки не считаются.
       start_period: 30m
       start_interval: 5s
     restart: unless-stopped
@@ -90,24 +91,51 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # ML-сервис: эмбеддинги, отсев, дубли сюжетов, ранжирование, поиск по аналитике банка, агент и чат.
-  # Сейчас — заглушка по контракту (internal/mlapi). Настоящий сервис ML подменяет этот блок
-  # (build: ./ml) или задаётся через ML_URL.
+  # Векторная БД ML: кэш эмбеддингов, индекс аналитики банка с гибридным поиском (dense + BM25 по
+  # полнотекстовому индексу, нужна версия ≥ 1.20), индекс сюжетов. Backend к ней не обращается.
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  # ML-сервис (ml/, Python): LLM-разметка, дубли сюжетов и ранжирование (/v1/rank),
+  # агент разбора (/v1/insight) и уточняющие вопросы (/v1/chat). Эталон контракта без LLM — cmd/mlstub.
   ml:
-    <<: *go
-    command: ["/app/mlstub"]
+    build: ./ml
     environment:
       PORT: "8090"
       LLM_BASE_URL: ${LLM_BASE_URL:-https://changellenge.up.railway.app/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
       EMBEDDINGS_URL: http://embeddings
-      PREFILTER_MIN: ${PREFILTER_MIN:-0.77}
-      STORY_SIM: ${STORY_SIM:-0.92}
+      # Qdrant: кэш эмбеддингов, индекс аналитики (гибрид bge-m3 + BM25) и индекс сюжетов — переживают рестарт.
+      QDRANT_URL: http://qdrant:6333
+      CLASSIFY_MODEL: ${CLASSIFY_MODEL:-google/gemma-4-26b-a4b-it}
+      CLASSIFY_FALLBACK_MODEL: ${CLASSIFY_FALLBACK_MODEL:-z-ai/glm-5.3-flash}
+      RANK_DAILY_BUDGET_RUB: ${RANK_DAILY_BUDGET_RUB:-100}
+      INSIGHT_DAILY_BUDGET_RUB: ${INSIGHT_DAILY_BUDGET_RUB:-350}
+      # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль без LLM от STORY_SIM_AUTO, между ними решает LLM;
+      # без LLM (ошибка, лимит) — дубль от STORY_SIM.
+      STORY_SIM: ${STORY_SIM:-0.82}
+      STORY_SIM_LOW: ${STORY_SIM_LOW:-0.70}
+      STORY_SIM_AUTO: ${STORY_SIM_AUTO:-0.92}
+      RRF_K: ${RRF_K:-60}
+      SEMANTIC_LOW: ${SEMANTIC_LOW:-0.45}
+      SEMANTIC_HIGH: ${SEMANTIC_HIGH:-0.60}
     depends_on:
       embeddings:
         condition: service_healthy
+      qdrant:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8090/health || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -143,3 +171,4 @@ services:
 volumes:
   pgdata:
   hfcache:
+  qdrant:

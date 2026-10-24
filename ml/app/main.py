@@ -1,0 +1,165 @@
+"""ML-сервис по контракту internal/mlapi: /v1/rank, /v1/insight (SSE), /v1/chat, /health."""
+
+import asyncio
+import json
+import logging
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
+
+from .agent import Agent, AgentError, AgentModels
+from .analytics import AnalyticsIndex, QdrantAnalytics
+from .classifier import Classifier
+from .config import Settings
+from .dedup import DedupConfig, Deduper
+from .embed import Embedder
+from .llm import LLM, Budget
+from .qdrant import Qdrant, QdrantError
+from .ranker import Ranker
+from .scoring import SemanticRange
+from .stories import NEWS_COLLECTION, QdrantStories, StoryIndex
+from .vectors import PROFILES_COLLECTION, ProfileVectors, QdrantProfiles
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("ml")
+
+
+def _models(s: str) -> list[str]:
+    return [m.strip() for m in s.split(",") if m.strip()]
+
+
+def build(s: Settings) -> dict:
+    """Собирает сервис. С QDRANT_URL кэш эмбеддингов, индекс аналитики и индекс сюжетов живут в Qdrant,
+    без него — в памяти процесса (тесты, локальная разработка)."""
+    llm = LLM(s.llm_base_url, s.llm_api_key, s.llm_timeout_s, s.llm_concurrency)
+    window = timedelta(hours=s.story_window_h)
+    qdrant = Qdrant(s.qdrant_url, s.qdrant_api_key) if s.qdrant_url else None
+    embedder = Embedder(s.embeddings_url)
+    if qdrant:
+        stories, profiles = QdrantStories(qdrant, window), QdrantProfiles(qdrant)
+        index = QdrantAnalytics(embedder, qdrant, rrf_k=s.rrf_k)
+    else:
+        stories, profiles, index = StoryIndex(window), ProfileVectors(), AnalyticsIndex(embedder)
+    rank_budget = Budget(s.rank_daily_budget_rub)
+    insight_budget = Budget(s.insight_daily_budget_rub)
+    classifier = Classifier(llm, rank_budget, s.classify_model, s.classify_fallback_model, s.classify_body_chars)
+    # Проверка дублей LLM — часть разметки ленты и тратит тот же дневной лимит.
+    dedup = Deduper(stories, llm, rank_budget, _models(s.dedup_models),
+                    DedupConfig(low=s.story_sim_low, auto=s.story_sim_auto, fallback=s.story_sim))
+    ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles)
+    agent = Agent(llm, insight_budget, index,
+                  AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
+                              _models(s.chat_models)))
+    return {"ranker": ranker, "agent": agent, "rank_budget": rank_budget, "insight_budget": insight_budget,
+            "qdrant": qdrant}
+
+
+async def setup_qdrant(c: dict) -> None:
+    """Коллекции и индексы payload; Qdrant может подниматься дольше ML — несколько попыток."""
+    q: Qdrant = c["qdrant"]
+    for attempt in range(30):
+        try:
+            await q.ensure_collection(PROFILES_COLLECTION)
+            await q.ensure_collection(NEWS_COLLECTION, float_fields=("published",))
+            await c["agent"].index.setup()
+            log.info("qdrant ready: %s", q.url)
+            return
+        except (httpx.HTTPError, QdrantError) as e:
+            log.warning("qdrant setup attempt %d: %s", attempt + 1, e)
+            await asyncio.sleep(2)
+    raise RuntimeError("Qdrant недоступен")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = Settings()
+    app.state.c = build(settings)
+    if app.state.c["qdrant"]:
+        await setup_qdrant(app.state.c)
+    if not settings.llm_api_key:
+        log.warning("LLM_API_KEY не задан: разметка правилами, разборы недоступны")
+    yield
+
+
+app = FastAPI(title="alf-ml", lifespan=lifespan)
+
+
+@app.get("/health")
+async def health() -> PlainTextResponse:
+    return PlainTextResponse("ok")
+
+
+@app.get("/stats")
+async def stats(request: Request) -> dict:
+    """Расход за день и состояние индексов — для отладки, backend не вызывает."""
+    c = request.app.state.c
+    return {"rank_budget": c["rank_budget"].snapshot(), "insight_budget": c["insight_budget"].snapshot(),
+            "analytics_chunks": len(c["agent"].index.chunks), "analytics_ready": c["agent"].index.ready,
+            "qdrant": bool(c["qdrant"]), **(await c["ranker"].stats())}
+
+
+@app.post("/v1/rank")
+async def rank(request: Request) -> Response:
+    c = request.app.state.c
+    req = await request.json()
+    try:
+        resp = await c["ranker"].rank(req)
+    except (httpx.HTTPError, QdrantError) as e:
+        # Эмбеддинги или Qdrant недоступны: ошибка вернёт пачку в очередь без списания попытки.
+        log.error("rank: %s", e)
+        return JSONResponse({"error": str(e)}, status_code=503)
+    ranked = sum(r["status"] == "ranked" for r in resp["results"])
+    log.info("rank: news=%d ranked=%d spent=%.3f", len(resp["results"]), ranked, c["rank_budget"].snapshot()["spent_rub"])
+    return JSONResponse(resp)
+
+
+def _sse(event: str, data) -> bytes:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
+
+
+@app.post("/v1/insight")
+async def insight(request: Request) -> StreamingResponse:
+    agent: Agent = request.app.state.c["agent"]
+    req = await request.json()
+    queue: asyncio.Queue = asyncio.Queue()
+
+    async def emit(step: dict) -> None:
+        await queue.put(_sse("step", step))
+
+    async def work() -> None:
+        try:
+            ins = await agent.insight(req, emit)
+            await queue.put(_sse("insight", ins))
+        except AgentError as e:
+            log.error("insight run=%s: %s", req.get("run_id"), e)
+            await queue.put(_sse("error", {"message": str(e)}))
+        except Exception as e:  # поток обязан закончиться insight или error
+            log.exception("insight run=%s", req.get("run_id"))
+            await queue.put(_sse("error", {"message": f"внутренняя ошибка ML: {type(e).__name__}"}))
+        finally:
+            await queue.put(None)
+
+    async def stream():
+        task = asyncio.create_task(work())
+        try:
+            while (item := await queue.get()) is not None:
+                yield item
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/v1/chat")
+async def chat(request: Request) -> Response:
+    agent: Agent = request.app.state.c["agent"]
+    req = await request.json()
+    try:
+        return JSONResponse(await agent.chat(req))
+    except AgentError as e:
+        log.error("chat run=%s: %s", req.get("run_id"), e)
+        return JSONResponse({"error": str(e)}, status_code=502)

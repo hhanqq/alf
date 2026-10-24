@@ -1,0 +1,117 @@
+"""/v1/rank: LLM-разметка, дубли сюжетов и ранжирование пачки новостей для всех компаний и ролей."""
+
+import asyncio
+import json
+import logging
+from datetime import datetime, timezone
+
+import numpy as np
+
+from . import rules
+from .classifier import Classifier
+from .embed import Embedder
+from .scoring import ScoreInput, SemanticRange, score
+from .vectors import ProfileVectors
+from .dedup import Deduper
+from .taxonomy import ROLES
+
+log = logging.getLogger(__name__)
+
+
+def parse_time(s: str) -> datetime:
+    t = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def news_text(n: dict) -> str:
+    """Текст новости для эмбеддинга: заголовок и лид, как у заглушки. По нему ищутся дубли и semantic."""
+    return ". ".join(x for x in (n.get("title"), n.get("summary")) if x)
+
+
+class Ranker:
+    def __init__(self, embedder: Embedder, classifier: Classifier, dedup: Deduper, semantic: SemanticRange,
+                 profile_vectors: ProfileVectors | None = None):
+        self.embedder, self.classifier, self.dedup, self.semantic = embedder, classifier, dedup, semantic
+        self.profile_vectors = profile_vectors or ProfileVectors()
+        self.profiles: dict[str, tuple[np.ndarray, dict]] = {}  # hash → (вектор, features)
+        self.lock = asyncio.Lock()
+
+    async def _profiles(self, profiles: list[dict]) -> dict[str, tuple[np.ndarray, dict]]:
+        """Векторы профилей: из памяти, затем из хранилища по hash; считаются только новые и изменившиеся."""
+        todo = [p for p in profiles if p["hash"] not in self.profiles]
+        if todo:
+            stored = await self.profile_vectors.get([p["hash"] for p in todo])
+            missing = [p for p in todo if p["hash"] not in stored]
+            if missing:
+                vecs = await self.embedder.embed([p.get("text") or "" for p in missing])
+                new = {p["hash"]: (p["company_id"], v) for p, v in zip(missing, vecs)}
+                await self.profile_vectors.put(new)
+                stored.update({h: v for h, (_, v) in new.items()})
+            for p in todo:
+                f = p.get("features") or {}
+                if isinstance(f, str):
+                    f = json.loads(f)
+                self.profiles[p["hash"]] = (stored[p["hash"]], f)
+        return {p["company_id"]: self.profiles[p["hash"]] for p in profiles}
+
+    async def _news_vectors(self, news: list[dict]) -> list[np.ndarray]:
+        """Векторы «заголовок. лид»: уже известные новости (пересчёт ленты, повтор пачки) — из индекса сюжетов."""
+        stored = await self.dedup.stories.vectors([n["id"] for n in news])
+        missing = [n for n in news if n["id"] not in stored]
+        if missing:
+            stored.update({n["id"]: v for n, v in zip(missing, await self.embedder.embed([news_text(n) for n in missing]))})
+        return [stored[n["id"]] for n in news]
+
+    async def rank(self, req: dict) -> dict:
+        news = req.get("news") or []
+        if not news:
+            return {"results": []}
+        # Сначала эмбеддинги — дёшево и локально. Если сервер эмбеддингов лежит, отдаём ошибку до трат на LLM:
+        # backend вернёт пачку в очередь без списания попытки.
+        profiles = await self._profiles(req.get("profiles") or [])
+        vecs = await self._news_vectors(news)
+
+        todo = [i for i, n in enumerate(news) if not n.get("enrichment")]
+        enriched = await asyncio.gather(*(self.classifier.classify(news[i]) for i in todo))
+        enrichment = {i: e for i, e in zip(todo, enriched)}
+
+        now = datetime.now(timezone.utc)
+        results = []
+        # Дубли — по очереди: новость пачки должна видеть уже обработанных соседей по этой же пачке.
+        async with self.lock:  # индекс сюжетов общий: пачки не должны перемешиваться
+            for i, n in enumerate(news):
+                published = parse_time(n["published_at"])
+                res = {"news_id": n["id"], "status": "ranked", "duplicate_of": 0, "matches": []}
+                if n.get("enrichment"):
+                    # Пересчёт ленты: сюжет уже известен backend, дубль не ищем, но новость попадает в индекс.
+                    e = n["enrichment"]
+                    await self.dedup.assign(n, published, vecs[i], news_text(n), find_duplicate=False)
+                else:
+                    e = enrichment[i]
+                    if not e["relevant"]:
+                        # Правила по исчерпании бюджета не нашли ни одного фактора — отсев без разметки.
+                        no_signal = e["prompt_version"].endswith(":budget") and not e["factors"]
+                        if no_signal:
+                            res["status"] = "prefiltered"
+                            res["enrichment"] = rules.empty_enrichment(rules.MODEL, "budget_exhausted:no_factors")
+                        else:
+                            res["status"] = "irrelevant"
+                            res["enrichment"] = e
+                        results.append(res)
+                        continue
+                    res["duplicate_of"] = await self.dedup.assign(n, published, vecs[i], news_text(n), find_duplicate=True)
+                res["enrichment"] = e
+                inp = ScoreInput(e, 0.0, float(n.get("trust") or 1), published)
+                for company_id, (pvec, features) in profiles.items():
+                    inp.semantic = float(np.dot(vecs[i], pvec))
+                    for role in ROLES:
+                        b, ok = score(inp, features, role, now, self.semantic)
+                        if ok:
+                            res["matches"].append({"company_id": company_id, "user_role": role,
+                                                   "score": b["score"], "breakdown": b})
+                results.append(res)
+        return {"results": results}
+
+    async def stats(self) -> dict:
+        return {"profiles_cached": len(self.profiles), "stories_indexed": await self.dedup.stories.size(),
+                "dedup": self.dedup.snapshot()}

@@ -20,7 +20,10 @@
 |---|---|---|---|
 | pgvector/pgvector | pg17 | PostgreSQL License | БД с векторным поиском |
 | huggingface/text-embeddings-inference | cpu-1.9 | Apache-2.0 | сервер эмбеддингов |
-| intfloat/multilingual-e5-base | ревизия d128750 | MIT | локальные эмбеддинги (разрешены организаторами) |
+| BAAI/bge-m3 | ревизия 5617a9f | MIT | локальные эмбеддинги (разрешены организаторами) |
+| qdrant/qdrant | v1.20.0 | Apache-2.0 | векторная БД ML: векторы профилей, гибридный поиск, индекс сюжетов |
+| python | 3.12-slim | PSF-2.0 | базовый образ ML-сервиса |
+| fastapi, uvicorn, httpx, numpy | см. `ml/requirements.txt` | MIT, BSD-3-Clause, BSD-3-Clause, BSD-3-Clause | ML-сервис |
 | golang, alpine | 1.26, 3.22 | BSD-3-Clause, MIT | сборка и базовый образ |
 
 Генеративные модели — только из списка кейса через API организаторов (`https://changellenge.up.railway.app/v1`), используются ML-сервисом.

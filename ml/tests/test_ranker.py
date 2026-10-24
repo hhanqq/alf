@@ -1,0 +1,226 @@
+"""/v1/rank целиком с поддельными эмбеддингами и LLM: статусы, дубли, пересчёт ленты, fallback."""
+
+import asyncio
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pytest
+
+from app.classifier import Classifier, validate
+from app.llm import Budget, LLMError, Usage
+from app.dedup import DedupConfig, Deduper
+from app.ranker import Ranker
+from app.scoring import SemanticRange
+from app.stories import StoryIndex
+
+
+class FakeEmbedder:
+    """Тексты про ставку — один вектор, про футбол — другой, остальное — третий."""
+
+    def __init__(self):
+        self.texts = []
+
+    async def embed(self, texts):
+        self.texts += texts
+        out = []
+        for t in texts:
+            v = np.zeros(4, dtype=np.float32)
+            t = t.lower()
+            v[0 if "ставк" in t else 1 if "футбол" in t else 2] = 1
+            out.append(v)
+        return np.asarray(out)
+
+
+class FakeLLM:
+    configured = True
+
+    def __init__(self, fail=False, no_facts=False):
+        self.fail, self.no_facts, self.calls = fail, no_facts, 0
+
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        self.calls += 1
+        if self.fail:
+            err = LLMError("down")
+            err.usage = Usage(model, 10, 0, 0.01)
+            raise err
+        if "футбол" in user.lower():
+            raw = {"relevant": False, "event_type": "other", "factors": [], "importance": 0}
+        else:
+            raw = {"relevant": True, "event_type": "monetary_policy", "factors": ["key_rate", "nonsense"],
+                   "okved_divisions": ["64"], "countries": ["КНР", "Россия"], "currencies": ["cny", "RUB"],
+                   "importance": 0.9,
+                   "entities": [{"name": "Банк России", "type": "regulator"}, {"name": "Банк России", "type": "x"}],
+                   "key_facts": [] if self.no_facts else ["Ставка сохранена на уровне 14%."]}
+        return raw, Usage(model, 500, 100, 0.01)
+
+
+PROFILE = {"company_id": "C1", "hash": "h1", "text": "Компания с кредитами, чувствительна к ставке",
+           "features": {"company_id": "C1", "exposures": [{"factor": "key_rate", "weight": 1, "reasons": ["кредиты"]}]}}
+
+
+def make(llm, budget_rub=100):
+    emb = FakeEmbedder()
+    budget = Budget(budget_rub)
+    clf = Classifier(llm, budget, "m1", "m2")
+    dedup = Deduper(StoryIndex(timedelta(hours=72)), llm, budget, ["m1"], DedupConfig())
+    r = Ranker(emb, clf, dedup, SemanticRange(0.4, 0.6))
+    return r, emb, budget
+
+
+def news(i, title, age_h):
+    t = datetime.now(timezone.utc) - timedelta(hours=age_h)
+    return {"id": i, "title": title, "source": "demo", "trust": 1, "published_at": t.isoformat().replace("+00:00", "Z")}
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def test_rank_llm():
+    r, emb, budget = make(FakeLLM())
+    req = {"profiles": [PROFILE], "news": [
+        news(1, "Банк России сохранил ключевую ставку на уровне 14%", 3),
+        news(2, "ЦБ оставил ключевую ставку без изменений", 1),
+        news(3, "Сборная выиграла матч по футболу", 1),
+    ]}
+    first, dup, football = run(r.rank(req))["results"]
+    assert first["status"] == "ranked" and first["duplicate_of"] == 0
+    e = first["enrichment"]
+    assert e["factors"] == ["key_rate"]  # неизвестный фактор отброшен
+    assert e["countries"] == ["КИТАЙ"] and e["currencies"] == ["CNY"]
+    assert e["okved_divisions"] == [64] and e["okved_sections"] == ["K"]
+    assert e["model"] == "m1" and e["prompt_version"] == "rank-v3"
+    assert e["key_facts"] == ["Ставка сохранена на уровне 14%."]
+    assert e["entities"] == [{"name": "Банк России", "type": "regulator"}]  # дубль сущности убран
+    assert dup["status"] == "ranked" and dup["duplicate_of"] == 1
+    assert football["status"] == "irrelevant" and football["matches"] == []
+    roles = {m["user_role"] for m in first["matches"]}
+    assert {"treasurer", "cfo"} <= roles
+    for m in first["matches"]:
+        assert 0 < m["score"] <= 1 and m["score"] == m["breakdown"]["score"]
+        assert m["breakdown"]["matched"][0]["ref"] == "feature:exposure.key_rate"
+    assert budget.calls == 3 and budget.spent_rub == pytest.approx(0.03)  # один вызов на новость
+
+    # Профиль с тем же хэшем не эмбеддится повторно; пересчёт ленты не размечает и не ищет дубль.
+    emb.texts = []
+    again = news(2, "ЦБ оставил ключевую ставку без изменений", 1)
+    again["enrichment"] = e
+    (res,) = run(r.rank({"profiles": [PROFILE], "news": [again]}))["results"]
+    assert PROFILE["text"] not in emb.texts
+    assert res["status"] == "ranked" and res["duplicate_of"] == 0 and res["matches"]
+    assert budget.calls == 3
+
+
+def test_rank_llm_down_falls_back_to_rules():
+    llm = FakeLLM(fail=True)
+    r, _, budget = make(llm)
+    req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)]}
+    (res,) = run(r.rank(req))["results"]
+    assert res["status"] == "ranked" and res["enrichment"]["model"] == "rules-fallback"
+    assert llm.calls == 2  # основная и запасная модель
+    assert budget.spent_rub == pytest.approx(0.02)  # деньги за неудачные попытки учтены
+
+
+def test_full_text_and_facts_fallback():
+    llm = FakeLLM(no_facts=True)
+    r, _, _ = make(llm)
+    n = news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)
+    n["summary"] = "Регулятор оставил ставку без изменений. Следующее заседание в декабре."
+    n["body"] = "Начало. " + "Длинный текст. " * 1000 + "КОНЕЦ_ТЕКСТА"
+    sent = []
+    orig = llm.chat_json
+
+    async def spy(model, system, user, **kw):
+        sent.append(user)
+        return await orig(model, system, user, **kw)
+
+    llm.chat_json = spy
+    (res,) = run(r.rank({"profiles": [PROFILE], "news": [n]}))["results"]
+    assert len(sent) == 1 and "КОНЕЦ_ТЕКСТА" in sent[0]  # один вызов, новость целиком
+    e = res["enrichment"]
+    assert res["status"] == "ranked" and e["factors"] == ["key_rate"] and e["model"] == "m1"
+    # Модель не выписала факты — первые предложения лида.
+    assert e["key_facts"] == ["Регулятор оставил ставку без изменений.", "Следующее заседание в декабре."]
+
+
+def test_rank_budget_exhausted():
+    llm = FakeLLM()
+    r, _, budget = make(llm, budget_rub=0)
+    req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку", 1),
+                                           news(2, "Сборная выиграла матч по футболу", 1)]}
+    rate, football = run(r.rank(req))["results"]
+    assert llm.calls == 0
+    assert rate["status"] == "ranked" and rate["enrichment"]["prompt_version"] == "rules-v1:budget"
+    assert football["status"] == "prefiltered" and football["enrichment"]["factors"] == []
+
+
+def test_validate_irrelevant_drops_factors():
+    e = validate({"relevant": False, "factors": ["fx"], "key_facts": ["x"], "importance": 5, "event_type": "?"}, "m")
+    assert e["factors"] == [] and e["key_facts"] == [] and e["importance"] == 1.0 and e["event_type"] == "other"
+    for k in ("okved_sections", "okved_divisions", "countries", "currencies", "commodities", "entities"):
+        assert e[k] == []
+
+
+class DedupLLM:
+    configured = True
+
+    def __init__(self, answer=None, fail=False):
+        self.answer, self.fail, self.prompts = answer, fail, []
+
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        self.prompts.append(user)
+        if self.fail:
+            raise LLMError("down")
+        return {"duplicate_of": self.answer}, Usage(model, 300, 5, 0.004)
+
+
+def vec(cos):
+    """Единичный вектор с заданным косинусом к оси x."""
+    return np.asarray([cos, (1 - cos ** 2) ** 0.5, 0, 0], dtype=np.float32)
+
+
+def run_dedup(llm, cos, budget_rub=100):
+    budget = Budget(budget_rub)
+    d = Deduper(StoryIndex(timedelta(hours=72)), llm, budget, ["g"], DedupConfig())
+    now = datetime.now(timezone.utc)
+
+    async def go():
+        await d.assign({"id": 1}, now - timedelta(hours=1), vec(1.0), "ЦБ сохранил ставку 14%", True)
+        return await d.assign({"id": 2}, now, vec(cos), "Банк России оставил ставку 14%", True)
+
+    return asyncio.run(go()), d, budget
+
+
+def test_dedup_auto_without_llm():
+    llm = DedupLLM(answer=0)
+    root, d, _ = run_dedup(llm, 0.95)
+    assert root == 1 and llm.prompts == [] and d.stats.auto == 1
+
+
+def test_dedup_llm_decides_in_band():
+    llm = DedupLLM(answer=1)
+    root, d, budget = run_dedup(llm, 0.80)
+    assert root == 1 and d.stats.llm_duplicates == 1 and budget.spent_rub == pytest.approx(0.004)
+    assert "Банк России оставил ставку 14%" in llm.prompts[0] and "1. ЦБ сохранил ставку 14%" in llm.prompts[0]
+    root, _, _ = run_dedup(DedupLLM(answer=0), 0.88)  # «другое событие» — даже при высоком косинусе
+    assert root == 0
+    root, _, _ = run_dedup(DedupLLM(answer=7), 0.80)  # номер вне списка — не дубль
+    assert root == 0
+
+
+def test_dedup_fallback_threshold():
+    assert run_dedup(DedupLLM(fail=True), 0.85)[0] == 1  # LLM упала: порог 0,82
+    assert run_dedup(DedupLLM(fail=True), 0.80)[0] == 0
+    llm = DedupLLM(answer=1)
+    root, d, _ = run_dedup(llm, 0.80, budget_rub=0)  # лимит исчерпан — LLM не зовём
+    assert root == 0 and llm.prompts == [] and d.stats.fallback == 1
+    assert run_dedup(DedupLLM(answer=1), 0.60)[0] == 0  # ниже 0,70 — не кандидат, LLM не нужна
+
+
+def test_dedup_sees_same_batch_neighbour():
+    """Перепечатка в той же пачке склеивается: дубли проверяются по порядку после разметки."""
+    r, _, _ = make(FakeLLM())
+    req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку", 2),
+                                           news(2, "ЦБ сохранил ставку", 1)]}
+    first, second = run(r.rank(req))["results"]
+    assert first["duplicate_of"] == 0 and second["duplicate_of"] == 1
