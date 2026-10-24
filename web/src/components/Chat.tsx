@@ -1,13 +1,13 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
-import { Button } from '@alfalab/core-components/button';
 import { Gap } from '@alfalab/core-components/gap';
-import { Input } from '@alfalab/core-components/input';
-import { Tag } from '@alfalab/core-components/tag';
-import { Typography, Text } from '@alfalab/core-components/typography';
+import { IconButton } from '@alfalab/core-components/icon-button';
+import { Spinner } from '@alfalab/core-components/spinner';
+import { Text } from '@alfalab/core-components/typography';
+import { ArrowUpMIcon } from '@alfalab/icons-glyph/ArrowUpMIcon';
 
 import { api, Claim, Source } from '../api';
-import { fmtDay, KIND_TITLE } from '../format';
+import { Claims, SourceLinks } from './Claims';
 
 const SUGGESTED = [
     'Какой прогноз ключевой ставки у банка?',
@@ -24,11 +24,17 @@ interface Message {
     error?: string;
 }
 
-/** Уточняющие вопросы к разбору: ответ ML с источниками. */
+/** Уточняющие вопросы к разбору: ветка диалога под ответом и поле ввода, прикреплённое к низу колонки. */
 export function Chat({ insightId }: { insightId: number }) {
     const [messages, setMessages] = useState<Message[]>([]);
+    const [suggested, setSuggested] = useState(SUGGESTED);
     const [question, setQuestion] = useState('');
     const [busy, setBusy] = useState(false);
+    const lastRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        lastRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, [messages.length]);
 
     const ask = async (q: string) => {
         if (!q.trim() || busy) return;
@@ -47,6 +53,7 @@ export function Chat({ insightId }: { insightId: number }) {
                 ...prev.slice(0, -1),
                 { question: q, answer: res.response.answer, claims: res.response.claims, sources: res.sources },
             ]);
+            if (res.response.suggested_questions?.length) setSuggested(res.response.suggested_questions);
         } catch (e) {
             setMessages((prev) => [...prev.slice(0, -1), { question: q, error: (e as Error).message }]);
         } finally {
@@ -60,74 +67,70 @@ export function Chat({ insightId }: { insightId: number }) {
     };
 
     return (
-        <section>
-            <Typography.Title tag='h3' view='xsmall' font='system'>
-                Уточнить
-            </Typography.Title>
-            <Gap size={12} />
-            <div className='chips'>
-                {SUGGESTED.map((q) => (
-                    <Tag key={q} size={32} view='outlined' shape='rounded' onClick={() => ask(q)} disabled={busy}>
-                        {q}
-                    </Tag>
-                ))}
-            </div>
-            <Gap size={12} />
-            <div className='chat-log'>
-                {messages.map((m, i) => (
-                    <div key={i} className='chat-log'>
-                        <div className='chat-q'>
-                            <Text view='primary-medium'>{m.question}</Text>
-                        </div>
+        <>
+            {messages.map((m, i) => (
+                <div key={i} className='turn' ref={i === messages.length - 1 ? lastRef : undefined}>
+                    <div className='turn-question'>
+                        <Text view='primary-medium'>{m.question}</Text>
+                    </div>
+                    <div className='turn-answer'>
                         {m.error && (
-                            <Text view='primary-small' color='negative'>
+                            <Text view='primary-medium' color='negative' tag='p' defaultMargins={false}>
                                 {m.error}
                             </Text>
                         )}
                         {!m.answer && !m.error && (
-                            <Text view='primary-small' color='secondary'>
-                                Ищем ответ…
+                            <span className='turn-pending'>
+                                <Spinner preset={16} visible={true} />
+                                <Text view='primary-small' color='secondary'>
+                                    Ищу ответ в данных компании и аналитике банка
+                                </Text>
+                            </span>
+                        )}
+                        {/* Текст ответа и утверждения пересказывают одно и то же: при утверждениях показываем их — у них видно происхождение. */}
+                        {m.answer && !m.claims?.length && (
+                            <Text view='primary-medium' tag='p' defaultMargins={false}>
+                                {m.answer}
                             </Text>
                         )}
-                        {m.answer && (m.claims?.length ?? 0) === 0 && <Text view='primary-medium'>{m.answer}</Text>}
-                        {m.claims && m.claims.length > 0 && (
-                            <ul className='claims'>
-                                {m.claims.map((c, j) => (
-                                    <li key={j} className={`claim ${c.kind}`}>
-                                        <span className='claim-kind'>{KIND_TITLE[c.kind]}</span>
-                                        <Text view='primary-medium' tag='div'>
-                                            {c.text}
-                                        </Text>
-                                        {c.sources
-                                            .map((r) => m.sources?.[r])
-                                            .filter((s): s is Source => Boolean(s))
-                                            .map((s) => (
-                                                <Text key={s.ref} view='primary-small' color='secondary' tag='div'>
-                                                    {s.title}
-                                                    {s.date ? `, ${fmtDay(s.date)}` : ''}
-                                                </Text>
-                                            ))}
-                                    </li>
-                                ))}
-                            </ul>
+                        {m.claims && m.claims.length > 0 && <Claims claims={m.claims} cite={() => null} />}
+                        {m.sources && (
+                            <>
+                                <Gap size={12} />
+                                <SourceLinks list={Object.values(m.sources)} />
+                            </>
                         )}
                     </div>
-                ))}
-            </div>
-            <Gap size={12} />
-            <form className='chat-form' onSubmit={submit}>
-                <Input
-                    block={true}
-                    size={48}
-                    placeholder='Спросите про курс, ставку, контрагентов или источники'
-                    value={question}
-                    onChange={(_, { value }) => setQuestion(value)}
-                    aria-label='Вопрос'
-                />
-                <Button view='primary' size={48} type='submit' loading={busy}>
-                    Спросить
-                </Button>
+                </div>
+            ))}
+
+            <form className='composer' onSubmit={submit}>
+                <div className='composer-suggest' aria-label='Подсказки'>
+                    {suggested.map((q) => (
+                        <button type='button' key={q} className='suggest' onClick={() => ask(q)} disabled={busy}>
+                            {q}
+                        </button>
+                    ))}
+                </div>
+                <div className='composer-row'>
+                    <input
+                        className='composer-input'
+                        placeholder='Вопрос по этому событию'
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        aria-label='Вопрос по разбору'
+                    />
+                    <IconButton
+                        icon={ArrowUpMIcon}
+                        view='primary'
+                        size={40}
+                        type='submit'
+                        loading={busy}
+                        disabled={busy || !question.trim()}
+                        aria-label='Спросить'
+                    />
+                </div>
             </form>
-        </section>
+        </>
     );
 }

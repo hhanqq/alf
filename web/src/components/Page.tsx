@@ -46,7 +46,7 @@ export function ActionButton({ href, icon, children }: { href: string; icon: Rea
 export function PageHeader(props: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
     return (
         <header className='page-header'>
-            <Typography.TitleResponsive tag='h1' view='large' font='system'>
+            <Typography.TitleResponsive tag='h1' view='medium' font='styrene'>
                 {props.title}
             </Typography.TitleResponsive>
             {props.subtitle && (

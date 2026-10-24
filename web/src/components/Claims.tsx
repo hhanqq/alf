@@ -1,25 +1,19 @@
 import { ReactNode } from 'react';
 
 import { Button } from '@alfalab/core-components/button';
-import { Plate } from '@alfalab/core-components/plate';
-import { Space } from '@alfalab/core-components/space';
-import { Status } from '@alfalab/core-components/status';
 import { Text } from '@alfalab/core-components/typography';
-import { CheckmarkCircleMIcon } from '@alfalab/icons-glyph/CheckmarkCircleMIcon';
-import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
-import { MagicWandMIcon } from '@alfalab/icons-glyph/MagicWandMIcon';
 import { CheckmarkCircleSIcon } from '@alfalab/icons-glyph/CheckmarkCircleSIcon';
 import { BankSIcon } from '@alfalab/icons-glyph/BankSIcon';
 import { MagicWandSIcon } from '@alfalab/icons-glyph/MagicWandSIcon';
 
-import { Claim, ClaimKind } from '../api';
-import { KIND_TITLE, PRODUCTS } from '../format';
+import { Claim, ClaimKind, Source } from '../api';
+import { fmtDay, isWebLink, KIND_TITLE, PRODUCTS } from '../format';
 
-/** Происхождение утверждения: цвет плашки, иконка и подпись. */
-const KIND_STYLE: Record<ClaimKind, { icon: ReactNode; color: string; background: string }> = {
-    fact: { icon: <CheckmarkCircleMIcon />, color: 'var(--claim-fact)', background: 'var(--claim-fact-bg)' },
-    alfa_analytics: { icon: <BankMIcon />, color: 'var(--claim-bank)', background: 'var(--claim-bank-bg)' },
-    model: { icon: <MagicWandMIcon />, color: 'var(--claim-ai)', background: 'var(--claim-ai-bg)' },
+/** Происхождение утверждения — иконка и подпись; цвет задаёт класс kind в CSS. */
+const KIND_ICON: Record<ClaimKind, ReactNode> = {
+    fact: <CheckmarkCircleSIcon />,
+    alfa_analytics: <BankSIcon />,
+    model: <MagicWandSIcon />,
 };
 
 /** Номер сноски для ссылки на источник; null — источник не подтверждён и не показывается. */
@@ -33,76 +27,105 @@ export function Claims(props: {
 }) {
     if (!props.claims.length) {
         return (
-            <Text view='primary-small' color='secondary'>
+            <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
                 Нет данных.
             </Text>
         );
     }
     return (
-        <Space size={10} fullWidth={true}>
-            {props.claims.map((c, i) => {
-                const style = KIND_STYLE[c.kind] ?? KIND_STYLE.model;
+        <ul className='claims'>
+            {props.claims.map((c, i) => (
+                <li key={i} className={`claim ${c.kind}`}>
+                    <span className='claim-kind'>
+                        {KIND_ICON[c.kind] ?? KIND_ICON.model}
+                        {KIND_TITLE[c.kind] ?? c.kind}
+                    </span>
+                    <Text view='primary-medium' tag='p' defaultMargins={false}>
+                        {c.text}
+                        {c.sources.map((ref) => {
+                            const n = props.cite(ref);
+                            return n === null ? null : (
+                                <button
+                                    type='button'
+                                    className='cite'
+                                    key={ref}
+                                    aria-label={`Источник ${n}`}
+                                    onClick={() => props.onCite?.(n)}
+                                >
+                                    {n}
+                                </button>
+                            );
+                        })}
+                    </Text>
+                    {c.product && PRODUCTS[c.product] && (
+                        <Button view='secondary' size={32} onClick={() => props.onProduct?.(c.product!)} className='claim-action'>
+                            Обсудить с менеджером: {PRODUCTS[c.product]}
+                        </Button>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** Строка источников под ответом, как в современных AI-ответах: первые несколько, остальные — по «Ещё». */
+export function SourceChips(props: { order: string[]; sources: Record<string, Source>; onOpen: (n: number) => void }) {
+    const shown = 4;
+    if (!props.order.length) return null;
+    return (
+        <div className='source-chips' aria-label='Источники'>
+            {props.order.slice(0, shown).map((ref, i) => {
+                const s = props.sources[ref];
                 return (
-                    <Plate
-                        key={i}
-                        view='custom'
-                        background={style.background}
-                        borderColor={style.color}
-                        rounded={true}
-                        limitContentWidth={false}
-                        leftAddons={<span style={{ color: style.color, display: 'flex' }}>{style.icon}</span>}
-                        title={
-                            <Text view='primary-small' weight='bold' style={{ color: style.color }}>
-                                {KIND_TITLE[c.kind] ?? c.kind}
-                            </Text>
-                        }
-                        titleView='light'
-                        buttons={
-                            c.product && PRODUCTS[c.product]
-                                ? [
-                                      <Button key='m' view='secondary' size={32} onClick={() => props.onProduct?.(c.product!)}>
-                                          Обсудить с менеджером: {PRODUCTS[c.product]}
-                                      </Button>,
-                                  ]
-                                : undefined
-                        }
-                    >
-                        <Text view='primary-medium'>
-                            {c.text}
-                            {c.sources.map((ref) => {
-                                const n = props.cite(ref);
-                                return n === null ? null : (
-                                    <button
-                                        type='button'
-                                        className='cite'
-                                        key={ref}
-                                        aria-label={`Источник ${n}`}
-                                        onClick={() => props.onCite?.(n)}
-                                    >
-                                        {n}
-                                    </button>
-                                );
-                            })}
-                        </Text>
-                    </Plate>
+                    <button type='button' key={ref} className={`source-chip ${s.kind}`} onClick={() => props.onOpen(i + 1)}>
+                        <span className='source-chip-n'>{i + 1}</span>
+                        <span className='source-chip-title'>{s.title}</span>
+                        {s.date && <span className='source-chip-meta'>{fmtDay(s.date)}</span>}
+                    </button>
                 );
             })}
-        </Space>
+            {props.order.length > shown && (
+                <button type='button' className='source-chip source-chip-more' onClick={() => props.onOpen(shown + 1)}>
+                    Ещё {props.order.length - shown}
+                </button>
+            )}
+        </div>
+    );
+}
+
+/** Источники ответа чата: компактные ссылки, без нумерации разбора. */
+export function SourceLinks({ list }: { list: Source[] }) {
+    const shown = 4;
+    if (!list.length) return null;
+    return (
+        <div className='source-chips'>
+            {list.slice(0, shown).map((s) =>
+                isWebLink(s.url) ? (
+                    <a key={s.ref} className={`source-chip ${s.kind}`} href={s.url} target='_blank' rel='noopener noreferrer'>
+                        <span className='source-chip-title'>{s.title}</span>
+                        {s.date && <span className='source-chip-meta'>{fmtDay(s.date)}</span>}
+                    </a>
+                ) : (
+                    <span key={s.ref} className={`source-chip ${s.kind}`}>
+                        <span className='source-chip-title'>{s.title}</span>
+                        {s.date && <span className='source-chip-meta'>{fmtDay(s.date)}</span>}
+                    </span>
+                ),
+            )}
+            {list.length > shown && <span className='source-chip source-chip-more'>и ещё {list.length - shown}</span>}
+        </div>
     );
 }
 
 export function Legend() {
     return (
-        <Space direction='horizontal' size={8} wrap={true} aria-label='Обозначения'>
-            <Status color='blue' view='soft' uppercase={false} size={24} leftAddons={<CheckmarkCircleSIcon />}>
-                Факт из новости или данных
-            </Status>
-            <Status color='red' view='soft' uppercase={false} size={24} leftAddons={<BankSIcon />}>
-                Позиция Альфа-Банка
-            </Status>
-            <Status color='purple' view='soft' uppercase={false} size={24} leftAddons={<MagicWandSIcon />}>
-                Вывод AI на основе фактов и профиля
-            </Status>
-        </Space>
+        <div className='legend' aria-label='Обозначения'>
+            {(['fact', 'alfa_analytics', 'model'] as ClaimKind[]).map((k) => (
+                <span key={k} className={`legend-item ${k}`}>
+                    {KIND_ICON[k]}
+                    {k === 'fact' ? 'Факт из новости или данных' : k === 'alfa_analytics' ? 'Позиция Альфа-Банка' : 'Вывод AI'}
+                </span>
+            ))}
+        </div>
     );
 }

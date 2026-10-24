@@ -45,7 +45,7 @@ export function Market({ relevance, currencies }: { relevance?: Relevance; curre
     if (!data.length) return null;
     return (
         <section>
-            <Typography.Title tag='h3' view='xsmall' font='system'>
+            <Typography.Title tag='h3' view='xsmall' font='styrene'>
                 Рынок сейчас и прогноз банка
             </Typography.Title>
             <Gap size={12} />
@@ -60,7 +60,7 @@ export function Market({ relevance, currencies }: { relevance?: Relevance; curre
                             <Text view='primary-small' color='secondary' tag='div'>
                                 {title}, Банк России за 90 дней
                             </Text>
-                            <Text view='primary-large' weight='bold' tag='div'>
+                            <Text view='primary-large' weight='medium' tag='div'>
                                 {fmtNum(last.value)} {unit}
                             </Text>
                             <Spark values={pts.map((p) => p.value)} label={title} />

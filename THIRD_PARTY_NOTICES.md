@@ -10,6 +10,7 @@
 | github.com/mmcdole/gofeed | 1.5.0 | MIT | разбор RSS/Atom |
 | github.com/temoto/robotstxt | 1.1.2 | MIT | проверка robots.txt |
 | golang.org/x/text | 0.43.0 | BSD-3-Clause | кодировки (транзитивно) |
+| golang.org/x/crypto | 0.58.0 | BSD-3-Clause | bcrypt для паролей демо-учёток |
 
 Полный список с транзитивными зависимостями — `go.mod` и `go.sum`.
 
@@ -33,8 +34,9 @@
 | react, react-dom | 18.3.1 | MIT | интерфейс |
 | vite, @vitejs/plugin-react | 8.3.5, 6.1.2 | MIT | сборка |
 | typescript | 5.9 | Apache-2.0 | проверка типов |
+| @fontsource-variable/inter | 5.3.0 | OFL-1.1 (шрифт), MIT (пакет) | шрифт интерфейса |
 
-Полный список — `web/package-lock.json`. Шрифты не подключаются: используется системный шрифт из переменных темы.
+Полный список — `web/package-lock.json`. Фирменные гарнитуры Альфа-Банка (Alfa Interface Sans, Styrene UI) не распространяются и в репозиторий не входят: если шрифт установлен на машине, он используется, иначе — Inter, затем системный.
 
 ## Данные
 

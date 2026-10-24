@@ -202,7 +202,7 @@ export function App() {
                                 {initialsOf(me.company)}
                             </span>
                             <div className='company-switch-text'>
-                                <Text view='primary-small' weight='bold' tag='div' className='ellipsis'>
+                                <Text view='primary-small' weight='medium' tag='div' className='ellipsis'>
                                     {me.company}
                                 </Text>
                                 <Text view='primary-small' color='secondary' tag='div' className='ellipsis'>
@@ -212,7 +212,7 @@ export function App() {
                         </div>
                         <div className='user-pill'>
                             <Circle size={32} backgroundColor='#fff'>
-                                <Text view='primary-small' weight='bold' color='primary'>
+                                <Text view='primary-small' weight='medium' color='primary'>
                                     {initialsOf(me.role_title)}
                                 </Text>
                             </Circle>

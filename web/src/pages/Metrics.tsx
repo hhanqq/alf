@@ -89,7 +89,7 @@ export function Metrics() {
                             {title}
                         </Text>
                         <Gap size={4} />
-                        <Typography.Title tag='div' view='medium' font='system'>
+                        <Typography.Title tag='div' view='small' font='styrene'>
                             {value}
                         </Typography.Title>
                         <Gap size={4} />
@@ -103,14 +103,14 @@ export function Metrics() {
                 <>
                     <Gap size={24} />
                     <section className='card'>
-                        <Typography.Title tag='h2' view='xsmall' font='system'>
+                        <Typography.Title tag='h2' view='xsmall' font='styrene'>
                             Почему разборы не понравились
                         </Typography.Title>
                         <Gap size={8} />
                         {reasons.map(([k, v]) => (
                             <div key={k} className='list-row' style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--gap-10) 0' }}>
                                 <Text view='primary-medium'>{FEEDBACK_REASONS.find((r) => r.value === k)?.title ?? (k || 'без причины')}</Text>
-                                <Text view='primary-medium' weight='bold'>
+                                <Text view='primary-medium' weight='medium'>
                                     {v}
                                 </Text>
                             </div>

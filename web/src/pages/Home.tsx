@@ -136,7 +136,7 @@ export function Home() {
                 </div>
 
                 <div className='hero-panel'>
-                    <Typography.Title tag='h2' view='xsmall' font='system' color='primary-inverted'>
+                    <Typography.Title tag='h2' view='xsmall' font='styrene' color='primary-inverted'>
                         Что в работе
                     </Typography.Title>
                     <Gap size={8} />
@@ -166,7 +166,7 @@ export function Home() {
                             главное сегодня
                         </Status>
                         <Gap size={12} />
-                        <Text view='primary-large' weight='bold' tag='div' className='clamp-3'>
+                        <Text view='primary-large' weight='medium' tag='div' className='clamp-3'>
                             {top.title}
                         </Text>
                         <Gap size={8} />
@@ -199,7 +199,7 @@ export function Home() {
             <Tabs
                 selectedId={tab}
                 onChange={(_, { selectedId }) => setTab(String(selectedId))}
-                textStyle='headline-system-medium'
+                textStyle='headline-small'
                 size='xl'
                 className='home-tabs'
             >
@@ -258,7 +258,7 @@ function ActiveInsights({ feed }: { feed: FeedItem[] }) {
     return (
         <section className='card widget widget-main'>
             <div className='widget-head'>
-                <Typography.Title tag='h2' view='small' font='system'>
+                <Typography.Title tag='h2' view='xsmall' font='styrene'>
                     Разборы для вас
                 </Typography.Title>
                 <Text view='primary-large' color='secondary'>
@@ -337,7 +337,7 @@ function SensitivityGauge() {
     const ny = 100 - 62 * Math.sin(angle);
     return (
         <section className='card widget widget-gauge'>
-            <Typography.Title tag='h2' view='small' font='system'>
+            <Typography.Title tag='h2' view='xsmall' font='styrene'>
                 Чувствительность к событиям
             </Typography.Title>
             <Gap size={12} />
@@ -353,7 +353,7 @@ function SensitivityGauge() {
                 <line x1='100' y1='100' x2={nx} y2={ny} stroke='var(--color-light-text-primary)' strokeWidth='4' strokeLinecap='round' />
                 <circle cx='100' cy='100' r='7' fill='var(--color-light-text-primary)' />
             </svg>
-            <Text view='primary-large' weight='bold' tag='div' className='center'>
+            <Text view='primary-large' weight='medium' tag='div' className='center'>
                 {level}
             </Text>
             <Text view='primary-small' color='secondary' tag='div' className='center'>
@@ -395,7 +395,7 @@ function Rates() {
 
     return (
         <section className='card widget widget-rates'>
-            <Typography.Title tag='h2' view='small' font='system'>
+            <Typography.Title tag='h2' view='xsmall' font='styrene'>
                 Ставка и курсы ЦБ
             </Typography.Title>
             <Gap size={8} />
@@ -449,7 +449,7 @@ function Stories({ feed }: { feed: FeedItem[] }) {
     if (!list.length) return null;
     return (
         <section className='widget-stories' aria-label='Сюжеты дня'>
-            <Typography.Title tag='h2' view='xsmall' font='system'>
+            <Typography.Title tag='h2' view='xsmall' font='styrene'>
                 Сюжеты дня
             </Typography.Title>
             <Gap size={12} />
@@ -478,7 +478,7 @@ function Payments() {
     ];
     return (
         <section className='card'>
-            <Typography.Title tag='h2' view='small' font='system'>
+            <Typography.Title tag='h2' view='xsmall' font='styrene'>
                 Крупнейшие контрагенты по платежам
             </Typography.Title>
             <Text view='primary-small' color='secondary' tag='div'>

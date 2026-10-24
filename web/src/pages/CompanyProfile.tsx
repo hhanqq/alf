@@ -62,7 +62,7 @@ export function CompanyProfile() {
             <Gap size={16} />
             <div className='grid-2'>
                 <section className='card span-2'>
-                    <Typography.Title tag='h2' view='xsmall' font='system'>
+                    <Typography.Title tag='h2' view='xsmall' font='styrene'>
                         К чему чувствителен бизнес
                     </Typography.Title>
                     <Gap size={8} />
@@ -113,7 +113,7 @@ function HeroFact({ title, value, note }: { title: string; value: string; note?:
 function Counterparties({ title, list }: { title: string; list: Counterparty[] }) {
     return (
         <section className='card'>
-            <Typography.Title tag='h2' view='xsmall' font='system'>
+            <Typography.Title tag='h2' view='xsmall' font='styrene'>
                 {title}
             </Typography.Title>
             <Gap size={12} />

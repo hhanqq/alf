@@ -56,7 +56,7 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                             Новости для бизнеса
                         </Text>
                         <Gap size={8} />
-                        <Typography.Title tag='div' view='medium' font='system' color='primary-inverted'>
+                        <Typography.Title tag='div' view='small' font='styrene' color='primary-inverted'>
                             Что в новостях важно именно вашей компании
                         </Typography.Title>
                         <Gap size={12} />
@@ -67,7 +67,7 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                     </div>
                 </section>
                 <div className='card'>
-                    <Typography.Title tag='h1' view='small' font='system'>
+                    <Typography.Title tag='h1' view='xsmall' font='styrene'>
                         Вход в интернет-банк
                     </Typography.Title>
                     <Gap size={16} />
@@ -100,7 +100,7 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                 </div>
                 </div>
                 <Gap size={32} />
-                <Typography.Title tag='h2' view='xsmall' font='system'>
+                <Typography.Title tag='h2' view='xsmall' font='styrene'>
                     Демо-пользователи
                 </Typography.Title>
                 <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>

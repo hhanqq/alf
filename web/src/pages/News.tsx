@@ -36,7 +36,7 @@ export function News({ storyId }: { storyId?: number }) {
             <Tabs
                 selectedId={filter}
                 onChange={(_, { selectedId }) => setFilter(String(selectedId))}
-                textStyle='headline-system-small'
+                textStyle='headline-xsmall'
                 size='l'
                 className='home-tabs'
             >
