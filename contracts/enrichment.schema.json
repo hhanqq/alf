@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "enrichment.schema.json",
-  "title": "Разметка новости: ответ POST /v1/enrich",
+  "title": "Разметка новости: поле enrichment в ответе POST /v1/rank и в запросе при пересчёте ленты",
   "type": "object",
   "required": ["relevant", "event_type", "factors", "okved_sections", "okved_divisions", "countries", "currencies", "commodities", "entities", "key_facts", "importance", "model", "prompt_version"],
   "properties": {
@@ -9,7 +9,7 @@
     "event_type": {"enum": ["monetary_policy", "fx", "prices", "commodity_prices", "regulation", "tax", "trade", "tariffs", "demand", "industry", "corporate", "budget", "labor", "markets", "other"]},
     "factors": {
       "type": "array",
-      "description": "Факторы влияния, упорядочены по значимости: первый — главный. Скоринг даёт позициям веса 1; 0,7; 0,4",
+      "description": "Факторы влияния, упорядочены по значимости: первый — главный. Ранжирование заглушки даёт позициям веса 1; 0,7; 0,4",
       "items": {"enum": ["key_rate", "fx", "inflation", "consumer_demand", "construction", "real_estate", "oil_fuel", "metals", "agro_food", "energy", "logistics", "trade_sanctions", "tax_regulation", "labor_market", "budget_gov", "finance"]}
     },
     "okved_sections": {"type": "array", "items": {"type": "string", "pattern": "^[A-U]$"}, "description": "Разделы ОКВЭД2, которых касается событие"},

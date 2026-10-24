@@ -1,4 +1,4 @@
-// Команда pipeline обрабатывает очередь новостей: разметка, сюжеты, персональная лента.
+// Команда pipeline обрабатывает очередь новостей: отправляет пачки в ML (/v1/rank) и пишет сюжеты и персональную ленту.
 package main
 
 import (
@@ -8,12 +8,10 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
 	"time"
 
 	"alf/internal/db"
-	"alf/internal/embed"
 	"alf/internal/mlapi"
 	"alf/internal/pipeline"
 )
@@ -35,14 +33,8 @@ func main() {
 	}
 	defer pool.Close()
 
-	cfg := pipeline.DefaultConfig()
-	if v, err := strconv.ParseFloat(os.Getenv("PREFILTER_MIN"), 64); err == nil {
-		cfg.PrefilterMin = v
-	}
-	p := pipeline.New(cfg, pool,
-		embed.New(cmp.Or(os.Getenv("EMBEDDINGS_URL"), "http://localhost:8081")),
-		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090")),
-		log)
+	p := pipeline.New(pipeline.DefaultConfig(), pool,
+		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090")), log)
 
 	if *rescore > 0 {
 		n, err := p.Rescore(ctx, *rescore)

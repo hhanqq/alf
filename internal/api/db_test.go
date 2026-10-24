@@ -40,7 +40,7 @@ func newFixture(t *testing.T) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := fixture{srv: New(Config{Secret: "test"}, pool, nil, nil, nil, slog.New(slog.DiscardHandler)), pool: pool}
+	f := fixture{srv: New(Config{Secret: "test"}, pool, nil, nil, slog.New(slog.DiscardHandler)), pool: pool}
 	for _, r := range []struct {
 		dst     *int64
 		company string
@@ -168,9 +168,6 @@ func TestToolBadRequests(t *testing.T) {
 	tools := f.srv.ToolsHandler()
 	token := f.srv.runToken(f.run)
 
-	if code, body := call(t, tools, "GET", "/internal/tools/search_analytics?q=ставка&factor=bogus", token, "", nil); code != http.StatusBadRequest {
-		t.Errorf("unknown factor: status %d, body %s", code, body)
-	}
 	for _, direction := range []string{"suppliers", "customers", "bogus"} {
 		if code, body := call(t, tools, "GET", "/internal/tools/counterparties?direction="+direction, token, "", nil); code != http.StatusBadRequest {
 			t.Errorf("direction %s: status %d, body %s", direction, code, body)
@@ -298,5 +295,48 @@ func TestLogin(t *testing.T) {
 	}
 	if code, _, _ := login(`not json`); code != http.StatusBadRequest {
 		t.Errorf("bad body: status %d", code)
+	}
+}
+
+// Корпус аналитики отдаётся ML целиком; версия меняется только вместе с содержимым. Поиск ML журналирует шагом search.
+func TestAnalyticsCorpus(t *testing.T) {
+	f := newFixture(t)
+	tools := f.srv.ToolsHandler()
+	token := f.srv.runToken(f.run)
+	ctx := t.Context()
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO analytics_docs (id, title, published_on, topic, factors, file_name, pages)
+			VALUES ('keyrate', 'Ставка', '2026-09-11', 'key_rate', '{key_rate}', 'k.pdf', 3);
+		INSERT INTO analytics_chunks (doc_id, page, kind, origin, content) VALUES ('keyrate', 1, 'text', 'ocr', 'ставка 14%')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func() mlapi.ToolCorpus {
+		t.Helper()
+		code, body := call(t, tools, "GET", "/internal/tools/analytics_corpus", token, "", nil)
+		var c mlapi.ToolCorpus
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &c) != nil {
+			t.Fatalf("analytics_corpus: status %d, body %s", code, body)
+		}
+		return c
+	}
+	first := get()
+	if len(first.Chunks) != 1 || first.Version == "" || !strings.HasPrefix(first.Chunks[0].Ref, "chunk:") ||
+		first.Chunks[0].DocTitle != "Ставка" || !slices.Equal(first.Chunks[0].DocFactors, []string{"key_rate"}) {
+		t.Fatalf("corpus = %+v", first)
+	}
+	if again := get(); again.Version != first.Version {
+		t.Errorf("version changed without changes: %s → %s", first.Version, again.Version)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE analytics_docs SET stale = true`); err != nil {
+		t.Fatal(err)
+	}
+	if changed := get(); changed.Version == first.Version {
+		t.Error("version did not change after the document became stale")
+	}
+
+	code, _ := call(t, tools, "POST", "/internal/tools/log_step", token, `{"kind": "search", "title": "Поиск в аналитике"}`, nil)
+	if code != http.StatusNoContent {
+		t.Errorf("log_step search: status %d", code)
 	}
 }

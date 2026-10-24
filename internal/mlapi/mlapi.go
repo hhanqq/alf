@@ -2,17 +2,21 @@
 //
 // ML-сервис реализует:
 //
-//	POST /v1/enrich  — разметка новости (EnrichRequest → Enrichment)
+//	POST /v1/rank    — разметка, отсев, дубли и ранжирование пачки новостей (RankRequest → RankResponse)
 //	POST /v1/insight — агент: персональная интерпретация события, ответ — SSE-поток InsightEvent
 //	POST /v1/chat    — уточняющий вопрос по разбору (ChatRequest → ChatResponse)
 //	GET  /health
 //
-// Агент получает данные только через Tool API backend (ToolsAccess): инструменты только читают,
-// токен ограничен компанией текущего пользователя, каждый вызов пишется в agent_steps.
-// JSON-схемы этих структур лежат в contracts/.
+// Векторы, семантическое сходство, поиск и ранжирование — на стороне ML; backend хранит тексты,
+// результаты и ленту и не работает с эмбеддингами. Агент получает данные только через Tool API backend
+// (ToolsAccess): инструменты только читают, токен ограничен компанией текущего пользователя, каждый вызов
+// пишется в agent_steps. JSON-схемы этих структур лежат в contracts/.
 package mlapi
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // NewsItem — новость для разметки.
 type NewsItem struct {
@@ -24,8 +28,56 @@ type NewsItem struct {
 	PublishedAt time.Time `json:"published_at"`
 }
 
-type EnrichRequest struct {
-	News NewsItem `json:"news"`
+// RankRequest — пачка новостей и профили компаний, для которых строится лента.
+type RankRequest struct {
+	News     []RankNews    `json:"news"`
+	Profiles []RankProfile `json:"profiles"`
+}
+
+// RankNews — новость на ранжирование.
+//
+// Enrichment задан при пересчёте ленты: новость уже размечена и отнесена к сюжету, ML не размечает её
+// заново и не ищет дубль, а только ранжирует. Такие новости помогают ML восстановить индекс после рестарта.
+type RankNews struct {
+	NewsItem
+	Trust      float64     `json:"trust"` // вес источника: 0.8–1.2, 1 — обычный
+	Enrichment *Enrichment `json:"enrichment,omitzero"`
+}
+
+// RankProfile — профиль компании. Hash меняется при любом изменении профиля: по нему ML кэширует эмбеддинг.
+type RankProfile struct {
+	CompanyID string          `json:"company_id"`
+	Hash      string          `json:"hash"`
+	Text      string          `json:"text"`
+	Features  json.RawMessage `json:"features"` // profile.Features
+}
+
+type RankResponse struct {
+	Results []RankResult `json:"results"` // по одному на каждую новость запроса
+}
+
+const (
+	RankRanked      = "ranked"      // деловая новость: размечена, есть Matches (может быть пусто)
+	RankIrrelevant  = "irrelevant"  // не деловая: спорт, происшествия и т. п.
+	RankPrefiltered = "prefiltered" // отсеяна до разметки: далека от всех профилей
+)
+
+// RankResult — итог по новости. DuplicateOf — id ранее присланной новости того же сюжета (0 — новый сюжет).
+type RankResult struct {
+	NewsID      int64      `json:"news_id"`
+	Status      string     `json:"status"`
+	Enrichment  Enrichment `json:"enrichment"` // для prefiltered — пустая, Model и PromptVersion объясняют причину
+	DuplicateOf int64      `json:"duplicate_of,omitzero"`
+	Matches     []Match    `json:"matches"`
+}
+
+// Match — новость в ленте компании для роли. Breakdown показывается пользователю в блоке «почему вам»
+// и отдаётся агенту инструментом relevance.
+type Match struct {
+	CompanyID string        `json:"company_id"`
+	UserRole  string        `json:"user_role"`
+	Score     float64       `json:"score"` // 0..1
+	Breakdown ToolRelevance `json:"breakdown"`
 }
 
 // Enrichment — разметка новости. Factors — значения из taxonomy.Factors.
@@ -71,7 +123,7 @@ type InsightRequest struct {
 // event: error   data: {"message": "..."}
 type Step struct {
 	Seq    int    `json:"seq"`
-	Kind   string `json:"kind"` // plan, tool, llm, check, final
+	Kind   string `json:"kind"` // plan, tool, search, llm, check, final
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitzero"`
 }
@@ -135,9 +187,9 @@ type ChatResponse struct {
 }
 
 // LogStep — запись шага агента, которую ML передаёт в Tool API (POST log_step):
-// план, вызов LLM, самопроверка. Вызовы инструментов backend журналирует сам.
+// план, поиск в собственном индексе, вызов LLM, самопроверка. Вызовы инструментов backend журналирует сам.
 type LogStep struct {
-	Kind      string  `json:"kind"` // plan, llm, check, final
+	Kind      string  `json:"kind"` // plan, search, llm, check, final
 	Title     string  `json:"title"`
 	Detail    any     `json:"detail,omitzero"`
 	Model     string  `json:"model,omitzero"`

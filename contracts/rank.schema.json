@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rank.schema.json",
+  "title": "POST /v1/rank: разметка, отсев, дубли и ранжирование пачки новостей",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": ["news", "profiles"],
+      "properties": {
+        "news": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "source", "published_at", "trust"],
+            "properties": {
+              "id": {"type": "integer"},
+              "title": {"type": "string"},
+              "summary": {"type": "string"},
+              "body": {"type": "string"},
+              "source": {"type": "string", "description": "Код источника: rbc, interfax, cbr-press, demo ..."},
+              "published_at": {"type": "string", "format": "date-time"},
+              "trust": {"type": "number", "description": "Вес источника: 0,8–1,2, 1 — обычный"},
+              "enrichment": {"$ref": "enrichment.schema.json", "description": "Есть при пересчёте ленты: не размечать заново, не искать дубль, только ранжировать"}
+            }
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["company_id", "hash", "text", "features"],
+            "properties": {
+              "company_id": {"type": "string"},
+              "hash": {"type": "string", "description": "Меняется при любом изменении профиля: ключ кэша эмбеддинга"},
+              "text": {"type": "string", "description": "Текстовое описание профиля"},
+              "features": {"type": "object", "description": "profile.Features: ОКВЭД, продукты, ФТС, получатели и отправители платежей, exposures"}
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "required": ["results"],
+      "properties": {
+        "results": {
+          "type": "array",
+          "description": "По одному результату на каждую новость запроса",
+          "items": {
+            "type": "object",
+            "required": ["news_id", "status", "enrichment", "matches"],
+            "properties": {
+              "news_id": {"type": "integer"},
+              "status": {"enum": ["ranked", "irrelevant", "prefiltered"]},
+              "enrichment": {"$ref": "enrichment.schema.json", "description": "Для prefiltered — пустая; model и prompt_version объясняют причину"},
+              "duplicate_of": {"type": "integer", "description": "id ранее присланной новости того же сюжета; 0 или нет поля — новый сюжет"},
+              "matches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["company_id", "user_role", "score", "breakdown"],
+                  "properties": {
+                    "company_id": {"type": "string"},
+                    "user_role": {"enum": ["treasurer", "cfo", "chief_accountant", "ceo", "owner"]},
+                    "score": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                    "breakdown": {
+                      "type": "object",
+                      "description": "Разложение скора: блок «почему вам» и ответ инструмента relevance",
+                      "required": ["score", "components", "matched", "reasons"],
+                      "properties": {
+                        "score": {"type": "number"},
+                        "components": {"type": "object", "additionalProperties": {"type": "number"}},
+                        "matched": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["factor", "title", "weight", "reasons", "ref"],
+                            "properties": {
+                              "factor": {"type": "string"},
+                              "title": {"type": "string"},
+                              "weight": {"type": "number"},
+                              "reasons": {"type": "array", "items": {"type": "string"}},
+                              "ref": {"type": "string", "pattern": "^feature:exposure\\."}
+                            }
+                          }
+                        },
+                        "reasons": {"type": "array", "items": {"type": "string"}}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

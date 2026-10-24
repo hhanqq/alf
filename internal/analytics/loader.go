@@ -14,8 +14,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"alf/internal/embed"
 )
 
 type Doc struct {
@@ -54,11 +52,11 @@ type Seed struct {
 }
 
 type Stats struct {
-	Docs, Forecasts, Chunks, Embedded, Removed, ForecastsRemoved int
+	Docs, Forecasts, Chunks, Removed, ForecastsRemoved int
 }
 
-// Load синхронизирует БД с seed и chunks. Эмбеддинги считаются только для новых чанков.
-func Load(ctx context.Context, db *pgxpool.Pool, emb *embed.Client, seedPath, chunksPath string) (Stats, error) {
+// Load синхронизирует БД с seed и chunks. Эмбеддинги чанков считает ML по корпусу из Tool API (analytics_corpus).
+func Load(ctx context.Context, db *pgxpool.Pool, seedPath, chunksPath string) (Stats, error) {
 	var st Stats
 	raw, err := os.ReadFile(seedPath)
 	if err != nil {
@@ -177,42 +175,5 @@ func Load(ctx context.Context, db *pgxpool.Pool, emb *embed.Client, seedPath, ch
 	if err := tx.Commit(ctx); err != nil {
 		return st, err
 	}
-
-	rows, err := db.Query(ctx, `
-		SELECT c.id, d.title || '. ' || c.content FROM analytics_chunks c JOIN analytics_docs d ON d.id = c.doc_id
-		WHERE c.embedding IS NULL ORDER BY c.id`)
-	if err != nil {
-		return st, err
-	}
-	var (
-		ids   []int64
-		texts []string
-	)
-	for rows.Next() {
-		var (
-			id   int64
-			text string
-		)
-		if err := rows.Scan(&id, &text); err != nil {
-			return st, err
-		}
-		ids, texts = append(ids, id), append(texts, text)
-	}
-	if err := rows.Err(); err != nil {
-		return st, err
-	}
-	if len(ids) == 0 {
-		return st, nil
-	}
-	vecs, err := emb.Passage(ctx, texts...)
-	if err != nil {
-		return st, err
-	}
-	for i, id := range ids {
-		if _, err := db.Exec(ctx, `UPDATE analytics_chunks SET embedding = $2 WHERE id = $1`, id, vecs[i]); err != nil {
-			return st, err
-		}
-	}
-	st.Embedded = len(ids)
 	return st, nil
 }

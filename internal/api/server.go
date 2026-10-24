@@ -23,7 +23,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"alf/internal/embed"
 	"alf/internal/mlapi"
 )
 
@@ -35,14 +34,13 @@ type Config struct {
 type Server struct {
 	cfg Config
 	db  *pgxpool.Pool
-	emb *embed.Client
 	ml  *mlapi.Client
 	log *slog.Logger
 	web fs.FS
 }
 
-func New(cfg Config, db *pgxpool.Pool, emb *embed.Client, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
-	return &Server{cfg: cfg, db: db, emb: emb, ml: ml, web: web, log: log}
+func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
+	return &Server{cfg: cfg, db: db, ml: ml, web: web, log: log}
 }
 
 func (s *Server) Handler() http.Handler {

@@ -11,8 +11,7 @@ import (
 //	GET  {base}/company_profile    профиль компании пользователя       → ToolProfile
 //	GET  {base}/relevance          почему новость отобрана для компании → ToolRelevance
 //	GET  {base}/counterparties     ?direction=recipients|senders&limit → []ToolCounterparty (по платежам)
-//	GET  {base}/search_news        ?q=&days=&limit=                    → []ToolNews
-//	GET  {base}/search_analytics   ?q=&factor=&limit=                  → []ToolChunk
+//	GET  {base}/analytics_corpus   все фрагменты аналитики банка       → ToolCorpus (ML индексирует и ищет сам)
 //	GET  {base}/bank_forecasts     ?indicator=                         → []ToolForecast
 //	GET  {base}/market_data        ?indicator=key_rate|usd_rub|eur_rub|cny_rub&days= → ToolMarket
 //	POST {base}/log_step           LogStep                             → 204
@@ -27,7 +26,6 @@ type ToolNews struct {
 	URL         string      `json:"url"`
 	PublishedAt time.Time   `json:"published_at"`
 	Enrichment  *Enrichment `json:"enrichment,omitzero"`
-	Score       float64     `json:"score,omitzero"` // близость к запросу в search_news
 }
 
 type ToolProfile struct {
@@ -66,15 +64,26 @@ type ToolCounterparty struct {
 	Share     float64 `json:"share"`
 }
 
+// ToolChunk — фрагмент аналитики Альфа-Банка. Ref (chunk:<id>) — ссылка для Claim.Sources.
+// Score заполняет поиск ML, в корпусе backend его нет.
 type ToolChunk struct {
-	Ref         string  `json:"ref"`
-	DocID       string  `json:"doc_id"`
-	DocTitle    string  `json:"doc_title"`
-	PublishedOn string  `json:"published_on"`
-	Stale       bool    `json:"stale"`
-	Page        int     `json:"page"`
-	Content     string  `json:"content"`
-	Score       float64 `json:"score"`
+	Ref         string   `json:"ref"`
+	DocID       string   `json:"doc_id"`
+	DocTitle    string   `json:"doc_title"`
+	DocFactors  []string `json:"doc_factors"` // факторы влияния документа из taxonomy.Factors
+	PublishedOn string   `json:"published_on"`
+	Stale       bool     `json:"stale"`
+	Page        int      `json:"page"`
+	Kind        string   `json:"kind"` // thesis, text, table, chart
+	Content     string   `json:"content"`
+	Score       float64  `json:"score,omitzero"`
+}
+
+// ToolCorpus — корпус аналитики для индекса ML. Version меняется при любом изменении корпуса:
+// ML перестраивает индекс, только когда версия новая.
+type ToolCorpus struct {
+	Version string      `json:"version"`
+	Chunks  []ToolChunk `json:"chunks"`
 }
 
 type ToolForecast struct {

@@ -17,7 +17,6 @@ import (
 
 	"alf/internal/api"
 	"alf/internal/db"
-	"alf/internal/embed"
 	"alf/internal/mlapi"
 	"alf/web"
 )
@@ -47,7 +46,6 @@ func main() {
 		Secret:       secret,
 		ToolsBaseURL: cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
 	}, pool,
-		embed.New(cmp.Or(os.Getenv("EMBEDDINGS_URL"), "http://localhost:8081")),
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090")),
 		webFS(), log)
 

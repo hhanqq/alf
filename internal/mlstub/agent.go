@@ -15,8 +15,11 @@ import (
 	"alf/internal/taxonomy"
 )
 
-// Agent — детерминированный агент заглушки: план → инструменты → разбор → самопроверка.
-type Agent struct{}
+// Agent — детерминированный агент заглушки: план → инструменты и поиск → разбор → самопроверка.
+// Данные компании — через Tool API, аналитика банка — через собственный индекс Search.
+type Agent struct {
+	Search *Search
+}
 
 // state — общий контекст запуска: результаты шагов, на которые опираются следующие шаги.
 type state struct {
@@ -32,7 +35,7 @@ type state struct {
 }
 
 // Run выполняет запуск. emit получает шаги для SSE-потока.
-func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.Step)) (mlapi.Insight, error) {
+func (a Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.Step)) (mlapi.Insight, error) {
 	t := newTools(req.Tools)
 	seq := 0
 	step := func(kind, title, detail string) {
@@ -78,8 +81,7 @@ func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.
 	step("tool", "Причины релевантности", fmt.Sprintf("скор %.2f; факторы: %s", s.relevance.Score, factorTitles(s.factors)))
 
 	for _, f := range s.factors[:min(2, len(s.factors))] {
-		chunks, err := toolGet[[]mlapi.ToolChunk](ctx, t, "search_analytics",
-			url.Values{"q": {s.news.Title}, "factor": {f}, "limit": {"2"}})
+		chunks, err := a.Search.Find(ctx, t, s.news.Title, f, 2)
 		if err != nil {
 			return mlapi.Insight{}, err
 		}
@@ -92,7 +94,7 @@ func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.
 			s.forecasts = append(s.forecasts, fc...)
 		}
 	}
-	step("tool", "Аналитика Альфа-Банка", fmt.Sprintf("найдено фрагментов: %d, прогнозов: %d", len(s.chunks), len(s.forecasts)))
+	step("search", "Аналитика Альфа-Банка", fmt.Sprintf("найдено фрагментов: %d, прогнозов: %d", len(s.chunks), len(s.forecasts)))
 
 	for _, ind := range marketIndicators(s.factors, s.features.AssumedCurrencies) {
 		m, err := toolGet[mlapi.ToolMarket](ctx, t, "market_data", url.Values{"indicator": {ind}, "days": {"30"}})
@@ -123,8 +125,7 @@ func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.
 	// bank_view остаётся пустым, а в ограничениях прямо сказано, что материалов банка по теме нет.
 	if len(ins.BankView) == 0 {
 		step("check", "Самопроверка: нет позиции Альфа-Банка", "повторный поиск в аналитике без фильтра по фактору")
-		chunks, err := toolGet[[]mlapi.ToolChunk](ctx, t, "search_analytics",
-			url.Values{"q": {s.news.Title + ". " + s.profile.Text}, "limit": {"3"}})
+		chunks, err := a.Search.Find(ctx, t, s.news.Title+". "+s.profile.Text, "", 3)
 		if err != nil {
 			return mlapi.Insight{}, err
 		}
@@ -133,7 +134,7 @@ func (Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlapi.
 				s.chunks = appendChunks(s.chunks, []mlapi.ToolChunk{c})
 			}
 		}
-		step("tool", "Повторный поиск в аналитике без фильтра по фактору", fmt.Sprintf("подходящих фрагментов: %d", len(s.chunks)))
+		step("search", "Повторный поиск в аналитике без фильтра по фактору", fmt.Sprintf("подходящих фрагментов: %d", len(s.chunks)))
 		ins = compose(s)
 	}
 	switch problems := check(ins); {

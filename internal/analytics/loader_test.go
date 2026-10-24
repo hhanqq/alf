@@ -3,8 +3,6 @@ package analytics
 import (
 	"encoding/json"
 	"maps"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,14 +12,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"alf/internal/dbtest"
-	"alf/internal/embed"
 )
 
 // Повторная загрузка обновляет прогнозы на месте: ссылки forecast:<id> в сохранённых разборах остаются верными.
 func TestLoadKeepsForecastIDs(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := t.Context()
-	emb := embed.New("http://127.0.0.1:1") // чанков нет — эмбеддинги не запрашиваются
 	path := filepath.Join(t.TempDir(), "analytics.json")
 	load := func(forecasts ...Forecast) Stats {
 		t.Helper()
@@ -32,7 +28,7 @@ func TestLoadKeepsForecastIDs(t *testing.T) {
 		if err := os.WriteFile(path, raw, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		st, err := Load(ctx, pool, emb, path, "")
+		st, err := Load(ctx, pool, path, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,26 +107,11 @@ func TestLoadRepoChunks(t *testing.T) {
 
 	pool := dbtest.Pool(t)
 	ctx := t.Context()
-	// Эмбеддинги: заглушка TEI с нулевыми векторами нужной размерности.
-	tei := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			Inputs []string `json:"inputs"`
-		}
-		json.NewDecoder(r.Body).Decode(&req) //nolint:errcheck
-		vecs := make([][]float32, len(req.Inputs))
-		for i := range vecs {
-			vecs[i] = make([]float32, 768)
-			vecs[i][i%768] = 1
-		}
-		json.NewEncoder(w).Encode(vecs) //nolint:errcheck
-	}))
-	defer tei.Close()
-
-	st, err := Load(ctx, pool, embed.New(tei.URL), seedPath, chunksPath)
+	st, err := Load(ctx, pool, seedPath, chunksPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, err := pool.Query(ctx, `SELECT doc_id, count(*) FROM analytics_chunks WHERE origin = 'ocr' AND embedding IS NOT NULL GROUP BY doc_id`)
+	rows, err := pool.Query(ctx, `SELECT doc_id, count(*) FROM analytics_chunks WHERE origin = 'ocr' GROUP BY doc_id`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,8 +129,8 @@ func TestLoadRepoChunks(t *testing.T) {
 	t.Logf("docs %d, new chunks %d, OCR chunks per doc %v", st.Docs, st.Chunks, got)
 
 	// Повторная загрузка того же файла ничего не меняет.
-	again, err := Load(ctx, pool, embed.New(tei.URL), seedPath, chunksPath)
-	if err != nil || again.Chunks != 0 || again.Removed != 0 || again.Embedded != 0 {
+	again, err := Load(ctx, pool, seedPath, chunksPath)
+	if err != nil || again.Chunks != 0 || again.Removed != 0 {
 		t.Errorf("reload: %+v, err %v", again, err)
 	}
 }

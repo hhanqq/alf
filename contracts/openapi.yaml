@@ -198,26 +198,16 @@ paths:
         - {name: direction, in: query, schema: {type: string, enum: [recipients, senders], default: recipients}, description: "recipients — кому компания платит, senders — кто платит компании; другое значение — 400"}
         - {name: limit, in: query, schema: {type: integer, maximum: 5}}
       responses: {"200": {description: "ToolCounterparty[]: share — доля в платежах (recipients) или поступлениях (senders)"}, "400": {description: Неверный direction}}
-  /internal/tools/search_news:
+  /internal/tools/analytics_corpus:
     get:
       tags: [tools]
-      summary: Семантический поиск по деловым новостям
+      summary: Корпус аналитики Альфа-Банка для индекса ML
+      description: >-
+        Все фрагменты аналитики банка. Индекс и поиск — на стороне ML; ссылки chunk:<id> из корпуса проходят проверку
+        источников. version меняется вместе с содержимым: индекс достаточно перестраивать, когда версия новая.
+        Корпус общий для всех компаний, доступен по токену любого запуска.
       security: [{runToken: []}]
-      parameters:
-        - {name: q, in: query, required: true, schema: {type: string}}
-        - {name: days, in: query, schema: {type: integer, default: 14}}
-        - {name: limit, in: query, schema: {type: integer, default: 5}}
-      responses: {"200": {description: "ToolNews[]"}}
-  /internal/tools/search_analytics:
-    get:
-      tags: [tools]
-      summary: RAG по аналитике Альфа-Банка
-      security: [{runToken: []}]
-      parameters:
-        - {name: q, in: query, required: true, schema: {type: string}}
-        - {name: factor, in: query, schema: {type: string}, description: Фильтр по фактору влияния документа}
-        - {name: limit, in: query, schema: {type: integer, default: 3}}
-      responses: {"200": {description: "ToolChunk[] с датой документа, страницей и признаком устаревания"}}
+      responses: {"200": {description: "ToolCorpus: {version, chunks: ToolChunk[]} — ref, документ, doc_factors, дата, stale, страница, kind, текст"}}
   /internal/tools/bank_forecasts:
     get:
       tags: [tools]
@@ -247,7 +237,7 @@ paths:
               type: object
               required: [kind, title]
               properties:
-                kind: {type: string, enum: [plan, llm, check, final]}
+                kind: {type: string, enum: [plan, search, llm, check, final]}
                 title: {type: string}
                 detail: {}
                 model: {type: string}

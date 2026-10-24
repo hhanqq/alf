@@ -24,11 +24,12 @@ func NewClient(url string) *Client {
 	return &Client{url: strings.TrimSuffix(url, "/"), http: &http.Client{}}
 }
 
-func (c *Client) Enrich(ctx context.Context, n NewsItem) (Enrichment, error) {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+// Rank отправляет пачку новостей на разметку и ранжирование. Пачка до 32 новостей; разметка LLM может занять время.
+func (c *Client) Rank(ctx context.Context, req RankRequest) (RankResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	var out Enrichment
-	err := c.postJSON(ctx, "/v1/enrich", EnrichRequest{News: n}, &out)
+	var out RankResponse
+	err := c.postJSON(ctx, "/v1/rank", req, &out)
 	return out, err
 }
 

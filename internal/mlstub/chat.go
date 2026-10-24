@@ -11,7 +11,7 @@ import (
 )
 
 // Chat отвечает на уточняющий вопрос: выбирает инструмент по ключевым словам вопроса.
-func (Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatResponse, error) {
+func (a Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatResponse, error) {
 	t := newTools(req.Tools)
 	q := strings.ToLower(req.Question)
 	resp := mlapi.ChatResponse{
@@ -113,7 +113,7 @@ func (Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespons
 		resp.Answer = "Вывод опирается на новость, признаки вашей компании и материалы Альфа-Банка. Источники: " + strings.Join(parts, "; ") + "."
 
 	default:
-		chunks, err := toolGet[[]mlapi.ToolChunk](ctx, t, "search_analytics", url.Values{"q": {req.Question}, "limit": {"2"}})
+		chunks, err := a.Search.Find(ctx, t, req.Question, "", 2)
 		if err != nil {
 			return resp, err
 		}

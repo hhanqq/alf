@@ -1,5 +1,5 @@
 // Команда profiler строит профили компаний целевого сегмента и заводит демо-пользователей с паролем DEMO_PASSWORD.
-// Идемпотентна: профиль пересчитывается, только если изменились признаки или нет эмбеддинга;
+// Идемпотентна: профиль пересчитывается, только если изменились признаки (по хэшу); эмбеддинг профиля считает ML по этому хэшу;
 // хэш пароля — только если его нет или он не подходит к DEMO_PASSWORD.
 package main
 
@@ -17,7 +17,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"alf/internal/db"
-	"alf/internal/embed"
 	"alf/internal/importer"
 	"alf/internal/profile"
 )
@@ -115,7 +114,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 		hash := profile.Hash(f)
 		var fresh bool
 		err = pool.QueryRow(ctx, `SELECT EXISTS (
-			SELECT 1 FROM company_profiles WHERE company_id = $1 AND profile_hash = $2 AND embedding IS NOT NULL)`,
+			SELECT 1 FROM company_profiles WHERE company_id = $1 AND profile_hash = $2)`,
 			id, hash).Scan(&fresh)
 		if err != nil {
 			return err
@@ -129,27 +128,17 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 		return nil
 	}
 
-	texts := make([]string, len(todo))
-	for i, c := range todo {
-		texts[i] = c.text
-	}
-	emb := embed.New(cmp.Or(os.Getenv("EMBEDDINGS_URL"), "http://localhost:8081"))
-	vecs, err := emb.Query(ctx, texts...)
-	if err != nil {
-		return err
-	}
-
-	for i, c := range todo {
+	for _, c := range todo {
 		features, err := json.Marshal(c.f)
 		if err != nil {
 			return err
 		}
 		_, err = pool.Exec(ctx, `
-			INSERT INTO company_profiles (company_id, features, profile_text, profile_hash, embedding, updated_at)
-			VALUES ($1, $2, $3, $4, $5, now())
+			INSERT INTO company_profiles (company_id, features, profile_text, profile_hash, updated_at)
+			VALUES ($1, $2, $3, $4, now())
 			ON CONFLICT (company_id) DO UPDATE SET features = EXCLUDED.features, profile_text = EXCLUDED.profile_text,
-				profile_hash = EXCLUDED.profile_hash, embedding = EXCLUDED.embedding, updated_at = now()`,
-			c.f.CompanyID, features, c.text, c.hash, vecs[i])
+				profile_hash = EXCLUDED.profile_hash, updated_at = now()`,
+			c.f.CompanyID, features, c.text, c.hash)
 		if err != nil {
 			return err
 		}

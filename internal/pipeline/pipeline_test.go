@@ -1,16 +1,17 @@
 package pipeline
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"alf/internal/dbtest"
+	"alf/internal/mlapi"
 )
 
 func TestClaimSkipsExhaustedAttempts(t *testing.T) {
@@ -24,7 +25,7 @@ func TestClaimSkipsExhaustedAttempts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := New(cfg, pool, nil, nil, slog.New(slog.DiscardHandler))
+	p := New(cfg, pool, nil, slog.New(slog.DiscardHandler))
 
 	items, err := p.claim(ctx)
 	if err != nil {
@@ -47,7 +48,7 @@ func TestRunOnceWithoutProfilesReleasesBatch(t *testing.T) {
 	if _, err := pool.Exec(ctx, `INSERT INTO news (source_id, url, title) VALUES ('demo', 'demo://1', 'новость')`); err != nil {
 		t.Fatal(err)
 	}
-	p := New(DefaultConfig(), pool, nil, nil, slog.New(slog.DiscardHandler))
+	p := New(DefaultConfig(), pool, nil, slog.New(slog.DiscardHandler))
 
 	st, err := p.RunOnce(ctx)
 	if err == nil || st.Taken != 1 {
@@ -68,31 +69,45 @@ func TestRunOnceWithoutProfilesReleasesBatch(t *testing.T) {
 func TestRescoreKeepsOtherStories(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := t.Context()
-	vec := "[" + strings.TrimSuffix(strings.Repeat("0.1,", 768), ",") + "]"
 	_, err := pool.Exec(ctx, `
 		INSERT INTO companies (id) VALUES ('C1');
-		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash, embedding)
-			VALUES ('C1', '{"company_id": "C1"}', 'профиль', 'h', '`+vec+`');
+		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash)
+			VALUES ('C1', '{"company_id": "C1"}', 'профиль', 'h');
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (1, 'свежий'), (2, 'старый');
 		INSERT INTO news (id, source_id, url, title, published_at, story_id, status) OVERRIDING SYSTEM VALUE VALUES
 			(1, 'demo', 'demo://1', 'свежая', now() - interval '1 hour', 1, 'matched'),
 			(2, 'demo', 'demo://2', 'старая', now() - interval '30 days', 2, 'matched');
-		INSERT INTO news_enrichment (news_id, embedding) VALUES (1, '`+vec+`'), (2, '`+vec+`');
+		INSERT INTO news_enrichment (news_id, factors) VALUES (1, '{key_rate}'), (2, '{key_rate}');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES
 			('C1', 'cfo', 1, 1, 999, '{}'), ('C1', 'cfo', 2, 2, 999, '{}');`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := New(DefaultConfig(), pool, nil, nil, slog.New(slog.DiscardHandler))
+	// ML возвращает новую строку ленты: старая строка свежего сюжета заменяется, разметку ML получает готовой.
+	var got []mlapi.RankNews
+	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
+		got = append(got, req.News...)
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			resp.Results = append(resp.Results, mlapi.RankResult{NewsID: n.ID, Status: mlapi.RankRanked,
+				Matches: []mlapi.Match{{CompanyID: "C1", UserRole: "cfo", Score: 0.5}}})
+		}
+		return resp
+	})
+	p := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler))
 	if _, err := p.Rescore(ctx, 7*24*time.Hour); err != nil {
 		t.Fatal(err)
 	}
-	var stale, old int
+	var stale, fresh, old int
 	err = pool.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM feed_items WHERE story_id = 1 AND score = 999),
-		(SELECT count(*) FROM feed_items WHERE story_id = 2 AND score = 999)`).Scan(&stale, &old)
-	if err != nil || stale != 0 || old != 1 {
-		t.Errorf("rescored story kept stale row: %d, story outside window rows: %d, err %v", stale, old, err)
+		(SELECT count(*) FROM feed_items WHERE story_id = 1 AND score = 0.5),
+		(SELECT count(*) FROM feed_items WHERE story_id = 2 AND score = 999)`).Scan(&stale, &fresh, &old)
+	if err != nil || stale != 0 || fresh != 1 || old != 1 {
+		t.Errorf("rescored story: stale rows %d, new rows %d; story outside window rows %d, err %v", stale, fresh, old, err)
+	}
+	if len(got) != 1 || got[0].ID != 1 || got[0].Enrichment == nil || !slices.Equal(got[0].Enrichment.Factors, []string{"key_rate"}) {
+		t.Errorf("rescore sent to ML %+v", got)
 	}
 }
 
@@ -106,7 +121,7 @@ func TestFailMarksExhausted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := New(cfg, pool, nil, nil, slog.New(slog.DiscardHandler))
+	p := New(cfg, pool, nil, slog.New(slog.DiscardHandler))
 	p.fail(ctx, 1, errors.New("boom"))
 	p.fail(ctx, 2, errors.New("boom"))
 
@@ -117,5 +132,85 @@ func TestFailMarksExhausted(t *testing.T) {
 	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil || !slices.Equal(got, []string{"new:true:boom", "failed:true:boom"}) {
 		t.Errorf("news after fail = %v, err %v", got, err)
+	}
+}
+
+// rankFunc — ML для тестов.
+type rankFunc func(mlapi.RankRequest) mlapi.RankResponse
+
+func (f rankFunc) Rank(_ context.Context, req mlapi.RankRequest) (mlapi.RankResponse, error) {
+	return f(req), nil
+}
+
+// Ответ ML записывается как есть: статусы новостей, дубль — в сюжет исходной новости, лента — только для
+// известных компаний и ролей с корректным скором.
+func TestRunOnceStoresRankResults(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+		INSERT INTO companies (id) VALUES ('C1');
+		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash)
+			VALUES ('C1', '{"company_id": "C1"}', 'профиль', 'h');
+		INSERT INTO news (id, source_id, url, title, published_at) OVERRIDING SYSTEM VALUE VALUES
+			(1, 'demo', 'demo://1', 'ЦБ сохранил ставку', now() - interval '1 hour'),
+			(2, 'demo', 'demo://2', 'Банк России оставил ставку 14%', now() - interval '2 hours'),
+			(3, 'demo', 'demo://3', 'Футбол', now() - interval '3 hours'),
+			(4, 'demo', 'demo://4', 'Далёкая новость', now() - interval '4 hours')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var profiles []mlapi.RankProfile
+	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
+		profiles = req.Profiles
+		results := map[int64]mlapi.RankResult{
+			1: {NewsID: 1, Status: mlapi.RankRanked, Enrichment: mlapi.Enrichment{Factors: []string{"key_rate"}, Model: "m"},
+				Matches: []mlapi.Match{
+					{CompanyID: "C1", UserRole: "cfo", Score: 0.6},
+					{CompanyID: "C9", UserRole: "cfo", Score: 0.9},    // компании нет
+					{CompanyID: "C1", UserRole: "intern", Score: 0.9}, // роли нет
+					{CompanyID: "C1", UserRole: "ceo", Score: 7},      // скор вне 0..1
+				}},
+			2: {NewsID: 2, Status: mlapi.RankRanked, DuplicateOf: 1, Matches: []mlapi.Match{{CompanyID: "C1", UserRole: "cfo", Score: 0.7}}},
+			3: {NewsID: 3, Status: mlapi.RankIrrelevant},
+			4: {NewsID: 4, Status: mlapi.RankPrefiltered, Enrichment: mlapi.Enrichment{PromptVersion: "max_sim=0.5"}},
+		}
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			resp.Results = append(resp.Results, results[n.ID])
+		}
+		return resp
+	})
+	// Пачки по одной новости, свежие первыми: дубль 2 приходит после исходной новости 1.
+	cfg := DefaultConfig()
+	cfg.BatchSize = 1
+	p := New(cfg, pool, ml, slog.New(slog.DiscardHandler))
+	for range 4 {
+		if _, err := p.RunOnce(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(profiles) != 1 || profiles[0].CompanyID != "C1" || profiles[0].Hash != "h" {
+		t.Errorf("profiles sent to ML = %+v", profiles)
+	}
+
+	rows, err := pool.Query(ctx, `SELECT n.id::text || ':' || n.status || ':' || coalesce(e.model, '-') || ':' ||
+			coalesce((SELECT string_agg(s.id::text, ',') FROM news s WHERE s.story_id = n.story_id AND s.id <> n.id), '-')
+		FROM news n LEFT JOIN news_enrichment e ON e.news_id = n.id ORDER BY n.id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotNews, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	want := []string{"1:matched:m:2", "2:matched::1", "3:skipped::-", "4:skipped:prefilter:-"}
+	if err != nil || !slices.Equal(gotNews, want) {
+		t.Errorf("news = %v, want %v (err %v)", gotNews, want, err)
+	}
+
+	rows, err = pool.Query(ctx, `SELECT company_id || ':' || user_role || ':' || score::text FROM feed_items ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || !slices.Equal(feed, []string{"C1:cfo:0.7"}) {
+		t.Errorf("feed = %v (one story, best score of its news), err %v", feed, err)
 	}
 }

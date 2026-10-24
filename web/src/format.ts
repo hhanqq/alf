@@ -52,6 +52,7 @@ export const FEEDBACK_REASONS: { value: string; title: string }[] = [
 export const STEP_KIND: Record<string, string> = {
     plan: 'План',
     tool: 'Инструмент',
+    search: 'Поиск',
     llm: 'Модель',
     check: 'Самопроверка',
     final: 'Итог',

@@ -2,7 +2,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"flag"
 	"log/slog"
@@ -12,7 +11,6 @@ import (
 
 	"alf/internal/analytics"
 	"alf/internal/db"
-	"alf/internal/embed"
 )
 
 func main() {
@@ -31,12 +29,11 @@ func main() {
 	}
 	defer pool.Close()
 
-	emb := embed.New(cmp.Or(os.Getenv("EMBEDDINGS_URL"), "http://localhost:8081"))
-	st, err := analytics.Load(ctx, pool, emb, *seed, *chunks)
+	st, err := analytics.Load(ctx, pool, *seed, *chunks)
 	if err != nil {
 		log.Error("load analytics", "err", err)
 		os.Exit(1)
 	}
 	log.Info("analytics loaded", "docs", st.Docs, "forecasts", st.Forecasts,
-		"new_chunks", st.Chunks, "embedded", st.Embedded, "removed_chunks", st.Removed, "removed_forecasts", st.ForecastsRemoved)
+		"new_chunks", st.Chunks, "removed_chunks", st.Removed, "removed_forecasts", st.ForecastsRemoved)
 }

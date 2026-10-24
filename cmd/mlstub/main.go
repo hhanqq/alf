@@ -1,4 +1,6 @@
 // Команда mlstub — заглушка ML-сервиса по контракту mlapi. Заменяется настоящим сервисом ML.
+//
+// Эмбеддинги, отсев, дубли сюжетов, ранжирование и поиск по аналитике банка — здесь, на стороне ML.
 package main
 
 import (
@@ -10,31 +12,48 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
 	"alf/internal/mlapi"
 	"alf/internal/mlstub"
+	"alf/internal/mlstub/embed"
 )
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	log := slog.Default()
-	agent := mlstub.Agent{}
+	emb := embed.New(cmp.Or(os.Getenv("EMBEDDINGS_URL"), "http://localhost:8081"))
+	cfg := mlstub.DefaultRankConfig()
+	if v, err := strconv.ParseFloat(os.Getenv("PREFILTER_MIN"), 64); err == nil {
+		cfg.PrefilterMin = v
+	}
+	if v, err := strconv.ParseFloat(os.Getenv("STORY_SIM"), 64); err == nil {
+		cfg.StorySim = v
+	}
+	ranker := mlstub.NewRanker(cfg, emb)
+	agent := mlstub.Agent{Search: mlstub.NewSearch(emb)}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok")) //nolint:errcheck
 	})
 
-	mux.HandleFunc("POST /v1/enrich", func(w http.ResponseWriter, r *http.Request) {
-		var req mlapi.EnrichRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	mux.HandleFunc("POST /v1/rank", func(w http.ResponseWriter, r *http.Request) {
+		var req mlapi.RankRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<20)).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		writeJSON(w, mlstub.Enrich(req.News))
+		resp, err := ranker.Rank(r.Context(), req)
+		if err != nil {
+			log.Error("rank", "news", len(req.News), "err", err)
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		writeJSON(w, resp)
 	})
 
 	mux.HandleFunc("POST /v1/insight", func(w http.ResponseWriter, r *http.Request) {

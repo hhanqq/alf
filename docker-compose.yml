@@ -5,7 +5,6 @@ x-go: &go
   image: alf-go
   environment: &go-env
     DATABASE_URL: postgres://${POSTGRES_USER:-alf}:${POSTGRES_PASSWORD:-alf}@postgres:5432/${POSTGRES_DB:-alf}?sslmode=disable
-    EMBEDDINGS_URL: http://embeddings
     ML_URL: ${ML_URL:-http://ml:8090}
 
 services:
@@ -26,7 +25,8 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # Локальные эмбеддинги multilingual-e5-base (768). Модель скачивается при первом старте (~1,1 ГБ).
+  # Локальные эмбеддинги multilingual-e5-base (768) для ML-сервиса: backend с векторами не работает.
+  # Модель скачивается при первом старте (~1,1 ГБ).
   embeddings:
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
     command: ["--model-id", "intfloat/multilingual-e5-base", "--revision", "d128750597153bb5987e10b1c3493a34e5a4502a"]
@@ -71,8 +71,6 @@ services:
     depends_on:
       importer:
         condition: service_completed_successfully
-      embeddings:
-        condition: service_healthy
 
   # Аналитика Альфа-Банка: каталог, прогнозы, тезисы; распознанный текст от ML — data/analytics/chunks.json.
   analytics:
@@ -83,8 +81,6 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-      embeddings:
-        condition: service_healthy
 
   collector:
     <<: *go
@@ -94,7 +90,8 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # ML-сервис. Сейчас — заглушка по контракту (internal/mlapi). Настоящий сервис ML подменяет этот блок
+  # ML-сервис: эмбеддинги, отсев, дубли сюжетов, ранжирование, поиск по аналитике банка, агент и чат.
+  # Сейчас — заглушка по контракту (internal/mlapi). Настоящий сервис ML подменяет этот блок
   # (build: ./ml) или задаётся через ML_URL.
   ml:
     <<: *go
@@ -103,6 +100,12 @@ services:
       PORT: "8090"
       LLM_BASE_URL: ${LLM_BASE_URL:-https://changellenge.up.railway.app/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      EMBEDDINGS_URL: http://embeddings
+      PREFILTER_MIN: ${PREFILTER_MIN:-0.77}
+      STORY_SIM: ${STORY_SIM:-0.92}
+    depends_on:
+      embeddings:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8090/health || exit 1"]
       interval: 3s
@@ -135,8 +138,6 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-      embeddings:
-        condition: service_healthy
     restart: unless-stopped
 
 volumes:

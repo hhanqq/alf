@@ -2,11 +2,14 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +18,6 @@ import (
 
 	"alf/internal/mlapi"
 	"alf/internal/profile"
-	"alf/internal/taxonomy"
 )
 
 // run — запуск агента, к которому привязан токен Tool API.
@@ -65,8 +67,7 @@ func (s *Server) registerTools(mux *http.ServeMux) {
 	tool("company_profile", s.toolProfile)
 	tool("relevance", s.toolRelevance)
 	tool("counterparties", s.toolCounterparties)
-	tool("search_news", s.toolSearchNews)
-	tool("search_analytics", s.toolSearchAnalytics)
+	tool("analytics_corpus", s.toolAnalyticsCorpus)
 	tool("bank_forecasts", func(r *http.Request, _ run) (any, error) {
 		return s.forecasts(r.Context(), r.URL.Query().Get("indicator"))
 	})
@@ -102,8 +103,8 @@ const maxStepCost = 1e6
 
 func checkStep(st mlapi.LogStep) string {
 	switch {
-	case st.Kind != "plan" && st.Kind != "llm" && st.Kind != "check" && st.Kind != "final":
-		return "kind: plan, llm, check, final"
+	case !slices.Contains([]string{"plan", "search", "llm", "check", "final"}, st.Kind):
+		return "kind: plan, search, llm, check, final"
 	case st.TokensIn < 0 || st.TokensOut < 0 || st.TokensIn > math.MaxInt32 || st.TokensOut > math.MaxInt32:
 		return "tokens_in, tokens_out: от 0 до 2^31-1"
 	case st.CostRub < 0 || st.CostRub >= maxStepCost:
@@ -276,65 +277,34 @@ func (s *Server) toolCounterparties(r *http.Request, rn run) (any, error) {
 	return out, nil
 }
 
-func (s *Server) toolSearchNews(r *http.Request, _ run) (any, error) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if q == "" {
-		return []mlapi.ToolNews{}, nil
-	}
-	vecs, err := s.emb.Query(r.Context(), q)
-	if err != nil {
-		return nil, err
-	}
-	days := queryInt(r, "days", 14, 90)
+// toolAnalyticsCorpus отдаёт все фрагменты аналитики банка: индекс и поиск по ним — на стороне ML.
+// Корпус общий для всех компаний, поэтому доступен по токену любого запуска. Версия — отпечаток содержимого:
+// ML перестраивает индекс, только если она изменилась.
+func (s *Server) toolAnalyticsCorpus(r *http.Request, _ run) (any, error) {
 	rows, err := s.db.Query(r.Context(), `
-		SELECT n.id, n.title, coalesce(n.summary, ''), src.name, n.url, coalesce(n.published_at, n.fetched_at),
-			1 - (e.embedding <=> $1)
-		FROM news_enrichment e JOIN news n ON n.id = e.news_id JOIN sources src ON src.id = n.source_id
-		WHERE e.relevant AND coalesce(n.published_at, n.fetched_at) > now() - make_interval(days => $2)
-		ORDER BY e.embedding <=> $1 LIMIT $3`, vecs[0], days, queryInt(r, "limit", 5, 20))
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (mlapi.ToolNews, error) {
-		var n mlapi.ToolNews
-		err := row.Scan(&n.ID, &n.Title, &n.Summary, &n.Source, &n.URL, &n.PublishedAt, &n.Score)
-		n.Ref = fmt.Sprintf("news:%d", n.ID)
-		return n, err
-	})
-}
-
-func (s *Server) toolSearchAnalytics(r *http.Request, _ run) (any, error) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if q == "" {
-		return []mlapi.ToolChunk{}, nil
-	}
-	factor := r.URL.Query().Get("factor")
-	if factor != "" {
-		if _, ok := taxonomy.FactorTitle[factor]; !ok {
-			return nil, badRequest(fmt.Sprintf("неизвестный фактор %q", factor))
-		}
-	}
-	vecs, err := s.emb.Query(r.Context(), q)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := s.db.Query(r.Context(), `
-		SELECT c.id, d.id, d.title, d.published_on::text, d.stale, c.page, c.content, 1 - (c.embedding <=> $1)
+		SELECT c.id, d.id, d.title, d.factors, d.published_on::text, d.stale, c.page, c.kind, c.content
 		FROM analytics_chunks c JOIN analytics_docs d ON d.id = c.doc_id
-		WHERE c.embedding IS NOT NULL AND ($2 = '' OR $2 = ANY(d.factors))
-		ORDER BY c.embedding <=> $1 LIMIT $3`, vecs[0], factor, queryInt(r, "limit", 3, 10))
+		ORDER BY c.id`)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (mlapi.ToolChunk, error) {
+	chunks, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (mlapi.ToolChunk, error) {
 		var (
 			c  mlapi.ToolChunk
 			id int64
 		)
-		err := row.Scan(&id, &c.DocID, &c.DocTitle, &c.PublishedOn, &c.Stale, &c.Page, &c.Content, &c.Score)
+		err := row.Scan(&id, &c.DocID, &c.DocTitle, &c.DocFactors, &c.PublishedOn, &c.Stale, &c.Page, &c.Kind, &c.Content)
 		c.Ref = fmt.Sprintf("chunk:%d", id)
 		return c, err
 	})
+	if err != nil {
+		return nil, err
+	}
+	h := sha256.New()
+	for _, c := range chunks {
+		fmt.Fprintf(h, "%s\x00%s\x00%s\x00%v\x00%v\x00%s\x00", c.Ref, c.DocTitle, c.PublishedOn, c.Stale, c.DocFactors, c.Content)
+	}
+	return mlapi.ToolCorpus{Version: hex.EncodeToString(h.Sum(nil))[:16], Chunks: chunks}, nil
 }
 
 func (s *Server) forecasts(ctx context.Context, indicator string) ([]mlapi.ToolForecast, error) {
