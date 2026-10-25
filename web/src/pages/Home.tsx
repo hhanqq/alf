@@ -14,7 +14,8 @@ import {NewsImpact,getNewsImpact} from '../components/NewsImpact';
 import {HomeGreeting,personalGreetingName} from '../components/HomeGreeting';
 import {useHomeBriefing} from '../components/useHomeBriefing';
 import {useHomeInsights} from '../components/useHomeInsights';
-import {NewsBackdrop,NewsBackdropDetails,getNewsBackdrop,type BackdropFilter} from '../components/NewsBackdrop';
+import {useNewsBackdrop} from '../components/useNewsBackdrop';
+import {NewsBackdrop,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
 import { UpcomingCalendarEntry } from './Calendar';
 import '../home-widgets.css';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
@@ -53,9 +54,12 @@ export function Home() {
     const top=feed[0];
     const {now,briefing}=useHomeBriefing(me.id,me.company_id,feed);
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
-    const {insights,loading,failedIds}=useHomeInsights(feed,now,attempt,`${me.id}:${me.company_id}`);
+    const scope=`${me.id}:${me.company_id}:${me.role}`;
+    const {insights,loading,failedIds}=useHomeInsights(feed,now,attempt,scope);
     const failed=failedIds.length>0&&Object.keys(insights).length===0;
-    const backdrop=useMemo(()=>getNewsBackdrop(feed.map(item=>({id:item.story_id,title:item.title,publishedAt:item.published_at,href:`#/assistant/${item.story_id}`,isManual:item.is_manual,analysis:insights[item.story_id]?.id===item.insight_id?insights[item.story_id]:undefined,analysisState:failedIds.includes(item.story_id)?'error':item.insight_id&&loading?'loading':'missing'})),now,loading),[feed,insights,failedIds,now,loading]);
+    const backdropRevision=`${attempt}:${feed.map(item=>`${item.story_id}:${item.insight_id??''}`).join(',')}`;
+    const {value:backdrop,refresh:refreshBackdrop}=useNewsBackdrop(scope,backdropRevision);
+    useEffect(()=>{setBackdropFilter(null);backdropOpener.current=null;},[scope]);
     const selectBackdrop=(filter:BackdropFilter)=>{
         if(!backdropFilter)backdropOpener.current=document.activeElement as HTMLElement;
         setBackdropFilter(filter);
@@ -82,7 +86,7 @@ export function Home() {
         <div className='home-overview-layout'><div className='home-overview-main'>
             <div className='home-lead-row'>
             <section className='home-priority overview-widget' aria-label='Главное для компании' data-impact={impact.tone}>
-                <header><h2>Главное сегодня</h2><span>Из вашей подборки</span></header>
+                <header><h2>Главное для компании</h2><span>Из вашей подборки</span></header>
                 {top?<>
                     <div className='home-priority-news'>
                     <div className='home-priority-source'><SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/><span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span></div>
@@ -94,7 +98,7 @@ export function Home() {
                 </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
             </section>
             <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop}/>
-            {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>setAttempt(x=>x+1)}/>}
+            {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={refreshBackdrop}/>}
             </div>
             <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
                 {([['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']] as const).map(([id,title])=><button type='button' key={id} id={`overview-tab-${id}`} role='tab' aria-controls='overview-panel' tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{

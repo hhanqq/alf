@@ -13,7 +13,7 @@ from .embed import Embedder
 from .scoring import ScoreInput, SemanticRange, score
 from .vectors import ProfileVectors
 from .dedup import Deduper
-from .taxonomy import ROLES
+from .taxonomy import ROLES, ROLE_ALIASES, canonical_role
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +26,19 @@ def parse_time(s: str) -> datetime:
 def news_text(n: dict) -> str:
     """Текст новости для эмбеддинга: заголовок и лид, как у заглушки. По нему ищутся дубли и semantic."""
     return ". ".join(x for x in (n.get("title"), n.get("summary")) if x)
+
+
+def requested_roles(req: dict) -> list[str]:
+    if "roles" not in req:
+        return ROLES
+    roles = req["roles"]
+    known = set(ROLES) | set(ROLE_ALIASES)
+    if (not isinstance(roles, list) or not roles or len(roles) > len(known)
+            or any(not isinstance(role, str) or role not in known for role in roles)):
+        raise ValueError("roles must be a nonempty list of known backend role codes")
+    if len(set(roles)) != len(roles):
+        raise ValueError("roles must contain unique codes")
+    return roles
 
 
 class Ranker:
@@ -63,6 +76,7 @@ class Ranker:
         return [stored[n["id"]] for n in news]
 
     async def rank(self, req: dict) -> dict:
+        roles = requested_roles(req)  # validate before embeddings, deduplication or paid classification
         news = req.get("news") or []
         if not news:
             return {"results": []}
@@ -104,8 +118,8 @@ class Ranker:
                 inp = ScoreInput(e, 0.0, float(n.get("trust") or 1), published)
                 for company_id, (pvec, features) in profiles.items():
                     inp.semantic = float(np.dot(vecs[i], pvec))
-                    for role in ROLES:
-                        b, ok = score(inp, features, role, now, self.semantic)
+                    for role in roles:
+                        b, ok = score(inp, features, canonical_role(role), now, self.semantic)
                         if ok:
                             res["matches"].append({"company_id": company_id, "user_role": role,
                                                    "score": b["score"], "breakdown": b})

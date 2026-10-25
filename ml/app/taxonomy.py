@@ -30,7 +30,18 @@ FACTOR_TITLE = {
 }
 
 # Роли, которые backend принимает в matches (taxonomy.Roles).
-ROLES = ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "c_level", "other"]
+ROLES = ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head",
+         "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"]
+# New role contexts use the neutral default 1.0 until their proposed weights are validated.
+
+# Older backend schemas keep these codes in users, cookies and feed_items. Normalize only ML
+# semantics; rank responses must retain the exact dialect requested by their backend.
+ROLE_ALIASES = {"commercial": "commercial_director", "procurement": "procurement_head",
+                "foreign_trade": "foreign_trade_head", "hr": "hr_director"}
+
+
+def canonical_role(role: str) -> str:
+    return ROLE_ALIASES.get(role, role)
 
 ROLE_FACTOR_WEIGHT = {
     "treasurer": {"key_rate": 1.6, "fx": 1.6, "finance": 1.4, "inflation": 1.1},
@@ -42,7 +53,7 @@ ROLE_FACTOR_WEIGHT = {
 
 
 def role_weight(role: str, factor: str) -> float:
-    return ROLE_FACTOR_WEIGHT.get(role, {}).get(factor, 1.0)
+    return ROLE_FACTOR_WEIGHT.get(canonical_role(role), {}).get(factor, 1.0)
 
 
 EVENT_TYPES = [

@@ -114,6 +114,8 @@ async def rank(request: Request) -> Response:
         # Эмбеддинги, Qdrant или LLM недоступны: ошибка вернёт пачку в очередь без списания попытки.
         log.error("rank: %s", e)
         return JSONResponse({"error": str(e)}, status_code=503)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
     ranked = sum(r["status"] == "ranked" for r in resp["results"])
     log.info("rank: news=%d ranked=%d spent=%.3f", len(resp["results"]), ranked, c["rank_budget"].snapshot()["spent_rub"])
     return JSONResponse(resp)

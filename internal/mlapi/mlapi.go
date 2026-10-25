@@ -32,6 +32,7 @@ type NewsItem struct {
 type RankRequest struct {
 	News     []RankNews    `json:"news"`
 	Profiles []RankProfile `json:"profiles"`
+	Roles    []string      `json:"roles,omitzero"` // backend role codes to return; omitted means the ML default
 }
 
 // RankNews — новость на ранжирование.

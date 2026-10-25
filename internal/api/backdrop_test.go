@@ -29,7 +29,7 @@ func impactPayload(risks, opps int) []byte {
 // readyEntry — сюжет с готовым разбором модели m.
 func readyEntry(model string, payload []byte) backdropEntry {
 	e := backdropEntry{InsightID: new(int64(1))}
-	assessImpact(&e, &model, payload, nil)
+	assessImpact(&e, &model, payload, nil, map[string]Source{"news:1": {Ref: "news:1"}})
 	return e
 }
 
@@ -46,6 +46,10 @@ func TestAssessImpact(t *testing.T) {
 		{"mixed", readyEntry("m", impactPayload(1, 1)), "ready", "mixed", 1, 1, false},
 		{"claim without sources", readyEntry("m", []byte(`{"risks": `+claimsJSON("риск", 1, true)+
 			`, "opportunities": `+claimsJSON("возможность", 1, false)+`}`)), "ready", "unknown", 0, 0, true},
+		{"invented news reference", readyEntry("m", []byte(`{"risks":[{"text":"риск","sources":["news:999"]}]}`)), "ready", "unknown", 0, 0, true},
+		{"partly invented references", readyEntry("m", []byte(`{"risks":[{"text":"риск","sources":["news:1","chunk:999"]}]}`)), "ready", "unknown", 0, 0, true},
+		{"foreign counterparty", readyEntry("m", []byte(`{"opportunities":[{"text":"возможность","sources":["counterparty:foreign"]}]}`)), "ready", "unknown", 0, 0, true},
+		{"template in payload", readyEntry("m", []byte(`{"model":"fallback", "risks":[{"text":"риск","sources":["news:1"]}]}`)), "template", "unknown", 0, 0, true},
 		{"template model", readyEntry("rules-stub", impactPayload(1, 1)), "template", "unknown", 0, 0, true},
 		{"empty risks and opportunities", readyEntry("m", impactPayload(0, 0)), "ready", "unknown", 0, 0, true},
 		{"broken payload", readyEntry("m", []byte(`{`)), "ready", "unknown", 0, 0, true},
@@ -58,21 +62,75 @@ func TestAssessImpact(t *testing.T) {
 
 	for status, want := range map[string]string{"running": "preparing", "failed": "failed", "cancelled": "failed", "done": "missing"} {
 		var e backdropEntry
-		assessImpact(&e, nil, nil, &status)
+		assessImpact(&e, nil, nil, &status, nil)
 		if e.State != want || e.Tone != "unknown" || e.Reason == "" {
 			t.Errorf("run %s: %+v", status, e)
 		}
 	}
 	var e backdropEntry
-	if assessImpact(&e, nil, nil, nil); e.State != "missing" {
+	if assessImpact(&e, nil, nil, nil, nil); e.State != "missing" {
 		t.Errorf("no insight, no run: %+v", e)
+	}
+	e.InsightID = new(int64(1))
+	assessImpact(&e, nil, impactPayload(1, 0), nil, map[string]Source{"news:1": {Ref: "news:1"}})
+	if e.Tone != "unknown" || e.Reason == "" {
+		t.Errorf("missing model must stay unknown: %+v", e)
+	}
+}
+
+// Больше 100 событий в фоне, хотя GET /api/feed по-прежнему ограничен 100.
+// Готовые разборы другой роли и несуществующие основания не дают оценки.
+func TestBackdropIncludesEntirePersonalWindow(t *testing.T) {
+	f := newFixture(t)
+	_, err := f.pool.Exec(t.Context(), `
+		UPDATE users SET roles = '{cfo,treasurer}' WHERE login = 'c1_cfo';
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE
+			SELECT g, 'событие ' || g FROM generate_series(101, 225) g;
+		INSERT INTO news (id, source_id, url, title, story_id, status, published_at) OVERRIDING SYSTEM VALUE
+			SELECT g, 'rbc', 'https://example.test/backdrop-' || g, 'событие ' || g, g, 'matched', now() - interval '1 hour'
+			FROM generate_series(101, 225) g;
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
+			SELECT 'C1', 'cfo', g, g, 0.5, '{}' FROM generate_series(101, 225) g;
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
+			VALUES ('C1', 'treasurer', 101, 101, 0.5, '{}');
+		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, model, prompt_version) VALUES
+			('C1', 'cfo', 101, 'h1', '{"risks":[{"text":"риск","sources":["news:101"]}],"opportunities":[{"text":"возможность","sources":["news:101"]}]}', 'm', 'v'),
+			('C1', 'cfo', 102, 'h1', '{"risks":[{"text":"выдуманное основание","sources":["news:999999"]}]}', 'm', 'v'),
+			('C1', 'cfo', 103, 'h1', '{"risks":[{"text":"риск","sources":["news:103"]}]}', 'm', 'v'),
+			('C1', 'cfo', 104, 'h1', '{"risks":[{"text":"чужой контрагент","sources":["counterparty:S2"]}]}', 'm', 'v'),
+			('C1', 'treasurer', 101, 'h1', '{"opportunities":[{"text":"возможность казначея","sources":["news:101"]}]}', 'm', 'v');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(role string) backdropView {
+		t.Helper()
+		cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", role))}
+		code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
+		var v backdropView
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &v) != nil {
+			t.Fatalf("%s: status %d, body %s", role, code, body)
+		}
+		return v
+	}
+	v := get("cfo")
+	if v.Total != 125 || len(v.Entries) != 125 || v.Assessed != 2 || v.Risks != 2 || v.Opportunities != 1 || v.Unknown != 123 || v.Tone != "unknown" {
+		t.Fatalf("full company/role window: %+v", v)
+	}
+	for _, e := range v.Entries {
+		if (e.StoryID == 102 || e.StoryID == 104) && (e.Tone != "unknown" || len(e.Risks) > 0 || e.Reason == "") {
+			t.Errorf("unresolved reference produced an assessment: %+v", e)
+		}
+	}
+	treasurer := get("treasurer")
+	if treasurer.Total != 1 || treasurer.Assessed != 1 || treasurer.Risks != 0 || treasurer.Opportunities != 1 || treasurer.Tone != "opportunity" {
+		t.Fatalf("role isolation: %+v", treasurer)
 	}
 }
 
 // Пример из раздела 10.3: 8 событий, 6 оценено, 3 с рисками, 4 с возможностями, 1 смешанный.
 func TestSummarizeBackdrop(t *testing.T) {
 	var missing backdropEntry
-	assessImpact(&missing, nil, nil, nil)
+	assessImpact(&missing, nil, nil, nil, nil)
 	entries := []backdropEntry{
 		readyEntry("m", impactPayload(1, 0)), readyEntry("m", impactPayload(2, 0)),
 		readyEntry("m", impactPayload(0, 1)), readyEntry("m", impactPayload(0, 1)), readyEntry("m", impactPayload(0, 3)),
@@ -113,18 +171,19 @@ func TestBackdropHandler(t *testing.T) {
 	_, err := f.pool.Exec(ctx, `
 		UPDATE users SET roles = '{cfo,treasurer}' WHERE login = 'c1_cfo';
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE
-			SELECT g, 'сюжет ' || g FROM generate_series(1, 8) g;
+			SELECT g, 'сюжет ' || g FROM generate_series(1, 9) g;
 		INSERT INTO news (id, source_id, url, title, story_id, status, published_at) OVERRIDING SYSTEM VALUE VALUES
-			(1, 'demo', 'demo://1', 'риск', 1, 'matched', now() - interval '1 hour'),
-			(2, 'demo', 'demo://2', 'возможность', 2, 'matched', now() - interval '2 hours'),
-			(3, 'demo', 'demo://3', 'старая', 3, 'matched', now() - interval '30 hours'),
-			(4, 'demo', 'demo://4', 'ручная', 4, 'matched', now() - interval '1 hour'),
-			(5, 'demo', 'demo://5', 'будущая', 5, 'matched', now() + interval '2 hours'),
-			(6, 'demo', 'demo://6', 'готовится', 6, 'matched', now() - interval '3 hours'),
-			(7, 'demo', 'demo://7', 'чужая роль', 7, 'matched', now() - interval '4 hours'),
-			(8, 'demo', 'demo://8', 'без даты', 8, 'matched', NULL);
+			(1, 'rbc', 'https://example.test/1', 'риск', 1, 'matched', now() - interval '1 hour'),
+			(2, 'rbc', 'https://example.test/2', 'возможность', 2, 'matched', now() - interval '2 hours'),
+			(3, 'rbc', 'https://example.test/3', 'старая', 3, 'matched', now() - interval '30 hours'),
+			(4, 'rbc', 'https://example.test/4', 'ручная', 4, 'matched', now() - interval '1 hour'),
+			(5, 'rbc', 'https://example.test/5', 'будущая', 5, 'matched', now() + interval '2 hours'),
+			(6, 'rbc', 'https://example.test/6', 'готовится', 6, 'matched', now() - interval '3 hours'),
+			(7, 'rbc', 'https://example.test/7', 'чужая роль', 7, 'matched', now() - interval '4 hours'),
+			(8, 'rbc', 'https://example.test/8', 'без даты', 8, 'matched', NULL),
+			(9, 'demo', 'demo://9', 'синтетическая', 9, 'matched', now() - interval '1 hour');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
-			SELECT 'C1', 'cfo', g, g, 0.5, '{}' FROM generate_series(1, 8) g;
+			SELECT 'C1', 'cfo', g, g, 0.5, '{}' FROM generate_series(1, 9) g;
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES ('C1', 'treasurer', 7, 7, 0.5, '{}');
 		INSERT INTO manual_events (story_id, news_id, company_id, user_role, request_id) VALUES (4, 4, 'C1', 'cfo', 'r4');
 		INSERT INTO agent_runs (company_id, user_role, story_id, news_id, kind) VALUES ('C1', 'cfo', 6, 6, 'insight');`)

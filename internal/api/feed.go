@@ -190,7 +190,17 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 		JOIN news_enrichment e ON e.news_id = n.id
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
-		ORDER BY f.score DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache)
+			AND n.source_id <> 'demo' AND coalesce(n.published_at, n.fetched_at) <= now()
+		ORDER BY CASE
+			WHEN $2='chief_accountant' AND (e.factors[1]='tax_regulation' OR e.event_type IN ('tax','regulation')) THEN 0
+			WHEN $2='treasurer' AND (e.factors[1] IN ('key_rate','fx','finance') OR e.event_type IN ('monetary_policy','fx','markets')) THEN 0
+			WHEN $2='cfo' AND (e.factors[1] IN ('key_rate','fx','tax_regulation','inflation','finance') OR e.event_type IN ('monetary_policy','fx','tax','markets')) THEN 0
+			WHEN $2 IN ('hr_director','hr') AND (e.factors[1]='labor_market' OR e.event_type='labor') THEN 0
+			WHEN $2='logistics_head' AND e.factors[1]='logistics' THEN 0
+			WHEN $2 IN ('foreign_trade_head','foreign_trade') AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0
+			WHEN $2 IN ('commercial_director','commercial') AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0
+			WHEN $2 IN ('procurement_head','procurement') AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0
+			ELSE 1 END, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

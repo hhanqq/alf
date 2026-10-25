@@ -19,7 +19,7 @@ from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
                      check_insight, num, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, Usage
-from .taxonomy import FACTOR_TITLE, FACTORS
+from .taxonomy import FACTOR_TITLE, FACTORS, canonical_role
 from .tools import ToolError, Tools
 
 log = logging.getLogger(__name__)
@@ -46,6 +46,11 @@ ROLE_FOCUS = {
     "chief_accountant": ("главный бухгалтер", "налоги, отчётность, учёт, требования регуляторов"),
     "ceo": ("генеральный директор", "рынок, спрос, операционная деятельность, поставки, конкуренты"),
     "owner": ("собственник", "стоимость бизнеса, стратегия, ключевые риски, инвестиции"),
+    "commercial_director": ("коммерческий директор", "спрос, цены, условия продажи и предложения покупателям"),
+    "procurement_head": ("руководитель закупок", "стоимость и доступность товаров и ресурсов, условия закупок"),
+    "logistics_head": ("руководитель логистики", "перевозки, тарифы, ограничения доставки и хранения"),
+    "foreign_trade_head": ("руководитель ВЭД", "внешнеторговые правила, ограничения и условия операций; не выводить валюту или направление торговли только из страны"),
+    "hr_director": ("HR-директор", "рынок труда, условия найма и расходы на персонал"),
     "c_level": ("руководитель направления", "влияние на своё направление бизнеса"),
     "other": ("сотрудник компании", "общее влияние на компанию"),
 }
@@ -480,7 +485,7 @@ class Agent:
         corpus = "\n".join(f"- «{d['title']}», {d['published_on']}; темы: "
                            + ", ".join(FACTOR_TITLE.get(f, f) for f in d["factors"])
                            + (" — УСТАРЕЛ" if d["stale"] else "") for d in self.index.catalog())
-        user = (f"Роль пользователя: {ROLE_FOCUS.get(role, ROLE_FOCUS['other'])[0]}\n"
+        user = (f"Роль пользователя: {ROLE_FOCUS.get(canonical_role(role), ROLE_FOCUS['other'])[0]}\n"
                 f"Компания: {profile.get('text', '')}\n"
                 f"Почему новость в ленте: {json.dumps(relevance.get('reasons') or [], ensure_ascii=False)}; "
                 f"факторы события: {', '.join(FACTOR_TITLE.get(f, f) for f in factors[:3]) or '—'}; "
@@ -525,7 +530,7 @@ class Agent:
 
     def _context(self, news: dict, profile: dict, relevance: dict, factors: list[str], role: str,
                  mechanism: str = "") -> str:
-        title, focus = ROLE_FOCUS.get(role, ROLE_FOCUS["other"])
+        title, focus = ROLE_FOCUS.get(canonical_role(role), ROLE_FOCUS["other"])
         matched = "\n".join(f"- {m['title']} ({m['ref']}): " + "; ".join(m.get("reasons") or [])
                             for m in relevance.get("matched") or [])
         f = profile.get("features") or {}

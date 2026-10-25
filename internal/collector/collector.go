@@ -37,8 +37,10 @@ type Collector struct {
 	maxAge time.Duration // старые записи лент не загружаем
 	log    *slog.Logger
 
-	mu     sync.Mutex
-	robots map[string]*robotstxt.Group // по хосту, на время одного прохода
+	mu       sync.Mutex
+	robots   map[string]*robotstxt.Group // по хосту, на время одного прохода
+	policies map[string]string
+	now      func() time.Time
 }
 
 func New(db *pgxpool.Pool, userAgent string, maxAge time.Duration, log *slog.Logger) *Collector {
@@ -140,18 +142,32 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 	}
 
 	added := 0
-	cutoff := time.Now().Add(-c.maxAge)
+	now := time.Now()
+	if c.now != nil {
+		now = c.now()
+	}
+	cutoff := now.Add(-c.maxAge)
+	deferred := false
 	for _, item := range feed.Items {
-		published := time.Now()
+		var published time.Time
 		if item.PublishedParsed != nil {
 			published = *item.PublishedParsed
 		} else if item.UpdatedParsed != nil {
 			published = *item.UpdatedParsed
 		}
-		if published.Before(cutoff) || !webLink(item.Link) || item.Title == "" {
+		if published.IsZero() || published.Before(cutoff) || !webLink(item.Link) || item.Title == "" {
 			continue
 		}
-		ok, err := c.insert(ctx, s.id, item.GUID, item.Link, item.Title, item.Description, itemBody(item), published)
+		if published.After(now) {
+			deferred = true
+			continue
+		}
+		summary, body := item.Description, itemBody(item)
+		if c.policies[s.id] == "lead_only" {
+			summary = firstParagraph(summary)
+			body = ""
+		}
+		ok, err := c.insert(ctx, s.id, item.GUID, item.Link, item.Title, summary, body, published)
 		if err != nil {
 			return added, err
 		}
@@ -160,8 +176,12 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 		}
 	}
 
+	etag, lastModified := resp.Header.Get("ETag"), resp.Header.Get("Last-Modified")
+	if deferred {
+		etag, lastModified = "", ""
+	}
 	_, err = c.db.Exec(ctx, `UPDATE sources SET etag = nullif($2, ''), last_modified = nullif($3, '') WHERE id = $1`,
-		s.id, resp.Header.Get("ETag"), resp.Header.Get("Last-Modified"))
+		s.id, etag, lastModified)
 	return added, err
 }
 
@@ -221,8 +241,7 @@ func (c *Collector) allowed(ctx context.Context, feedURL string) (bool, error) {
 		data, err := robotstxt.FromResponse(resp)
 		resp.Body.Close()
 		if err != nil {
-			// Битый robots.txt не повод отказываться от публичной RSS-ленты.
-			data = &robotstxt.RobotsData{}
+			return false, fmt.Errorf("read robots policy: %w", err)
 		}
 		group = data.FindGroup(c.ua)
 		c.mu.Lock()

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"alf/internal/mlapi"
@@ -114,7 +115,7 @@ func (p *Pipeline) RunOnce(ctx context.Context) (Stats, error) {
 
 // rank отправляет пачку в ML и проверяет, что на каждую новость пришёл ровно один результат.
 func (p *Pipeline) rank(ctx context.Context, items []item, profiles []mlapi.RankProfile) (map[int64]mlapi.RankResult, error) {
-	req := mlapi.RankRequest{Profiles: profiles, News: make([]mlapi.RankNews, len(items))}
+	req := mlapi.RankRequest{Profiles: profiles, News: make([]mlapi.RankNews, len(items)), Roles: slices.Clone(taxonomy.Roles)}
 	for i, it := range items {
 		req.News[i] = it.RankNews
 	}
@@ -229,13 +230,21 @@ func (p *Pipeline) release(ctx context.Context, items []item, cause error) {
 }
 
 func (p *Pipeline) saveEnrichment(ctx context.Context, newsID int64, e mlapi.Enrichment, relevant bool) error {
+	return saveEnrichmentWith(ctx, p.db, newsID, e, relevant)
+}
+
+type enrichmentWriter interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}
+
+func saveEnrichmentWith(ctx context.Context, db enrichmentWriter, newsID int64, e mlapi.Enrichment, relevant bool) error {
 	entities, _ := json.Marshal(nonNil(e.Entities))
 	facts, _ := json.Marshal(nonNil(e.KeyFacts))
 	divisions := make([]int16, len(e.OkvedDivisions))
 	for i, d := range e.OkvedDivisions {
 		divisions[i] = int16(d)
 	}
-	_, err := p.db.Exec(ctx, `
+	_, err := db.Exec(ctx, `
 		INSERT INTO news_enrichment (news_id, relevant, event_type, okved_sections, okved_divisions, entities,
 			countries, currencies, commodities, factors, key_facts, importance, model, prompt_version, markets, impact)
 		VALUES ($1, $2, nullif($3, ''), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, nullif($16, ''))
@@ -253,7 +262,7 @@ func (p *Pipeline) saveEnrichment(ctx context.Context, newsID int64, e mlapi.Enr
 		return fmt.Errorf("save enrichment %d: %w", newsID, err)
 	}
 	if !relevant {
-		_, err = p.db.Exec(ctx, `UPDATE news SET status = 'skipped', claimed_at = NULL WHERE id = $1`, newsID)
+		_, err = db.Exec(ctx, `UPDATE news SET status = 'skipped', claimed_at = NULL WHERE id = $1`, newsID)
 	}
 	return err
 }

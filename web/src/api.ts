@@ -67,6 +67,36 @@ export interface FeedItem {
     insight_id: number | null;
 }
 
+export interface BackdropEntry {
+    story_id: number;
+    news_id: number;
+    title: string;
+    published_at: string;
+    insight_id: number | null;
+    state: 'ready' | 'preparing' | 'missing' | 'failed' | 'template';
+    tone: 'risk' | 'opportunity' | 'mixed' | 'unknown';
+    reason?: string;
+    risks: string[];
+    opportunities: string[];
+}
+
+/** All personal events in the period, independently of the paginated feed. */
+export interface BackdropView {
+    period_hours: number;
+    from: string;
+    to: string;
+    total: number;
+    assessed: number;
+    risks: number;
+    opportunities: number;
+    unknown: number;
+    preparing: number;
+    failed: number;
+    tone: BackdropEntry['tone'];
+    label: string;
+    entries: BackdropEntry[];
+}
+
 export interface NewsResearchResult {
     research_id: number;
     query: string;
@@ -244,6 +274,7 @@ export const api = {
     me: () => request<User>('/api/me'),
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
+    backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
     researchNews: (draft: {query: string; question?: string; request_id: string}) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft)}),
     selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
     manualEvents: () => request<FeedItem[]>('/api/manual-events'),

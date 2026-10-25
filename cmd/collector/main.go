@@ -21,7 +21,8 @@ const userAgent = "alf-news-analytics/0.1 (hackathon prototype; RSS reader)"
 func main() {
 	once := flag.Bool("once", false, "один проход и выход")
 	interval := flag.Duration("interval", 10*time.Minute, "период опроса лент")
-	maxAge := flag.Duration("max-age", 72*time.Hour, "не загружать записи старше")
+	maxAge := flag.Duration("max-age", 7*24*time.Hour, "не загружать записи старше")
+	sourcesPath := flag.String("sources", "seed/news_sources.json", "проверенный реестр RSS; пусто — использовать конфигурацию БД")
 	demo := flag.String("demo", cmp.Or(os.Getenv("DEMO_NEWS"), "seed/demo_news.json"), "файл демо-новостей, пусто — не загружать")
 	flag.Parse()
 
@@ -38,6 +39,20 @@ func main() {
 
 	c := collector.New(pool, userAgent, *maxAge, log)
 	market := cbr.New(userAgent)
+	if *sourcesPath != "" {
+		count, err := collector.SyncSources(ctx, pool, *sourcesPath)
+		if err != nil {
+			log.Error("sync RSS sources", "err", err)
+			os.Exit(1)
+		}
+		entries, err := collector.LoadSources(*sourcesPath)
+		if err != nil {
+			log.Error("load RSS policies", "err", err)
+			os.Exit(1)
+		}
+		c.SetSourcePolicies(entries)
+		log.Info("RSS manifest loaded", "sources", count)
+	}
 
 	if *demo != "" {
 		n, err := c.LoadDemo(ctx, *demo)

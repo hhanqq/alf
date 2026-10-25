@@ -5,7 +5,7 @@ import './news-backdrop.css';
 export type BackdropFilter='all'|'risk'|'opportunity'|'unknown';
 export type BackdropItem={id:number;title:string;publishedAt:string;href:string;isManual?:boolean;analysis?:ImpactAnalysis;analysisState?:'loading'|'missing'|'error'};
 export type BackdropEntry=BackdropItem&{impact:NewsImpactValue};
-export type NewsBackdropValue={entries:BackdropEntry[];total:number;assessed:number;risks:number;opportunities:number;unknown:number;tone:ImpactTone;label:string;loading:boolean;failed:number};
+export type NewsBackdropValue={entries:BackdropEntry[];total:number;assessed:number;risks:number;opportunities:number;unknown:number;tone:ImpactTone;label:string;loading:boolean;failed:number;error?:string;scope?:'loaded'|'personal'};
 export const BACKDROP_WINDOW_MS=24*60*60*1000;
 export function inBackdropWindow(publishedAt:string,now:Date,isManual=false){
     const time=Date.parse(publishedAt);
@@ -42,7 +42,7 @@ export function NewsBackdrop({value,activeFilter,onSelect}:{value:NewsBackdropVa
             </div>
         </div>
         <div className='news-backdrop-rows'>{rows.map(([filter,label,count])=><button key={filter} type='button' data-category={filter} aria-expanded={activeFilter===filter} aria-controls='news-backdrop-details' onClick={()=>onSelect(filter)}><span><i aria-hidden='true'/>{label}</span><b>{count}</b><Chevron/></button>)}</div>
-        <p className='news-backdrop-note'>{value.loading?'Читаем готовые разборы.':value.failed?'Часть разборов не загрузилась.':value.unknown?'Без оценки — не значит без рисков.':'По влиянию на вашу компанию.'}</p>
+        <p className='news-backdrop-note'>{value.error??(value.loading?'Читаем готовые разборы.':value.failed?'Часть разборов не загрузилась.':value.unknown?'Без оценки — не значит без рисков.':'По влиянию на вашу компанию.')}</p>
     </section>;
 }
 
@@ -51,11 +51,12 @@ export function NewsBackdropDetails({value,filter,onFilter,onClose,onRetry}:{val
     return <section className='news-backdrop-details' id='news-backdrop-details' aria-labelledby='news-backdrop-details-title'>
         <header><div><h2 id='news-backdrop-details-title' tabIndex={-1}>Что формирует фон</h2><p>За 24 часа · оценено {value.assessed} из {value.total}</p></div><button type='button' onClick={onClose} aria-label='Закрыть состав новостного фона'><svg viewBox='0 0 20 20' aria-hidden='true' fill='none' stroke='currentColor' strokeWidth='1.6'><path d='m5 5 10 10M15 5 5 15'/></svg></button></header>
         <div className='news-backdrop-filters' role='group' aria-label='Влияние событий'>{filters.map(([id,label])=><button key={id} type='button' aria-pressed={filter===id} onClick={()=>onFilter(id)}>{label}</button>)}</div>
-        {value.failed>0&&<p className='news-backdrop-retry'>Не удалось прочитать разборов: {value.failed}.{onRetry&&<button type='button' onClick={onRetry} disabled={value.loading}>Повторить загрузку</button>}</p>}
+        {value.error&&<p className='news-backdrop-retry' role='alert'>{value.error}{onRetry&&<button type='button' onClick={onRetry} disabled={value.loading}>Повторить загрузку</button>}</p>}
+        {!value.error&&value.failed>0&&<p className='news-backdrop-retry'>Не удалось прочитать разборов: {value.failed}.{onRetry&&<button type='button' onClick={onRetry} disabled={value.loading}>Повторить загрузку</button>}</p>}
         {entries.length?<ul className='news-backdrop-events'>{entries.map(item=><li key={item.id}>
             <div className='news-backdrop-event'><span data-impact={item.impact.tone}>{item.impact.tone==='unknown'?'Без оценки':item.impact.label}</span><time dateTime={item.publishedAt}>{new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(item.publishedAt))}</time><a href={item.href}>{item.title}<Chevron/></a></div>
             {item.impact.tone==='unknown'?<p className='news-backdrop-reason'>{item.impact.explanation}</p>:<div className='news-backdrop-reasons'>{!!item.impact.risks.length&&<div data-kind='risk'><b>Риски</b><ul>{item.impact.risks.map((text,index)=><li key={index}>{text}</li>)}</ul></div>}{!!item.impact.opportunities.length&&<div data-kind='opportunity'><b>Возможности</b><ul>{item.impact.opportunities.map((text,index)=><li key={index}>{text}</li>)}</ul></div>}</div>}
-        </li>)}</ul>:<p className='news-backdrop-empty'>{value.loading?'Читаем готовые разборы.':!value.total?'В подборке нет публикаций за последние 24 часа.':filter==='unknown'?'Все события в этом срезе оценены.':'В готовых разборах таких последствий не выделено.'}</p>}
-        <details className='news-backdrop-method'><summary>Как устроена оценка</summary><p>Учитываем уникальные события из загруженной подборки за последние 24 часа по дате публикации. Это срез подборки, а не всех новостей.</p><p>Цвет появляется, когда влияние каждого события оценено: зелёный — только возможности, красный — только риски, жёлтый — присутствуют оба вида последствий. Неполная оценка остаётся серой. Событие с обоими видами последствий входит в обе строки счётчиков.</p><p>Используем готовые разборы компании с доступными ссылками на основания. Шаблонные разборы и события без оснований не оцениваем. Это направление возможного влияния, а не его размер, вероятность или юридический риск. Сила последствий не усредняется.</p></details>
+        </li>)}</ul>:<p className='news-backdrop-empty'>{value.error?'Список событий недоступен. Повторите загрузку.':value.loading?'Читаем готовые разборы.':!value.total?'В подборке нет публикаций за последние 24 часа.':filter==='unknown'?'Все события в этом срезе оценены.':'В готовых разборах таких последствий не выделено.'}</p>}
+        <details className='news-backdrop-method'><summary>Как устроена оценка</summary><p>{value.scope==='personal'?'Учитываем все уникальные события персональной подборки компании и выбранной роли за последние 24 часа по дате публикации.':'Учитываем уникальные события из загруженной подборки за последние 24 часа по дате публикации. Это срез подборки, а не всех новостей.'}</p><p>Цвет появляется, когда влияние каждого события оценено: зелёный — только возможности, красный — только риски, жёлтый — присутствуют оба вида последствий. Неполная оценка остаётся серой. Событие с обоими видами последствий входит в обе строки счётчиков.</p><p>Используем готовые разборы компании с доступными ссылками на основания. Шаблонные разборы и события без оснований не оцениваем. Это направление возможного влияния, а не его размер, вероятность или юридический риск. Сила последствий не усредняется.</p></details>
     </section>;
 }

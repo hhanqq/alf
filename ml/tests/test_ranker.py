@@ -126,6 +126,98 @@ def test_rank_llm_down_falls_back_to_rules():
     assert budget.spent_rub == pytest.approx(0.02)  # деньги за неудачные попытки учтены
 
 
+def cached_rate_news():
+    n = news(101, "Банк России сохранил ключевую ставку на уровне 14%", 1)
+    n["enrichment"] = {
+        "relevant": True, "event_type": "monetary_policy", "factors": ["key_rate"],
+        "markets": [], "okved_sections": [], "okved_divisions": [], "countries": [],
+        "currencies": [], "commodities": [], "importance": 0.9,
+        "model": "m1", "prompt_version": "rank-v5",
+    }
+    return n
+
+
+def test_rescore_keeps_all_ten_concrete_roles():
+    """Готовая разметка не должна терять новые роли при пересчёте лент."""
+    llm = FakeLLM(fail=True)
+    r, _, budget = make(llm)
+    n = cached_rate_news()
+
+    (res,) = run(r.rank({"profiles": [PROFILE], "news": [n]}))["results"]
+
+    roles = {m["user_role"] for m in res["matches"] if m["company_id"] == "C1"}
+    assert {
+        "owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director",
+        "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other",
+    } == roles
+    assert res["status"] == "ranked" and res["duplicate_of"] == 0
+    assert all(0 < m["score"] <= 1 and m["breakdown"]["matched"] for m in res["matches"])
+    assert llm.calls == 0 and budget.spent_rub == 0
+
+
+@pytest.mark.parametrize("requested", [
+    ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial", "procurement",
+     "logistics_head", "foreign_trade", "hr", "c_level", "other"],
+    ["cfo", "commercial", "procurement", "logistics_head", "foreign_trade", "hr"],
+])
+def test_rank_returns_exact_requested_backend_role_codes(requested):
+    llm = FakeLLM(fail=True)
+    r, _, budget = make(llm)
+    (res,) = run(r.rank({"profiles": [PROFILE], "news": [cached_rate_news()], "roles": requested}))["results"]
+
+    assert [m["user_role"] for m in res["matches"]] == requested
+    assert {m["company_id"] for m in res["matches"]} == {"C1"}
+    assert llm.calls == 0 and budget.spent_rub == 0
+
+
+@pytest.mark.parametrize("roles", [["invented"], [], ["cfo", "cfo"], "cfo", None, ["cfo", 3]])
+def test_rank_rejects_invalid_requested_roles_before_paid_or_embedding_work(roles):
+    llm = FakeLLM()
+    r, emb, budget = make(llm)
+    with pytest.raises(ValueError, match="roles"):
+        run(r.rank({"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ставку", 1)], "roles": roles}))
+    assert llm.calls == 0 and emb.texts == [] and budget.spent_rub == 0
+
+
+def test_rank_route_rejects_unknown_roles_without_external_calls(monkeypatch):
+    import httpx
+    from app.main import app
+
+    llm = FakeLLM()
+    r, emb, budget = make(llm)
+    monkeypatch.setattr(app.state, "c", {"ranker": r, "rank_budget": budget}, raising=False)
+
+    async def request():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            return await client.post("/v1/rank", json={"profiles": [PROFILE], "news": [], "roles": ["invented"]})
+
+    response = run(request())
+    assert response.status_code == 400 and "roles" in response.json()["error"]
+    assert llm.calls == 0 and emb.texts == []
+
+
+@pytest.mark.parametrize(("role", "title", "topic"), [
+    ("commercial_director", "коммерческий директор", "условия продажи"),
+    ("procurement_head", "руководитель закупок", "условия закупок"),
+    ("logistics_head", "руководитель логистики", "ограничения доставки"),
+    ("foreign_trade_head", "руководитель ВЭД", "внешнеторговые правила"),
+    ("hr_director", "HR-директор", "расходы на персонал"),
+    ("commercial", "коммерческий директор", "условия продажи"),
+    ("procurement", "руководитель закупок", "условия закупок"),
+    ("foreign_trade", "руководитель ВЭД", "внешнеторговые правила"),
+    ("hr", "HR-директор", "расходы на персонал"),
+])
+def test_analysis_context_keeps_concrete_role(role, title, topic):
+    """В запросе разбора роль не подменяется общим «сотрудник компании»."""
+    from app.agent import Agent, AgentModels
+    from app.analytics import AnalyticsIndex
+
+    agent = Agent(FakeLLM(fail=True), Budget(0), AnalyticsIndex(FakeEmbedder()), AgentModels([], [], [], []))
+    context = agent._context({"ref": "news:101"}, PROFILE, {}, ["key_rate"], role)
+
+    assert title in context and topic in context
+
+
 def test_full_text_and_facts_fallback():
     llm = FakeLLM(no_facts=True)
     r, _, _ = make(llm)

@@ -1,0 +1,857 @@
+{
+  "schema_version": "1.0",
+  "updated_on": "2026-10-26",
+  "scope": "Проверенные публичные RSS для сбора; это не полный каталог151сайта. Основные/условные роли описывают покрытие, не обходят проверку применимости новости.",
+  "collection_policy": "Только заголовок, первый абзац RSS и исходная ссылка. Полные статьи/кабинеты не загружаются. Недатированные и будущие записи исключаются.",
+  "sources": [
+    {
+      "id": "rbc",
+      "name": "РБК",
+      "url": "https://rssexport.rbc.ru/rbcnews/news/30/full.rss",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.28569647Z",
+      "collector_status": "ok",
+      "publisher_key": "rssexport.rbc.ru"
+    },
+    {
+      "id": "interfax",
+      "name": "Интерфакс",
+      "url": "https://www.interfax.ru/rss.asp",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Публичная лента требует отдельного основания для коммерческого повторного использования.",
+      "publisher_key": "interfax.ru"
+    },
+    {
+      "id": "kommersant-business",
+      "name": "Коммерсантъ. Бизнес",
+      "url": "https://www.kommersant.ru/RSS/section-business.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком.",
+      "publisher_key": "kommersant.ru"
+    },
+    {
+      "id": "kommersant-economics",
+      "name": "Коммерсантъ. Экономика",
+      "url": "https://www.kommersant.ru/RSS/section-economics.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком.",
+      "publisher_key": "kommersant.ru"
+    },
+    {
+      "id": "kommersant-finance",
+      "name": "Коммерсантъ. Финансы",
+      "url": "https://www.kommersant.ru/RSS/section-finance.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком.",
+      "publisher_key": "kommersant.ru"
+    },
+    {
+      "id": "vedomosti-business",
+      "name": "Ведомости. Бизнес",
+      "url": "https://www.vedomosti.ru/rss/rubric/business.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.28559072Z",
+      "collector_status": "ok",
+      "publisher_key": "vedomosti.ru"
+    },
+    {
+      "id": "vedomosti-economics",
+      "name": "Ведомости. Экономика",
+      "url": "https://www.vedomosti.ru/rss/rubric/economics.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.285629012Z",
+      "collector_status": "ok",
+      "publisher_key": "vedomosti.ru"
+    },
+    {
+      "id": "vedomosti-finance",
+      "name": "Ведомости. Финансы",
+      "url": "https://www.vedomosti.ru/rss/rubric/finance.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.285768845Z",
+      "collector_status": "ok",
+      "publisher_key": "vedomosti.ru"
+    },
+    {
+      "id": "tass",
+      "name": "ТАСС",
+      "url": "https://tass.ru/rss/v2.xml",
+      "kind": "rss",
+      "trust": 0.8,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Сохраняется прежнее отключение при защите автоматического доступа.",
+      "publisher_key": "tass.ru"
+    },
+    {
+      "id": "prime",
+      "name": "ПРАЙМ",
+      "url": "https://1prime.ru/export/rss2/index.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.285738803Z",
+      "collector_status": "ok",
+      "publisher_key": "1prime.ru"
+    },
+    {
+      "id": "finam",
+      "name": "Финам. Новости компаний",
+      "url": "https://www.finam.ru/analysis/conews/rsspoint/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.285581845Z",
+      "collector_status": "ok",
+      "publisher_key": "finam.ru"
+    },
+    {
+      "id": "lenta-economics",
+      "name": "Lenta.ru. Экономика",
+      "url": "https://lenta.ru/rss/news/economics",
+      "kind": "rss",
+      "trust": 0.8,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:05.012596345Z",
+      "collector_status": "ok",
+      "publisher_key": "lenta.ru"
+    },
+    {
+      "id": "cbr-events",
+      "name": "Банк России. События",
+      "url": "https://www.cbr.ru/rss/eventrss",
+      "kind": "rss",
+      "trust": 1.2,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:05.088162387Z",
+      "collector_status": "ok",
+      "publisher_key": "cbr.ru"
+    },
+    {
+      "id": "cbr-press",
+      "name": "Банк России. Пресс-релизы",
+      "url": "https://www.cbr.ru/rss/RssPress",
+      "kind": "rss",
+      "trust": 1.2,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:04.980291887Z",
+      "collector_status": "ok",
+      "publisher_key": "cbr.ru"
+    },
+    {
+      "id": "government",
+      "name": "Правительство России",
+      "url": "http://government.ru/all/rss/",
+      "kind": "rss",
+      "trust": 1.1,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
+      "collector_verified_at": "2026-10-25T20:25:05.091014095Z",
+      "collector_status": "ok",
+      "publisher_key": "government.ru"
+    },
+    {
+      "id": "moex",
+      "name": "Московская биржа",
+      "url": "https://www.moex.com/export/news.aspx?cat=100",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage": "existing_business_or_official",
+      "notes": "Нестабильный XML/кодировка текущего endpoint; не обходить ошибку подменой данных.",
+      "publisher_key": "moex.com"
+    },
+    {
+      "id": "auto-components",
+      "name": "Автокомпоненты (a-kt.ru)",
+      "url": "https://a-kt.ru/rss/news.xml",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-23T15:06:13+00:00",
+      "verified_at": "2026-10-25T20:08:18.698487+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Новости запчастей свежие, 4 записи за 7 дней; news/all дублируются. article.xml от 30.09 — справочный/медленный поток.",
+      "evidence_url": "https://a-kt.ru/rss/news.xml",
+      "collector_verified_at": "2026-10-25T20:25:05.234673762Z",
+      "collector_status": "ok",
+      "publisher_key": "a-kt.ru"
+    },
+    {
+      "id": "road-news",
+      "name": "РОАД — Российские автомобильные дилеры",
+      "url": "https://asroad.org/news/feed/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-23T07:43:17+00:00",
+      "verified_at": "2026-10-25T20:08:24.404175+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Свежие 6 за 7 дней; news/feed и общий feed дублируются. Релевантен дилерскому и автомобильному бизнесу.",
+      "evidence_url": "https://asroad.org/news/feed/",
+      "collector_verified_at": "2026-10-25T20:25:05.009769095Z",
+      "collector_status": "ok",
+      "publisher_key": "asroad.org"
+    },
+    {
+      "id": "fishnews",
+      "name": "Fishnews",
+      "url": "https://fishnews.ru/rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director",
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-23T07:44:01+00:00",
+      "verified_at": "2026-10-25T20:08:18.712422+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Свежие отраслевые события; rss и rss_full дублируются, выбирать один. Квоты/вылов релевантны при рыбной цепочке компании.",
+      "evidence_url": "https://fishnews.ru/rss",
+      "collector_verified_at": "2026-10-25T20:25:06.471335888Z",
+      "collector_status": "ok",
+      "publisher_key": "fishnews.ru"
+    },
+    {
+      "id": "agroinvestor-news",
+      "name": "Агроинвестор",
+      "url": "https://www.agroinvestor.ru/feed/public-agronews.xml",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "procurement_head"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-25T06:00:00+00:00",
+      "verified_at": "2026-10-25T20:08:18.431278+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "public-agronews свежий; статьи журнала 02.10 и агротехники 18.09 не обеспечивают оперативную ленту.",
+      "evidence_url": "https://www.agroinvestor.ru/feed/public-agronews.xml",
+      "collector_verified_at": "2026-10-25T20:25:05.830388554Z",
+      "collector_status": "ok",
+      "publisher_key": "agroinvestor.ru"
+    },
+    {
+      "id": "infranews",
+      "name": "InfraNews",
+      "url": "https://www.infranews.ru/feed/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "owner",
+        "ceo",
+        "logistics_head"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-23T15:23:15+00:00",
+      "verified_at": "2026-10-25T20:08:19.343316+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Свежие транспортные/инфраструктурные события; международные новости оставлять лишь при связи с маршрутами/активами компании.",
+      "evidence_url": "https://www.infranews.ru/feed/",
+      "collector_verified_at": "2026-10-25T20:25:05.899387096Z",
+      "collector_status": "ok",
+      "publisher_key": "infranews.ru"
+    },
+    {
+      "id": "oborot",
+      "name": "Оборот.ру",
+      "url": "https://oborot.ru/feed/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-24T18:03:56+00:00",
+      "verified_at": "2026-10-25T20:08:22.184874+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "В первой проверке валидный RSS, в повторных проходах сборщика endpoint отдавал нераспознаваемую ленту. На паузе до устойчивого ответа; ранее полученные публикации сохранены.",
+      "evidence_url": "https://oborot.ru/feed/",
+      "collector_verified_at": "2026-10-25T20:25:05.411026012Z",
+      "collector_status": "unstable_response",
+      "publisher_key": "oborot.ru"
+    },
+    {
+      "id": "mintrud-news",
+      "name": "Минтруд России",
+      "url": "https://mintrud.gov.ru/news/rss/official",
+      "kind": "rss",
+      "trust": 1.1,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "ceo",
+        "hr_director",
+        "cfo",
+        "chief_accountant"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-23T11:40:08+00:00",
+      "verified_at": "2026-10-25T20:08:22.277809+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Свежие 9 за 7 дней, но социальные выплаты/конкурсы не обязательно меняют работу работодателя. Тематический фильтр обязателен.",
+      "evidence_url": "https://mintrud.gov.ru/news/rss/official",
+      "collector_verified_at": "2026-10-25T20:25:06.464222888Z",
+      "collector_status": "ok",
+      "publisher_key": "mintrud.gov.ru"
+    },
+    {
+      "id": "garant-news",
+      "name": "ГАРАНТ.РУ — новости",
+      "url": "https://www.garant.ru/rss/news/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "hr_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer"
+      ],
+      "coverage_industries": [],
+      "latest_verified_publication": "2026-10-23T15:27:00+00:00",
+      "verified_at": "2026-10-25T20:08:22.748493+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Свежие 10 новостей о налогах/законах. Публикация проекта не означает вступление нормы.",
+      "evidence_url": "https://www.garant.ru/rss/news/",
+      "collector_verified_at": "2026-10-25T20:25:07.789900097Z",
+      "collector_status": "ok",
+      "publisher_key": "garant.ru"
+    },
+    {
+      "id": "buh-news",
+      "name": "БУХ.1С",
+      "url": "https://buh.ru/rss/?chanel=news",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "chief_accountant",
+        "hr_director",
+        "cfo"
+      ],
+      "coverage_industries": [
+        "all"
+      ],
+      "latest_verified_publication": "2026-10-25T08:45:00+00:00",
+      "verified_at": "2026-10-25T20:09:46.519934+00:00",
+      "usage_status": "export_title_first_paragraph_with_attribution",
+      "notes": "RSS отвечает, но robots.txt запрещает автоматический сбор этого адреса. Оставлен справочным, не включается в сборщик.",
+      "evidence_url": "https://buh.ru/rss/",
+      "collection_status": "robots_disallowed",
+      "collector_verified_at": "2026-10-25T20:25:07.604416388Z",
+      "collector_status": "robots_disallowed",
+      "publisher_key": "buh.ru"
+    },
+    {
+      "id": "mintrud-docs",
+      "name": "Минтруд — документы",
+      "url": "https://mintrud.gov.ru/document/rss",
+      "kind": "rss",
+      "trust": 1.1,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "hr_director",
+        "chief_accountant"
+      ],
+      "coverage_industries": [
+        "all"
+      ],
+      "latest_verified_publication": "2026-10-22T13:10:26+00:00",
+      "verified_at": "2026-10-25T20:08:24.184513+00:00",
+      "usage_status": "cc_by_3_0_observed",
+      "notes": "Лента документов, не только новости. Отраслевые соглашения применяются не ко всем компаниям; различать публикацию, дату акта и вступление.",
+      "evidence_url": "https://mintrud.gov.ru/docs/mintrud",
+      "collector_verified_at": "2026-10-25T20:25:06.92066343Z",
+      "collector_status": "ok",
+      "publisher_key": "mintrud.gov.ru"
+    },
+    {
+      "id": "hr-portal",
+      "name": "HR-Portal",
+      "url": "https://hr-portal.ru/publ.xml",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "hr_director"
+      ],
+      "coverage_industries": [
+        "all"
+      ],
+      "latest_verified_publication": "2026-10-23T13:57:03+00:00",
+      "verified_at": "2026-10-25T20:11:02.103131+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Основная масса — evergreen/пользовательские статьи; брать датированные исследования, новые нормы и проверенные кейсы. hrrss.xml дублирует; без форума выбирать publ.xml.",
+      "evidence_url": "https://hr-portal.ru/page/podpiska-na-novosti-hr-portal-s-pomoshchyu-rss",
+      "collector_verified_at": "2026-10-25T20:25:07.90223643Z",
+      "collector_status": "ok",
+      "publisher_key": "hr-portal.ru"
+    },
+    {
+      "id": "procurement-gkgz",
+      "name": "Госзакупки.ру",
+      "url": "https://gkgz.ru/feed/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "coverage_industries": [
+        "all_if_public_procurement"
+      ],
+      "latest_verified_publication": "2026-10-25T09:59:49+00:00",
+      "verified_at": "2026-10-25T20:08:26.074341+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Не распространять требования 44-ФЗ на все коммерческие закупки; нужны контекст заказчика/поставщика и первичный акт/решение.",
+      "evidence_url": "https://gkgz.ru/",
+      "collector_verified_at": "2026-10-25T20:25:06.165080346Z",
+      "collector_status": "ok",
+      "publisher_key": "gkgz.ru"
+    },
+    {
+      "id": "energyland",
+      "name": "Energyland",
+      "url": "https://energyland.info/news/rss/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "procurement_head",
+        "ceo",
+        "commercial_director"
+      ],
+      "coverage_industries": [
+        "fuel",
+        "infrastructure"
+      ],
+      "latest_verified_publication": "2026-10-23T12:57:59+00:00",
+      "verified_at": "2026-10-25T20:08:29.269679+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Единый ТЭК-поток содержит PR/поздравления/кадры. Тематический фильтр и связь с рынком/активами компании обязательны.",
+      "evidence_url": "https://energyland.info/",
+      "collector_verified_at": "2026-10-25T20:25:09.281616083Z",
+      "collector_status": "ok",
+      "publisher_key": "energyland.info"
+    },
+    {
+      "id": "autostat-news",
+      "name": "Автостат новости",
+      "url": "https://www.autostat.ru/news/rss/3/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": false,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "ceo",
+        "commercial_director",
+        "procurement_head"
+      ],
+      "coverage_industries": [
+        "autos",
+        "parts",
+        "logistics"
+      ],
+      "latest_verified_publication": "2026-10-23T13:00:00+00:00",
+      "verified_at": "2026-10-25T20:13:01.435665+00:00",
+      "usage_status": "attribution_condition_observed",
+      "notes": "RSS отвечает, но robots.txt запрещает автоматический сбор этого адреса. Оставлен справочным, не включается в сборщик.",
+      "evidence_url": "https://www.autostat.ru/pages/servisy/rss/",
+      "collection_status": "robots_disallowed",
+      "collector_verified_at": "2026-10-25T20:25:09.817443458Z",
+      "collector_status": "robots_disallowed",
+      "publisher_key": "autostat.ru"
+    },
+    {
+      "id": "abreview-news",
+      "name": "АвтоБизнесРевю",
+      "url": "https://abreview.ru/rss/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director",
+        "procurement_head",
+        "ceo"
+      ],
+      "coverage_industries": [
+        "autos",
+        "parts"
+      ],
+      "latest_verified_publication": "2026-10-23T09:05:19+00:00",
+      "verified_at": "2026-10-25T20:09:46.659214+00:00",
+      "usage_status": "attribution_condition_observed",
+      "notes": "50 записей/16 за 7 дней. Встречаются персоны, дни рождения и обзор чужой прессы; фильтровать и дедуплицировать. Footer требует ссылку.",
+      "evidence_url": "https://abreview.ru/",
+      "collector_verified_at": "2026-10-25T20:25:08.390016764Z",
+      "collector_status": "ok",
+      "publisher_key": "abreview.ru"
+    },
+    {
+      "id": "gruzovoy",
+      "name": "Грузовики",
+      "url": "https://gruzovoy.ru/rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "logistics_head"
+      ],
+      "coverage_industries": [
+        "logistics",
+        "autos",
+        "parts"
+      ],
+      "latest_verified_publication": "2026-10-20T10:26:55+00:00",
+      "verified_at": "2026-10-25T20:08:31.025052+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "12 записей/2 за 7 дней; интервью/эксплуатационные статьи, а не непрерывная хроника. Только при свежем бизнес-событии.",
+      "evidence_url": "https://gruzovoy.ru/",
+      "collector_verified_at": "2026-10-25T20:25:07.607113472Z",
+      "collector_status": "ok",
+      "publisher_key": "gruzovoy.ru"
+    },
+    {
+      "id": "retailer",
+      "name": "Retailer",
+      "url": "https://retailer.ru/feed/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "coverage_industries": [
+        "food",
+        "retail"
+      ],
+      "latest_verified_publication": "2026-10-23T12:54:35+00:00",
+      "verified_at": "2026-10-25T20:08:29.259194+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Есть опросы потребителей и партнёрские материалы. Требуется связь с каналом/продукцией компании.",
+      "evidence_url": "https://retailer.ru/",
+      "collector_verified_at": "2026-10-25T20:25:09.084744Z",
+      "collector_status": "ok",
+      "publisher_key": "retailer.ru"
+    },
+    {
+      "id": "agroexpert",
+      "name": "Агроэксперт",
+      "url": "https://agroexpert.press/feed/",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "coverage_industries": [
+        "food",
+        "agriculture"
+      ],
+      "latest_verified_publication": "2026-10-25T08:00:00+00:00",
+      "verified_at": "2026-10-25T20:09:48.316797+00:00",
+      "usage_status": "attribution_condition_observed",
+      "notes": "Публикуются научные заметки и мероприятия; отбирать события/регулирование/рынки. Footer требует активную ссылку на конкретный материал.",
+      "evidence_url": "https://agroexpert.press/",
+      "collector_verified_at": "2026-10-25T20:25:07.707188055Z",
+      "collector_status": "ok",
+      "publisher_key": "agroexpert.press"
+    },
+    {
+      "id": "foodretail",
+      "name": "Foodretail",
+      "url": "https://foodretail.ru/news/rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "procurement_head",
+        "commercial_director",
+        "ceo"
+      ],
+      "coverage_industries": [
+        "food"
+      ],
+      "latest_verified_publication": "2026-10-23T05:57:16+00:00",
+      "verified_at": "2026-10-25T20:11:54.159561+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Один издатель/семейство с Milknet/Meatinfo; не считать тремя независимыми подтверждениями. Есть пересказы/промо.",
+      "evidence_url": "https://foodretail.ru/news",
+      "collector_verified_at": "2026-10-25T20:25:11.598416376Z",
+      "collector_status": "ok",
+      "publisher_key": "m16.tech"
+    },
+    {
+      "id": "meatinfo",
+      "name": "Meatinfo",
+      "url": "https://meatinfo.ru/news/rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "coverage_industries": [
+        "food",
+        "meat"
+      ],
+      "latest_verified_publication": "2026-10-23T07:34:45+00:00",
+      "verified_at": "2026-10-25T20:11:54.199410+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Российские и зарубежные мясные рынки; включать при мясной цепочке компании. Семейство M16.ТЕХ, как Foodretail/Milknet.",
+      "evidence_url": "https://meatinfo.ru/news",
+      "collector_verified_at": "2026-10-25T20:25:10.263439042Z",
+      "collector_status": "ok",
+      "publisher_key": "m16.tech"
+    },
+    {
+      "id": "milknet",
+      "name": "Milknet",
+      "url": "https://milknet.biz/news/rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "coverage_industries": [
+        "food",
+        "dairy"
+      ],
+      "latest_verified_publication": "2026-10-23T06:19:12+00:00",
+      "verified_at": "2026-10-25T20:11:54.223498+00:00",
+      "usage_status": "not_reviewed",
+      "notes": "Включать при молочной цепочке компании. Семейство M16.ТЕХ; вторичные публикации не считать независимыми доказательствами.",
+      "evidence_url": "https://milknet.biz/news",
+      "collector_verified_at": "2026-10-25T20:25:09.047594083Z",
+      "collector_status": "ok",
+      "publisher_key": "m16.tech"
+    },
+    {
+      "id": "asninfo",
+      "name": "АСН-инфо",
+      "url": "https://asninfo.ru/rss.xml",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "owner",
+        "ceo"
+      ],
+      "latest_verified_publication": "2026-10-23T14:04:00+00:00",
+      "verified_at": "2026-10-25T20:08:26.084269+00:00",
+      "notes": "1000 записей, 18 будущих (до 26.10 17:20 MSK) при времени проверки 25.10 UTC; последняя небудущая 23.10. Требуется контроль дат.",
+      "collector_verified_at": "2026-10-25T20:25:08.714996305Z",
+      "collector_status": "ok",
+      "publisher_key": "asninfo.ru"
+    },
+    {
+      "id": "nopriz",
+      "name": "НОПРИЗ",
+      "url": "https://www.nopriz.ru/news/?rss=y",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "ceo"
+      ],
+      "latest_verified_publication": "2026-10-24T06:25:00+00:00",
+      "verified_at": "2026-10-25T20:08:20.735859+00:00",
+      "notes": "Свежие 12 за 7 дней, но среди первых поздравление с днём рождения; отдельный фильтр церемониальных сообщений.",
+      "collector_verified_at": "2026-10-25T20:25:10.243843834Z",
+      "collector_status": "ok",
+      "publisher_key": "nopriz.ru"
+    },
+    {
+      "id": "klerk",
+      "name": "Клерк",
+      "url": "https://www.klerk.ru/export/news.rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "cfo",
+        "chief_accountant"
+      ],
+      "latest_verified_publication": "2026-10-25T18:11:00+00:00",
+      "verified_at": "2026-10-25T20:08:22.616027+00:00",
+      "notes": "Свежие 40 записей, но встречаются криминал/личные финансы; нужен налоговый/трудовой фильтр и первичные основания.",
+      "collector_verified_at": "2026-10-25T20:25:09.04829575Z",
+      "collector_status": "ok",
+      "publisher_key": "klerk.ru"
+    },
+    {
+      "id": "new-retail",
+      "name": "New Retail",
+      "url": "https://new-retail.ru/rss/index.php",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [],
+      "latest_verified_publication": null,
+      "verified_at": null,
+      "notes": "Брать только датированные деловые события; авторские советы/рекламу отбирать отдельно.",
+      "collector_verified_at": "2026-10-25T20:25:12.504805335Z",
+      "collector_status": "ok",
+      "publisher_key": "new-retail.ru"
+    },
+    {
+      "id": "sostav",
+      "name": "Sostav",
+      "url": "https://www.sostav.ru/rss",
+      "kind": "rss",
+      "trust": 0.9,
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "commercial_director"
+      ],
+      "latest_verified_publication": "2026-10-25T15:29:00+00:00",
+      "verified_at": "2026-10-25T20:08:18.163970+00:00",
+      "notes": "Свежий маркетинговый поток, но рекламные кейсы/инструменты не равны внешнему деловому событию для каждой компании.",
+      "collector_verified_at": "2026-10-25T20:25:11.427455126Z",
+      "collector_status": "ok",
+      "publisher_key": "sostav.ru"
+    },
+    {
+      "id": "tks-news",
+      "name": "TKS — новости ВЭД",
+      "url": "https://www.tks.ru/nearby.rss",
+      "trust": 0.9,
+      "kind": "rss",
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "foreign_trade_head",
+        "procurement_head",
+        "logistics_head",
+        "chief_accountant"
+      ],
+      "collector_status": "ok",
+      "collector_verified_at": "2026-10-25T20:27:36.360675179Z",
+      "notes": "Официально объявленный RSS TKS. gofeed читает публикации несмотря на неподписанный XML namespace media:rating; неиспользуемый атрибут не влияет на заголовок/URL/дату. Устаревший law.rss исключён.",
+      "publisher_key": "tks.ru"
+    },
+    {
+      "id": "tks-logistics",
+      "name": "TKS — логистика",
+      "url": "https://www.tks.ru/logistics.rss",
+      "trust": 0.9,
+      "kind": "rss",
+      "enabled": true,
+      "content_mode": "lead_only",
+      "coverage_roles": [
+        "foreign_trade_head",
+        "procurement_head",
+        "logistics_head",
+        "chief_accountant"
+      ],
+      "collector_status": "ok",
+      "collector_verified_at": "2026-10-25T20:27:36.360398221Z",
+      "notes": "Официально объявленный RSS TKS. gofeed читает публикации несмотря на неподписанный XML namespace media:rating; неиспользуемый атрибут не влияет на заголовок/URL/дату. Устаревший law.rss исключён.",
+      "publisher_key": "tks.ru"
+    }
+  ]
+}
