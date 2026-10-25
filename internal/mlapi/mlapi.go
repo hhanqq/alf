@@ -68,7 +68,10 @@ type RankResult struct {
 	Status      string     `json:"status"`
 	Enrichment  Enrichment `json:"enrichment"` // для prefiltered — пустая, Model и PromptVersion объясняют причину
 	DuplicateOf int64      `json:"duplicate_of,omitzero"`
-	Matches     []Match    `json:"matches"`
+	// DedupChecked — ML искал дубль этой новости (векторы, кандидаты, проверка LLM). С ним ответ «не дубль»
+	// окончательный: backend не склеивает поверх него по отпечатку заголовка. Заглушка ML флаг не ставит.
+	DedupChecked bool    `json:"dedup_checked,omitzero"`
+	Matches      []Match `json:"matches"`
 }
 
 // Match — новость в ленте компании для роли. Breakdown показывается пользователю в блоке «почему вам»

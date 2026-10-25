@@ -161,7 +161,7 @@ func (p *Pipeline) process(ctx context.Context, it item, res mlapi.RankResult, k
 	if err := p.saveEnrichment(ctx, it.ID, res.Enrichment, true); err != nil {
 		return err
 	}
-	storyID, err := p.assignStory(ctx, it, res.DuplicateOf)
+	storyID, err := p.assignStory(ctx, it, res.DuplicateOf, res.DedupChecked)
 	if err != nil {
 		return err
 	}
@@ -263,7 +263,11 @@ func (p *Pipeline) saveEnrichment(ctx context.Context, newsID int64, e mlapi.Enr
 // duplicate_of принимается, только если исходная новость уже в ленте (matched, есть сюжет) и опубликована
 // в пределах окна сюжета. Индекс ML хранит новости по id из этой БД: если БД пересоздать, а индекс ML оставить,
 // id совпадут с другими новостями, и без проверки чужой сюжет получила бы случайная публикация.
-func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64) (int64, error) {
+//
+// Отпечаток заголовка — запасной путь: только если ML дубль не проверял (заглушка, нет векторов) или его ссылку
+// пришлось отклонить. Ответ ML «не дубль» после проверки окончательный: «курс доллара на 23 октября — 81,13»
+// и «…на 24 октября — 80,54» почти одинаковы по словам, но это разные события.
+func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64, dedupChecked bool) (int64, error) {
 	var storyID int64
 	if duplicateOf != 0 && duplicateOf != it.ID {
 		err := p.db.QueryRow(ctx, `
@@ -279,7 +283,7 @@ func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64) 
 			return 0, fmt.Errorf("find duplicate story: %w", err)
 		}
 	}
-	if storyID == 0 && it.simhash != 0 {
+	if storyID == 0 && it.simhash != 0 && !(dedupChecked && duplicateOf == 0) {
 		// Запасной путь без векторов: почти одинаковые заголовки за последние двое суток.
 		rows, err := p.db.Query(ctx, `
 			SELECT story_id, title_simhash FROM news

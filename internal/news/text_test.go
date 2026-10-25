@@ -33,4 +33,10 @@ func TestSimHash(t *testing.T) {
 	if near, far := Hamming(a, b), Hamming(a, c); near >= far || far < 20 {
 		t.Errorf("near duplicates distance = %d, different titles = %d", near, far)
 	}
+	// Разные дни и курсы при одинаковых словах — не дубль по отпечатку (порог склейки — 6).
+	d23 := SimHash("ЦБ снизил официальный курс доллара на 23 октября до 81,13")
+	d24 := SimHash("ЦБ снизил официальный курс доллара на 24 октября до 80,54")
+	if d := Hamming(d23, d24); d <= 6 {
+		t.Errorf("different dates and rates: distance = %d, want > 6", d)
+	}
 }
