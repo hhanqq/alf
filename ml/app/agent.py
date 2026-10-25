@@ -577,6 +577,8 @@ class Agent:
             for c in ins[b]:
                 c["text"] = plain(c["text"])
         ins["limitations"] = [plain(x) for x in ins["limitations"]]
+        if ins["bank_view"]:  # модель иногда пишет «нет оценки банка», хотя сама её привела
+            ins["limitations"] = [x for x in ins["limitations"] if NO_BANK_VIEW.lower() not in x.lower()]
         lim = ins["limitations"]
         if not ins["bank_view"] and NO_BANK_VIEW not in lim:
             lim.append(NO_BANK_VIEW)
