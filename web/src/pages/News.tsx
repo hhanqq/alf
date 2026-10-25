@@ -7,7 +7,8 @@ import { PureCell } from '@alfalab/core-components/pure-cell';
 import { Space } from '@alfalab/core-components/space';
 import { Status } from '@alfalab/core-components/status';
 import { Tab, Tabs } from '@alfalab/core-components/tabs';
-import { Text } from '@alfalab/core-components/typography';
+import { Typography, Text } from '@alfalab/core-components/typography';
+import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
 
 import { useSession } from '../App';
 import { FeedItem } from '../api';
@@ -24,7 +25,8 @@ const FILTERS: { id: string; title: string; match: (f: FeedItem) => boolean }[] 
 export function News({ storyId }: { storyId?: number }) {
     const { me, feed } = useSession();
     const [filter, setFilter] = useState('all');
-    const selected = feed.find((f) => f.story_id === storyId) ?? feed[0];
+    // Разбор платный: сам по себе открывается только готовый. Новый запускает клик по событию.
+    const selected = feed.find((f) => f.story_id === storyId) ?? feed.find((f) => f.insight_id);
     const visible = feed.filter(FILTERS.find((f) => f.id === filter)!.match);
 
     return (
@@ -104,7 +106,26 @@ export function News({ storyId }: { storyId?: number }) {
                         </a>
                     ))}
                 </section>
-                <div>{selected && <InsightPanel key={selected.story_id} item={selected} />}</div>
+                <div>
+                    {selected ? (
+                        <InsightPanel key={selected.story_id} item={selected} />
+                    ) : (
+                        <section className='card thread thread-empty'>
+                            <SuperEllipse size={64} backgroundColor='var(--color-light-base-bg-secondary)'>
+                                <NavigationNewsMIcon />
+                            </SuperEllipse>
+                            <Gap size={16} />
+                            <Typography.Title tag='h2' view='xsmall' font='styrene'>
+                                Выберите событие
+                            </Typography.Title>
+                            <Gap size={8} />
+                            <Text view='primary-medium' color='secondary' tag='p' defaultMargins={false}>
+                                Откройте событие из ленты: сервис разберёт, что оно значит для вашей компании, с
+                                источниками и позицией Альфа-Банка. Готовые разборы открываются сразу.
+                            </Text>
+                        </section>
+                    )}
+                </div>
             </div>
         </>
     );

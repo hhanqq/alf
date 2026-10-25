@@ -74,6 +74,7 @@ func main() {
 	<-ctx.Done()
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	srv.Close(shutdown)
 	for _, hs := range servers {
 		hs.Shutdown(shutdown) //nolint:errcheck
 	}
