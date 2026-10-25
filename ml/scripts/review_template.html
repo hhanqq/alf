@@ -119,11 +119,14 @@ code, .mono { font-family: var(--font-data); font-size: 0.85em }
 
 <script>
 const KINDS = { pending: "Расхождения", audit: "Аудит меток", case: "Кейсы разборов и чата", judge: "Оценки судьи" };
-const SECTIONS = { rank: "Ленты", classify: "Разметка", dedup: "Склейка", retrieval: "Поиск", insight: "Разборы", chat: "Чат" };
+const SECTIONS = { link: "Связь с компанией", rank: "Ленты", classify: "Разметка", dedup: "Склейка", retrieval: "Поиск", insight: "Разборы", chat: "Чат", research: "Поиск события" };
 const MINUTES = { pending: 1.5, audit: 0.4, case: 3, judge: 2.5 };
 const GRADE = { 0: "0 — не касается", 1: "1 — косвенно", 2: "2 — прямо" };
 const RGRADE = { 0: "0 — не отвечает", 1: "1 — контекст", 2: "2 — прямо отвечает" };
-const ROLE = { owner: "собственник", ceo: "гендиректор", cfo: "финдиректор", chief_accountant: "главный бухгалтер", treasurer: "казначей", c_level: "топ-менеджер" };
+const ROLE = { owner: "собственник", ceo: "гендиректор", cfo: "финдиректор", chief_accountant: "главный бухгалтер", treasurer: "казначей", c_level: "топ-менеджер",
+  commercial: "коммерческий директор", procurement: "закупки", logistics_head: "логистика", foreign_trade: "ВЭД", hr: "HR-директор" };
+const LINK = { direct: "прямая связь", conditional: "условная связь", none: "нет связи" };
+const TONE = { risk: "риски", opportunity: "возможности", mixed: "риски и возможности", unknown: "не определено" };
 
 const DATA = /*REVIEW_DATA*/{"items": [], "profiles": {}};
 const STORE = "bench-review-v2:decisions";
@@ -199,6 +202,9 @@ function fmt(section, v) {
   if (section === "rank") return GRADE[v] ?? String(v);
   if (section === "retrieval") return RGRADE[v] ?? String(v);
   if (section === "dedup") return typeof v === "object" ? `${v.same ? "одно событие" : "разные"}${v.type ? " · " + v.type : ""}` : String(v);
+  if (section === "link" && typeof v === "object") return [LINK[v.link] || v.link, TONE[v.tone] || v.tone, v.company_wide ? "важно всей компании" : null,
+    v.basis?.length ? "основание: " + v.basis.join(", ") : null, v.unknown ? "неизвестно: " + v.unknown : null,
+    "роли: " + Object.entries(v.grades || {}).map(([r, g]) => `${ROLE[r] || r} ${g}`).join(", ")].filter(Boolean).join(" · ");
   if (section === "classify" && typeof v === "object") return `${v.relevant ? "деловая" : "не деловая"}${v.main_any?.length ? " · " + v.main_any.join(", ") : ""}${v.event_types?.length ? " · " + v.event_types.join(", ") : ""}`;
   return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
@@ -206,6 +212,8 @@ function fmt(section, v) {
 function options(it) {
   if (it.kind === "case") return [["ok", "Кейс верный"], ["fix", "Нужна правка"], ["drop", "Убрать кейс"]];
   if (it.kind === "judge") return [["agree", "Оценка верная"], ["high", "Судья завысил"], ["low", "Судья занизил"]];
+  if (it.section === "link") return it.kind === "audit" ? [["ok", "Метка верна"], ["fix", "Неверна — опишу в комментарии"]]
+    : [["a", "Верна метка A"], ["b", "Верна метка B"], ["proposal", "Верно предложение арбитра"], ["fix", "Нужна другая — в комментарии"]];
   if (it.section === "rank") return [[0, GRADE[0]], [1, GRADE[1]], [2, GRADE[2]]];
   if (it.section === "retrieval") return [[0, RGRADE[0]], [1, RGRADE[1]], [2, RGRADE[2]]];
   if (it.section === "dedup") return [[true, "Одно событие"], [false, "Разные события"]];

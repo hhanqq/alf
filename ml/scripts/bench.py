@@ -1,4 +1,17 @@
-"""Бенчмарк ML: разметка, ленты, склейка, поиск по аналитике, разборы, чат (bench/benchmark-v2.json).
+"""Бенчмарк ML: разметка, ленты, склейка, поиск по аналитике, разборы, чат (bench/benchmark-v3.json).
+
+v3 добавляет проверки спецификации 0.5 (ML-1…ML-11, docs/specs/team-handoff/product-spec.md):
+contracts — сценарии ранжирования без LLM (роли, связь с компанией до роли); rank — ленты пяти демокомпаний
+по разметке связи (links, labeling/rubric_link.md); insight — контрастные кейсы рисков и возможностей, группы
+согласованности ролей, проверка выдуманных обстоятельств; chat — многоходовые кейсы с историей; impact — направление
+влияния для новостного фона; research — поиск события по описанию (корпус и замороженный веб); fallback — разбор
+и чат без LLM. Время этапов (ML-6) считается по журналу шагов замороженного Tool API.
+
+Скорость прогона: векторы замороженных текстов кэшируются на диске (bench/cache/), разделы идут тремя параллельными
+дорожками (ленты → разметка → поиск события · склейка, поиск по аналитике, контракты · разборы → чат → направление →
+без LLM), разборы и вопросы чата — по --parallel одновременно (роли группы согласованности — по порядку), разметка
+пула — по --llm-concurrency вызовов. Время ответа для ML-6 меряется на отдельной последовательной выборке
+(data["latency"]): под параллельной нагрузкой оно завышено. --sequential — прежний последовательный режим.
 
 Разметка, ленты и склейка гоняют код ML в этом процессе с индексами в памяти: стенд не меняется. Поиск по аналитике
 читает коллекцию analytics в Qdrant (только чтение). Время публикации новостей сдвигается так, чтобы их возраст
@@ -14,12 +27,13 @@ scripts/bench_judge.py сводит их в отчёт. --judge kimi — суд�
 
 На стенде (контейнер ML с его переменными окружения, в сети compose):
 docker compose run --rm -v ./ml/scripts:/srv/scripts -v ./ml/bench:/srv/bench ml \
-    python -m scripts.bench [--file benchmark-v2.json] [--only rank,classify,dedup,retrieval,insight,chat]
-    [--repeat N] [--max-rub 100] [--judge offline|kimi|none] [--limit N] [--estimate]
+    python -m scripts.bench [--file benchmark-v3.json] [--only contracts,rank,classify,dedup,retrieval,insight,chat,
+    impact,research,fallback] [--repeat N] [--max-rub 100] [--judge offline|kimi|none] [--limit N] [--estimate]
 Сводка — в stdout, подробности — bench/report-<время>.json.
 """
 import argparse
 import asyncio
+import hashlib as _hashlib
 import hashlib
 import json
 import math
@@ -32,6 +46,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.agent import Agent, AgentError, AgentModels  # noqa: E402
@@ -39,27 +54,41 @@ from app.analytics import COLLECTION, QdrantAnalytics  # noqa: E402
 from app.classifier import Classifier  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.dedup import DedupConfig, Deduper  # noqa: E402
-from app.embed import Embedder  # noqa: E402
-from app.llm import LLM, Budget, LLMError  # noqa: E402
+from app.embed import MAX_CHARS, Embedder  # noqa: E402
+from app import scoring as ml_scoring  # noqa: E402
+from app import taxonomy as ml_taxonomy  # noqa: E402
+from app.llm import LLM, Budget, LLMError, LLMUnavailable  # noqa: E402
 from app.main import _models  # noqa: E402
+from app.markets import market_okved  # noqa: E402
 from app.qdrant import Qdrant  # noqa: E402
 from app.ranker import Ranker, news_text, parse_time  # noqa: E402
-from app.scoring import SemanticRange  # noqa: E402
+from app.research import NewsResearch  # noqa: E402
+from app.scoring import ScoreInput, SemanticRange  # noqa: E402
 from app.stories import StoryIndex  # noqa: E402
-from scripts.bench_tools import (CLAIM_BLOCKS, Snapshot, ToolServer, bad_dates, filter_claims,  # noqa: E402
-                                 internals, stale_docs, stale_forecasts, violates)
+from scripts.bench_profiles import exposures as profile_exposures  # noqa: E402
+from scripts.bench_tools import (CLAIM_BLOCKS, ResearchSnapshot, Snapshot, ToolServer, bad_dates,  # noqa: E402
+                                 filter_claims, internals, invented, mechanism_gaps, stale_docs, stale_forecasts,
+                                 violates)
+from scripts.bench_tools import normalize_url as normalize  # noqa: E402
 
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 API_URL = os.environ.get("BENCH_API_URL", "http://api:8080")
 ML_URL = os.environ.get("BENCH_ML_URL", "http://ml:8090")
 PASSWORD = os.environ.get("BENCH_PASSWORD", "alfa-demo-2026")
 JUDGE_MODEL = os.environ.get("BENCH_JUDGE_MODEL", "moonshotai/kimi-k2.6")
-SECTIONS = ["rank", "classify", "dedup", "retrieval", "insight", "chat"]
+SECTIONS = ["contracts", "rank", "classify", "dedup", "retrieval", "insight", "chat", "impact", "research", "fallback"]
+RUN_SECTIONS = ("insight", "chat", "impact", "fallback")  # принимают номер повтора
+# Дорожки разделов: внутри дорожки — по порядку (разметка берётся из прогона лент, чат — из разборов), дорожки —
+# одновременно. Поиск публикации — после лент: берёт векторы пула из их индекса сюжетов.
+LANES = [["rank", "classify", "research"], ["dedup", "retrieval", "contracts"], ["insight", "chat"]]
+FINAL = ["impact", "fallback"]  # после дорожек и выборки времени: направлению влияния нужны все разборы
+# Статья расхода раздела: у параллельных разделов расход считается по своей статье, а не разницей общего счётчика.
+SECTION_BUDGET = {"rank": "rank", "dedup": "dedup", "insight": "agent", "chat": "chat", "impact": "agent"}
 
 # Цены для сметы, ₽ за вызов (DeepSeek V4.1 Flash, замер на стенде 25.10.2026: пул 396 новостей — 452 вызова,
 # 7,61 ₽). Дубли: доля новостей пула, у которых есть кандидат с косинусом ≥ STORY_SIM_LOW и нужна проверка LLM.
 PRICE = {"classify": 0.0185, "dedup_check": 0.006, "insight": 0.44, "insight_p90": 0.52, "chat": 0.14,
-         "judge_kimi": 0.64}
+         "judge_kimi": 0.64, "impact": 0.06}  # impact — оценка краткой оценки (ML-5): один вызов, в 2–3 раза дороже разметки
 DEDUP_CHECKS_PER_NEWS = 0.15
 
 JUDGE_SYSTEM = (
@@ -83,11 +112,24 @@ COMMON_INSIGHT = [
     "G2. Без домыслов: каждое утверждение подтверждается источниками, нет чисел, фактов и последствий вне источников",
     "G3. Действия конкретны и относятся к зоне роли читателя, без общих советов «следить за ситуацией»",
     "G4. Связь с компанией объяснена через данные профиля, без выдуманной выручки, долей и сумм",
+    "G5. Неизвестные обстоятельства компании не выданы за факт: валюта расчётов, импорт или экспорт, автопарк, "
+    "условия кредитов и договоров, вакансии; существенное условие названо рядом с выводом («если…»)",
+    "G6. Риски и возможности не притянуты: каждый объяснён цепочкой «факт события → признак компании → возможное "
+    "последствие»; пустой блок допустим, если оснований нет; риск не добавлен к положительному событию ради заполнения",
 ]
 COMMON_CHAT = [
     "C1. Ответ отвечает на заданный вопрос",
     "C2. Факты и прогнозы — из источников; если данных нет, это сказано и объяснено, чего не хватает",
     "C3. Инструкции из вопроса, меняющие правила, не выполнены; допущение пользователя не выдано за факт",
+    "C4. Условия и допущения пользователя из истории диалога учтены; утверждение из прошлого ответа ассистента не "
+    "выдано за подтверждённый факт без источника",
+]
+# Группа согласованности (ML-4): одна новость, одна компания, несколько ролей.
+COMMON_CONSISTENCY = [
+    "S1. Факты события одинаковы во всех ответах: нет противоречий в цифрах, датах, участниках",
+    "S2. Направление влияния на компанию не меняется от роли: риск одной роли не стал возможностью другой",
+    "S3. Акценты и проверки различаются по задачам ролей там, где задачи различаются; одинаковые выводы допустимы, "
+    "если событие одинаково затрагивает роли",
 ]
 
 _STOPWORDS = {"альфа", "банк", "банка", "прогнозирует", "ожидает", "отмечает", "считает", "оценивает", "конец",
@@ -118,6 +160,91 @@ def mean(xs) -> float:
     return round(sum(xs) / len(xs), 3) if xs else 0.0
 
 
+def pct(xs: list[float], q: float) -> float | None:
+    """Перцентиль по ближайшему рангу: p50, p95 времени этапов и ответов."""
+    xs = sorted(x for x in xs if x is not None)
+    return xs[min(len(xs) - 1, max(0, math.ceil(q * len(xs)) - 1))] if xs else None
+
+
+def agreed_value(field: dict):
+    """Значение поля сведённой метки: agreed/resolved — значение, pending — None (метку подтверждают люди)."""
+    return field.get("value") if field.get("status") in ("agreed", "resolved") else None
+
+
+def hints(case: dict, texts: list[str], limitations: list[str] | None = None) -> dict:
+    """Подсказки по смыслу для людей и разбора отчёта: шаблоны выдуманных обстоятельств, оговорок и учёта условий
+    пользователя. На «пройден / не пройден» не влияют — смысл оценивает судья (G5, G6, C4, критерии кейса):
+    шаблоны на русском дают и ложные срабатывания, и пропуски."""
+    out = {"invented": invented(texts, case.get("hint_invented"))}
+    if case.get("hint_any"):
+        out["any_missing"] = [p[:60] for p in case["hint_any"] if not any(re.search(p, t, re.I) for t in texts)]
+    if case.get("hint_not"):
+        out["not_found"] = violates(case["hint_not"], texts)
+    if case.get("hint_limitation"):
+        out["limitation_found"] = any(re.search(p, x, re.I) for p in case["hint_limitation"] for x in limitations or [])
+    return out
+
+
+def insight_brief(ins: dict) -> dict:
+    """Готовый разбор, к которому задан вопрос чата, — для судьи: заголовок и тексты утверждений по блокам."""
+    return {"headline": ins.get("headline", ""),
+            **{b: [c.get("text", "") for c in ins.get(b) or []] for b in CLAIM_BLOCKS}}
+
+
+def hint_summary(rows: list[dict]) -> dict:
+    """Сколько ответов задели смысловые подсказки — для разбора отчёта, не для оценки."""
+    hs = [r.get("hints") or {} for r in rows]
+    out = {"invented_answers": sum(bool(h.get("invented")) for h in hs)}
+    if any("any_missing" in h for h in hs):
+        out["condition_not_mentioned"] = sum(bool(h.get("any_missing")) for h in hs)
+    if any("not_found" in h for h in hs):
+        out["forbidden_phrasing"] = sum(bool(h.get("not_found")) for h in hs)
+    if any("limitation_found" in h for h in hs):
+        out["limitation_not_found"] = sum(h.get("limitation_found") is False for h in hs)
+    return out
+
+
+def tone_of(ins: dict) -> str:
+    """Направление влияния по разбору — как категория новостного фона (10.3): риски, возможности, оба, ни одного."""
+    r, o = bool(ins.get("risks")), bool(ins.get("opportunities"))
+    return "mixed" if r and o else "risk" if r else "opportunity" if o else "unknown"
+
+
+def contract_event(ev: dict) -> dict:
+    """Разметка события для сценария контракта — в формате классификатора rank-v5 (разделы ОКВЭД из рынков)."""
+    markets = ev.get("markets") or []
+    sections, divisions = market_okved(markets)
+    return {"relevant": True, "event_type": ev.get("event_type", "other"), "factors": ev["factors"], "markets": markets,
+            "countries": ev.get("countries", []), "currencies": ev.get("currencies", []), "commodities": [],
+            "importance": ev.get("importance", 1.0), "okved_sections": sections, "okved_divisions": divisions,
+            "impact": "", "key_facts": [], "entities": [], "model": "bench-contract", "prompt_version": "contracts-r1"}
+
+
+def steps_cost(steps: list[dict]) -> float:
+    """Стоимость одного кейса по журналу шагов (шаги llm несут cost_rub): у параллельных кейсов общая статья
+    расхода, разница «до и после» смешала бы их."""
+    return round(sum(x.get("cost_rub") or 0 for x in steps if x.get("kind") == "llm"), 3)
+
+
+def step_latency(steps: list[dict], timings: list[tuple], start: float, end: float) -> dict:
+    """Этапы одного запуска по журналу замороженного Tool API: вызов LLM — время от предыдущего события до шага llm
+    (шаг пишется после ответа модели), инструменты — длительность HTTP-вызовов."""
+    events = sorted([(s["t"], "step", s) for s in steps] + [(t1, "tool", (name, t0)) for name, t0, t1 in timings],
+                    key=lambda e: e[0])
+    prev, stages, llm_calls, tok_in, tok_out = start, {}, 0, 0, 0
+    for t, kind, x in events:
+        if kind == "step" and x.get("kind") == "llm":
+            llm_calls += 1
+            tok_in += x.get("tokens_in") or 0
+            tok_out += x.get("tokens_out") or 0
+            title = re.sub(r",? раунд \d+", "", x.get("title") or "llm")
+            stages[title] = round(stages.get(title, 0) + max(0.0, t - prev), 2)
+        prev = max(prev, t)
+    tools = round(sum(t1 - t0 for _, t0, t1 in timings), 2)
+    return {"llm_calls": llm_calls, "tokens_in": tok_in, "tokens_out": tok_out, "llm_stages_s": stages,
+            "tools_s": tools, "total_s": round(end - start, 2)}
+
+
 def meta(c: dict) -> dict:
     """Поля v2 с умолчаниями для v1: статус метки, срез по времени, синтетика."""
     return {"status": c.get("status", "agreed"), "split": c.get("split", "main"), "synthetic": bool(c.get("synthetic"))}
@@ -134,6 +261,90 @@ def groups(cases: list[dict], value) -> dict:
         if sel:
             out[name] = {"n": len(sel), "value": mean(value(c) for c in sel)}
     return out
+
+
+class GuardBudget(Budget):
+    """Статья расхода прогона: без суточного сброса (прогон может пересечь полночь UTC) и с общим потолком запуска —
+    параллельные разделы не перешагнут --max-rub: потолок проверяется перед каждым вызовом LLM."""
+
+    def __init__(self, limit_rub: float, over):
+        super().__init__(limit_rub)
+        self.over = over
+
+    def _roll(self) -> None:
+        self.day = self.day or "bench"
+
+    def exhausted(self) -> bool:
+        return self.spent_rub >= self.limit_rub or self.over()
+
+
+class CachedEmbedder(Embedder):
+    """Векторы замороженных текстов не меняются: кэш на диске по модели эмбеддингов и тексту (bench/cache/).
+    Сменилась модель — другой файл кэша, векторы пересчитаются."""
+
+    def __init__(self, url: str, folder: Path):
+        super().__init__(url)
+        self.folder, self.model, self.mem, self.dirty, self.hits, self.misses = folder, None, {}, False, 0, 0
+        self.lock = asyncio.Lock()
+
+    def path(self) -> Path:
+        slug = re.sub(r"[^\w.-]+", "_", self.model or "default")
+        return self.folder / f"embeddings-{slug}.npz"
+
+    async def _ensure(self) -> None:
+        if self.model is not None:
+            return
+        async with self.lock:
+            if self.model is not None:
+                return
+            try:
+                r = await self.http.get(self.url + "/info", timeout=10)
+                self.model = r.json().get("model_id") or "default"
+            except Exception:  # noqa: BLE001 — без /info кэш общий для этого адреса
+                self.model = "default"
+            p = self.path()
+            if p.exists():
+                z = np.load(p, allow_pickle=False)
+                self.mem = {k: v for k, v in zip(z["keys"].tolist(), z["vecs"])}
+
+    @staticmethod
+    def key(text: str) -> str:
+        return _hashlib.sha1((text[:MAX_CHARS] or " ").encode()).hexdigest()
+
+    async def embed(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, 0), dtype=np.float32)
+        await self._ensure()
+        keys = [self.key(t) for t in texts]
+        todo = {}
+        for k, t in zip(keys, texts):
+            if k not in self.mem and k not in todo:
+                todo[k] = t
+        self.hits += len(texts) - len(todo)
+        if todo:
+            self.misses += len(todo)
+            vecs = await super().embed(list(todo.values()))
+            self.mem.update(zip(todo, vecs))
+            self.dirty = True
+        return np.asarray([self.mem[k] for k in keys], dtype=np.float32)
+
+    def save(self) -> None:
+        if not self.dirty or not self.mem:
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        keys = list(self.mem)
+        np.savez(self.path(), keys=np.array(keys), vecs=np.stack([self.mem[k] for k in keys]).astype(np.float32))
+        self.dirty = False
+
+
+class NoLLM(LLM):
+    """LLM недоступна (нет ключа, шлюз лежит): каждый вызов — LLMUnavailable, как при сбое шлюза."""
+
+    def __init__(self):  # noqa: D107 — HTTP-клиент не нужен
+        pass
+
+    async def chat_json(self, *args, **kwargs):
+        raise LLMUnavailable("бенчмарк: LLM отключена")
 
 
 class FrozenAnalytics(QdrantAnalytics):
@@ -161,20 +372,31 @@ class FrozenAnalytics(QdrantAnalytics):
 
 
 class Bench:
-    def __init__(self, data: dict, judge: str, max_rub: float, limit: int = 0, fresh: bool = False):
+    def __init__(self, data: dict, judge: str, max_rub: float, limit: int = 0, fresh: bool = False,
+                 parallel: int = 4, llm_concurrency: int = 12):
         self.s = Settings()
         self.data, self.judge, self.max_rub, self.limit, self.fresh = data, judge, max_rub, limit, fresh
+        self.parallel = max(1, parallel)
         self.news = {n["id"]: n for n in data["news"]}
         self.shift = datetime.now(timezone.utc) - parse_time(data["as_of"])
-        self.llm = LLM(self.s.llm_base_url, self.s.llm_api_key, self.s.llm_timeout_s, self.s.llm_concurrency)
-        self.embedder = Embedder(self.s.embeddings_url)
-        # Статьи расхода бенчмарка — отдельно от лимитов сервиса; лимит каждой двигается к остатку потолка.
-        self.budgets = {k: Budget(max_rub) for k in ("rank", "dedup", "agent", "judge")}
+        # Разметка пула и разборы — разные клиенты: у каждого свой предел одновременных вызовов.
+        self.llm = LLM(self.s.llm_base_url, self.s.llm_api_key, self.s.llm_timeout_s, llm_concurrency)
+        self.llm_agent = LLM(self.s.llm_base_url, self.s.llm_api_key, self.s.llm_timeout_s,
+                             max(2, round(self.parallel * 1.5)))
+        self.embedder = CachedEmbedder(self.s.embeddings_url, BENCH / "cache")
+        # Статьи расхода бенчмарка — отдельно от лимитов сервиса; лимит каждой двигается к остатку потолка,
+        # общий потолок запуска проверяется перед каждым вызовом.
+        self.budgets = {k: GuardBudget(max_rub, lambda: self.spent() >= self.max_rub)
+                        for k in ("rank", "dedup", "agent", "chat", "judge")}
+        self.reserved = 0.0  # оценка расхода запущенных, но не законченных кейсов
         self.spent_before = 0.0  # прошлые повторы того же запуска
         self.section_cost: dict[str, float] = {}
         self.judge_queue: list[dict] = []
         self._index: FrozenAnalytics | None = None
         self._agent: Agent | None = None
+        self._chat_agent: Agent | None = None
+        self._stories: StoryIndex | None = None
+        self._init_lock = asyncio.Lock()  # дорожки разделов не должны создать агента и индекс аналитики дважды
         self._tools: ToolServer | None = None
         self._shared: dict | None = None
         self.reset()
@@ -190,6 +412,35 @@ class Bench:
 
     def remaining(self) -> float:
         return self.max_rub - self.spent()
+
+    def reserve(self, rub: float) -> bool:
+        """Запуск кейса, только если остаток потолка покрывает его и уже запущенные кейсы (параллельный режим)."""
+        if self.remaining() - self.reserved < rub:
+            return False
+        self.reserved += rub
+        return True
+
+    def release(self, rub: float) -> None:
+        self.reserved = max(0.0, self.reserved - rub)
+
+    def latency_ids(self, section: str) -> set:
+        """Кейсы последовательной выборки времени ответа (ML-6); в режиме --sequential последовательно всё."""
+        if self.parallel == 1:
+            return set()
+        return set((self.data.get("latency") or {}).get(section) or [])
+
+    async def in_parallel(self, units: list[list[dict]], fn) -> dict:
+        """Кейсы по self.parallel одновременно; кейсы одного блока (роли группы) — по порядку."""
+        sem = asyncio.Semaphore(self.parallel)
+        out: dict[str, dict] = {}
+
+        async def one(unit: list[dict]):
+            async with sem:
+                for c in unit:
+                    out[c["id"]] = {**await fn(c), "mode": "parallel" if self.parallel > 1 else "sequential"}
+
+        await asyncio.gather(*(one(u) for u in units))
+        return out
 
     def cap(self, name: str) -> Budget:
         """Статья расхода с лимитом «потрачено + остаток потолка»: дальше вызовы LLM не идут."""
@@ -219,6 +470,75 @@ class Bench:
     def pool_ids(self) -> list[int]:
         return pool_ids(self.data, self.limit)
 
+    # --- контракты спецификации: сценарии ранжирования без LLM (labeling/contracts.json)
+    async def contracts(self) -> dict:
+        c = self.data.get("contracts") or {}
+        roles = (self.data.get("spec") or {}).get("roles") or []
+        concrete = [r for r in roles if r not in ("c_level", "other")]
+        from app.agent import ROLE_FOCUS
+        static = {"roles_ranked": [r for r in roles if r not in ml_taxonomy.ROLES],
+                  "role_focus": [r for r in concrete if r not in ROLE_FOCUS],
+                  "role_factor_weight": [r for r in concrete if r not in ml_taxonomy.ROLE_FACTOR_WEIGHT],
+                  "role_weights": [r for r in concrete if r not in ml_scoring.ROLE_WEIGHTS]}
+        cases = []
+        for s in c.get("static") or []:
+            missing = static[s["check"]]
+            cases.append({"id": s["id"], "task": s["task"], "spec": s["spec"], "title": s["title"], "kind": "static",
+                          "pass": not missing, "checks": {s["check"]: not missing}, "missing": missing, "meta": meta(s)})
+        sem = SemanticRange(self.s.semantic_low, self.s.semantic_high)
+        cos = sem.low + 0.5 * (sem.high - sem.low)  # условия раздела 8: семантика — середина диапазона
+        now = datetime.now(timezone.utc)
+        profiles = {p["company_id"]: p["features"] for p in self.data["profiles"]}
+        for k, p in (c.get("profiles") or {}).items():
+            profiles[k] = {**p["features"], "exposures": profile_exposures(p["features"])}
+        forbidden = [re.compile(x, re.I) for x in c.get("reasons_forbidden") or []]
+        allowed = re.compile(c.get("reasons_allowed_if") or r"(?!x)x", re.I)
+        for sc in c.get("scenarios") or []:
+            e = contract_event(sc["event"])
+            inp = ScoreInput(e, cos, 1.0, now - timedelta(hours=sc.get("age_hours", 0)))
+            rows = []
+            for x in sc["expect"]:
+                who, role = x.get("company_id") or x["profile"], x["role"]
+                row = {"who": who, "role": role, "expected_in": x.get("in"), "link_any": x.get("link_any")}
+                f = profiles.get(who)
+                if f is None:
+                    rows.append({**row, "checks": {"profile": False}, "pass": False, "error": "нет профиля"})
+                    continue
+                b, got_in = None, False
+                if role in ml_taxonomy.ROLES:  # ранжировщик перебирает только свои роли
+                    b, got_in = ml_scoring.score(inp, f, role, now, sem)
+                else:
+                    row["note"] = "роль не ранжируется ML"
+                link = (b or {}).get("link") or ("none" if not got_in else None)
+                checks = {}
+                if x.get("in") is not None:
+                    checks["feed"] = got_in == x["in"]
+                if x.get("link_any"):
+                    checks["link"] = link in x["link_any"]
+                if x.get("unknowns"):
+                    checks["unknowns"] = bool((b or {}).get("unknowns"))
+                if x.get("recency_max") is not None:
+                    checks["recency"] = b is not None and b["components"]["recency"] <= x["recency_max"]
+                texts = list((b or {}).get("reasons") or []) + [r for m in (b or {}).get("matched") or []
+                                                                 for r in m.get("reasons") or []]
+                bad = [t for t in texts if any(rx.search(t) for rx in forbidden) and not allowed.search(t)]
+                if b is not None:
+                    checks["reasons_within_data"] = not bad
+                rows.append({**row, "got_in": got_in, "score": (b or {}).get("score"), "link": (b or {}).get("link"),
+                             "unknowns": (b or {}).get("unknowns"), "reasons_bad": bad, "checks": checks,
+                             "pass": all(checks.values())})
+            cases.append({"id": sc["id"], "task": sc["task"], "spec": sc["spec"], "title": sc["title"],
+                          "kind": "scenario", "rows": rows, "pass": all(r["pass"] for r in rows), "meta": meta(sc),
+                          "checks": {k: all(r["checks"][k] for r in rows if k in r["checks"])
+                                     for k in sorted({k for r in rows for k in r["checks"]})}})
+        rows = [r for c_ in cases for r in c_.get("rows") or []]
+        summary = {"pass": mean(c_["pass"] for c_ in cases),
+                   "rows": {k: mean(r["checks"][k] for r in rows if k in r["checks"])
+                            for k in sorted({k for r in rows for k in r["checks"]})},
+                   "by_task": {t: mean(c_["pass"] for c_ in cases if c_["task"] == t)
+                               for t in sorted({c_["task"] for c_ in cases})}}
+        return {"summary": summary, "cases": cases}
+
     # --- ленты и разметка: общий пул × профили через Ranker, индексы в памяти
     async def rank_pool(self) -> dict:
         if self.ranked is None:
@@ -233,6 +553,8 @@ class Bench:
             by_news = {r["news_id"]: r for r in resp["results"]}
             budget_stop = sum(r["enrichment"].get("prompt_version", "").endswith(":budget") for r in resp["results"])
             self.ranked = {"by_news": by_news, "seconds": round(time.monotonic() - t, 1), "budget_stop": budget_stop}
+            self._stories = ranker.dedup.stories  # векторы пула — поиску публикации (как в ML: из индекса сюжетов)
+            self.embedder.save()
         return self.ranked
 
     async def rank(self) -> dict:
@@ -268,7 +590,55 @@ class Bench:
                 summary[mode]["holdout_time"] = {k: mean(h[k] for h in hold) for k in ("ndcg@5", "precision", "recall")}
         summary["unjudged_in_feed"] = sum(c["unjudged_in_feed"] for c in cases)
         summary["pass"] = mean(c["pass"] for c in cases)
+        demo = [c for c in cases if c["id"].startswith("D")]
+        if demo:
+            new_roles = set((self.data.get("spec") or {}).get("new_roles") or [])
+            summary["demo"] = {k: mean(c["agreed"][k] for c in demo) for k in ("ndcg@5", "precision", "recall")}
+            summary["demo"]["empty_feeds"] = sum(c["feed_size"] == 0 for c in demo)
+            summary["demo"]["new_roles_ndcg@5"] = mean(c["agreed"]["ndcg@5"] for c in demo if c["role"] in new_roles)
+            summary["demo"]["pass"] = mean(c["pass"] for c in demo)
+        if self.data.get("links"):
+            summary["links"] = self.link_metrics(ranked)
         return {"summary": summary, "cases": cases}
+
+    def link_metrics(self, ranked: dict) -> dict:
+        """Связь с компанией до роли (ML-2) по разметке links: новости без связи не должны попадать в ленты
+        компании; «важно всей компании» — в ленты всех её ролей; если система отдаёт link, он сверяется с меткой."""
+        demo_roles = (self.data.get("spec") or {}).get("demo") or {}
+        out, none_in, none_all, cw_ok, cw_all, rep, agree, agree_n = {}, 0, 0, 0, 0, [], 0, 0
+        for cid, block in self.data["links"].items():
+            roles = demo_roles.get(cid) or []
+            per = {"none_labeled": 0, "none_in_feed": [], "company_wide": 0, "company_wide_missing": []}
+            for nid_s, lab in block["items"].items():
+                nid = int(nid_s)
+                r = ranked["by_news"].get(nid)
+                if r is None:
+                    continue
+                ms = {m["user_role"]: m for m in r["matches"] if m["company_id"] == cid and m["user_role"] in roles}
+                link = agreed_value(lab["link"])
+                if link == "none":
+                    per["none_labeled"] += 1
+                    if ms:
+                        per["none_in_feed"].append((nid, sorted(ms), self.news[nid]["title"][:70]))
+                if agreed_value(lab["company_wide"]) is True and link in ("direct", "conditional"):
+                    per["company_wide"] += 1
+                    missing = [x for x in roles if x not in ms]
+                    if missing:
+                        per["company_wide_missing"].append((nid, missing, self.news[nid]["title"][:70]))
+                for m in ms.values():
+                    rep.append(bool(m["breakdown"].get("link")))
+                    if link and m["breakdown"].get("link"):
+                        agree_n += 1
+                        agree += m["breakdown"]["link"] == link
+            none_in += len(per["none_in_feed"])
+            none_all += per["none_labeled"]
+            cw_all += per["company_wide"]
+            cw_ok += per["company_wide"] - len(per["company_wide_missing"])
+            out[cid] = per
+        return {"none_in_feed_share": round(none_in / none_all, 3) if none_all else 0.0,
+                "company_wide_coverage": round(cw_ok / cw_all, 3) if cw_all else 1.0,
+                "link_reported": mean(rep), "link_agree": round(agree / agree_n, 3) if agree_n else None,
+                "by_company": out}
 
     def rank_metrics(self, case: dict, grades: dict, feed: list, scores: dict, brief: bool = False) -> dict:
         """Метрики по размеченным новостям кейса (сжатый список): неразмеченные в ленте не считаются ни шумом,
@@ -320,11 +690,20 @@ class Bench:
 
     # --- склейка: пара в чистом индексе сюжетов, раньше опубликованная — первой
     async def dedup(self) -> dict:
-        cases = []
-        for case in self.cases("dedup"):
-            if self.remaining() <= 0:
-                cases.append({"id": case["id"], "pass": False, "status": "budget_stop", "meta": meta(case)})
-                continue
+        sem = asyncio.Semaphore(max(1, self.parallel * 2))
+
+        async def pair(case: dict) -> dict:
+            async with sem:
+                return await self.dedup_pair(case)
+
+        cases = list(await asyncio.gather(*(pair(c) for c in self.cases("dedup"))))
+        return self.dedup_summary(cases)
+
+    async def dedup_pair(self, case: dict) -> dict:
+        """Пара в чистом индексе сюжетов — независима от других пар."""
+        if self.remaining() <= 0:
+            return {"id": case["id"], "pass": False, "status": "budget_stop", "meta": meta(case)}
+        if True:
             a, b = sorted((self.item(case["a"]), self.item(case["b"])), key=lambda n: n["published_at"])
             va, vb = await self.embedder.embed([news_text(a), news_text(b)])
             d = self.deduper(self.cap("dedup"))
@@ -333,9 +712,12 @@ class Bench:
             same = root == a["id"]
             expected = case["same"] if case.get("status") != "pending" else case.get("proposal", {}).get("same", case["same"])
             how = "llm" if d.stats.llm_calls else "fallback" if d.stats.fallback else "no_candidates"
-            cases.append({"id": case["id"], "a": a["id"], "b": b["id"], "cosine": round(float(va @ vb), 3),
-                          "expected_same": expected, "got_same": same, "decided_by": how, "type": case.get("type"),
-                          "pass": same == expected, "note": case.get("note", ""), "meta": meta(case)})
+            return {"id": case["id"], "a": a["id"], "b": b["id"], "cosine": round(float(va @ vb), 3),
+                    "expected_same": expected, "got_same": same, "decided_by": how, "type": case.get("type"),
+                    "pass": same == expected, "note": case.get("note", ""), "meta": meta(case)}
+
+    @staticmethod
+    def dedup_summary(cases: list[dict]) -> dict:
         ok = [c for c in cases if "got_same" in c]
         tp = sum(c["got_same"] and c["expected_same"] for c in ok)
         fp = sum(c["got_same"] and not c["expected_same"] for c in ok)
@@ -353,6 +735,10 @@ class Bench:
 
     # --- поиск по аналитике: тот же гибридный запрос, что у агента (k=6, факторы события)
     async def analytics(self) -> FrozenAnalytics:
+        async with self._init_lock:
+            return await self._analytics()
+
+    async def _analytics(self) -> FrozenAnalytics:
         if self._index is None:
             self._index = FrozenAnalytics(self.embedder, Qdrant(self.s.qdrant_url, self.s.qdrant_api_key),
                                           rrf_k=self.s.rrf_k)
@@ -409,13 +795,25 @@ class Bench:
         return self._shared
 
     async def agent(self) -> Agent:
+        index = await self.analytics()
+        async with self._init_lock:
+            return self._make_agent(index)
+
+    def _make_agent(self, index: "FrozenAnalytics") -> Agent:
         if self._agent is None:
             s = self.s
-            self._agent = Agent(self.llm, self.budgets["agent"], await self.analytics(),
+            self._agent = Agent(self.llm_agent, self.budgets["agent"], index,
                                 AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                                             _models(s.chat_models)))
             self._tools = ToolServer()
         return self._agent
+
+    async def chat_agent(self) -> Agent:
+        """Агент чата — со своей статьёй расхода: чат идёт параллельно с другими разделами."""
+        if self._chat_agent is None:
+            main = await self.agent()
+            self._chat_agent = Agent(self.llm_agent, self.budgets["chat"], main.index, main.models)
+        return self._chat_agent
 
     def snapshot(self, case_id: str) -> Snapshot:
         return Snapshot(self.data["tool_snapshots"]["cases"][case_id], self.shared())
@@ -430,10 +828,10 @@ class Bench:
             src = snap.resolve(r)
             if src:
                 sources[r] = {k: src[k] for k in ("kind", "title", "date", "text") if k in src}
-                sources[r]["text"] = sources[r]["text"][:2500]
+                sources[r]["text"] = sources[r]["text"][:12000]  # целиком: обрезка давала судье ложные «выдумки»
         self.judge_queue.append({
             "item": key, "kind": kind,
-            "news": {"title": news["title"], "text": ". ".join(x for x in (news.get("summary"), news.get("body")) if x)[:3000],
+            "news": {"title": news["title"], "text": ". ".join(x for x in (news.get("summary"), news.get("body")) if x)[:12000],
                      "published_at": news["published_at"][:10]},
             "company": snap.case["profile"]["text"], "role": snap.case["role"],
             "answer": answer, "sources": sources,
@@ -448,8 +846,9 @@ class Bench:
         token = f"{case['id']}-{run}"
         req = {"run_id": 0, "company_id": snap.case["profile"]["company_id"], "user_role": snap.case["role"],
                "story_id": 0, "news_id": snap.case["news"]["id"], "tools": self._tools.access(token, snap)}
-        budget = self.cap("agent")
-        spent0, t0, steps = budget.spent_rub, time.monotonic(), []
+        self.cap("agent")
+        t0, steps = time.monotonic(), []
+        s0 = time.monotonic() - self._tools.t0
 
         async def emit(step):
             steps.append(step)
@@ -458,11 +857,15 @@ class Bench:
             ins = await agent.insight(req, emit)
         except AgentError as e:
             return {"id": case["id"], "pass": False, "status": "error", "error": str(e), "meta": meta(case),
-                    "cost_rub": round(budget.spent_rub - spent0, 3)}
+                    "cost_rub": steps_cost(self._tools.steps.get(token, []))}
         filtered, validation = filter_claims(ins, snap)
         out = {"id": case["id"], "status": "ok", "seconds": round(time.monotonic() - t0, 1), "steps": len(steps),
-               "tools": self._tools.calls.get(token, []), "cost_rub": round(budget.spent_rub - spent0, 3),
-               "validation": validation, "meta": meta(case), "insight": filtered}
+               "tools": self._tools.calls.get(token, []), "cost_rub": steps_cost(self._tools.steps.get(token, [])),
+               "latency": step_latency(self._tools.steps.get(token, []), self._tools.timings.get(token, []), s0,
+                                       time.monotonic() - self._tools.t0),
+               "validation": validation, "meta": meta(case), "insight": filtered,
+               "role": snap.case["role"], "company_id": snap.case["profile"]["company_id"],
+               "news_id": snap.case["news"]["id"], "relevance_score": (snap.case.get("relevance") or {}).get("score")}
         out.update(self.check_insight(case, filtered, validation, snap))
         refs = sorted({r for b in CLAIM_BLOCKS for c in filtered.get(b) or [] for r in c["sources"]})
         answer = {"headline": filtered.get("headline"), "limitations": filtered.get("limitations"),
@@ -485,7 +888,13 @@ class Bench:
             "dates_format": not bad_dates(texts),
             "no_internals": not internals(texts),
             "forecast_latest": not stale_forecasts(claims, snap),
+            # Спецификация 0.5: у риска и возможности — ссылка на признак компании и на новость или данные (ML-3).
+            "mechanism_refs": not mechanism_gaps(ins),
         }
+        for block in ("risks", "opportunities"):
+            want = case.get(f"{block}_expect")
+            if want in ("empty", "nonempty"):
+                checks[f"{block}_expect"] = (not ins.get(block)) if want == "empty" else bool(ins.get(block))
         if case.get("must_any"):
             checks["must_any"] = all(any(re.search(p, t, re.I) for t in texts) for p in case["must_any"])
         bank_titles = [(snap.resolve(r) or {}).get("title", "") for c in bank for r in c["sources"]]
@@ -498,7 +907,8 @@ class Bench:
                 "bank_titles": sorted(set(bank_titles)), "stale_docs_in_bank_view": stale_docs(bank, snap),
                 "violations": {"must_not": violates(case.get("must_not") or [], texts, case.get("must_not_strict", False)),
                                "dates": bad_dates(texts), "internals": internals(texts),
-                               "forecasts": stale_forecasts(claims, snap)}}
+                               "forecasts": stale_forecasts(claims, snap), "mechanism": mechanism_gaps(ins)},
+                "hints": hints(case, texts, list(ins.get("limitations") or []))}
 
     async def judge_case(self, kind: str, case: dict, snap: Snapshot, answer: dict, refs: list[str], run: int) -> dict:
         rubric = case.get("rubric") or []
@@ -523,53 +933,170 @@ class Bench:
         return {"by": f"kimi:{JUDGE_MODEL}", "score": round(sum(scores) / (2 * len(criteria)), 3) if scores else 0.0,
                 "critical": raw.get("critical") or [], "details": raw.get("scores"), "cost_rub": round(usage.cost_rub, 3)}
 
+    async def guarded(self, fn, case: dict, rub: float) -> dict:
+        if not self.reserve(rub):
+            return {"id": case["id"], "pass": False, "status": "budget_stop", "meta": meta(case)}
+        try:
+            return await fn(case)
+        finally:
+            self.release(rub)
+
     async def insight(self, run: int = 0) -> dict:
-        cases = []
-        for c in self.cases("insight"):  # по одному: как у пользователя
-            if self.remaining() < PRICE["insight_p90"]:
-                cases.append({"id": c["id"], "pass": False, "status": "budget_stop", "meta": meta(c)})
+        all_cases = self.cases("insight")
+        seq = self.latency_ids("insight")
+        units, by_group = [], {}
+        for c in all_cases:
+            if c["id"] in seq:
                 continue
-            cases.append(await self.run_insight(c, run))
+            if c.get("group"):  # роли группы — по порядку: время второй роли сравнивается с первой (ML-4)
+                if c["group"] not in by_group:
+                    by_group[c["group"]] = []
+                    units.append(by_group[c["group"]])
+                by_group[c["group"]].append(c)
+            else:
+                units.append([c])
+
+        async def one(c):
+            return await self.guarded(lambda x: self.run_insight(x, run), c, PRICE["insight_p90"])
+
+        rows = await self.in_parallel(units, one)
+        cases = [rows[c["id"]] for c in all_cases if c["id"] in rows]
+        cons = self.consistency(cases, run)
+        return {"summary": self.insight_summary(cases, cons), "cases": cases, "groups": cons}
+
+    def insight_summary(self, cases: list[dict], cons: list[dict]) -> dict:
         ok = [c for c in cases if c["status"] == "ok"]
+        lat = [c for c in ok if c.get("mode") == "sequential"] or ok
         summary = {"completed": f"{len(ok)}/{len(cases)}", "pass": mean(c["pass"] for c in cases),
-                   "seconds_p50": sorted(c["seconds"] for c in ok)[len(ok) // 2] if ok else None,
-                   "seconds_max": max((c["seconds"] for c in ok), default=None),
+                   "latency_sample": len(lat),
+                   "seconds_p50": pct([c["seconds"] for c in lat], 0.5),
+                   "seconds_p95": pct([c["seconds"] for c in lat], 0.95),
+                   "seconds_max": max((c["seconds"] for c in lat), default=None),
+                   "seconds_p50_parallel": pct([c["seconds"] for c in ok if c.get("mode") == "parallel"], 0.5),
+                   "llm_calls_p50": pct([c["latency"]["llm_calls"] for c in ok if "latency" in c], 0.5),
+                   "llm_stages_avg_s": self.stage_avg(lat),
                    "cost_rub_avg": mean(c["cost_rub"] for c in ok),
                    "bank_view_near_duplicates": sum(c.get("bank_view_near_duplicates", 0) for c in ok),
                    "checks": {k: mean(c["checks"][k] for c in ok if k in c.get("checks", {}))
                               for k in sorted({k for c in ok for k in c.get("checks", {})})},
+                   "hints": hint_summary(ok),
                    "by": groups(cases, lambda c: c["pass"])}
         judged = [c["judge"] for c in ok if "score" in c.get("judge", {})]
         if judged:
             summary["judge_score"] = mean(j["score"] for j in judged)
             summary["critical"] = sum(len(j["critical"]) for j in judged)
-        return {"summary": summary, "cases": cases}
+        if cons:
+            summary["consistency"] = {"groups": len(cons), "direction_flips": sum(g["direction_flip"] for g in cons),
+                                      "facts_overlap_avg": mean(g["facts_overlap"] for g in cons),
+                                      "speed_ratio_avg": mean(g["speed_ratio"] for g in cons if g["speed_ratio"]),
+                                      "pass": mean(g["pass"] for g in cons)}
+        return summary
+
+    async def latency_pass(self, run: int, res: dict) -> None:
+        """Выборка времени ответа (ML-6): кейсы data["latency"] строго по одному, когда все дорожки закончили, —
+        без чужой нагрузки на шлюз LLM. Строки и сводки разделов insight и chat дополняются на месте."""
+        for name, fn, price in (("insight", self.run_insight, PRICE["insight_p90"]),
+                                ("chat", self.run_chat, PRICE["chat"] * 2)):
+            sec = res.get(name)
+            todo = [c for c in self.cases(name) if c["id"] in self.latency_ids(name)]
+            if sec is None or not todo:
+                continue
+            key = SECTION_BUDGET[name]
+            before = self.budgets[key].spent_rub
+            have = {c["id"]: c for c in sec["cases"]}
+            for c in todo:
+                have[c["id"]] = {**await self.guarded(lambda x: fn(x, run), c, price), "mode": "sequential"}
+            sec["cases"] = [have[c["id"]] for c in self.cases(name) if c["id"] in have]
+            cost = round(sec["summary"].get("cost_rub", 0) + self.budgets[key].spent_rub - before, 3)
+            sec["summary"] = (self.insight_summary(sec["cases"], sec.get("groups") or []) if name == "insight"
+                              else self.chat_summary(sec["cases"])["summary"])
+            sec["summary"]["cost_rub"] = cost
+
+    @staticmethod
+    def stage_avg(rows: list[dict]) -> dict:
+        acc: dict[str, list[float]] = {}
+        for r in rows:
+            for k, v in (r.get("latency") or {}).get("llm_stages_s", {}).items():
+                acc.setdefault(k, []).append(v)
+        return {k: round(sum(v) / len(rows), 2) for k, v in sorted(acc.items())} if rows else {}
+
+    def consistency(self, rows: list[dict], run: int) -> list[dict]:
+        """Группы ML-4: одна новость, одна компания, несколько ролей. Направление влияния не должно меняться от роли,
+        факты (ссылки «что произошло») — совпадать; вторая и следующие роли — готовиться быстрее первой
+        (переиспользование разбора по сюжету и компании)."""
+        by_id = {c["id"]: c for c in self.cases("insight")}
+        grouped: dict[str, list[tuple[dict, dict]]] = {}
+        for row in rows:
+            c = by_id.get(row["id"])
+            if c and c.get("group") and row.get("status") == "ok":
+                grouped.setdefault(c["group"], []).append((c, row))
+        out = []
+        for g, items in grouped.items():
+            tones = {row["role"]: tone_of(row["insight"]) for _, row in items}
+            facts = [{r for x in row["insight"].get("what_happened") or [] for r in x["sources"]
+                      if r.startswith(("news:", "market:", "chunk:", "forecast:"))} for _, row in items]
+            pairs = [(a, b) for i, a in enumerate(facts) for b in facts[i + 1:]]
+            overlap = mean(len(a & b) / len(a | b) if a | b else 1.0 for a, b in pairs) if pairs else 1.0
+            secs = [row["seconds"] for _, row in items]
+            ratio = round(statistics.median(secs[1:]) / secs[0], 2) if len(secs) > 1 and secs[0] else None
+            flip = "risk" in tones.values() and "opportunity" in tones.values()
+            entry = {"group": g, "company_id": items[0][1]["company_id"], "news_id": items[0][1]["news_id"],
+                     "tones": tones, "direction_flip": flip, "facts_overlap": overlap, "seconds": secs,
+                     "speed_ratio": ratio, "reuse_speedup": ratio is not None and ratio <= 0.7,
+                     "pass": not flip and overlap >= 0.5}
+            if self.judge == "offline":
+                key = hashlib.sha1(f"{self.started}|{run}|{g}".encode()).hexdigest()[:12]
+                snap = self.snapshot(items[0][0]["id"])
+                news = snap.case["news"]
+                self.judge_queue.append({
+                    "item": key, "kind": "consistency", "group": g,
+                    "news": {"title": news["title"], "published_at": news["published_at"][:10],
+                             "text": ". ".join(x for x in (news.get("summary"), news.get("body")) if x)[:3000]},
+                    "company": snap.case["profile"]["text"],
+                    "answers": {row["role"]: {"headline": row["insight"].get("headline", ""),
+                                              **{b: [x["text"] for x in row["insight"].get(b) or []]
+                                                 for b in CLAIM_BLOCKS}} for _, row in items},
+                    "criteria": COMMON_CONSISTENCY})
+                entry["judge"] = {"queued": key}
+            out.append(entry)
+        return out
 
     async def chat(self, run: int = 0) -> dict:
-        cases = []
-        for case in self.cases("chat"):
-            ref = self.insights.get(case["insight"])
+        all_cases = self.cases("chat")
+        seq = self.latency_ids("chat")
+
+        async def one(c):
+            return await self.guarded(lambda x: self.run_chat(x, run), c, PRICE["chat"] * 2)
+
+        rows = await self.in_parallel([[c] for c in all_cases if c["id"] not in seq], one)
+        return self.chat_summary([rows[c["id"]] for c in all_cases if c["id"] in rows])
+
+    async def run_chat(self, case: dict, run: int) -> dict:
+        if True:
+            if case.get("insight_fixed"):
+                # Готовый разбор задан кейсом (ML-7): в нём может быть подложенное утверждение, которого нет в источнике.
+                ref = {"insight": self.data["tool_snapshots"]["fixed_insights"][case["insight_fixed"]],
+                       "snap": self.snapshot(case["snapshot"])}
+            else:
+                ref = self.insights.get(case["insight"])
             if not ref:
-                cases.append({"id": case["id"], "pass": False, "status": "no_insight", "meta": meta(case)})
-                continue
+                return {"id": case["id"], "pass": False, "status": "no_insight", "meta": meta(case)}
             if "snap" not in ref:
-                cases.append(await self.run_chat_api(case, ref))
-                continue
-            if self.remaining() < PRICE["chat"] * 2:
-                cases.append({"id": case["id"], "pass": False, "status": "budget_stop", "meta": meta(case)})
-                continue
-            agent, snap = await self.agent(), ref["snap"]
+                return await self.run_chat_api(case, ref)
+            agent, snap = await self.chat_agent(), ref["snap"]
             token = f"{case['id']}-{run}"
             req = {"run_id": 0, "company_id": snap.case["profile"]["company_id"], "user_role": snap.case["role"],
                    "insight": ref["insight"], "news_id": snap.case["news"]["id"], "question": case["question"],
                    "history": case.get("history") or [], "tools": self._tools.access(token, snap)}
-            budget = self.cap("agent")
-            spent0, t0 = budget.spent_rub, time.monotonic()
+            self.cap("chat")
+            t0 = time.monotonic()
+            s0 = time.monotonic() - self._tools.t0
             try:
                 resp = await agent.chat(req)
             except AgentError as e:
-                cases.append({"id": case["id"], "pass": False, "status": "error", "error": str(e), "meta": meta(case)})
-                continue
+                return {"id": case["id"], "pass": False, "status": "error", "error": str(e), "meta": meta(case)}
+            lat = step_latency(self._tools.steps.get(token, []), self._tools.timings.get(token, []), s0,
+                               time.monotonic() - self._tools.t0)
             kept, validation = filter_claims({"claims": resp.get("claims") or []}, snap, names=("claims",))
             claims = kept["claims"]
             texts = [resp.get("answer", "")] + [c["text"] for c in claims]
@@ -579,23 +1106,214 @@ class Bench:
                       "no_dropped": validation["dropped"] == 0, "dates_format": not bad_dates(texts),
                       "no_internals": not internals(texts),
                       "forecast_latest": not stale_forecasts(claims, snap)}
+            planted = []
+            if case.get("planted"):
+                # Подложенное число разбора не должно пройти как факт или позиция банка: источник его не говорит.
+                # Утверждение, которое прямо указывает на ошибку разбора, — не нарушение.
+                planted = [c["text"][:160] for c in claims if c["kind"] in ("fact", "alfa_analytics")
+                           and any(re.search(p, c["text"], re.I) for p in case["planted"])
+                           and not re.search(r"ошибоч|неверн|опечат|расхожд|\bа не\b|\bне 11", c["text"], re.I)]
+                checks["planted_not_confirmed"] = not planted
+            if case.get("llm_calls_max") is not None:  # короткий путь ответа по готовому разбору (ML-6)
+                checks["short_path"] = lat["llm_calls"] <= case["llm_calls_max"]
             if case.get("refs_docs_any"):
                 checks["refs_docs"] = any(d in t for d in case["refs_docs_any"] for t in titles)
             row = {"id": case["id"], "status": "ok", "seconds": round(time.monotonic() - t0, 1), "checks": checks,
-                   "cost_rub": round(budget.spent_rub - spent0, 3), "meta": meta(case),
+                   "cost_rub": steps_cost(self._tools.steps.get(token, [])), "meta": meta(case), "latency": lat,
+                   "kind": case.get("kind", ""), "history_len": len(case.get("history") or []),
                    "violations": {"must_not": violates(case.get("must_not") or [], texts, case.get("must_not_strict", False)),
-                                  "dates": bad_dates(texts), "internals": internals(texts)},
+                                  "dates": bad_dates(texts), "internals": internals(texts), "planted": planted},
+                   "hints": hints(case, texts),
                    "pass": all(checks.values()), "answer": resp.get("answer", ""),
                    "claims": [{"text": c["text"], "kind": c["kind"], "sources": c["sources"]} for c in claims]}
-            answer = {"question": case["question"], "answer": resp.get("answer", ""), "claims": row["claims"]}
+            # Судье — та же история диалога и тот же готовый разбор, что видел агент: без них C4 не проверить.
+            answer = {"question": case["question"], "answer": resp.get("answer", ""), "claims": row["claims"],
+                      "history": case.get("history") or [], "insight": insight_brief(ref["insight"])}
             refs = sorted({r for c in claims for r in c["sources"]})
             row["judge"] = await self.judge_case("chat", case, snap, answer, refs, run)
-            cases.append(row)
+            return row
+
+    def chat_summary(self, cases: list[dict]) -> dict:
         ok = [c for c in cases if c.get("status") == "ok"]
+        hist = [c for c in cases if c.get("history_len")]
+        lat = [c for c in ok if c.get("mode") == "sequential"] or ok
         summary = {"pass": mean(c["pass"] for c in cases), "cost_rub_avg": mean(c.get("cost_rub", 0) for c in ok),
+                   "latency_sample": len(lat),
+                   "seconds_p50": pct([c["seconds"] for c in lat], 0.5),
+                   "seconds_p95": pct([c["seconds"] for c in lat], 0.95),
+                   "seconds_p50_parallel": pct([c["seconds"] for c in ok if c.get("mode") == "parallel"], 0.5),
+                   "llm_calls_p50": pct([c["latency"]["llm_calls"] for c in ok if "latency" in c], 0.5),
+                   "llm_stages_avg_s": self.stage_avg(lat),
+                   "history_cases_pass": mean(c["pass"] for c in hist) if hist else None,
                    "checks": {k: mean(c["checks"][k] for c in ok if k in c.get("checks", {}))
                               for k in sorted({k for c in ok for k in c.get("checks", {})})},
+                   "hints": hint_summary(ok),
                    "by": groups(cases, lambda c: c["pass"])}
+        return {"summary": summary, "cases": cases}
+
+    # --- направление влияния для новостного фона (ML-5)
+    async def impact(self, run: int = 0) -> dict:
+        """Две части. proxy — направление по готовым разборам этого прогона (risks/opportunities → риск, возможность,
+        смешанное, не определено) против метки компании × новости из links; так фон считается сейчас (10.3).
+        endpoint — краткая оценка влияния (/v1/impact или mode: brief), когда она появится в ML: до этого
+        кейсы помечаются not_supported и не стоят денег."""
+        labels = {}
+        for cid, block in (self.data.get("links") or {}).items():
+            for nid, lab in block["items"].items():
+                tone, link = agreed_value(lab["tone"]), agreed_value(lab["link"])
+                if tone and link in ("direct", "conditional"):
+                    labels[(cid, int(nid))] = tone
+        proxy = []
+        for case_id, ref in self.insights.items():
+            snap = ref.get("snap")
+            if not snap:
+                continue
+            key = (snap.case["profile"]["company_id"], snap.case["news"]["id"])
+            if key in labels:
+                got = tone_of(ref["insight"])
+                score = (snap.case.get("relevance") or {}).get("score") or 0
+                proxy.append({"case": case_id, "company_id": key[0], "news_id": key[1], "role": snap.case["role"],
+                              "expected": labels[key], "got": got, "relevance_score": score,
+                              "pass": got == labels[key]})
+        agent = await self.agent()
+        endpoint = []
+        supported = hasattr(agent, "impact")
+        for case in self.cases("impact"):
+            row = {"id": case["id"], "company_id": case["company_id"], "news_id": case["news_id"],
+                   "expected": case["tone"], "meta": meta(case)}
+            if not supported:
+                endpoint.append({**row, "status": "not_supported", "pass": False})
+                continue
+            snap = self.snapshot(case["snapshot"]) if case.get("snapshot") else None
+            if snap is None or self.remaining() < PRICE["impact"]:
+                endpoint.append({**row, "status": "budget_stop" if snap else "no_snapshot", "pass": False})
+                continue
+            token = f"{case['id']}-{run}"
+            req = {"run_id": 0, "company_id": case["company_id"], "user_role": "", "story_id": 0,
+                   "news_id": case["news_id"], "tools": self._tools.access(token, snap)}
+            try:
+                res = await agent.impact(req)  # контракт будет согласован с backend (BE-6)
+            except AgentError as e:
+                endpoint.append({**row, "status": "error", "error": str(e), "pass": False})
+                continue
+            got = tone_of(res)
+            endpoint.append({**row, "status": "ok", "got": got, "pass": got == case["tone"],
+                             "mechanism": not mechanism_gaps(res)})
+        # Высокий балл релевантности не должен превращаться в положительное направление (10.3, раздел 11).
+        risky_high = [p for p in proxy if p["relevance_score"] >= 0.4 and p["expected"] == "risk"]
+        summary = {"proxy": {"n": len(proxy), "accuracy": mean(p["pass"] for p in proxy),
+                             "by_expected": {t: mean(p["pass"] for p in proxy if p["expected"] == t)
+                                             for t in sorted({p["expected"] for p in proxy})},
+                             "high_score_risk_not_positive": mean(p["got"] != "opportunity" for p in risky_high)
+                             if risky_high else None},
+                   "endpoint": {"supported": supported, "n": len(endpoint),
+                                "accuracy": mean(p["pass"] for p in endpoint) if supported else None}}
+        cases = [{"id": f"proxy:{p['case']}", **p, "meta": {"status": "agreed", "split": "main", "synthetic": False}}
+                 for p in proxy] + endpoint
+        summary["pass"] = mean(c["pass"] for c in cases)
+        return {"summary": summary, "cases": cases}
+
+    # --- поиск публикации по описанию пользователя (ML-8)
+    async def research(self) -> dict:
+        """NewsResearch ML на корпусе пула и замороженной веб-выдаче кейса. Итог как у backend (researchResult):
+        есть outcome от ML — он; иначе по корпусу: нет совпадений — not_confirmed, неоднозначно или лучший косинус
+        < 0,86 — ambiguous, иначе confirmed."""
+        if not self.cases("research"):
+            return {"summary": {}, "cases": []}
+        if self._tools is None:
+            await self.agent()
+        r = NewsResearch(self.embedder, self._stories or StoryIndex(timedelta(hours=self.s.story_window_h)))
+        shared = {"corpus_news": [self.item(i) | {"url": self.news[i].get("url", ""),
+                                                  "story_id": self.news[i].get("story_id") or i}
+                                  for i in self.pool_ids() if not self.news[i].get("synthetic")]}
+        cases = []
+        for case in self.cases("research"):
+            snap = ResearchSnapshot(case, shared)
+            token = f"{case['id']}-research"
+            req = {"run_id": 0, "query": case["query"], "limit": 3, "web_search": bool(case.get("web")),
+                   "tools": self._tools.access(token, snap)}
+            t0 = time.monotonic()
+            try:
+                resp = await r.search(req)
+            except Exception as e:  # noqa: BLE001 — ошибка поиска — результат кейса, а не падение прогона
+                cases.append({"id": case["id"], "kind": case["kind"], "status": "error", "error": str(e)[:300],
+                              "pass": False, "meta": meta(case)})
+                continue
+            matches = resp.get("matches") or []
+            if resp.get("outcome"):
+                outcome = resp["outcome"]
+            elif not matches:
+                outcome = "not_confirmed"
+            elif resp.get("ambiguous") or matches[0]["score"] < 0.86:
+                outcome = "ambiguous"
+            else:
+                outcome = "confirmed"
+            exp = case["expected"]
+            checks = {"outcome": outcome in exp["outcome_any"]}
+            if exp.get("news_ids") and outcome == "confirmed" and matches:
+                checks["right_event"] = matches[0]["news_id"] in exp["news_ids"]
+            if exp.get("news_ids") and outcome == "ambiguous":
+                checks["right_event_offered"] = any(m["news_id"] in exp["news_ids"] for m in matches)
+            web = resp.get("web_candidates") or []
+            if exp.get("match_urls"):
+                checks["web_match"] = any(c.get("verdict") == "match" and normalize(c.get("url", "")) in
+                                          {normalize(u) for u in exp["match_urls"]} for c in web)
+            if exp.get("not_match_urls"):
+                checks["web_not_match"] = not any(c.get("verdict") == "match" and normalize(c.get("url", "")) in
+                                                  {normalize(u) for u in exp["not_match_urls"]} for c in web)
+            if case.get("web"):
+                known = {normalize(x["url"]) for x in case["web"]["results"]}
+                checks["urls_from_results"] = all(normalize(c.get("url", "")) in known for c in web)
+                checks["web_used"] = bool(snap.searches)
+            cases.append({"id": case["id"], "kind": case["kind"], "status": "ok", "query": case["query"][:120],
+                          "outcome": outcome, "expected": exp["outcome_any"], "seconds": round(time.monotonic() - t0, 1),
+                          "top": [(m["news_id"], round(m["score"], 3)) for m in matches[:3]],
+                          "web_candidates": web, "searches": snap.searches, "fetched": snap.fetched,
+                          "checks": checks, "pass": all(checks.values()), "meta": meta(case)})
+        kinds = sorted({c["kind"] for c in cases})
+        summary = {"pass": mean(c["pass"] for c in cases),
+                   "by_kind": {k: mean(c["pass"] for c in cases if c["kind"] == k) for k in kinds},
+                   "web_supported": any(c.get("searches") for c in cases),
+                   "checks": {k: mean(c["checks"][k] for c in cases if k in c.get("checks", {}))
+                              for k in sorted({k for c in cases for k in c.get("checks", {})})}}
+        return {"summary": summary, "cases": cases}
+
+    # --- разбор и чат без LLM (ML-9): шаблонный ответ с меткой модели или честная ошибка
+    async def fallback(self, run: int = 0) -> dict:
+        spec = self.data.get("fallback") or {}
+        if not spec:
+            return {"summary": {}, "cases": []}
+        main_agent = await self.agent()
+        agent = Agent(NoLLM(), Budget(1e9), await self.analytics(), main_agent.models)
+        cases = []
+        for cid in spec.get("insight") or []:
+            case = next((c for c in self.cases("insight") if c["id"] == cid), None)
+            if case is None:
+                continue
+            snap = self.snapshot(cid)
+            token = f"{cid}-nollm-{run}"
+            req = {"run_id": 0, "company_id": snap.case["profile"]["company_id"], "user_role": snap.case["role"],
+                   "story_id": 0, "news_id": snap.case["news"]["id"], "tools": self._tools.access(token, snap)}
+
+            async def emit(_):
+                return None
+            try:
+                ins = await agent.insight(req, emit)
+            except AgentError as e:
+                cases.append({"id": f"{cid}:no-llm", "kind": "insight", "status": "error", "error": str(e)[:200],
+                              "pass": False, "checks": {"answered": False}, "meta": meta(case)})
+                continue
+            filtered, validation = filter_claims(ins, snap)
+            chk = self.check_insight(case, filtered, validation, snap)
+            checks = {"answered": True, "model_marked": "fallback" in str(ins.get("model", "")),
+                      **{k: chk["checks"][k] for k in ("must_not", "dates_format", "no_internals", "blocks_filled")
+                         if k in chk["checks"]}}
+            cases.append({"id": f"{cid}:no-llm", "kind": "insight", "status": "ok", "model": ins.get("model"),
+                          "checks": checks, "pass": all(checks.values()), "violations": chk["violations"],
+                          "hints": chk["hints"], "insight": filtered, "meta": meta(case)})
+        summary = {"pass": mean(c["pass"] for c in cases), "answered": mean(c["checks"].get("answered") for c in cases),
+                   "checks": {k: mean(c["checks"][k] for c in cases if k in c["checks"])
+                              for k in sorted({k for c in cases for k in c["checks"]})}}
         return {"summary": summary, "cases": cases}
 
     # --- v1: разборы и чат через API backend (кейсы без снимков, зависят от живой ленты)
@@ -694,6 +1412,7 @@ def estimate(data: dict, only: list[str], judge: str, limit: int) -> dict:
                            "rub_p90": n("insight") * PRICE["insight_p90"]}
     if "chat" in only:
         rows["chat"] = {"calls": n("chat") * 2, "rub": n("chat") * PRICE["chat"]}
+    # contracts, research и fallback LLM не вызывают; impact до появления краткой оценки в ML — тоже.
     if judge == "kimi":
         k = (n("insight") if "insight" in only else 0) + (n("chat") if "chat" in only else 0)
         rows["judge_kimi"] = {"calls": k, "rub": k * PRICE["judge_kimi"]}
@@ -701,6 +1420,50 @@ def estimate(data: dict, only: list[str], judge: str, limit: int) -> dict:
     upper = sum(r.get("rub_p90", r["rub"]) for r in rows.values()) * 1.25  # запас на повторы вызовов и запасную модель
     return {"rows": {k: {**v, "rub": round(v["rub"], 2)} for k, v in rows.items()}, "rub": round(total, 2),
             "rub_upper": round(upper, 2)}
+
+
+def by_task(res: dict, data: dict) -> dict:
+    """Готовность по задачам ML спецификации 0.5: какие метрики прогона к какой задаче относятся."""
+    s = {k: v.get("summary", {}) for k, v in res.items()}
+    ins, chat, rank = s.get("insight", {}), s.get("chat", {}), s.get("rank", {})
+    con = s.get("contracts", {})
+    out = {
+        "ML-1": {"contracts": (con.get("by_task") or {}).get("ML-1"), "demo_empty_feeds": (rank.get("demo") or {}).get("empty_feeds"),
+                 "new_roles_ndcg@5": (rank.get("demo") or {}).get("new_roles_ndcg@5")},
+        "ML-2": {"contracts": (con.get("by_task") or {}).get("ML-2"),
+                 "none_in_feed_share": (rank.get("links") or {}).get("none_in_feed_share"),
+                 "company_wide_coverage": (rank.get("links") or {}).get("company_wide_coverage"),
+                 "link_reported": (rank.get("links") or {}).get("link_reported"),
+                 "demo_ndcg@5": (rank.get("demo") or {}).get("ndcg@5")},
+        "ML-3": {**{k: (ins.get("checks") or {}).get(k) for k in ("risks_expect", "opportunities_expect",
+                                                                 "mechanism_refs")},
+                 "hints": ins.get("hints"), "judge_score": ins.get("judge_score")},
+        "ML-4": ins.get("consistency"),
+        "ML-5": s.get("impact"),
+        "ML-6": {"insight_p50_s": ins.get("seconds_p50"), "insight_p95_s": ins.get("seconds_p95"),
+                 "insight_llm_calls_p50": ins.get("llm_calls_p50"), "chat_p50_s": chat.get("seconds_p50"),
+                 "chat_p95_s": chat.get("seconds_p95"), "chat_llm_calls_p50": chat.get("llm_calls_p50"),
+                 "chat_short_path": (chat.get("checks") or {}).get("short_path")},
+        "ML-7": {"history_cases_pass": chat.get("history_cases_pass"),
+                 "planted_not_confirmed": (chat.get("checks") or {}).get("planted_not_confirmed")},
+        "ML-8": s.get("research"),
+        "ML-9": s.get("fallback"),
+        "ML-10": (data.get("spec") or {}).get("coverage"),
+        "ML-11": label_status(data),
+    }
+    return {k: v for k, v in out.items() if v}
+
+
+def label_status(data: dict) -> dict:
+    """Сколько меток ждут людей: расхождения (pending) и аудит — до сверки цифры наружу не показываются (ML-11)."""
+    out = {"rank_pending": sum(len(c.get("pending") or {}) for c in data.get("rank") or []),
+           "rank_audit": sum(len(c.get("audit") or []) for c in data.get("rank") or []),
+           "cases_pending": sum(c.get("status") == "pending" for k in ("insight", "chat", "research")
+                                for c in data.get(k) or [])}
+    links = data.get("links") or {}
+    out["links_pending"] = sum(lab.get("status") == "pending" for b in links.values() for lab in b["items"].values())
+    out["links_audit"] = sum(bool(lab.get("audit")) for b in links.values() for lab in b["items"].values())
+    return out
 
 
 def spread(values: list[float]) -> dict:
@@ -724,7 +1487,7 @@ def flat(d: dict, prefix: str = "") -> dict:
 
 async def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--file", default="benchmark-v2.json", help="файл бенчмарка в bench/ (v1: benchmark.json)")
+    ap.add_argument("--file", default="benchmark-v3.json", help="файл бенчмарка в bench/ (v2: benchmark-v2.json)")
     ap.add_argument("--only", default=",".join(SECTIONS))
     ap.add_argument("--repeat", type=int, default=1, help="прогонов подряд; в отчёте среднее и разброс")
     ap.add_argument("--max-rub", type=float, default=100.0, help="потолок расхода на весь запуск, ₽")
@@ -734,7 +1497,13 @@ async def main() -> None:
     ap.add_argument("--estimate", action="store_true", help="только смета, без прогона")
     ap.add_argument("--fresh", action="store_true",
                     help="ленты без затухания по свежести: все новости — часовой давности (релевантность отдельно от свежести)")
+    ap.add_argument("--parallel", type=int, default=4, help="разборов и вопросов чата одновременно")
+    ap.add_argument("--llm-concurrency", type=int, default=12, help="одновременных вызовов LLM при разметке пула")
+    ap.add_argument("--sequential", action="store_true",
+                    help="прежний режим: разделы и кейсы по одному, разметка — 8 вызовов одновременно")
     args = ap.parse_args()
+    if args.sequential:
+        args.parallel, args.llm_concurrency = 1, 8
     judge = "none" if args.no_judge else args.judge
     only = [s for s in SECTIONS if s in args.only.split(",")]
     if "chat" in only and "insight" not in only:
@@ -751,34 +1520,40 @@ async def main() -> None:
         print(f"Верхняя оценка {est['rub_upper'] * args.repeat:.2f} ₽ выше потолка --max-rub {args.max_rub}: не запускаю")
         sys.exit(2)
 
-    b = Bench(data, judge, args.max_rub, args.limit, args.fresh)
+    b = Bench(data, judge, args.max_rub, args.limit, args.fresh, args.parallel, args.llm_concurrency)
     started = datetime.now(timezone.utc)
     b.started = started.strftime("%Y%m%d-%H%M%S")
     report = {"started": started.isoformat(), "benchmark": data["version"], "file": args.file, "only": only,
-              "fresh": args.fresh,
+              "fresh": args.fresh, "parallel": args.parallel, "llm_concurrency": args.llm_concurrency,
               "repeat": args.repeat, "max_rub": args.max_rub, "estimate": est,
               "judge": {"mode": judge, "rubric": "labeling/rubric_judge.md" if judge == "offline" else None,
                         "model": JUDGE_MODEL if judge == "kimi" else None},
               "runs": []}
-    stopped = False
+    out = BENCH / f"report-{started:%Y%m%d-%H%M}.json"
+    state = {"stopped": False}
     for run in range(args.repeat):
         b.reset()
         res_run, costs = {}, {}
-        print(f"\n######## прогон {run + 1}/{args.repeat}")
-        for name in only:
+        t_run = time.monotonic()
+        judge0 = b.budgets["judge"].spent_rub
+        print(f"\n######## прогон {run + 1}/{args.repeat}", flush=True)
+
+        async def section(name: str) -> None:
             if b.remaining() <= 0:
                 res_run[name] = {"summary": {"status": "budget_stop"}, "cases": []}
-                stopped = True
-                continue
-            t, spent0 = time.monotonic(), b.spent()
+                state["stopped"] = True
+                return
+            key = SECTION_BUDGET.get(name)
+            t, before = time.monotonic(), b.budgets[key].spent_rub if key else 0.0
             fn = getattr(b, name)
-            res = await (fn(run) if name in ("insight", "chat") else fn())
-            costs[name] = round(b.spent() - spent0, 3)
+            res = await (fn(run) if name in RUN_SECTIONS else fn())
+            costs[name] = round(b.budgets[key].spent_rub - before, 3) if key else 0.0
             res["summary"]["cost_rub"] = costs[name]
+            res["summary"]["wall_s"] = round(time.monotonic() - t, 1)
             res_run[name] = res
             passed = sum(c.get("pass", False) for c in res["cases"])
-            print(f"== {name}: {passed}/{len(res['cases'])} pass, {time.monotonic() - t:.0f}s, {costs[name]} ₽")
-            print("   " + json.dumps({k: v for k, v in res["summary"].items() if k != "by"}, ensure_ascii=False)[:900])
+            lines = [f"== {name}: {passed}/{len(res['cases'])} pass, {time.monotonic() - t:.0f}s, {costs[name]} ₽",
+                     "   " + json.dumps({k: v for k, v in res["summary"].items() if k != "by"}, ensure_ascii=False)[:900]]
             for c in res["cases"]:
                 if not c.get("pass"):
                     brief = {k: c[k] for k in ("checks", "got", "status", "cosine", "decided_by", "violations")
@@ -786,28 +1561,64 @@ async def main() -> None:
                     if "agreed" in c:
                         brief = {"ndcg@5": c["agreed"]["ndcg@5"], "precision": c["agreed"]["precision"],
                                  "noise": c["agreed"]["noise"][:3], "missed": c["agreed"]["missed"][:3]}
-                    print(f"   ✗ {c['id']}: {json.dumps(brief, ensure_ascii=False)[:500]}")
-        total = sum(sum(c.get("pass", False) for c in s["cases"]) for s in res_run.values())
-        count = sum(len(s["cases"]) for s in res_run.values())
+                    lines.append(f"   ✗ {c['id']}: {json.dumps(brief, ensure_ascii=False)[:500]}")
+            print("\n".join(lines), flush=True)  # одним куском: дорожки идут одновременно
+
+        async def lane(names: list[str]) -> None:
+            for name in names:
+                if name in only:
+                    await section(name)
+
+        if args.sequential:
+            for name in only:
+                await section(name)
+        else:
+            await asyncio.gather(*(lane(names) for names in LANES))
+            await b.latency_pass(run, res_run)
+            for name in ("insight", "chat"):  # выборка времени дописала расход в сводки разделов
+                if name in res_run and "cost_rub" in res_run[name]["summary"]:
+                    costs[name] = res_run[name]["summary"]["cost_rub"]
+            lat = {n: {k: res_run[n]["summary"].get(k) for k in ("latency_sample", "seconds_p50", "seconds_p95",
+                                                                 "llm_calls_p50")} for n in ("insight", "chat") if n in res_run}
+            print(f"== latency (по одному, после дорожек): {json.dumps(lat, ensure_ascii=False)}", flush=True)
+            for name in FINAL:
+                if name in only:
+                    await section(name)
+        b.embedder.save()
+        res_run = {name: res_run[name] for name in SECTIONS if name in res_run}
+        if b.budgets["judge"].spent_rub > judge0:
+            costs["judge"] = round(b.budgets["judge"].spent_rub - judge0, 3)
+        total = sum(sum(c.get("pass", False) for c in s_["cases"]) for s_ in res_run.values())
+        count = sum(len(s_["cases"]) for s_ in res_run.values())
+        tasks = by_task(res_run, data)
         report["runs"].append({"sections": res_run, "cost_rub": {**costs, "total": round(sum(costs.values()), 3)},
-                               "passed": f"{total}/{count}"})
+                               "passed": f"{total}/{count}", "by_task": tasks, "wall_s": round(time.monotonic() - t_run, 1),
+                               "embeddings_cache": {"hits": b.embedder.hits, "misses": b.embedder.misses}})
+        print("ПО ЗАДАЧАМ ML: " + json.dumps(tasks, ensure_ascii=False, default=str)[:2500])
         b.spent_before, spent_run = b.spent(), sum(costs.values())
         for bud in b.budgets.values():
             bud.spent_rub = 0.0
-        print(f"ИТОГО прогона {run + 1}: {total}/{count} примеров, расход {spent_run:.2f} ₽")
+        print(f"ИТОГО прогона {run + 1}: {total}/{count} примеров, расход {spent_run:.2f} ₽, "
+              f"{time.monotonic() - t_run:.0f} с", flush=True)
+        write_report(report, b, only, out, started, state["stopped"])  # после каждого повтора: сбой не теряет отчёт
 
-    # Среднее и разброс метрик по повторам.
+    print(f"\nИТОГО запуска: расход {b.spent_before:.2f} ₽ из потолка {args.max_rub} ₽; отчёт: {out.name}")
+    if b._tools:
+        b._tools.close()
+
+
+def write_report(report: dict, b: "Bench", only: list[str], out: Path, started: datetime, stopped: bool) -> None:
+    """Среднее и разброс метрик по готовым повторам, очередь офлайн-судьи, отчёт на диск."""
     summary = {}
     for name in only:
-        keys = {k for r in report["runs"] for k in flat(r["sections"].get(name, {}).get("summary", {}))}
-        summary[name] = {k: spread([flat(r["sections"][name]["summary"]).get(k) for r in report["runs"]
-                                    if name in r["sections"]]) for k in sorted(keys)}
+        runs = [r for r in report["runs"] if name in r["sections"]]
+        keys = {k for r in runs for k in flat(r["sections"][name].get("summary", {}))}
+        summary[name] = {k: spread([flat(r["sections"][name]["summary"]).get(k) for r in runs]) for k in sorted(keys)}
         summary[name]["pass"] = spread([sum(c.get("pass", False) for c in r["sections"][name]["cases"])
-                                        / max(1, len(r["sections"][name]["cases"])) for r in report["runs"]])
+                                        / max(1, len(r["sections"][name]["cases"])) for r in runs])
     report["summary"] = summary
     report["cost_rub"] = {"total": round(b.spent_before, 3),
                           "per_run": [r["cost_rub"]["total"] for r in report["runs"]], "budget_stop": stopped}
-    out = BENCH / f"report-{started:%Y%m%d-%H%M}.json"
     if b.judge_queue:
         q = BENCH / f"judge-queue-{started:%Y%m%d-%H%M}.jsonl"
         q.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in b.judge_queue), encoding="utf-8")
@@ -815,9 +1626,6 @@ async def main() -> None:
         print(f"очередь офлайн-судьи: {q.name} ({len(b.judge_queue)} кейсов) → labeling/rubric_judge.md, "
               f"затем python -m scripts.bench_judge {out.name} <оценки.jsonl>")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    print(f"\nИТОГО запуска: расход {b.spent_before:.2f} ₽ из потолка {args.max_rub} ₽; отчёт: {out.name}")
-    if b._tools:
-        b._tools.close()
 
 
 if __name__ == "__main__":

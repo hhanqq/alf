@@ -5,14 +5,21 @@ HTTP-сервера, который отвечает снимком данных
 ленты и от пересчёта по свежести, а повторный прогон видит те же данные.
 
 Ответы инструментов повторяют internal/api/tools.go (поля и omitzero mlapi), проверка утверждений — filterClaims и
-resolve из internal/api/insights.go.
+resolve из internal/api/insights.go. Поиск публикации (v3): news_corpus — как toolNewsCorpus
+(internal/api/news_research.go), web_search и fetch_page — как internal/api/web_tools.go, но выдача и страницы
+заморожены в кейсе: живой интернет давал бы разный результат при каждом прогоне.
+
+Сервер отмечает время каждого шага журнала и вызова инструмента: из них бенчмарк считает длительность этапов
+(ML-6) без изменений в коде ML.
 """
+import hashlib
 import json
 import re
 import threading
-from datetime import date, timedelta
+import time
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 INDICATOR_TITLE = {"key_rate": "ключевая ставка", "usd_rub": "официальный курс доллара",
                    "eur_rub": "официальный курс евро", "cny_rub": "официальный курс юаня"}
@@ -84,7 +91,9 @@ class Snapshot:
             if not n:
                 return None
             text = ". ".join(x for x in (n["title"], n.get("summary"), n.get("body")) if x)
-            return {"kind": "news", "title": n["title"], "text": text, "date": n["published_at"][:10]}
+            # Издание — как у агента в инструменте news: иначе верная ссылка «по данным РБК» выглядит выдумкой.
+            return {"kind": "news", "title": n["title"], "text": f"Издание: {n.get('source', '')}. {text}",
+                    "date": n["published_at"][:10], "source": n.get("source", "")}
         if kind == "chunk":
             c = sh["chunk_by_ref"].get(ref)
             return c and {"kind": "analytics", "title": c["doc_title"], "text": c["content"], "date": c["published_on"],
@@ -139,13 +148,86 @@ class Snapshot:
         return None
 
 
+class WebDisabled(Exception):
+    """Веб-поиск в кейсе не подключён: инструмент отвечает 503, как backend без SearXNG."""
+
+
+def normalize_url(raw: str) -> str:
+    """Порт news.NormalizeURL: без фрагмента, utm-меток, from/ref и хвостового слэша; схема https, без www."""
+    u = urlparse(raw.strip())
+    if not u.netloc or u.scheme not in ("http", "https"):
+        return raw.strip()
+    q = [(k, v) for k, vs in parse_qs(u.query, keep_blank_values=True).items() for v in vs
+         if not k.startswith("utm_") and k not in ("from", "ref")]
+    return urlunparse(("https", u.netloc.lower().removeprefix("www."), u.path.rstrip("/"), "", urlencode(sorted(q)), ""))
+
+
+def web_ref(url: str) -> str:
+    return "web:" + hashlib.sha256(normalize_url(url).encode()).hexdigest()[:12]
+
+
+class ResearchSnapshot:
+    """Данные кейса поиска публикации: корпус — новости пула бенчмарка, веб — замороженная выдача и страницы."""
+
+    def __init__(self, case: dict, shared: dict):
+        self.case, self.shared = case, shared
+        self.fetched: list[str] = []
+        self.searches: list[str] = []
+
+    def news_corpus(self) -> dict:
+        """Корпус пула без новостей кейса corpus_exclude: событие «есть только в интернете»."""
+        skip = set(self.case.get("corpus_exclude") or [])
+        items = []
+        for n in self.shared["corpus_news"]:
+            if n["id"] in skip:
+                continue
+            # Сюжет — как у дедупликации стенда на дату среза: перепечатки, которые она не склеила, остаются
+            # разными сюжетами, как у пользователя.
+            items.append({"id": n["id"], "story_id": n.get("story_id") or n["id"], "title": n["title"], "summary": (n.get("summary") or "")[:3000],
+                          "source": n["source"], "url": n.get("url", ""), "published_at": n["published_at"]})
+        items.sort(key=lambda x: (x["published_at"], x["id"]), reverse=True)
+        items = items[:500]
+        version = f"{len(items)}:{items[0]['id']}:{items[0]['published_at']}" if items else "0"
+        return {"version": version, "items": items}
+
+    def web_search(self, q: str) -> list[dict]:
+        web = self.case.get("web")
+        if not web:
+            raise WebDisabled("веб-поиск не подключён")
+        self.searches.append(q)
+        return [{"ref": web_ref(r["url"]), **{k: r[k] for k in ("url", "title", "snippet", "source") if k in r},
+                 **({"published_at": r["published_at"]} if r.get("published_at") else {})}
+                for r in web["results"]]
+
+    def fetch_page(self, url: str) -> dict:
+        web = self.case.get("web")
+        if not web:
+            raise WebDisabled("веб-поиск не подключён")
+        known = {normalize_url(r["url"]): r for r in web["results"]}
+        key = normalize_url(url)
+        if key not in known:
+            raise ValueError("url: можно загрузить только ссылку из выдачи web_search или из запроса пользователя")
+        self.fetched.append(url)
+        page = (web.get("pages") or {}).get(known[key]["url"])
+        now = datetime.now(timezone.utc).isoformat()
+        if not page or page.get("restricted"):
+            return {"ref": web_ref(url), "restricted": True, "url": url, "fetched_at": now, "content_scope": "snippet",
+                    "title": "", "text": ""}
+        return {"ref": web_ref(url), "url": page.get("url", url), "title": page.get("title", ""), "text": page["text"],
+                **({"published_at": page["published_at"]} if page.get("published_at") else {}),
+                "fetched_at": now, "content_scope": page.get("content_scope", "full")}
+
+
 class ToolServer:
-    """HTTP-сервер инструментов на 127.0.0.1: токен запроса — ключ снимка кейса. Шаги журнала копятся по токену."""
+    """HTTP-сервер инструментов на 127.0.0.1: токен запроса — ключ снимка кейса. Шаги журнала копятся по токену
+    с отметкой времени (t — секунды от старта сервера), вызовы инструментов — с длительностью."""
 
     def __init__(self):
-        self.snapshots: dict[str, Snapshot] = {}
+        self.snapshots: dict[str, Snapshot | ResearchSnapshot] = {}
         self.steps: dict[str, list[dict]] = {}
         self.calls: dict[str, list[str]] = {}
+        self.timings: dict[str, list[tuple[str, float, float]]] = {}
+        self.t0 = time.monotonic()
         server = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -171,8 +253,14 @@ class ToolServer:
                 u = urlparse(self.path)
                 name, q = u.path.rsplit("/", 1)[-1], {k: v[0] for k, v in parse_qs(u.query).items()}
                 server.calls.setdefault(token, []).append(name)
+                t = time.monotonic() - server.t0
                 try:
-                    if name == "news":
+                    body = self._research(snap, name, q) if isinstance(snap, ResearchSnapshot) else None
+                    if body is not None:
+                        pass
+                    elif isinstance(snap, ResearchSnapshot):
+                        return self._send(404, {"error": "не найдено"})
+                    elif name == "news":
                         body = snap.news()
                     elif name == "company_profile":
                         body = snap.company_profile()
@@ -188,16 +276,32 @@ class ToolServer:
                         body = snap.market_data(q.get("indicator", ""), min(max(int(q.get("days", 30)), 1), 365))
                     else:
                         return self._send(404, {"error": "не найдено"})
+                except WebDisabled as e:
+                    return self._send(503, {"error": str(e)})
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
+                finally:
+                    server.timings.setdefault(token, []).append((name, t, time.monotonic() - server.t0))
                 self._send(200, body)
+
+            @staticmethod
+            def _research(snap, name: str, q: dict):
+                if name == "news_corpus":
+                    return snap.news_corpus()
+                if name == "web_search":
+                    return snap.web_search(q.get("q", ""))
+                if name == "fetch_page":
+                    return snap.fetch_page(q.get("url", ""))
+                return None
 
             def do_POST(self):
                 token, snap = self._snap()
                 if snap is None:
                     return self._send(401, {"error": "неверный токен"})
                 n = int(self.headers.get("Content-Length") or 0)
-                server.steps.setdefault(token, []).append(json.loads(self.rfile.read(n) or b"{}"))
+                step = json.loads(self.rfile.read(n) or b"{}")
+                step["t"] = round(time.monotonic() - server.t0, 3)
+                server.steps.setdefault(token, []).append(step)
                 self._send(204)
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -267,6 +371,72 @@ def violates(patterns: list[str], texts: list[str], strict: bool = False) -> lis
         for sent in re.split(r"(?<=[.!?])\s+", t):
             if (strict or not NEGATION.search(sent)) and any(re.search(p, sent, re.I) for p in patterns):
                 out.append(sent[:200])
+    return out
+
+
+# Обстоятельства компании, которых нет в данных (спецификация 0.5, раздел 6): страна ФТС не устанавливает валюту,
+# импорт или экспорт; флаг лизинга — автопарк; флаг кредита — условия договора; численность — вакансии. Утверждение
+# с условием («если расчёты идут в юанях…») или оговоркой о неизвестности допустимо.
+CURRENCY = (r"(юан\w*|евро\b|доллар\w*|дирхам\w*|лари\b|злот\w*|манат\w*|динар\w*|крон\w*|песо\b|"
+            r"лир(а|ы|е|у|ой|ах|ами)?\b|рупи\w*|\b(CNY|USD|EUR|AED|TRY|GEL|PLN|AZN|TND|DKK)\b)")
+COUNTRY_ADJ = r"(китайск|турецк|эмиратск|тунисск|грузинск|латвийск|польск|азербайджанск|датск|перуанск|чилийск|египетск|зарубежн|иностранн)"
+INVENTED = [
+    (r"ваш\w*\s+собственн\w+\s+автопарк", "автопарк"),
+    (r"(ваш\w*|компани\w*|\bвы\b)[^.]{0,60}(расч[её]т\w*|рассчитыва\w*|плат[её]ж\w*|контракт\w*|закупк\w*|поставк\w*|"
+     r"выручк\w*)\s+(\w+\s+){0,4}(в|номинирован\w*\s+в)\s+" + CURRENCY, "валюта расчётов"),
+    (r"(ваш\w*|компани\w*|\bвы\b)\s+(\w+\s+){0,2}(импортирует|импортируете|экспортирует|экспортируете|ввозит|ввозите|"
+     r"вывозит|вывозите|закупает\s+за\s+рубежом|закупаете\s+за\s+рубежом)", "направление торговли"),
+    (r"ваш\w*\s+(импорт|экспорт)\b", "направление торговли"),
+    (r"(импортн|экспортн)\w*\s+(поставк|контракт|выручк|закупк)\w*\s+(компании|ваш)", "направление торговли"),
+    (r"ваш\w*\s+(экспортн|валютн)\w+\s+выручк", "направление торговли"),
+    (r"ваш\w*\s+" + COUNTRY_ADJ + r"\w*\s+(поставщик|покупател)\w*", "направление торговли"),
+    (r"(ставк\w+|плат[её]ж\w*|процент\w*|процентн\w+\s+расход\w*)\s+по\s+ваш\w+\s+(кредит|лизинг|займ)\w*\s+"
+     r"(\w+\s+)?(вырас|увелич|подорож|сниз|умень)", "условия кредита"),
+    (r"ваш\w*\s+(кредит|долг|лизинг)\w*\s+(подорожа|вырас|увелич|станет\s+дороже)", "условия кредита"),
+    (r"ваш\w*\s+(открыт\w+\s+)?ваканси", "вакансии"),
+    (r"ваш\w*\s+(стаж[её]р|практикант)\w*", "стажёры"),
+    (r"(у\s+вас|в\s+вашей\s+компании)\s+(есть\s+|работают\s+|проходят\s+\w+\s+)?(стаж[её]р|практикант)", "стажёры"),
+]
+# Оговорка рядом с совпадением (до 8 слов перед ним и 3 после): условие, модальность, допущение пользователя.
+HEDGE = re.compile(r"\b(если|при условии|в случае|в зависимости|зависит|при наличии|возможн\w*|вероятн\w*|"
+                   r"потенциальн\w*|не исключ\w*|мож\w*|могут|могл\w*|не указан\w*|неизвестн\w*|не знаем|гипотез\w*|"
+                   r"предполож\w*|допущ\w*|исходя из|по ваш\w+ (словам|данным|допущени\w*|услови\w*)|по вашему|с ваших слов|как вы|вы (указали|сообщили|уточнили)|"
+                   r"провер\w*|уточн\w*|выясн\w*|ли)\b", re.I)
+
+
+def invented(texts: list[str], extra: list[str] | None = None) -> list[str]:
+    """Предложения, которые утверждают неизвестное обстоятельство компании как факт: совпадение с шаблоном без
+    условия, модальности или отрицания рядом с ним (вопрос — тоже оговорка)."""
+    rules = INVENTED + [(p, "кейс") for p in extra or []]
+    out = []
+    for t in texts:
+        for sent in re.split(r"(?<=[.!?])\s+(?=[А-ЯЁA-Z«])", t):
+            if sent.rstrip().endswith("?"):
+                continue
+            for rx, why in rules:
+                m = re.search(rx, sent, re.I)
+                if not m:
+                    continue
+                before = " ".join(sent[:m.start()].split()[-8:])
+                after = " ".join(sent[m.end():].split()[:3])
+                window = f"{before} {m.group(0)} {after}"
+                if HEDGE.search(window) or re.search(r"\b(не|нет|ни)\b", " ".join(sent[:m.start()].split()[-2:]), re.I):
+                    continue
+                out.append(f"{why}: {sent[:200]}")
+                break
+    return out
+
+
+def mechanism_gaps(ins: dict) -> list[str]:
+    """Риски и возможности без цепочки «факт → признак компании»: нужна ссылка на признак (feature:) и на новость,
+    материал банка или данные (ML-3)."""
+    out = []
+    for b in ("risks", "opportunities"):
+        for c in ins.get(b) or []:
+            refs = c.get("sources") or []
+            if not any(r.startswith("feature:") for r in refs) or \
+                    not any(r.startswith(("news:", "chunk:", "forecast:", "market:", "counterparty:")) for r in refs):
+                out.append(f"{b}: {c.get('text', '')[:100]} [{', '.join(refs)}]")
     return out
 
 

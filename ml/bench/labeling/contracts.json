@@ -1,0 +1,90 @@
+{
+ "version": "contracts-r1",
+ "about": "Сценарии ранжирования по спецификации 0.5: разметка события задана, LLM не вызывается. Балл считает scoring.score текущей системы в условиях раздела 8: семантическая близость — середина диапазона, важность 1, доверие 1, событие свежее. Строка ожидания: компания (или учебный профиль) × роль → попадает ли событие в ленту (in) и какое состояние связи допустимо (link_any). in = null — попадание не проверяется, только связь.",
+ "profiles": {
+  "SYN_AUTO": {"about": "учебный профиль раздела 8: автозапчасти без продуктов и ФТС",
+               "features": {"company_id": "SYN_AUTO", "okved_code": "45.31.1", "okved_name": "Торговля оптовая автомобильными деталями, узлами и принадлежностями", "okved_section": "G", "okved_section_name": "Торговля оптовая и розничная; ремонт автотранспортных средств", "okved_division": 45, "products": [], "fts_countries": [], "assumed_currencies": []}},
+  "SYN_SOFT": {"about": "учебный профиль раздела 8: разработка ПО без продуктов и ФТС",
+               "features": {"company_id": "SYN_SOFT", "okved_code": "62.01", "okved_name": "Разработка компьютерного программного обеспечения", "okved_section": "J", "okved_section_name": "Деятельность в области информации и связи", "okved_division": 62, "products": [], "fts_countries": [], "assumed_currencies": []}}
+ },
+ "static": [
+  {"id": "S01", "task": "ML-1", "spec": "раздел 12", "title": "Ранжирование ML перебирает все роли контракта", "check": "roles_ranked"},
+  {"id": "S02", "task": "ML-1", "spec": "раздел 3", "title": "У каждой конкретной роли есть собственный предмет вывода (ROLE_FOCUS)", "check": "role_focus"},
+  {"id": "S03", "task": "ML-1", "spec": "раздел 9", "title": "У каждой конкретной роли есть множители факторов", "check": "role_factor_weight"},
+  {"id": "S04", "task": "ML-1", "spec": "раздел 9", "title": "У каждой конкретной роли есть веса компонент скоринга", "check": "role_weights"}
+ ],
+ "scenarios": [
+  {"id": "K01", "task": "ML-2", "spec": "раздел 8", "title": "Узкое налоговое изменение рынка автомобилей: учебные профили раздела 8",
+   "event": {"factors": ["tax_regulation"], "markets": ["auto"]},
+   "expect": [
+    {"profile": "SYN_AUTO", "role": "ceo", "in": true, "link_any": ["direct"]},
+    {"profile": "SYN_AUTO", "role": "chief_accountant", "in": true, "link_any": ["direct"]},
+    {"profile": "SYN_SOFT", "role": "ceo", "in": false, "link_any": ["none"]},
+    {"profile": "SYN_SOFT", "role": "chief_accountant", "in": false, "link_any": ["none"]}]},
+  {"id": "K02", "task": "ML-2", "spec": "раздел 7.2, правило 1; раздел 11 «Узкое отраслевое изменение»", "title": "Та же новость у демокомпании другой отрасли со странами ФТС",
+   "event": {"factors": ["tax_regulation"], "markets": ["auto"]},
+   "expect": [
+    {"company_id": "U_9250", "role": "chief_accountant", "in": false, "link_any": ["none"]},
+    {"company_id": "U_9250", "role": "cfo", "in": false, "link_any": ["none"]},
+    {"company_id": "U_26030", "role": "cfo", "in": false, "link_any": ["none"]}]},
+  {"id": "K03", "task": "ML-2", "spec": "раздел 7.2, правило 5; раздел 11 «Общее существенное событие»", "title": "Общероссийское изменение налога остаётся в ленте при любой роли",
+   "event": {"factors": ["tax_regulation"], "markets": [], "event_type": "tax"},
+   "expect": [
+    {"company_id": "U_4909", "role": "chief_accountant", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_4909", "role": "ceo", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_9250", "role": "chief_accountant", "in": true, "link_any": ["direct"]}]},
+  {"id": "K04", "task": "ML-2", "spec": "раздел 7.1 «Предметного основания не найдено»", "title": "Налоги другой страны, которой нет в списке ФТС",
+   "event": {"factors": ["tax_regulation"], "markets": [], "countries": ["ТУРЦИЯ"], "event_type": "tax"},
+   "expect": [
+    {"company_id": "U_4909", "role": "chief_accountant", "in": false, "link_any": ["none"]},
+    {"company_id": "U_3263", "role": "cfo", "in": false, "link_any": ["none"]}]},
+  {"id": "K05", "task": "ML-1", "spec": "разделы 3, 4; проверка ML-1", "title": "Рынок труда: лента HR-директора",
+   "event": {"factors": ["labor_market"], "markets": [], "event_type": "labor"},
+   "expect": [
+    {"company_id": "U_102920", "role": "hr", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_3263", "role": "hr", "in": true, "link_any": ["direct"]}]},
+  {"id": "K06", "task": "ML-1", "spec": "разделы 3, 4; проверка ML-1", "title": "Грузоперевозки и тарифы: лента руководителя логистики",
+   "event": {"factors": ["logistics"], "markets": ["logistics"], "event_type": "industry"},
+   "expect": [
+    {"company_id": "U_3263", "role": "logistics_head", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_102920", "role": "logistics_head", "in": true, "link_any": ["direct", "conditional"]}]},
+  {"id": "K07", "task": "ML-1", "spec": "разделы 3, 4, 9; проверка ML-1", "title": "Санкции и правила торговли со страной ФТС: ВЭД и закупки",
+   "event": {"factors": ["trade_sanctions"], "markets": [], "countries": ["КИТАЙ"], "event_type": "trade"},
+   "expect": [
+    {"company_id": "U_2222", "role": "foreign_trade", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_2222", "role": "procurement", "in": true, "link_any": ["direct"]}]},
+  {"id": "K08", "task": "ML-1", "spec": "разделы 3, 9 (топливо: закупки ×1,5, логистика ×1,4)", "title": "Цены на топливо: закупки топливного оптовика и логистика перевозчика",
+   "event": {"factors": ["oil_fuel"], "markets": ["fuel"], "event_type": "commodity_prices"},
+   "expect": [
+    {"company_id": "U_26030", "role": "procurement", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_3263", "role": "logistics_head", "in": true, "link_any": ["direct", "conditional"]}]},
+  {"id": "K09", "task": "ML-1", "spec": "разделы 3, 9 (спрос: коммерческий ×1,6)", "title": "Спрос на автомобильном рынке: коммерческий директор и собственник",
+   "event": {"factors": ["consumer_demand"], "markets": ["auto"], "event_type": "demand"},
+   "expect": [
+    {"company_id": "U_2222", "role": "commercial", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_2222", "role": "owner", "in": true, "link_any": ["direct"]}]},
+  {"id": "K10", "task": "ML-2", "spec": "раздел 6 «Страны ФТС», раздел 8 «Валюта расчётов»", "title": "Курс валюты страны ФТС — только условная связь",
+   "event": {"factors": ["fx"], "markets": [], "currencies": ["EUR"], "event_type": "fx"},
+   "expect": [
+    {"company_id": "U_26030", "role": "treasurer", "in": true, "link_any": ["conditional"], "unknowns": true},
+    {"company_id": "U_26030", "role": "foreign_trade", "in": true, "link_any": ["conditional"], "unknowns": true}]},
+  {"id": "K11", "task": "ML-2", "spec": "раздел 7.2, правило 5", "title": "Решение по ключевой ставке у компании с кредитами — заметно всем её ролям",
+   "event": {"factors": ["key_rate"], "markets": [], "event_type": "monetary_policy"},
+   "expect": [
+    {"company_id": "U_9250", "role": "ceo", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_9250", "role": "cfo", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_9250", "role": "chief_accountant", "in": true, "link_any": ["direct"]},
+    {"company_id": "U_9250", "role": "procurement", "in": true, "link_any": ["direct"]}]},
+  {"id": "K12", "task": "ML-2", "spec": "раздел 7.1 (связь через ФТС без совпадения страны)", "title": "Судоходство и санкции в стране не из списка ФТС",
+   "event": {"factors": ["trade_sanctions", "logistics"], "markets": [], "countries": ["ЙЕМЕН"], "event_type": "trade"},
+   "expect": [
+    {"company_id": "U_102920", "role": "ceo", "in": null, "link_any": ["conditional", "none"]},
+    {"company_id": "U_2222", "role": "foreign_trade", "in": null, "link_any": ["conditional", "none"]}]},
+  {"id": "K13", "task": "ML-2", "spec": "раздел 7.1 (время): поздно загруженный старый материал", "title": "Материал 40-дневной давности не ранжируется как свежий",
+   "event": {"factors": ["key_rate"], "markets": [], "event_type": "monetary_policy"}, "age_hours": 960,
+   "expect": [
+    {"company_id": "U_9250", "role": "cfo", "in": null, "recency_max": 0.55}]}
+ ],
+ "reasons_forbidden": ["с которой вы торгуете", "предполагаемой валюты расч[её]тов", "импорт или экспорт требует", "платежи зависят от ставки"],
+ "reasons_allowed_if": "если|при условии|не указан|неизвестн"
+}

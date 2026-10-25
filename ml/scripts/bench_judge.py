@@ -35,7 +35,7 @@ def requeue(report_path: Path, bench_file: str) -> None:
               "forecast_by_ref": {f["ref"]: f for f in ts["forecasts"]}}
     qpath = BENCH / report["judge"]["queue"]
     queue = {q["item"]: q for q in load_jsonl(qpath)}
-    chat_insight = {c["id"]: c["insight"] for c in data["chat"]}
+    chat_insight = {c["id"]: c.get("snapshot") or c["insight"] for c in data["chat"]}  # v3: готовый разбор кейса
     for run in report["runs"]:
         for name in ("insight", "chat"):
             for c in run["sections"].get(name, {}).get("cases", []):
@@ -50,7 +50,7 @@ def requeue(report_path: Path, bench_file: str) -> None:
                     s = snap.resolve(r)
                     if s:
                         src[r] = {k: s[k] for k in ("kind", "title", "date", "text") if k in s}
-                        src[r]["text"] = src[r]["text"][:4000]
+                        src[r]["text"] = src[r]["text"][:12000]
                 queue[key]["sources"] = src
     qpath.write_text("".join(json.dumps(q, ensure_ascii=False) + "\n" for q in queue.values()), encoding="utf-8")
     print(f"очередь пересобрана: {qpath.name}, {len(queue)} кейсов")
@@ -111,6 +111,25 @@ def main() -> None:
                 "sd": round(statistics.pstdev(vals), 3) if len(vals) > 1 else 0.0}
             report["summary"][name]["critical"] = {"mean": round(statistics.mean(crit), 2), "min": min(crit),
                                                    "max": max(crit)}
+    # Группы согласованности ролей (v3, ML-4): оценка группы — критерии S1–S3 по всем ответам группы сразу.
+    for run in report["runs"]:
+        sec = run["sections"].get("insight") or {}
+        groups = sec.get("groups") or []
+        for g in groups:
+            key = (g.get("judge") or {}).get("queued")
+            j = judged.get(key) if key else None
+            if key and not j:
+                missing.append(key)
+            if not j:
+                continue
+            n = len(queue[key]["criteria"])
+            scores = [max(0, min(2, int(x.get("score", 0)))) for x in j.get("scores") or []][:n]
+            g["judge"] = {"queued": key, "by": args.by, "score": round(sum(scores) / (2 * n), 3) if n else 0.0,
+                          "critical": j.get("critical") or [], "details": j.get("scores")}
+            used += 1
+        ok = [g for g in groups if "score" in (g.get("judge") or {})]
+        if ok and "consistency" in sec.get("summary", {}):
+            sec["summary"]["consistency"]["judge_score"] = round(statistics.mean(g["judge"]["score"] for g in ok), 3)
     report["judge"].update({"by": args.by, "judged": used, "missing": missing})
     rp.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"оценки: {used} кейсов, без оценки: {len(missing)}; отчёт обновлён: {rp.name}")

@@ -2,11 +2,12 @@
 
   python -m scripts.bench_review export [--html bench/labeling/review/review.html]
                                         [--judge-queue judge-queue-….jsonl --judged оценки.jsonl]
-      Элементы сверки: расхождения (pending), аудит согласованных меток (audit), кейсы разборов и чата (case),
-      20% оценок офлайн-судьи (judge). Страница — один HTML-файл с данными внутри (шаблон scripts/review_template.html),
+      Элементы сверки: расхождения (pending), аудит согласованных меток (audit), кейсы разборов, чата и поиска
+      события (case), 20% оценок офлайн-судьи (judge). v3: метка связи «компания × новость» (links) сверяется целиком —
+      связь, направление, «важно всей компании» и оценки ролей; ленты D/L из неё отдельно не выгружаются. Страница — один HTML-файл с данными внутри (шаблон scripts/review_template.html),
       открывается в браузере без сети; решения хранятся в браузере и выгружаются кнопкой в decisions-*.json.
   python -m scripts.bench_review apply decisions-a.json [decisions-b.json …]
-      Решения → bench/benchmark-v2.json (из нескольких файлов — более позднее по времени): метка становится status
+      Решения → bench/benchmark-v3.json (--file; из нескольких файлов — более позднее по времени): метка становится status
       "resolved" (или меняется по аудиту), кейс — "resolved" (верный), "pending" с комментарием (нужна правка) или
       "dropped" (убрать). Решения по оценкам судьи — в labeling/judge_audit.json.
 """
@@ -51,6 +52,8 @@ def export(data: dict, judge_queue: Path | None, judged: Path | None) -> dict:
                 why_a=c.get("note", ""), proposal=c.get("proposal") if kind == "pending" else None,
                 proposal_why=c.get("proposal_why", ""))
     for c in data["rank"]:
+        if c.get("layer") == "link-r2":  # ленты D/L — из меток связи, сверяются там (раздел link)
+            continue
         for nid, p in c["pending"].items():
             add(id=f"rank-{c['id']}-{nid}", kind="pending", section="rank", case=c["id"], company_id=c["company_id"],
                 role=c["role"], body={"news": news_view(news[int(nid)])}, a=p["a"], b=p["b"], why_a=p["why_a"],
@@ -72,19 +75,52 @@ def export(data: dict, judge_queue: Path | None, judged: Path | None) -> dict:
         for r in c.get("audit") or []:
             add(id=f"rt-{c['id']}-{r['ref'].split(':')[1]}", kind="audit", section="retrieval", case=c["id"],
                 body=frag(r["ref"], c["query"]), a=r["grade"], why_a=r.get("quote", ""))
+    for cid, blk in (data.get("links") or {}).items():
+        for nid, m in blk["items"].items():
+            if m["status"] != "pending" and not m.get("audit"):
+                continue
+            kind = "pending" if m["status"] == "pending" else "audit"
+            add(id=f"link-{cid}-{nid}", kind=kind, section="link", case=cid, company_id=cid,
+                role=", ".join(blk["roles"]), body={"news": news_view(news[int(nid)])},
+                a=m.get("label_a") if kind == "pending" else link_label(m),
+                b=m.get("label_b") if kind == "pending" else None,
+                why_a=m["why_a"], why_b=m["why_b"] if kind == "pending" else "",
+                proposal=m.get("proposal") if kind == "pending" else None, proposal_why=m.get("proposal_why", ""))
     snaps = data["tool_snapshots"]["cases"]
     for c in data["insight"]:
         sn = snaps[c["id"]]
-        checks = json.dumps({k: c[k] for k in ("bank_docs_any", "must_any", "must_not")}, ensure_ascii=False, indent=1)
+        checks = json.dumps({k: c[k] for k in ("bank_docs_any", "must_any", "must_not", "risks_expect",
+                                               "opportunities_expect", "hint_limitation", "hint_invented", "group") if k in c},
+                            ensure_ascii=False, indent=1)
         add(id=f"case-{c['id']}", kind="case", section="insight", case=c["id"], company_id=c["company_id"], role=c["role"],
             headline=f"Разбор: {sn['news']['title']}", body={"news": news_view(sn["news"]), "rubric": c["rubric"],
                                                               "checks": checks, "review": review_text(c.get("review"))})
     for c in data["chat"]:
-        ins = next(i for i in data["insight"] if i["id"] == c["insight"])
-        checks = json.dumps({k: c[k] for k in ("refs_docs_any", "must_any", "must_not")}, ensure_ascii=False, indent=1)
-        add(id=f"case-{c['id']}", kind="case", section="chat", case=c["id"], company_id=ins["company_id"], role=ins["role"],
-            headline=f"Вопрос к разбору {c['insight']}", body={"question": c["question"], "rubric": c["rubric"],
-                                                               "checks": checks, "review": review_text(c.get("review"))})
+        sn = snaps[c.get("snapshot") or c["insight"]]
+        checks = json.dumps({k: c[k] for k in ("refs_docs_any", "must_any", "must_not", "planted", "llm_calls_max", "hint_any", "hint_not")
+                             if k in c}, ensure_ascii=False, indent=1)
+        hist = "\n".join(("Пользователь: " if m["role"] == "user" else "Ассистент: ") + m["content"]
+                          for m in c.get("history") or [])
+        add(id=f"case-{c['id']}", kind="case", section="chat", case=c["id"], company_id=sn["profile"]["company_id"],
+            role=sn["role"], headline=f"Вопрос к разбору {c.get('insight_fixed') or c['insight']}",
+            body={"question": c["question"], "answer": ("История диалога:\n" + hist) if hist else None,
+                  "rubric": c["rubric"], "checks": checks, "review": review_text(c.get("review"))})
+    for c in data.get("research") or []:
+        exp = c["expected"]
+        web = [r["title"] + " — " + r["url"] for r in (c.get("web") or {}).get("results", [])]
+        expected = ["Итог: " + ", ".join(exp["outcome_any"])]
+        if exp.get("news_ids"):
+            expected.append("Ожидаемые новости корпуса: " + "; ".join(
+                f"{i}: {news[i]['title'][:70]}" for i in exp["news_ids"] if i in news))
+        if exp.get("match_urls"):
+            expected.append("Должна подтвердить: " + ", ".join(exp["match_urls"]))
+        if exp.get("not_match_urls"):
+            expected.append("Не должна стать подтверждением: " + ", ".join(exp["not_match_urls"]))
+        add(id=f"case-{c['id']}", kind="case", section="research", case=c["id"],
+            headline=f"Поиск события ({c['kind']})",
+            body={"question": c["query"], "rubric": expected,
+                  "answer": ("Веб-выдача:\n" + "\n".join(web)) if web else None,
+                  "review": review_text(c.get("review"))})
     if judge_queue and judged:
         queue = [json.loads(x) for x in judge_queue.read_text(encoding="utf-8").splitlines() if x.strip()]
         marks = {j["item"]: j for j in (json.loads(x) for x in judged.read_text(encoding="utf-8").splitlines() if x.strip())}
@@ -102,6 +138,28 @@ def export(data: dict, judge_queue: Path | None, judged: Path | None) -> dict:
                       "answer": answer, "rubric": scored + [f"Критические ошибки по мнению судьи: {'; '.join(m.get('critical') or []) or 'нет'}"]})
     profiles = {p["company_id"]: f"{p['text']}" for p in data["profiles"]}
     return {"items": items, "profiles": profiles}
+
+
+def link_label(m: dict) -> dict:
+    """Согласованная метка связи в виде одной метки разметчика."""
+    return {"link": m["link"].get("value"), "tone": m["tone"].get("value"), "company_wide": m["company_wide"].get("value"),
+            "basis": m.get("basis"), "unknown": "; ".join(m.get("unknown") or []),
+            "grades": {r: g.get("value") for r, g in m["grades"].items()}}
+
+
+def set_link(data: dict, cid: str, nid: str, label: dict) -> None:
+    """Решение по метке связи → поля метки и оценки ролей в лентах D/L этой компании."""
+    m = data["links"][cid]["items"][nid]
+    for f in ("link", "tone", "company_wide"):
+        m[f] = {"status": "resolved", "value": label[f]}
+    m["grades"] = {r: {"status": "resolved", "value": int(g)} for r, g in (label.get("grades") or {}).items()}
+    m["status"] = "resolved"
+    for c in data["rank"]:
+        if c.get("layer") == "link-r2" and c["company_id"] == cid and c["role"] in m["grades"]:
+            c["grades"][nid] = m["grades"][c["role"]]["value"]
+            c["pending"].pop(nid, None)
+            if not c["pending"]:
+                c["status"] = "resolved"
 
 
 def review_text(r: dict | None) -> str:
@@ -179,7 +237,19 @@ def apply(data: dict, decisions: list[dict]) -> dict:
             stats["applied"] += 1
         if not c["pending"] and c["status"] == "pending":
             c["status"] = "resolved"
-    for c in data["insight"] + data["chat"]:
+    for cid, blk in (data.get("links") or {}).items():
+        for nid, m in blk["items"].items():
+            d = by_id.get(f"link-{cid}-{nid}")
+            if not d:
+                continue
+            label = {"a": m.get("label_a"), "b": m.get("label_b"), "proposal": m.get("proposal")}.get(d["choice"])
+            if label:
+                set_link(data, cid, nid, label)
+            elif d["choice"] == "fix":
+                m["status"] = "pending"
+            m["review_comment"] = d.get("comment", "")
+            stats["applied"] += 1
+    for c in data["insight"] + data["chat"] + (data.get("research") or []):
         d = by_id.get(f"case-{c['id']}")
         if d:
             c["status"] = {"ok": "resolved", "drop": "dropped"}.get(d["choice"], "pending")
@@ -195,7 +265,7 @@ def main() -> None:
     ap.add_argument("decisions", nargs="*", help="apply: файлы решений decisions-*.json")
     ap.add_argument("--html", default=str(BENCH / "labeling" / "review" / "review.html"),
                     help="export: куда записать локальную страницу сверки")
-    ap.add_argument("--file", default="benchmark-v2.json")
+    ap.add_argument("--file", default="benchmark-v3.json")
     ap.add_argument("--judge-queue")
     ap.add_argument("--judged")
     args = ap.parse_args()

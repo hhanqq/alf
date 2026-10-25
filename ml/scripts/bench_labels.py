@@ -70,6 +70,25 @@ def kappa_report(section: str, a_rows: list[dict], b_rows: list[dict]) -> dict:
         out["kappa"] = kappa(sa, sb, None, [False, True])
         out["agree"] = round(sum(x == y for x, y in zip(sa, sb)) / len(pr), 3) if pr else None
         out["type_agree"] = round(sum(x["type"] == y["type"] for x, y in pr) / len(pr), 3) if pr else None
+    elif section == "link":
+        la, lb = [x["link"] for x, _ in pr], [y["link"] for _, y in pr]
+        out["kappa_link"] = kappa(la, lb, None, LINKS)
+        out["agree_link"] = round(sum(x == y for x, y in zip(la, lb)) / len(pr), 3) if pr else None
+        # Связь «есть / нет» — главное для ленты: direct и conditional вместе.
+        out["kappa_linked"] = kappa([x != "none" for x in la], [y != "none" for y in lb], None, [False, True])
+        both = [(x, y) for x, y in pr if x["link"] != "none" and y["link"] != "none"]
+        out["kappa_tone"] = kappa([x["tone"] for x, _ in both], [y["tone"] for _, y in both], None, TONES)
+        out["agree_tone"] = round(sum(x["tone"] == y["tone"] for x, y in both) / len(both), 3) if both else None
+        out["kappa_company_wide"] = kappa([bool(x.get("company_wide")) for x, _ in pr],
+                                          [bool(y.get("company_wide")) for _, y in pr], None, [False, True])
+        ga, gb = [], []
+        for x, y in pr:
+            for role in sorted(set(x.get("grades") or {}) & set(y.get("grades") or {})):
+                ga.append(int(x["grades"][role]))
+                gb.append(int(y["grades"][role]))
+        out["kappa_w_grades"] = kappa(ga, gb, "quadratic", [0, 1, 2])
+        out["agree_grades"] = round(sum(x == y for x, y in zip(ga, gb)) / len(ga), 3) if ga else None
+        out["dist_link_a"], out["dist_link_b"] = dict(Counter(la)), dict(Counter(lb))
     elif section == "classify":
         ra, rb = [bool(x["relevant"]) for x, _ in pr], [bool(y["relevant"]) for _, y in pr]
         out["kappa_relevant"] = kappa(ra, rb, None, [False, True])
@@ -116,6 +135,37 @@ def merge_dedup(a: dict, b: dict) -> dict:
                 f"{a['type']}|{b['type']}", "why": a.get("why", "")}
     return {"status": "pending", "a": {"same": a["same"], "type": a["type"], "why": a.get("why", "")},
             "b": {"same": b["same"], "type": b["type"], "why": b.get("why", "")}}
+
+
+LINKS = ["direct", "conditional", "none"]
+TONES = ["risk", "opportunity", "mixed", "unknown"]
+
+
+def merge_link(a: dict, b: dict) -> dict:
+    """Метка «компания × новость» (rubric_link.md): каждое поле сводится отдельно — связь, направление,
+    «важно всей компании» и оценка каждой роли. Совпало — agreed, иначе pending с обеими метками."""
+    def field(x, y) -> dict:
+        return {"status": "agreed", "value": x} if x == y else {"status": "pending", "a": x, "b": y}
+
+    out = {"link": field(a["link"], b["link"]),
+           "company_wide": field(bool(a.get("company_wide")), bool(b.get("company_wide"))),
+           "basis": list(dict.fromkeys([*(a.get("basis") or []), *(b.get("basis") or [])])),
+           "unknown": [u for u in dict.fromkeys([a.get("unknown") or "", b.get("unknown") or ""]) if u],
+           "why_a": a.get("why", ""), "why_b": b.get("why", ""), "grades": {}}
+    # Направление — только при связи у обоих; без связи направление не оценивается.
+    if a["link"] != "none" and b["link"] != "none":
+        out["tone"] = field(a["tone"], b["tone"])
+    elif a["link"] == "none" and b["link"] == "none":
+        out["tone"] = {"status": "agreed", "value": "unknown"}
+    else:
+        out["tone"] = {"status": "pending", "a": a["tone"] if a["link"] != "none" else "unknown",
+                       "b": b["tone"] if b["link"] != "none" else "unknown"}
+    ga, gb = a.get("grades") or {}, b.get("grades") or {}
+    for role in sorted(set(ga) | set(gb)):
+        out["grades"][role] = field(int(ga.get(role, 0)), int(gb.get(role, 0)))
+    fields = [out["link"], out["company_wide"], out["tone"], *out["grades"].values()]
+    out["status"] = "agreed" if all(f["status"] == "agreed" for f in fields) else "pending"
+    return out
 
 
 def merge_classify(a: dict, b: dict) -> dict:

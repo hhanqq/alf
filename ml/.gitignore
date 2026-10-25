@@ -3,3 +3,4 @@ __pycache__/
 bench/report-*.json
 bench/judge-queue-*.jsonl
 bench/judged-*.jsonl
+bench/cache/
