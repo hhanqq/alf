@@ -89,16 +89,16 @@ type Enrichment struct {
 	OkvedDivisions []int    `json:"okved_divisions"` // 01..99
 	// Markets — рынки события из закрытого списка ML (ml/app/markets.py). nil — разметка до rank-v5:
 	// скоринг сравнивает по классам ОКВЭД; пустой список — событие без конкретного рынка.
-	Markets []string `json:"markets"`
-	Impact  string   `json:"impact,omitzero"` // механизм влияния одной фразой
-	Countries      []string `json:"countries"`       // как в данных ФТС: КИТАЙ, ТУРЦИЯ ...
-	Currencies     []string `json:"currencies"`      // ISO: CNY, USD ...
-	Commodities    []string `json:"commodities"`
-	Entities       []Entity `json:"entities"`
-	KeyFacts       []string `json:"key_facts"`
-	Importance     float64  `json:"importance"` // 0..1
-	Model          string   `json:"model"`
-	PromptVersion  string   `json:"prompt_version"`
+	Markets       []string `json:"markets"`
+	Impact        string   `json:"impact,omitzero"` // механизм влияния одной фразой
+	Countries     []string `json:"countries"`       // как в данных ФТС: КИТАЙ, ТУРЦИЯ ...
+	Currencies    []string `json:"currencies"`      // ISO: CNY, USD ...
+	Commodities   []string `json:"commodities"`
+	Entities      []Entity `json:"entities"`
+	KeyFacts      []string `json:"key_facts"`
+	Importance    float64  `json:"importance"` // 0..1
+	Model         string   `json:"model"`
+	PromptVersion string   `json:"prompt_version"`
 }
 
 type Entity struct {
