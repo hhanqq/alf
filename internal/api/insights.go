@@ -73,9 +73,7 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 	}
 	send("run", map[string]int64{"run_id": runID})
 
-	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
-	ins, err := s.ml.Insight(runCtx, mlapi.InsightRequest{
+	ins, err := s.ml.Insight(ctx, mlapi.InsightRequest{
 		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: storyID, NewsID: newsID,
 		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
 	}, func(st mlapi.Step) { send("step", st) })

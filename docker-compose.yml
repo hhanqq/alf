@@ -6,6 +6,10 @@ x-go: &go
   environment: &go-env
     DATABASE_URL: postgres://${POSTGRES_USER:-alf}:${POSTGRES_PASSWORD:-alf}@postgres:5432/${POSTGRES_DB:-alf}?sslmode=disable
     ML_URL: ${ML_URL:-http://ml:8090}
+    # Сколько backend ждёт ML: /v1/rank — с запасом на первый запуск, когда ML считает эмбеддинги всех профилей.
+    ML_RANK_TIMEOUT: ${ML_RANK_TIMEOUT:-15m}
+    ML_INSIGHT_TIMEOUT: ${ML_INSIGHT_TIMEOUT:-10m}
+    ML_CHAT_TIMEOUT: ${ML_CHAT_TIMEOUT:-3m}
 
 services:
   postgres:

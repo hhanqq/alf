@@ -26,6 +26,11 @@ func main() {
 	defer stop()
 	log := slog.Default()
 
+	mlTimeouts, err := mlapi.TimeoutsFromEnv()
+	if err != nil {
+		log.Warn("ml timeouts", "err", err)
+	}
+
 	pool, err := db.Open(ctx)
 	if err != nil {
 		log.Error("open db", "err", err)
@@ -34,7 +39,7 @@ func main() {
 	defer pool.Close()
 
 	p := pipeline.New(pipeline.DefaultConfig(), pool,
-		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090")), log)
+		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts), log)
 
 	if *rescore > 0 {
 		n, err := p.Rescore(ctx, *rescore)

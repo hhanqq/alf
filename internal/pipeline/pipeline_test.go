@@ -214,3 +214,46 @@ func TestRunOnceStoresRankResults(t *testing.T) {
 		t.Errorf("feed = %v (one story, best score of its news), err %v", feed, err)
 	}
 }
+
+// duplicate_of принимается, только если исходная новость в ленте и в окне сюжета: иначе это ошибка ML
+// (например, индекс ML пережил пересоздание БД) и новость открывает свой сюжет.
+func TestDuplicateOfValidation(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+		INSERT INTO companies (id) VALUES ('C1');
+		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash)
+			VALUES ('C1', '{"company_id": "C1"}', 'профиль', 'h');
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (10, 'старый'), (12, 'свежий');
+		INSERT INTO news (id, source_id, url, title, published_at, story_id, status) OVERRIDING SYSTEM VALUE VALUES
+			(10, 'demo', 'demo://10', 'давняя', now() - interval '10 days', 10, 'matched'),
+			(11, 'demo', 'demo://11', 'спорт', now() - interval '2 hours', NULL, 'skipped'),
+			(12, 'demo', 'demo://12', 'исходная', now() - interval '3 hours', 12, 'matched'),
+			(1, 'demo', 'demo://1', 'к давней', now() - interval '1 hour', NULL, 'new'),
+			(2, 'demo', 'demo://2', 'к спорту', now() - interval '1 hour', NULL, 'new'),
+			(3, 'demo', 'demo://3', 'к исходной', now() - interval '1 hour', NULL, 'new')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup := map[int64]int64{1: 10, 2: 11, 3: 12}
+	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			resp.Results = append(resp.Results, mlapi.RankResult{NewsID: n.ID, Status: mlapi.RankRanked, DuplicateOf: dup[n.ID]})
+		}
+		return resp
+	})
+	p := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler))
+	if _, err := p.RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT id::text || ':' || (story_id IN (10, 11, 12))::text ||
+		CASE WHEN story_id = 12 THEN ':12' ELSE '' END FROM news WHERE id IN (1, 2, 3) ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if want := []string{"1:false", "2:false", "3:true:12"}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("stories = %v, want %v (err %v)", got, want, err)
+	}
+}
