@@ -18,12 +18,14 @@ import (
 // Agent — детерминированный агент заглушки: план → инструменты и поиск → разбор → самопроверка.
 // Данные компании — через Tool API, аналитика банка — через собственный индекс Search.
 type Agent struct {
-	Search *Search
+	Search     *Search
+	NewsSearch *NewsSearch
 }
 
 // state — общий контекст запуска: результаты шагов, на которые опираются следующие шаги.
 type state struct {
 	news       mlapi.ToolNews
+	related    []mlapi.ToolNews
 	profile    mlapi.ToolProfile
 	features   profile.Features
 	relevance  mlapi.ToolRelevance
@@ -59,6 +61,12 @@ func (a Agent) Run(ctx context.Context, req mlapi.InsightRequest, emit func(mlap
 		return mlapi.Insight{}, err
 	}
 	step("tool", "Новость", s.news.Title)
+	if s.related, err = relatedPublications(ctx, t); err != nil {
+		return mlapi.Insight{}, err
+	}
+	if len(s.related) > 0 {
+		step("tool", "Связанные публикации", fmt.Sprintf("Найдено публикаций для контекста: %d", len(s.related)))
+	}
 
 	if s.profile, err = toolGet[mlapi.ToolProfile](ctx, t, "company_profile", nil); err != nil {
 		return mlapi.Insight{}, err
@@ -194,6 +202,12 @@ func compose(s state) mlapi.Insight {
 	}
 	for _, f := range facts {
 		ins.WhatHappened = append(ins.WhatHappened, mlapi.Claim{Text: f, Kind: mlapi.KindFact, Sources: []string{newsRef}})
+	}
+	for _, related := range s.related {
+		ins.WhatHappened = append(ins.WhatHappened, relatedPublicationClaim(related))
+	}
+	if len(s.related) > 0 {
+		ins.Limitations = append(ins.Limitations, "Связанные публикации найдены по смысловой близости. Их совпадение по теме не подтверждает каждое утверждение основной новости.")
 	}
 	for _, m := range s.markets {
 		ins.WhatHappened = append(ins.WhatHappened, mlapi.Claim{Text: marketFact(m), Kind: mlapi.KindFact, Sources: []string{m.Ref}})

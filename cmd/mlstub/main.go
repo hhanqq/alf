@@ -34,7 +34,7 @@ func main() {
 		cfg.StorySim = v
 	}
 	ranker := mlstub.NewRanker(cfg, emb)
-	agent := mlstub.Agent{Search: mlstub.NewSearch(emb)}
+	agent := mlstub.Agent{Search: mlstub.NewSearch(emb), NewsSearch: mlstub.NewNewsSearch(emb)}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -50,6 +50,21 @@ func main() {
 		resp, err := ranker.Rank(r.Context(), req)
 		if err != nil {
 			log.Error("rank", "news", len(req.News), "err", err)
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		writeJSON(w, resp)
+	})
+
+	mux.HandleFunc("POST /v1/research", func(w http.ResponseWriter, r *http.Request) {
+		var req mlapi.ResearchRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&req); err != nil {
+			http.Error(w, "неверный запрос поиска", http.StatusBadRequest)
+			return
+		}
+		resp, err := agent.Research(r.Context(), req)
+		if err != nil {
+			log.Error("research", "run", req.RunID, "err", err)
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}

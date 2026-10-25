@@ -1,5 +1,5 @@
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
-import { SourceLogo } from './SourceLogo';
+import { displaySourceName, SourceLogo } from './SourceLogo';
 import './response-sources.css';
 
 export interface ResponseSource {
@@ -59,7 +59,7 @@ export function ResponseSources({ sources, activeRef, onSelect, panelId }: {
             {selected.source.date ? <time dateTime={selected.source.date}>{fmtDay(selected.source.date)}</time> : <span className='assistant-source-note'>Дата не передана</span>}
             {selected.excerpts.map((source, index) => <div className='assistant-source-excerpt' key={index}>
                 {source.page && <span>Страница {source.page}</span>}
-                {source.text && <p>{source.text}</p>}
+                {source.text && <p>{source.kind === 'news' ? displaySourceName({source:source.text}) : source.text}</p>}
             </div>)}
             {!selected.excerpts.some(source => source.text?.trim()) && <p className='assistant-source-note'>Фрагмент не передан. Название и ссылка сами по себе не подтверждают вывод.</p>}
             {selected.excerpts.some(source => source.stale) && <p className='assistant-source-note'>Материал может быть устаревшим — проверьте дату и условия применимости.</p>}

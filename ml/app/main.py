@@ -19,9 +19,11 @@ from .embed import Embedder
 from .llm import LLM, Budget, LLMUnavailable
 from .qdrant import Qdrant, QdrantError
 from .ranker import Ranker
+from .research import NewsResearch
 from .scoring import SemanticRange
 from .stories import NEWS_COLLECTION, QdrantStories, StoryIndex
 from .vectors import PROFILES_COLLECTION, ProfileVectors, QdrantProfiles
+from .tools import ToolError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("ml")
@@ -53,7 +55,8 @@ def build(s: Settings) -> dict:
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                               _models(s.chat_models)))
-    return {"ranker": ranker, "agent": agent, "rank_budget": rank_budget, "insight_budget": insight_budget,
+    return {"ranker": ranker, "agent": agent, "research": NewsResearch(embedder, stories),
+            "rank_budget": rank_budget, "insight_budget": insight_budget,
             "qdrant": qdrant}
 
 
@@ -163,3 +166,14 @@ async def chat(request: Request) -> Response:
     except AgentError as e:
         log.error("chat run=%s: %s", req.get("run_id"), e)
         return JSONResponse({"error": str(e)}, status_code=502)
+
+
+@app.post("/v1/research")
+async def research(request: Request) -> Response:
+    try:
+        return JSONResponse(await request.app.state.c["research"].search(await request.json()))
+    except (ValueError, KeyError, TypeError):
+        return JSONResponse({"error": "неверный запрос поиска"}, status_code=400)
+    except (httpx.HTTPError, QdrantError, ToolError) as e:
+        log.error("research: %s", e)
+        return JSONResponse({"error": "поиск публикаций временно недоступен"}, status_code=503)

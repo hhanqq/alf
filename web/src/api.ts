@@ -51,6 +51,7 @@ export interface Relevance {
 
 export interface FeedItem {
     story_id: number;
+    is_manual?: boolean;
     news_id: number;
     title: string;
     summary: string;
@@ -65,6 +66,16 @@ export interface FeedItem {
     sources: number;
     insight_id: number | null;
 }
+
+export interface NewsResearchResult {
+    research_id: number;
+    query: string;
+    question: string;
+    search_scope: 'corpus' | 'web';
+    ambiguous: boolean;
+    matches: {item: FeedItem; score: number}[];
+}
+export interface NewsResearchSelection {research_id:number;item:FeedItem;query:string;question:string}
 
 export interface Counterparty {
     id: string;
@@ -233,9 +244,13 @@ export const api = {
     me: () => request<User>('/api/me'),
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
+    researchNews: (draft: {query: string; question?: string; request_id: string}) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft)}),
+    selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
+    manualEvents: () => request<FeedItem[]>('/api/manual-events'),
+    createManualEvent: (draft: {text: string; source_url?: string; request_id: string}) => request<FeedItem>('/api/manual-events', {method: 'POST', body: JSON.stringify(draft)}),
     story: (id: number) =>
         request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
-    insight: (id: number) => request<InsightView>(`/api/insights/${id}`),
+    insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),
     chat: (id: number, question: string, history: { role: string; content: string }[]) =>
         request<ChatResult>(`/api/insights/${id}/chat`, {
             method: 'POST',

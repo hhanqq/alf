@@ -1,0 +1,170 @@
+{
+  "rows": [
+    {
+      "width": 1920,
+      "values": [
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 422.125,
+          "cardRight": 614.5,
+          "text": "14 %"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 756.984375,
+          "cardRight": 897,
+          "text": "80,54 ₽"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 1039.484375,
+          "cardRight": 1179.5,
+          "text": "90,24 ₽"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 1321.984375,
+          "cardRight": 1462,
+          "text": "12,06 ₽"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "values": [
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 342.125,
+          "cardRight": 667,
+          "text": "14 %"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 809.484375,
+          "cardRight": 1082,
+          "text": "80,54 ₽"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 394.484375,
+          "cardRight": 667,
+          "text": "90,24 ₽"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 809.484375,
+          "cardRight": 1082,
+          "text": "12,06 ₽"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "values": [
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 310.125,
+          "cardRight": 471,
+          "text": "14 %"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 613.484375,
+          "cardRight": 722,
+          "text": "80,54 ₽"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 362.484375,
+          "cardRight": 471,
+          "text": "90,24 ₽"
+        },
+        {
+          "font": "36px",
+          "unit": "22px",
+          "contentRight": 613.484375,
+          "cardRight": 722,
+          "text": "12,06 ₽"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "values": [
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 109.171875,
+          "cardRight": 354,
+          "text": "14 %"
+        },
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 158.53125,
+          "cardRight": 354,
+          "text": "80,54 ₽"
+        },
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 158.53125,
+          "cardRight": 354,
+          "text": "90,24 ₽"
+        },
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 158.53125,
+          "cardRight": 354,
+          "text": "12,06 ₽"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "values": [
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 109.171875,
+          "cardRight": 284,
+          "text": "14 %"
+        },
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 158.53125,
+          "cardRight": 284,
+          "text": "80,54 ₽"
+        },
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 158.53125,
+          "cardRight": 284,
+          "text": "90,24 ₽"
+        },
+        {
+          "font": "34px",
+          "unit": "22px",
+          "contentRight": 158.53125,
+          "cardRight": 284,
+          "text": "12,06 ₽"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

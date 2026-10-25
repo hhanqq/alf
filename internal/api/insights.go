@@ -61,7 +61,8 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 	if r.URL.Query().Get("refresh") != "1" {
 		var cached int64
 		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
-			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role).Scan(&cached)
+			AND (NOT $4::boolean OR model <> 'rules-stub')
+			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache).Scan(&cached)
 		if err == nil {
 			send("done", map[string]any{"insight_id": cached, "cached": true})
 			return
@@ -82,8 +83,8 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 	}
 
 	var runID int64
-	err := s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, story_id, news_id, kind)
-		VALUES ($1, $2, $3, $4, 'insight') RETURNING id`, u.CompanyID, u.ID, key.storyID, newsID).Scan(&runID)
+	err := s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, user_role, story_id, news_id, kind)
+		VALUES ($1, $2, $3, $4, $5, 'insight') RETURNING id`, u.CompanyID, u.ID, u.Role, key.storyID, newsID).Scan(&runID)
 	if err != nil {
 		s.log.Error("create run", "err", err)
 		run.finish("error", map[string]string{"message": "не удалось начать анализ"})
@@ -109,7 +110,7 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 		fail(runID, err, "профиль компании недоступен")
 		return
 	}
-	validation, err := s.validate(saveCtx, &ins, f)
+	validation, err := s.validate(saveCtx, &ins, f, u.Role)
 	if err != nil {
 		s.log.Error("validate insight", "run", runID, "err", err)
 		fail(runID, err, "не удалось проверить источники разбора")
@@ -166,14 +167,14 @@ type Validation struct {
 
 // validate оставляет только существующие источники и проверяет соответствие типа утверждения источнику:
 // позиция банка — только из материалов банка, факт — из новости, рыночных данных или платежей.
-func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features) (Validation, error) {
+func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features, roles ...string) (Validation, error) {
 	var refs []string
 	for _, block := range claimBlocks(ins) {
 		for _, c := range *block {
 			refs = append(refs, c.Sources...)
 		}
 	}
-	known, err := s.resolve(ctx, refs, f)
+	known, err := s.resolve(ctx, refs, f, roles...)
 	if err != nil {
 		return Validation{}, err
 	}
@@ -285,7 +286,8 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		FROM insights i
 		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
 		LEFT JOIN feed_items f ON f.company_id = i.company_id AND f.user_role = i.user_role AND f.story_id = i.story_id
-		WHERE i.id = $1 AND i.company_id = $2`, id, u.CompanyID, u.ID).
+		LEFT JOIN manual_events m ON m.story_id=i.story_id
+		WHERE i.id = $1 AND i.company_id = $2 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
 		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &validation, &runID, &newsID, &v.Feedback)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -297,7 +299,7 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 	}
 	json.Unmarshal(validation, &v.Validation) //nolint:errcheck
 
-	if v.News, err = s.toolNews(ctx, newsID); err != nil {
+	if v.News, err = s.toolNews(ctx, newsID, run{CompanyID: u.CompanyID, Role: u.Role}); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -312,7 +314,7 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 			refs = append(refs, c.Sources...)
 		}
 	}
-	if v.Sources, err = s.resolve(ctx, refs, f); err != nil {
+	if v.Sources, err = s.resolve(ctx, refs, f, u.Role); err != nil {
 		s.serverError(w, r, err)
 		return
 	}
@@ -352,7 +354,32 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, u User) {
 		httpError(w, http.StatusBadRequest, "пустой вопрос")
 		return
 	}
-	ctx := r.Context()
+	res, err := s.answerChat(r.Context(), u, id, req.Question, sanitizeHistory(req.History))
+	if errors.Is(err, errChatML) {
+		httpError(w, http.StatusBadGateway, "ML-сервис не ответил, попробуйте позже")
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, res)
+}
+
+// errChatML — ML не ответил на вопрос: для пользователя это не внутренняя ошибка, а повод повторить позже.
+var errChatML = errors.New("ml chat failed")
+
+// chatResult — проверенный ответ на вопрос по разбору.
+type chatResult struct {
+	RunID      int64              `json:"run_id"`
+	Response   mlapi.ChatResponse `json:"response"`
+	Validation Validation         `json:"validation"`
+	Sources    map[string]Source  `json:"sources"`
+}
+
+// answerChat отвечает на вопрос по разбору insightID в контексте компании и роли u: запуск агента,
+// проверка источников ответа и их расшифровка. Разбор другой компании или чужое ручное событие — pgx.ErrNoRows.
+func (s *Server) answerChat(ctx context.Context, u User, insightID int64, question string, history []mlapi.ChatMessage) (chatResult, error) {
 	var (
 		payload []byte
 		storyID int64
@@ -362,53 +389,47 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, u User) {
 	err := s.db.QueryRow(ctx, `
 		SELECT i.payload, i.story_id, coalesce(ar.news_id, 0) FROM insights i
 		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
-		WHERE i.id = $1 AND i.company_id = $2`, id, u.CompanyID).Scan(&payload, &storyID, &newsID)
+		LEFT JOIN manual_events m ON m.story_id=i.story_id
+		WHERE i.id = $1 AND i.company_id = $2 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, insightID, u.CompanyID, u.Role).Scan(&payload, &storyID, &newsID)
 	if err != nil {
-		s.serverError(w, r, err)
-		return
+		return chatResult{}, err
 	}
 	json.Unmarshal(payload, &ins) //nolint:errcheck
 
-	var runID int64
-	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, story_id, news_id, kind)
-		VALUES ($1, $2, $3, nullif($4, 0), 'chat') RETURNING id`, u.CompanyID, u.ID, storyID, newsID).Scan(&runID)
+	var res chatResult
+	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, user_role, story_id, news_id, kind)
+		VALUES ($1, $2, $3, $4, nullif($5, 0), 'chat') RETURNING id`, u.CompanyID, u.ID, u.Role, storyID, newsID).Scan(&res.RunID)
 	if err != nil {
-		s.serverError(w, r, err)
-		return
+		return chatResult{}, err
 	}
 	resp, err := s.ml.Chat(ctx, mlapi.ChatRequest{
-		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, Insight: ins, NewsID: newsID,
-		Question: req.Question, History: sanitizeHistory(req.History),
-		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
+		RunID: res.RunID, CompanyID: u.CompanyID, UserRole: u.Role, Insight: ins, NewsID: newsID,
+		Question: question, History: history,
+		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(res.RunID)},
 	})
-	s.finishRun(runID, err)
+	s.finishRun(res.RunID, err)
 	if err != nil {
-		s.log.Error("chat", "run", runID, "err", err)
-		httpError(w, http.StatusBadGateway, "ML-сервис не ответил, попробуйте позже")
-		return
+		s.log.Error("chat", "run", res.RunID, "err", err)
+		return chatResult{}, errChatML
 	}
-	f, _, err := s.companyFeatures(r.Context(), u.CompanyID)
+	f, _, err := s.companyFeatures(ctx, u.CompanyID)
 	if err != nil {
-		s.serverError(w, r, err)
-		return
+		return chatResult{}, err
 	}
 	check := mlapi.Insight{WhatHappened: resp.Claims}
-	validation, err := s.validate(ctx, &check, f)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
+	if res.Validation, err = s.validate(ctx, &check, f, u.Role); err != nil {
+		return chatResult{}, err
 	}
 	resp.Claims = check.WhatHappened
 	var refs []string
 	for _, c := range resp.Claims {
 		refs = append(refs, c.Sources...)
 	}
-	sources, err := s.resolve(ctx, refs, f)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
+	if res.Sources, err = s.resolve(ctx, refs, f, u.Role); err != nil {
+		return chatResult{}, err
 	}
-	writeJSON(w, map[string]any{"run_id": runID, "response": resp, "validation": validation, "sources": sources})
+	res.Response = resp
+	return res, nil
 }
 
 var feedbackReasons = map[string]bool{
@@ -466,7 +487,7 @@ func (s *Server) resolveSources(w http.ResponseWriter, r *http.Request, u User) 
 		return
 	}
 	refs := strings.Split(r.URL.Query().Get("refs"), ",")
-	sources, err := s.resolve(r.Context(), refs[:min(len(refs), 100)], f)
+	sources, err := s.resolve(r.Context(), refs[:min(len(refs), 100)], f, u.Role)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -476,7 +497,11 @@ func (s *Server) resolveSources(w http.ResponseWriter, r *http.Request, u User) 
 
 // resolve расшифровывает ссылки. Несуществующие ссылки и чужие контрагенты в результат не попадают;
 // другие ошибки БД возвращаются, чтобы не отбросить верные утверждения из-за сбоя.
-func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features) (map[string]Source, error) {
+func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features, roles ...string) (map[string]Source, error) {
+	role := ""
+	if len(roles) > 0 {
+		role = roles[0]
+	}
 	out := map[string]Source{}
 	for _, ref := range refs {
 		if _, done := out[ref]; done {
@@ -499,8 +524,12 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features)
 			}
 			src.Kind = "news"
 			var published time.Time
-			err = s.db.QueryRow(ctx, `SELECT n.title, src.name, n.url, coalesce(n.published_at, n.fetched_at)
-				FROM news n JOIN sources src ON src.id = n.source_id WHERE n.id = $1`, n).
+			err = s.db.QueryRow(ctx, `SELECT n.title,
+                CASE WHEN m.story_id IS NOT NULL THEN 'Материал добавлен пользователем; внешняя проверка не выполнена. '||coalesce(n.body,'') ELSE src.name END,
+                CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END, coalesce(n.published_at, n.fetched_at)
+                FROM news n JOIN sources src ON src.id = n.source_id
+                LEFT JOIN manual_events m ON m.news_id=n.id
+                WHERE n.id = $1 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, n, f.CompanyID, role).
 				Scan(&src.Title, &src.Text, &src.URL, &published)
 			src.Date = published.Format(time.DateOnly)
 		case "chunk":

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {GaugeArc} from './GaugeArc';
 import './business-widgets.css';
 
 export type ActivityDay = { date: string; label: string; events: number; ready: number };
@@ -66,7 +67,6 @@ export function RollingNumber({ value, durationMs = 1650, className = '', locale
 
 /** Geometry from the user's Alfa reference. Coverage is not financial risk or confidence. */
 export function CoverageGauge({ ready, total, saved = 0, href = '#/news', replayKey = 0 }: { ready: number; total: number; saved?: number; href?: string; replayKey?: number }) {
-  const id = useId().replace(/:/g, '');
   const { ref, entered } = useEntered<HTMLElement>(replayKey);
   const reduced = useReducedMotion();
   const progress = total > 0 ? Math.min(100, Math.max(0, ready / total * 100)) : 0;
@@ -76,12 +76,7 @@ export function CoverageGauge({ ready, total, saved = 0, href = '#/news', replay
   return <section ref={ref} className="u5-coverage" aria-label={`Готово разборов: ${ready} из ${total}`}>
     <a className="u5-widget-title" href={href}><h2>Покрытие разборами</h2><WidgetIcon kind="chevron" /></a>
     <div className="u5-gauge">
-      <svg viewBox="0 0 320 182" aria-hidden="true">
-        <defs><linearGradient id={id} x1="0" y1="1" x2="1" y2="0"><stop stopColor="#cc864d"/><stop offset="1" stopColor="#da777d"/></linearGradient></defs>
-        <path d="M 20 160 A 140 140 0 0 1 300 160" pathLength="100" fill="none" stroke="#f0efed" strokeWidth="5"/>
-        <path className="u5-gauge-track" d="M 20 160 A 140 140 0 0 1 300 160" pathLength="100" fill="none" stroke={`url(#${id})`} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${shown} 100`} opacity={shown > 0 ? 1 : 0}/>
-        {[0,1,2].map(step => { const a=Math.PI-(step+1)*Math.PI/4; return <circle className="u5-gauge-point" key={step} cx={160+140*Math.cos(a)} cy={160-140*Math.sin(a)} r="5" fill={(step+1)*25<=shown?'#c98f70':'#e2dfdb'} stroke="white" strokeWidth="4"/>; })}
-      </svg>
+      <GaugeArc progress={shown}/>
       <div className="u5-gauge-copy"><span className="u5-gauge-mark" aria-hidden="true"><WidgetIcon kind={complete ? 'check' : 'info'} /></span><strong>{total > 0 ? <><RollingNumber value={ready} replayKey={replayKey} /> из {total} готовы</> : 'Пока нет событий'}</strong><p key={state} className="u5-gauge-label">{state === 'full' ? 'У всех событий есть разбор' : state === 'empty' ? 'Покрытие появится, когда в подборке будут события' : 'Откройте событие, чтобы проверить влияние на компанию'}</p></div>
     </div>
     <div className="u5-criteria"><a href={`${href}?filter=ready`}><span>Готовые разборы</span><b>{ready}</b></a><a href={`${href}?filter=new`}><span>Без разбора</span><b>{Math.max(0,total-ready)}</b></a><a href="#/saved"><span>Сохранённое</span><b>{saved}</b></a></div>

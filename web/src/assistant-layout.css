@@ -92,3 +92,8 @@
 .assistant-dialogue>.assistant-question>.assistant-question-control{border:0;box-shadow:none;background:transparent}
 .assistant-question input::placeholder{color:#6d6475;opacity:1}
 @media(max-width:760px){.assistant-dialogue>.assistant-question{padding-bottom:8px}}
+
+/* The new conversation action belongs to history, above saved discussions. */
+.assistant-history-create{margin:0 0 16px}
+.assistant-history-create button{justify-content:center}
+.assistant-history-create svg{width:20px;height:20px}

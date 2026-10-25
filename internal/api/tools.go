@@ -63,7 +63,9 @@ func (s *Server) registerTools(mux *http.ServeMux) {
 		})
 	}
 
-	tool("news", func(r *http.Request, rn run) (any, error) { return s.toolNews(r.Context(), rn.NewsID) })
+	tool("news", func(r *http.Request, rn run) (any, error) { return s.toolNews(r.Context(), rn.NewsID, rn) })
+	tool("news_corpus", s.toolNewsCorpus)
+	tool("related_news", s.toolRelatedNews)
 	tool("company_profile", s.toolProfile)
 	tool("relevance", s.toolRelevance)
 	tool("counterparties", s.toolCounterparties)
@@ -74,6 +76,8 @@ func (s *Server) registerTools(mux *http.ServeMux) {
 	tool("market_data", func(r *http.Request, _ run) (any, error) {
 		return s.marketData(r.Context(), r.URL.Query().Get("indicator"), queryInt(r, "days", 30, 365))
 	})
+	// Веб-поиск и загрузка страниц: свои статусы ответа (лимит, сбой провайдера), журнал запросов в web_requests.
+	s.registerWebTools(mux)
 
 	mux.HandleFunc("POST /internal/tools/log_step", func(w http.ResponseWriter, r *http.Request) {
 		rn, err := s.toolRun(r)
@@ -109,6 +113,8 @@ func checkStep(st mlapi.LogStep) string {
 		return "tokens_in, tokens_out: от 0 до 2^31-1"
 	case st.CostRub < 0 || st.CostRub >= maxStepCost:
 		return "cost_rub: от 0 до 999999"
+	case st.DurationMs < 0 || st.DurationMs > 3_600_000: // дольше часа не живёт токен запуска
+		return "duration_ms: от 0 до 3600000"
 	}
 	return ""
 }
@@ -132,7 +138,7 @@ func (s *Server) toolRun(r *http.Request) (run, error) {
 	}
 	var rn run
 	err = s.db.QueryRow(r.Context(), `
-		SELECT ar.id, ar.company_id, coalesce(u.role, 'cfo'), coalesce(ar.story_id, 0), coalesce(ar.news_id, 0)
+		SELECT ar.id, ar.company_id, coalesce(ar.user_role, u.role, 'cfo'), coalesce(ar.story_id, 0), coalesce(ar.news_id, 0)
 		FROM agent_runs ar LEFT JOIN users u ON u.id = ar.user_id
 		WHERE ar.id = $1 AND ar.started_at > now() - interval '1 hour'`, id).
 		Scan(&rn.ID, &rn.CompanyID, &rn.Role, &rn.StoryID, &rn.NewsID)
@@ -171,7 +177,11 @@ func (s *Server) logToolCall(ctx context.Context, runID int64, name string, args
 // Ошибка журнала только логируется (как у вызовов инструментов), иначе повтор шага ML учёл бы расход дважды.
 func (s *Server) logStep(ctx context.Context, runID int64, st mlapi.LogStep) error {
 	detail, _ := json.Marshal(map[string]any{"title": st.Title, "detail": st.Detail, "model": st.Model})
-	if _, err := s.db.Exec(ctx, insertStep, runID, st.Kind, nil, nil, detail, nil, st.TokensIn, st.TokensOut, st.CostRub, nil); err != nil {
+	var duration *int // ML не прислал длительность — NULL, а не ноль: в процентили не попадает
+	if st.DurationMs > 0 {
+		duration = &st.DurationMs
+	}
+	if _, err := s.db.Exec(ctx, insertStep, runID, st.Kind, nil, nil, detail, nil, st.TokensIn, st.TokensOut, st.CostRub, duration); err != nil {
 		s.log.Warn("log step", "run", runID, "kind", st.Kind, "err", err)
 	}
 	if st.TokensIn+st.TokensOut == 0 && st.CostRub == 0 {
@@ -182,7 +192,12 @@ func (s *Server) logStep(ctx context.Context, runID int64, st mlapi.LogStep) err
 	return err
 }
 
-func (s *Server) toolNews(ctx context.Context, id int64) (mlapi.ToolNews, error) {
+func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.ToolNews, error) {
+	var actor run
+	if len(actors) > 0 {
+		actor = actors[0]
+	}
+	var isManual bool
 	var (
 		n         mlapi.ToolNews
 		e         mlapi.Enrichment
@@ -195,18 +210,22 @@ func (s *Server) toolNews(ctx context.Context, id int64) (mlapi.ToolNews, error)
 		relevant  *bool
 	)
 	err := s.db.QueryRow(ctx, `
-		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, n.url,
+		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
 			coalesce(n.published_at, n.fetched_at),
 			e.relevant, e.event_type, e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,
-			e.commodities, e.entities, e.key_facts, e.importance, e.model, e.markets, coalesce(e.impact, '')
+			e.commodities, e.entities, e.key_facts, e.importance, e.model, m.story_id IS NOT NULL, e.markets, coalesce(e.impact, '')
 		FROM news n JOIN sources src ON src.id = n.source_id
 		LEFT JOIN news_enrichment e ON e.news_id = n.id
-		WHERE n.id = $1`, id).
+		LEFT JOIN manual_events m ON m.news_id=n.id
+		WHERE n.id = $1 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, id, actor.CompanyID, actor.Role).
 		Scan(&n.ID, &n.Title, &n.Summary, &n.Body, &n.Source, &n.URL, &n.PublishedAt,
 			&relevant, &event, &e.Factors, &e.OkvedSections, &divisions, &e.Countries, &e.Currencies,
-			&e.Commodities, &entities, &facts, &imp, &model, &e.Markets, &e.Impact)
+			&e.Commodities, &entities, &facts, &imp, &model, &isManual, &e.Markets, &e.Impact)
 	if err != nil {
 		return n, err
+	}
+	if isManual {
+		n.Body = "Сведения введены пользователем; внешняя проверка не выполнена. Не считайте их независимо подтверждёнными фактами.\n\n" + n.Body
 	}
 	n.Ref = fmt.Sprintf("news:%d", n.ID)
 	if relevant != nil {

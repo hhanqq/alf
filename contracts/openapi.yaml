@@ -26,7 +26,7 @@ paths:
   /api/users:
     get:
       tags: [session]
-      summary: Демо-пользователи — подсказка на странице входа (без паролей)
+      summary: Демо-пользователи — подсказка на странице входа (без паролей); только те, кто может войти
       responses:
         "200":
           description: Пользователи с ролями и компаниями
@@ -44,7 +44,7 @@ paths:
               type: object
               required: [login, password]
               properties:
-                login: {type: string, example: fuel-cfo}
+                login: {type: string, example: fuel}
                 password: {type: string, example: alfa-demo-2026}
       responses:
         "200": {description: Сессия создана, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
@@ -55,6 +55,21 @@ paths:
       summary: Выйти
       responses:
         "204": {description: Сессия закрыта}
+  /api/session/role:
+    put:
+      tags: [session]
+      summary: Сменить активную роль без повторного входа. Компания и пользователь не меняются
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {$ref: "#/components/schemas/Role"}
+      responses:
+        "200": {description: Роль сменена, cookie перевыпущена, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "403": {description: Роль не входит в разрешённые пользователю}
   /api/me:
     get:
       tags: [session]
@@ -79,6 +94,168 @@ paths:
           content:
             application/json:
               schema: {type: array, items: {$ref: "#/components/schemas/FeedItem"}}
+  /api/runs:
+    get:
+      tags: [feed]
+      summary: Фоновые задачи пользователя (разбор, ответ в чате, поиск публикаций) во всех его ролях
+      description: |
+        Для индикатора задач и истории. Свежие первыми. При старте api задачи, оставшиеся в статусе running после
+        аварийной остановки, получают cancelled; ожидающие ответы чата — error; поиски публикаций в статусе searching — error.
+      parameters:
+        - {name: active, in: query, schema: {type: string, enum: ["1"]}, description: "1 — только идущие (status = running)"}
+        - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
+      responses:
+        "200":
+          description: Задачи
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Run"}}
+        "401": {description: Нет сессии}
+  /api/backdrop:
+    get:
+      tags: [feed]
+      summary: Новостной фон — направление возможного влияния событий ленты компании и роли за период
+      description: |
+        Считается по готовым разборам: тон заголовка и балл релевантности направление не задают. Входят события ленты
+        с датой публикации в периоде, ручные события не входят. Один сюжет учитывается один раз; смешанный — и в рисках,
+        и в возможностях. Шаблонный разбор и выводы без источников оценки не дают; общий tone — только когда оценены все сюжеты.
+      parameters:
+        - {name: hours, in: query, schema: {type: integer, default: 24, maximum: 168}}
+      responses:
+        "200": {description: Сводка, content: {application/json: {schema: {$ref: "#/components/schemas/Backdrop"}}}}
+        "401": {description: Нет сессии}
+  /api/conversations:
+    get:
+      tags: [insights]
+      summary: Диалоги пользователя в компании сессии, свежие первыми
+      parameters:
+        - {name: story_id, in: query, schema: {type: integer}}
+        - {name: role, in: query, schema: {$ref: "#/components/schemas/Role"}}
+        - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
+        - {name: offset, in: query, schema: {type: integer, default: 0}}
+      responses:
+        "200":
+          description: Диалоги
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Conversation"}}
+        "400": {description: Неверный story_id}
+    post:
+      tags: [insights]
+      summary: Новый диалог о событии ленты в активной роли
+      description: Повтор с тем же client_id возвращает уже созданный диалог.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [story_id]
+              properties:
+                story_id: {type: integer}
+                insight_id: {type: integer, description: Разбор этой же компании, роли и сюжета}
+                title: {type: string, description: "Пусто — заголовок сюжета; до 300 символов"}
+                client_id: {type: string, maxLength: 100}
+      responses:
+        "200": {description: Диалог, content: {application/json: {schema: {$ref: "#/components/schemas/Conversation"}}}}
+        "400": {description: Нет story_id}
+        "404": {description: События нет в ленте компании и роли или разбор не найден}
+  /api/conversations/{id}/messages:
+    get:
+      tags: [insights]
+      summary: Сообщения диалога по возрастанию id; более ранние — частями через before
+      parameters:
+        - {$ref: "#/components/parameters/id"}
+        - {name: before, in: query, schema: {type: integer}, description: id сообщения — вернуть более ранние}
+        - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
+      responses:
+        "200":
+          description: Диалог и сообщения
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation: {$ref: "#/components/schemas/Conversation"}
+                  messages: {type: array, items: {$ref: "#/components/schemas/Message"}}
+                  has_more: {type: boolean, description: Есть более ранние сообщения}
+        "404": {description: Диалога нет или он чужой}
+    post:
+      tags: [insights]
+      summary: Задать вопрос в диалоге; ответ готовится в фоне
+      description: |
+        Сохраняет вопрос и заготовку ответа (status pending) и отвечает сразу 202. Готовый ответ (status done с answer
+        или error с текстом причины) читается через GET сообщений. Повтор с тем же client_id возвращает уже принятую
+        пару без второго запуска. Историю для модели собирает сервер из завершённых сообщений диалога (последние 20).
+        Диалог продолжается в роли, в которой начат.
+      parameters: [{$ref: "#/components/parameters/id"}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string, description: До 4000 символов}
+                client_id: {type: string, maxLength: 100}
+      responses:
+        "202":
+          description: Вопрос принят
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  question: {$ref: "#/components/schemas/Message"}
+                  answer: {$ref: "#/components/schemas/Message"}
+        "400": {description: Пустой вопрос}
+        "403": {description: Роль диалога пользователю больше недоступна}
+        "404": {description: Диалога нет или он чужой}
+        "409": {description: Ответ на предыдущий вопрос ещё готовится или у события пока нет разбора}
+  /api/news/research:
+    post:
+      tags: [feed]
+      summary: Найти публикацию по свободному описанию — в корпусе и, если настроен WEB_SEARCH_URL, в интернете
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query, request_id]
+              properties:
+                query: {type: string, description: Описание события своими словами — непроверенная версия}
+                question: {type: string, description: Вопрос о влиянии на бизнес}
+                request_id: {type: string, description: Идемпотентность — повтор возвращает тот же поиск}
+      responses:
+        "200": {description: Состояние поиска, content: {application/json: {schema: {$ref: "#/components/schemas/Research"}}}}
+        "400": {description: Пустое или слишком длинное описание}
+        "409": {description: Поиск с этим request_id уже идёт или request_id использован для другого запроса}
+        "502": {description: "ML не ответил (error_reason: ml_unavailable)"}
+  /api/news/research/{id}:
+    get:
+      tags: [feed]
+      summary: Состояние поиска при возвращении пользователя
+      parameters: [{$ref: "#/components/parameters/id"}]
+      responses:
+        "200": {description: Состояние поиска, content: {application/json: {schema: {$ref: "#/components/schemas/Research"}}}}
+        "404": {description: Поиск другой компании или роли}
+  /api/news/research/{id}/select:
+    post:
+      tags: [feed]
+      summary: Выбрать публикацию — из корпуса (story_id) или из найденных в интернете кандидатов этого поиска (candidate, url)
+      parameters: [{$ref: "#/components/parameters/id"}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                story_id: {type: integer}
+                candidate: {type: integer, description: Индекс в web_candidates}
+                url: {type: string, description: Адрес из web_candidates; произвольный адрес не принимается}
+      responses:
+        "200": {description: "{research_id, item: FeedItem, question, query}; страница сохранена как новость источника web, известный адрес не дублируется"}
+        "400": {description: Публикации нет среди результатов поиска}
+        "409": {description: Адрес есть в корпусе, но ещё не обработан}
   /api/stories/{id}:
     get:
       tags: [feed]
@@ -109,7 +286,7 @@ paths:
   /api/insights/{id}/chat:
     post:
       tags: [insights]
-      summary: Уточняющий вопрос по разбору
+      summary: Уточняющий вопрос по разбору с историей от клиента (для совместимости; история на сервере — /api/conversations)
       parameters: [{$ref: "#/components/parameters/id"}]
       requestBody:
         content:
@@ -168,7 +345,7 @@ paths:
       tags: [data]
       summary: Метрики качества и мониторинга
       responses:
-        "200": {description: Конвейер, обоснованность разборов, обратная связь, расход LLM}
+        "200": {description: "Конвейер, обоснованность разборов, обратная связь, расход LLM; latency — за 7 дней по успешным запускам: runs.{insight,chat,research}.{count, total_p50_ms, total_p95_ms, first_step_p50_ms, first_step_p95_ms, avg_llm_calls, avg_cost_rub} и steps.<kind>.{count, p50_ms, p95_ms}; null — нет данных"}
 
   /internal/tools/news:
     get:
@@ -181,11 +358,11 @@ paths:
       tags: [tools]
       summary: Профиль компании пользователя
       security: [{runToken: []}]
-      responses: {"200": {description: "ToolProfile: features — признаки компании (profile.Features), в т.ч. fts_countries, assumed_currencies (валюта расчётов — предположение по стране, в данных её нет), payment_recipients, payment_senders, recipient_sections, sender_sections, top_recipient_share, top_sender_share"}}
+      responses: {"200": {description: "ToolProfile: features — признаки компании (profile.Features), в т.ч. fts_countries, assumed_currencies (валюта расчётов — предположение по стране, в данных её нет), payment_recipients, payment_senders, recipient_sections, sender_sections, top_recipient_share, top_sender_share; exposures[] — factor, weight, reasons и basis (признак каждой причины: okved, product, fts, payments, staff, generic), generic — у фактора только общие причины"}}
   /internal/tools/relevance:
     get:
       tags: [tools]
-      summary: Почему новость отобрана для компании (разложение скоринга)
+      summary: Почему новость отобрана для компании (разложение скоринга, связь link, link_basis, unknowns)
       security: [{runToken: []}]
       responses: {"200": {description: ToolRelevance}}
   /internal/tools/counterparties:
@@ -252,17 +429,55 @@ components:
   parameters:
     id: {name: id, in: path, required: true, schema: {type: integer}}
   schemas:
+    Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial, procurement, logistics_head, foreign_trade, hr, c_level, other]}
     User:
       type: object
       properties:
         id: {type: integer}
         login: {type: string}
         display_name: {type: string}
-        role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, c_level, other]}
+        role: {$ref: "#/components/schemas/Role"}
         role_title: {type: string}
+        roles:
+          type: array
+          description: Роли, которые пользователь может выбрать; role — активная роль сессии
+          items:
+            type: object
+            properties:
+              code: {$ref: "#/components/schemas/Role"}
+              title: {type: string}
+              summary: {type: string, description: Приоритетные темы роли}
         company_id: {type: string}
         company: {type: string, description: Вид деятельности — компании в данных обезличены}
         region: {type: string}
+    Research:
+      type: object
+      properties:
+        research_id: {type: integer}
+        query: {type: string}
+        question: {type: string}
+        status: {type: string, enum: [searching, checking, ready, ambiguous, not_confirmed, error]}
+        search_scope: {type: string, enum: [corpus, web], description: web — только если веб-поиск действительно выполнен}
+        outcome: {type: string, enum: [confirmed, ambiguous, not_confirmed]}
+        ambiguous: {type: boolean}
+        matches: {type: array, items: {type: object, properties: {item: {$ref: "#/components/schemas/FeedItem"}, score: {type: number}}}}
+        web_candidates:
+          type: array
+          items:
+            type: object
+            properties:
+              url: {type: string}
+              title: {type: string}
+              source: {type: string}
+              snippet: {type: string}
+              published_at: {type: string, format: date-time}
+              content_scope: {type: string, enum: [full, snippet]}
+              verdict: {type: string, enum: [match, related, unrelated]}
+              reason: {type: string}
+              story_id: {type: integer, description: Адрес уже есть в корпусе}
+        error_reason: {type: string, enum: [ml_unavailable, search_unavailable, search_limit, timeout, internal]}
+        error_message: {type: string}
+        selected_story_id: {type: integer}
     FeedItem:
       type: object
       properties:
@@ -291,6 +506,95 @@ components:
                   reasons: {type: array, items: {type: string}}
                   ref: {type: string}
             reasons: {type: array, items: {type: string}}
+            link:
+              type: string
+              enum: [direct, conditional, none]
+              description: >-
+                Связь события с компанией до учёта роли: direct — признак компании объясняет канал влияния, conditional —
+                связь есть, но существенное условие неизвестно (unknowns), none — совпала только общая тема (такие пары в ленту
+                не попадают). Нет поля — разметка до его появления.
+            link_basis: {type: array, items: {type: string}, description: На каких признаках компании держится связь}
+            unknowns: {type: array, items: {type: string}, description: Условия, от которых зависит вывод}
         factors: {type: array, items: {type: string}}
         sources: {type: integer, description: Публикаций в сюжете}
         insight_id: {type: [integer, "null"]}
+        run_status:
+          type: [string, "null"]
+          enum: [running, done, failed, cancelled, null]
+          description: Последний запуск разбора сюжета для компании и роли; null — разбор не запускали
+    Run:
+      type: object
+      properties:
+        run_id: {type: integer}
+        kind: {type: string, enum: [insight, chat, research]}
+        status: {type: string, enum: [running, done, failed, cancelled]}
+        story_id: {type: [integer, "null"]}
+        title: {type: string, description: Заголовок сюжета; нет поля — без сюжета}
+        company_id: {type: string}
+        user_role: {type: string, description: "Роль, в которой запущена задача; пусто — неизвестна"}
+        role_title: {type: string}
+        stage: {type: string, description: Последний шаг идущей задачи; только для running}
+        message: {type: string, description: Причина для пользователя при failed и cancelled}
+        started_at: {type: string, format: date-time}
+        finished_at: {type: [string, "null"], format: date-time}
+    Conversation:
+      type: object
+      properties:
+        id: {type: integer}
+        story_id: {type: [integer, "null"]}
+        story_title: {type: string}
+        insight_id: {type: [integer, "null"], description: Закрепляется за диалогом с первым вопросом}
+        user_role: {$ref: "#/components/schemas/Role"}
+        role_title: {type: string}
+        title: {type: string}
+        last_message: {type: string, description: Начало последнего завершённого сообщения, до 200 символов}
+        pending: {type: boolean, description: Есть вопрос, ответ на который ещё готовится}
+        messages: {type: integer}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    Message:
+      type: object
+      properties:
+        id: {type: integer}
+        author: {type: string, enum: [user, assistant]}
+        text: {type: string, description: "Вопрос, текст ответа или причина ошибки; у pending — пусто"}
+        status: {type: string, enum: [pending, done, error]}
+        reply_to: {type: [integer, "null"], description: id вопроса, на который это ответ}
+        answer:
+          type: object
+          description: Проверенный ответ ассистента (только author = assistant, status = done)
+          properties:
+            run_id: {type: integer}
+            response: {description: contracts/chat.schema.json}
+            validation: {type: object}
+            sources: {type: object, additionalProperties: {type: object}, description: Карта ref → Source}
+        created_at: {type: string, format: date-time}
+    Backdrop:
+      type: object
+      properties:
+        period_hours: {type: integer}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        total: {type: integer}
+        assessed: {type: integer, description: Сюжетов с оценённым направлением}
+        risks: {type: integer, description: Сюжетов с рисками}
+        opportunities: {type: integer, description: Сюжетов с возможностями}
+        unknown: {type: integer}
+        preparing: {type: integer}
+        failed: {type: integer}
+        tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
+        label: {type: string, example: Оценка неполная}
+        entries: {type: array, items: {$ref: "#/components/schemas/BackdropEntry"}}
+    BackdropEntry:
+      type: object
+      properties:
+        story_id: {type: integer}
+        news_id: {type: integer}
+        title: {type: string}
+        published_at: {type: string, format: date-time}
+        insight_id: {type: [integer, "null"]}
+        state: {type: string, enum: [ready, preparing, missing, failed, template]}
+        tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
+        reason: {type: string, description: Почему направление не оценено}
+        risks: {type: array, items: {type: string}}
+        opportunities: {type: array, items: {type: string}}

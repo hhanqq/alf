@@ -38,6 +38,7 @@ type Features struct {
 	Products     []string `json:"products"`      // продукты банка: loan, deposit, leasing ...
 	FTSCountries []string `json:"fts_countries"` // страны внешней торговли по ФТС: без направления (импорт или экспорт) и валюты
 	// AssumedCurrencies — гипотеза о валютах расчётов по странам ФТС (taxonomy.CountryCurrency): в данных валюты нет.
+	// Не признак компании: совпадение по ней даёт только условную связь «если расчёты идут в этой валюте».
 	AssumedCurrencies []string `json:"assumed_currencies"`
 
 	// Контрагенты по платежам. Платёж подтверждает денежное взаимодействие, но не тип отношений:
@@ -67,11 +68,26 @@ type Counterparty struct {
 }
 
 // Exposure — чувствительность компании к фактору с объяснением, откуда она взялась.
+// Basis[i] — признак, из которого взята причина Reasons[i]: okved, product, fts, payments, staff или generic.
+// Generic — у фактора только общие причины («касается любой компании»): это не предметная связь события
+// с компанией, и ролевой множитель на неё не опирается.
 type Exposure struct {
 	Factor  string   `json:"factor"`
 	Weight  float64  `json:"weight"`
 	Reasons []string `json:"reasons"`
+	Basis   []string `json:"basis"`
+	Generic bool     `json:"generic,omitzero"`
 }
+
+// Признаки, из которых выведена чувствительность.
+const (
+	BasisOkved    = "okved"
+	BasisProduct  = "product"
+	BasisFTS      = "fts"
+	BasisPayments = "payments"
+	BasisStaff    = "staff"
+	BasisGeneric  = "generic"
+)
 
 var productTitles = map[string]string{
 	"loan": "кредиты", "deposit": "депозиты", "leasing": "лизинг", "guarantee": "банковские гарантии",
@@ -193,10 +209,12 @@ func (b *Builder) counterparties(ctx context.Context, companyID, selfCol, otherC
 	return top, sections, nil
 }
 
-// exposures выводит чувствительность к факторам из признаков. Каждой оценке — объяснение.
+// exposures выводит чувствительность к факторам из признаков. Каждой оценке — объяснение и признак-основание.
+// Причины говорят только то, что есть в данных: флаг продукта — отметка в срезе, а не сумма и условия договора;
+// страна ФТС — внешнеторговая связь без направления, товара, маршрута и валюты.
 func exposures(f Features) []Exposure {
 	acc := map[string]*Exposure{}
-	add := func(factor string, w float64, reason string) {
+	add := func(factor string, w float64, basis, reason string) {
 		e, ok := acc[factor]
 		if !ok {
 			e = &Exposure{Factor: factor}
@@ -204,54 +222,57 @@ func exposures(f Features) []Exposure {
 		}
 		e.Weight = min(1, e.Weight+w)
 		e.Reasons = append(e.Reasons, reason)
+		e.Basis = append(e.Basis, basis)
 	}
 
 	for _, factor := range taxonomy.OkvedFactors(f.OkvedCode) {
-		add(factor, 1, "основной вид деятельности: "+f.OkvedName)
+		add(factor, 1, BasisOkved, "основной вид деятельности: "+f.OkvedName)
 	}
 	for _, p := range f.Products {
 		switch p {
 		case "loan":
-			add(taxonomy.KeyRate, 0.8, "есть кредитные продукты — ставка определяет стоимость долга")
+			add(taxonomy.KeyRate, 0.8, BasisProduct, "есть отметка о кредитных продуктах; сумма, ставка и сроки долга в данных не указаны")
 		case "leasing":
-			add(taxonomy.KeyRate, 0.4, "есть лизинг — платежи зависят от ставки")
+			add(taxonomy.KeyRate, 0.4, BasisProduct, "есть отметка о лизинге; предмет лизинга и зависимость платежей от ставки в данных не указаны")
 		case "factoring":
-			add(taxonomy.KeyRate, 0.3, "есть факторинг — стоимость финансирования оборотного капитала")
+			add(taxonomy.KeyRate, 0.3, BasisProduct, "есть отметка о факторинге; объём и условия в данных не указаны")
 		case "deposit":
-			add(taxonomy.KeyRate, 0.3, "есть депозиты — ставка определяет доходность свободных средств")
+			add(taxonomy.KeyRate, 0.3, BasisProduct, "есть отметка о депозитах; размер размещённых средств в данных не указан")
 		case "salary_project":
-			add(taxonomy.LaborMarket, 0.4, "зарплатный проект — расходы на персонал")
+			add(taxonomy.LaborMarket, 0.4, BasisProduct, "есть отметка о зарплатном проекте; состав и расходы на персонал в данных не указаны")
 		}
 	}
 	if len(f.FTSCountries) > 0 {
-		add(taxonomy.FX, 0.9, "страны внешней торговли по ФТС: "+strings.Join(f.FTSCountries, ", ")+
-			"; валюта расчётов в данных отсутствует, предположительно "+strings.Join(f.AssumedCurrencies, ", "))
-		add(taxonomy.TradeSanctions, 0.7, "есть внешнеторговые операции по данным ФТС")
-		add(taxonomy.Logistics, 0.3, "импорт или экспорт требует международной логистики")
-		add(taxonomy.TaxRegulation, 0.3, "ВЭД: таможенное оформление и НДС при импорте")
+		countries := strings.Join(f.FTSCountries, ", ")
+		add(taxonomy.FX, 0.9, BasisFTS, "страны внешней торговли по ФТС: "+countries+
+			"; направление торговли и валюта расчётов в данных не указаны")
+		add(taxonomy.TradeSanctions, 0.7, BasisFTS, "внешнеторговая связь по данным ФТС: "+countries)
+		add(taxonomy.Logistics, 0.3, BasisFTS, "внешнеторговая связь по данным ФТС; способ и маршрут доставки в данных не указаны")
+		add(taxonomy.TaxRegulation, 0.3, BasisFTS, "внешнеторговая связь по данным ФТС: возможны таможенные требования")
 	}
 	if f.Section == "G" {
-		add(taxonomy.Inflation, 0.4, "торговля: цены закупки и продажи")
+		add(taxonomy.Inflation, 0.4, BasisOkved, "торговля: цены закупки и продажи")
 	}
 	if f.Section == "F" || f.Section == "L" {
-		add(taxonomy.KeyRate, 0.4, "строительство и недвижимость зависят от стоимости проектного финансирования и ипотеки")
+		add(taxonomy.KeyRate, 0.4, BasisOkved, "строительство и операции с недвижимостью: стоимость финансирования отрасли зависит от ставки")
 	}
 	for section, share := range f.SenderSections {
 		if section == "O" && share > 0.1 {
-			add(taxonomy.BudgetGov, 0.6, fmt.Sprintf("отправители платежей из госсектора — %.0f%% поступлений", share*100))
+			add(taxonomy.BudgetGov, 0.6, BasisPayments, fmt.Sprintf("отправители платежей из госсектора — %.0f%% поступлений", share*100))
 		}
 	}
 	if f.TopSenderShare > 0.3 {
-		add(taxonomy.Finance, 0.2, fmt.Sprintf("доля поступлений от одного отправителя — %.0f%%", f.TopSenderShare*100))
+		add(taxonomy.Finance, 0.2, BasisPayments, fmt.Sprintf("доля поступлений от одного отправителя — %.0f%%", f.TopSenderShare*100))
 	}
 	if f.Workers == "Более 251" || f.Workers == "101-250" {
-		add(taxonomy.LaborMarket, 0.3, "крупный штат: "+f.Workers+" сотрудников")
+		add(taxonomy.LaborMarket, 0.3, BasisStaff, "численность по ФНС: категория «"+f.Workers+"»")
 	}
-	add(taxonomy.TaxRegulation, 0.3, "налоги и регулирование касаются любой компании")
-	add(taxonomy.Inflation, 0.2, "инфляция влияет на издержки любой компании")
+	add(taxonomy.TaxRegulation, 0.3, BasisGeneric, "налоги и регулирование касаются любой компании")
+	add(taxonomy.Inflation, 0.2, BasisGeneric, "инфляция влияет на издержки любой компании")
 
 	out := make([]Exposure, 0, len(acc))
 	for _, e := range acc {
+		e.Generic = !slices.ContainsFunc(e.Basis, func(b string) bool { return b != BasisGeneric })
 		out = append(out, *e)
 	}
 	slices.SortFunc(out, func(a, b Exposure) int {
@@ -278,7 +299,7 @@ func Text(f Features) string {
 		fmt.Fprintf(&b, "Продукты банка: %s. ", strings.Join(titles, ", "))
 	}
 	if len(f.FTSCountries) > 0 {
-		fmt.Fprintf(&b, "Внешняя торговля: %s. ", strings.Join(f.FTSCountries, ", "))
+		fmt.Fprintf(&b, "Страны внешней торговли по ФТС: %s (направление и валюта не указаны). ", strings.Join(f.FTSCountries, ", "))
 	}
 	if names := counterpartyNames(f.PaymentRecipients); names != "" {
 		fmt.Fprintf(&b, "Основные получатели платежей: %s. ", names)

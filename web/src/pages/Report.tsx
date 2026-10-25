@@ -7,6 +7,7 @@ import { ChevronDownMIcon } from '@alfalab/icons-glyph/ChevronDownMIcon';
 import { useSession } from '../App';
 import { api, UnauthorizedError, type Claim, type FeedItem, type InsightView, type Profile } from '../api';
 import { isReportPeriodValid, REPORT_FEED_LIMIT, reportDate, reportDay, reportScore, reportWebUrl, selectReportItems } from '../report-utils';
+import { displaySourceName } from '../components/SourceLogo';
 import '../report.css';
 import '../profile-report.css';
 import '../secondary-scanability.css';
@@ -206,12 +207,12 @@ export function ReportPage() {
         {currentSnapshot ? <>
             {currentSnapshot.failed.length > 0 && <p className='report-warning' role='status'>Не загружено разборов: {currentSnapshot.failed.length}. Публикации включены в отчёт без них. Повторите подготовку или распечатайте доступные материалы.</p>}
             <section className='report-screen-summary' role='status'><div><h2>{changed ? 'Предыдущий отчёт' : 'Отчёт готов'}</h2><p>{reportDate(currentSnapshot.from)} — {reportDate(currentSnapshot.to)} · событий: {currentSnapshot.items.length}</p></div><a href='#/news'>К событиям →</a></section>
-            {Object.values(currentSnapshot.insights).some(view => /stub/i.test(view.insight.model ?? '')) && <p className='report-muted report-demo-note'>Разборы подготовлены демонстрационной моделью.</p>}
+            {Object.values(currentSnapshot.insights).some(view => /stub/i.test(view.insight.model ?? '')) && <p className='report-muted report-demo-note'>В отчёте есть разборы по шаблону. Их выводы требуют проверки.</p>}
             <details className='report-preview-details'><summary>Посмотреть отчёт</summary><ReportDocument snapshot={currentSnapshot} prefix='report-screen' /></details>
             {createPortal(<div id='analytics-report-print'><ReportDocument snapshot={currentSnapshot} prefix='report-print' print /></div>, document.body)}
         </> : currentDataset && !loading && !building && selected.length > 0 && <section className='report-selection'>
             <h2>В отчёт войдут</h2>
-            <ol>{selected.slice(0, 5).map(item => <li key={item.story_id}><div><strong>{item.title}</strong><span>{reportDate(item.published_at)} · {item.source}</span></div><span>{item.insight_id != null ? 'С разбором' : 'Публикация'}</span></li>)}</ol>
+            <ol>{selected.slice(0, 5).map(item => <li key={item.story_id}><div><strong>{item.title}</strong><span>{reportDate(item.published_at)} · {displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}</span></div><span>{item.insight_id != null ? 'С разбором' : 'Публикация'}</span></li>)}</ol>
             {selected.length > 5 && <p className='report-selection-more'>И ещё {selected.length - 5}. Все события будут в готовом отчёте.</p>}
         </section>}
     </div>;
@@ -239,12 +240,12 @@ function ReportDocument({ snapshot, prefix, print = false }: { snapshot: ReportS
             <dl className='report-scan-counts'><div><dt>События</dt><dd>{snapshot.items.length}</dd></div><div><dt>Разборы</dt><dd>{loadedCount}</dd></div><div><dt>Без разбора</dt><dd>{missingCount + snapshot.failed.length}</dd></div></dl>
             <p className='report-scan-boundary'>Текущая подборка, не полный архив. Приоритет сервиса не означает размер ущерба.</p>
             {snapshot.failed.length > 0 && <p className='report-warning'>Не загружено разборов: {snapshot.failed.length}. Их публикации доступны ниже.</p>}
-            {stubCount > 0 && <p className='report-scan-demo'>Демонстрационная модель · {stubCount} разборов</p>}
+            {stubCount > 0 && <p className='report-scan-demo'>Требуют проверки · {stubCount} разборов по шаблону</p>}
             <details className='report-scope-details'><summary>Состав, данные и ограничения</summary><ReportScope snapshot={snapshot} loadedCount={loadedCount} missingCount={missingCount} stubCount={stubCount} /></details>
         </section>}
         {print ? <section className='report-contents'><h3>События по приоритету</h3><ol>{snapshot.items.map((item, index) => <li key={item.story_id}><ReportAnchor target={`${prefix}-story-${item.story_id}`} print={print}>{item.title}</ReportAnchor><span> №{index + 1} · оценка {reportScore(item.score)}</span></li>)}</ol></section> : <div className='report-story-list-heading'><h3>События по приоритету</h3><button type='button' aria-expanded={allExpanded} onClick={() => setAllExpanded(!allExpanded)}>{allExpanded ? 'Свернуть все' : 'Раскрыть все'}</button></div>}
         {snapshot.items.map((item, index) => print ? <ReportStory key={item.story_id} item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print /> : <details className='report-story-disclosure' key={`${item.story_id}:${allExpanded}`} open={allExpanded}>
-            <summary><span className='report-story-index'>{index + 1}</span><span><strong>{item.title}</strong><small>{item.source} · {reportDate(item.published_at)}</small></span><span className='report-story-state'>{snapshot.insights[item.story_id] ? 'С разбором' : snapshot.failed.includes(item.story_id) ? 'Разбор недоступен' : 'Публикация'}</span><ChevronDownMIcon aria-hidden='true' /></summary>
+            <summary><span className='report-story-index'>{index + 1}</span><span><strong>{item.title}</strong><small>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · {reportDate(item.published_at)}</small></span><span className='report-story-state'>{snapshot.insights[item.story_id] ? 'С разбором' : snapshot.failed.includes(item.story_id) ? 'Разбор недоступен' : 'Публикация'}</span><ChevronDownMIcon aria-hidden='true' /></summary>
             <ReportStory item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print={false} />
         </details>)}
         <footer className='report-document-footer'>Конец отчёта · {snapshot.companyId} · подготовлен {reportDate(snapshot.preparedAt, true)}. Для нового среза вернитесь в сервис и обновите материалы.</footer>
@@ -266,7 +267,7 @@ function ReportScope({ snapshot, loadedCount, missingCount, stubCount }: { snaps
             </dd></div>
             <div><dt>Перед решением</dt><dd>Советы помогают проверить условия и принять решение. Они не выполняют операции и не гарантируют результат. Авторитетность издателей отдельно не проверена.</dd></div>
         </dl>
-        {stubCount > 0 && <p className='report-warning'>В {stubCount} разборах использована демонстрационная модель правил. Это результаты прототипа, а не подтверждение качества генеративной аналитики.</p>}
+        {stubCount > 0 && <p className='report-warning'>В {stubCount} разборах выводы собраны по шаблонам и требуют проверки. Они не подтверждают качество генеративной аналитики.</p>}
     </section>;
 }
 
@@ -284,7 +285,7 @@ function ReportStory({ item, rank, view, failed, prefix, print }: { item: FeedIt
     const url = reportWebUrl(item.url);
     const reasons = item.relevance?.reasons ?? [];
     return <section className='report-story' id={`${prefix}-story-${item.story_id}`} tabIndex={-1}>
-        {print && <header><span className='report-eyebrow'>Событие {rank} · оценка приоритета {reportScore(item.score)}</span><h3>{item.title}</h3><p className='report-muted'>{item.source} · публикация / получение {reportDate(item.published_at, true)}</p></header>}
+        {print && <header><span className='report-eyebrow'>Событие {rank} · оценка приоритета {reportScore(item.score)}</span><h3>{item.title}</h3><p className='report-muted'>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · публикация / получение {reportDate(item.published_at, true)}</p></header>}
         {item.summary && <p className='report-story-summary'>{item.summary}</p>}
         {reasons.length > 0 && <div className='report-relevance'><h4>Почему отобрано</h4><ul>{reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul></div>}
         {url && <p className='report-publication-link'><a href={url} target={print ? undefined : '_blank'} rel='noreferrer'>Исходная публикация</a><span className='report-url'>{url}</span></p>}
@@ -297,14 +298,15 @@ function ReportStory({ item, rank, view, failed, prefix, print }: { item: FeedIt
             <section className='report-sources'><h4>Основания и источники</h4>{refs.length ? <ol>{refs.map((ref, index) => {
                 const source = sourceMap[ref];
                 const sourceUrl = reportWebUrl(source?.url);
+                const sourceText = source?.text ? source.kind === 'news' ? displaySourceName({source:source.text}) : source.text : '';
                 return <li key={ref} id={`${prefix}-story-${item.story_id}-source-${index + 1}`} tabIndex={-1}>
                     <ReportSourceDisclosure print={print} title={source?.title ?? `Источник ${ref} не получен`}>
-                    {source && <><p>{source.kind === 'analytics' ? 'Банковская аналитика' : source.kind === 'forecast' ? 'Прогноз' : source.kind === 'news' ? 'Публикация' : source.kind === 'market' ? 'Рыночные данные' : 'Контекст компании'} · {reportDate(source.date)}{source.page != null ? ` · страница ${source.page}` : ''}</p>{source.stale && <p>Материал помечен как устаревший. Сохраняющиеся последствия требуют отдельной проверки.</p>}{source.text && <blockquote>{source.text.length > 600 ? `${source.text.slice(0, 600)}…` : source.text}</blockquote>}{sourceUrl && <a className='report-source-url' href={sourceUrl} target={print ? undefined : '_blank'} rel='noreferrer'>{sourceUrl}</a>}</>}
+                    {source && <><p>{source.kind === 'analytics' ? 'Банковская аналитика' : source.kind === 'forecast' ? 'Прогноз' : source.kind === 'news' ? 'Публикация' : source.kind === 'market' ? 'Рыночные данные' : 'Контекст компании'} · {reportDate(source.date)}{source.page != null ? ` · страница ${source.page}` : ''}</p>{source.stale && <p>Материал помечен как устаревший. Сохраняющиеся последствия требуют отдельной проверки.</p>}{sourceText && <blockquote>{sourceText.length > 600 ? `${sourceText.slice(0, 600)}…` : sourceText}</blockquote>}{sourceUrl && <a className='report-source-url' href={sourceUrl} target={print ? undefined : '_blank'} rel='noreferrer'>{sourceUrl}</a>}</>}
                     {!source && <p>Содержание основания недоступно; ссылка в разборе сама по себе его не подтверждает.</p>}
                     </ReportSourceDisclosure>
                 </li>;
             })}</ol> : <p>Для утверждений этого разбора ссылки не переданы.</p>}</section>
-            {!print && <a className='report-open-insight' href={`#/news/${item.story_id}`}>Открыть разбор в сервисе →</a>}
+            {!print && <a className='report-open-insight' href={`#/assistant/${item.story_id}`}>Открыть разбор в сервисе →</a>}
         </>}
     </section>;
 }

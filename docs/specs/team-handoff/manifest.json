@@ -1,0 +1,171 @@
+{
+  "package": "docs/specs/team-handoff",
+  "date": "2026-10-26",
+  "specification_version": "0.5",
+  "base_commit": "c19252422d5cef3cf72633691c31d12521a79ef2",
+  "scope": "8 main Markdown documents, role-based public news source catalog and navigation; no application code, PDFs, original organizer materials or banking datasets",
+  "files": [
+    {
+      "path": "context/business-requirements.md",
+      "source": "research/business-requirements.md",
+      "source_sha256": "0a1b13af482ee2f5fee8e1363996f6b8ee0228f264a6ee387cff2d13ec54e091",
+      "package_sha256": "9a9b15694550a0b81916f5d15e976d82c85c2e4de878a726781b60fb7b4dd0f2"
+    },
+    {
+      "path": "context/case-requirements.md",
+      "source": "knowledge/requirements.md",
+      "source_sha256": "10b28042692d6bf99aae421ff063674fdf0b906b16e0d534c553c82c5f36bd04",
+      "package_sha256": "c4bf7b6a449e1031ced218eae383be61a7f97b262f5794b5975c68ff97e36207"
+    },
+    {
+      "path": "context/dataset-guide.md",
+      "source": "knowledge/dataset-inventory.md",
+      "source_sha256": "3358857293eb504e033955dcbbc2068b53abc75ef9bf523c0d0e038975e168c4",
+      "package_sha256": "5f54c936b5de88523f4638e7eb0d93797479ebee4ad74dbb9ce178b5e4d0917a"
+    },
+    {
+      "path": "frontend/ai-guide.md",
+      "source": "ui-kit/AI_GUIDE.md",
+      "source_sha256": "b9bccd792eba2100c223196850fdb719086fe523b3316a582fc52be3e77ba61d",
+      "package_sha256": "d7c0a7d87d29430e7e3ebefc4bbc872f6c98226921f07d1925158c1cb2b7c1f5"
+    },
+    {
+      "path": "frontend/content-rules.md",
+      "source": "knowledge/interface-content-rules.md",
+      "source_sha256": "ef6312cb9dd860eb25d535d1c24cd7ecfde82e903b04cba6d020a44a9ce92a57",
+      "package_sha256": "e4203226478052cadc6cf9d00635254f6d2c4650604b2f2750e467121cf0cfe1"
+    },
+    {
+      "path": "frontend/design.md",
+      "source": "prototype/alf-2026-10-24/web/DESIGN.md",
+      "source_sha256": "4981d3c5a4f3853eb6393372f356aa686746dade77d795d5254c90360ebbd936",
+      "package_sha256": "3ddaac5bb76385051f6805c7ea06219d8bfb02fe4faf2aed169521c9fb86fa4b"
+    },
+    {
+      "path": "product-spec.md",
+      "source": "research/role-personalization-spec.md",
+      "source_sha256": "c1717e3800517d14a05b446976ab8c900ae49430cccaba2c607a726157fe7d7d",
+      "package_sha256": "f558168cbd05cb5af6624dca458fd3e5651529f7caa08ac5a095f5a63388aa4b"
+    },
+    {
+      "path": "runtime/local-run.md",
+      "source": "prototype/README.md",
+      "source_sha256": "06c3a09e8ecf40c874281a24eab2a2c683560673bac7a0b524f3f78efb9072f9",
+      "package_sha256": "6c1e9965d5448848c6575445b2676742bba47506bbdbe4d6ea772974093351fd"
+    },
+    {
+      "path": "news-sources/README.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/README.md",
+      "source_sha256": "7c089ac95b6c915e0a2e4cccec748f2a66574bef8caf84597841ad5c5b36c9e2",
+      "package_sha256": "7c089ac95b6c915e0a2e4cccec748f2a66574bef8caf84597841ad5c5b36c9e2"
+    },
+    {
+      "path": "news-sources/ceo.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/ceo.md",
+      "source_sha256": "d4642c44cc23c99adb07ab8a5779dfc1e624264b45f8c168e338f5bb78afb38c",
+      "package_sha256": "d4642c44cc23c99adb07ab8a5779dfc1e624264b45f8c168e338f5bb78afb38c"
+    },
+    {
+      "path": "news-sources/cfo.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/cfo.md",
+      "source_sha256": "471583fbd106905cebec53061b28d0eebe8f87d5472106819a17a2331ea5debb",
+      "package_sha256": "471583fbd106905cebec53061b28d0eebe8f87d5472106819a17a2331ea5debb"
+    },
+    {
+      "path": "news-sources/chief_accountant.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/chief_accountant.md",
+      "source_sha256": "f8c154487d2f14af35a45c69fc87306e6d7b641fd5ac3cc5308727108d6e4311",
+      "package_sha256": "f8c154487d2f14af35a45c69fc87306e6d7b641fd5ac3cc5308727108d6e4311"
+    },
+    {
+      "path": "news-sources/commercial_director.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/commercial_director.md",
+      "source_sha256": "4aa8b35be73fd09149eb811b2e5e855940c1845358d474136138d739482ea994",
+      "package_sha256": "4aa8b35be73fd09149eb811b2e5e855940c1845358d474136138d739482ea994"
+    },
+    {
+      "path": "news-sources/foreign_trade_head.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/foreign_trade_head.md",
+      "source_sha256": "016ee159bdb1e3915f9d6ceb6847d4c40252b63e970ef615dd3826ec659a556b",
+      "package_sha256": "016ee159bdb1e3915f9d6ceb6847d4c40252b63e970ef615dd3826ec659a556b"
+    },
+    {
+      "path": "news-sources/hr_director.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/hr_director.md",
+      "source_sha256": "8c096ef945d850b2848ebb9aa20fda9d6f1efc1f7a487dab6ae59142f424af11",
+      "package_sha256": "8c096ef945d850b2848ebb9aa20fda9d6f1efc1f7a487dab6ae59142f424af11"
+    },
+    {
+      "path": "news-sources/http-checks.json",
+      "source": "research/role-news-sources-2026-10-26/catalog/http-checks.json",
+      "source_sha256": "d51bc4e9617118c41f2655a2669706ff19121db8bb59d303a45cc902a413c34f",
+      "package_sha256": "d51bc4e9617118c41f2655a2669706ff19121db8bb59d303a45cc902a413c34f"
+    },
+    {
+      "path": "news-sources/logistics_head.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/logistics_head.md",
+      "source_sha256": "393df6d66b436a5e08263a59553f59ec9c2be0b6f261b17935087bfb8dbf2a22",
+      "package_sha256": "393df6d66b436a5e08263a59553f59ec9c2be0b6f261b17935087bfb8dbf2a22"
+    },
+    {
+      "path": "news-sources/owner.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/owner.md",
+      "source_sha256": "b1e2a2f0a08f9ec9240044e345bd61c413ae5957261ae1d964e389a85492c113",
+      "package_sha256": "b1e2a2f0a08f9ec9240044e345bd61c413ae5957261ae1d964e389a85492c113"
+    },
+    {
+      "path": "news-sources/procurement_head.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/procurement_head.md",
+      "source_sha256": "c93cc36f1ec1c1517d09d520bf1a288495a42c234a277c88318e3a42318b6579",
+      "package_sha256": "c93cc36f1ec1c1517d09d520bf1a288495a42c234a277c88318e3a42318b6579"
+    },
+    {
+      "path": "news-sources/registry.json",
+      "source": "research/role-news-sources-2026-10-26/catalog/registry.json",
+      "source_sha256": "8c80c19656b6c8ce2e6d7d3e6860157e177006fbe6b8f18f97c839716f4ded96",
+      "package_sha256": "8c80c19656b6c8ce2e6d7d3e6860157e177006fbe6b8f18f97c839716f4ded96"
+    },
+    {
+      "path": "news-sources/reserve.json",
+      "source": "research/role-news-sources-2026-10-26/catalog/reserve.json",
+      "source_sha256": "0b9a240e62037179c5041f0c1445ca10821b3233ec662145a6b0ff286b391cf9",
+      "package_sha256": "0b9a240e62037179c5041f0c1445ca10821b3233ec662145a6b0ff286b391cf9"
+    },
+    {
+      "path": "news-sources/role-source-map.csv",
+      "source": "research/role-news-sources-2026-10-26/catalog/role-source-map.csv",
+      "source_sha256": "b9d8cc8dfe38f1699f30cb0fe619fbc1f4b1ee18a342a0f2eeaad9015ff33f87",
+      "package_sha256": "b9d8cc8dfe38f1699f30cb0fe619fbc1f4b1ee18a342a0f2eeaad9015ff33f87"
+    },
+    {
+      "path": "news-sources/treasurer.md",
+      "source": "research/role-news-sources-2026-10-26/catalog/treasurer.md",
+      "source_sha256": "2da775e68ebae1873f90fd8c3a844f1e0bed9ab9a8b9c756d94199200110720b",
+      "package_sha256": "2da775e68ebae1873f90fd8c3a844f1e0bed9ab9a8b9c756d94199200110720b"
+    },
+    {
+      "path": "news-sources/verification.json",
+      "source": "research/role-news-sources-2026-10-26/catalog/verification.json",
+      "source_sha256": "34a042e459620de4c5c1897c8b666a64eac94582018e102cff7d39d3b373ac7c",
+      "package_sha256": "34a042e459620de4c5c1897c8b666a64eac94582018e102cff7d39d3b373ac7c"
+    }
+  ],
+  "generated": [
+    "README.md",
+    "references/not-included.md",
+    "manifest.json"
+  ],
+  "rewritten_links": 138,
+  "addenda": [
+    {
+      "date": "2026-10-26",
+      "topic": "Public news sources by role",
+      "roles": 10,
+      "unique_sources": 151,
+      "role_assignments": 340,
+      "reserve_sources": 4,
+      "base_commit": "fd7dfda",
+      "deployment": "No collectors or application settings changed"
+    }
+  ]
+}

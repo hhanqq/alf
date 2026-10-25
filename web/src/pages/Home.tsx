@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Text } from '@alfalab/core-components/typography';
 import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
@@ -7,13 +7,19 @@ import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { ArrowsCwMIcon } from '@alfalab/icons-glyph/ArrowsCwMIcon';
 import { useSession } from '../App';
-import { api, FeedItem, InsightView } from '../api';
-import { Market } from '../components/Market';
-import { CountBadge } from '../components/CountBadge';
-import { SourceLogo } from '../components/SourceLogo';
-import { ActivityChart, CoverageGauge, type ActivityDay } from '../design-system/business-widgets';
-import { capitalize, EVENT_TYPES, fmtDateTime, fmtNum } from '../format';
+import { FeedItem } from '../api';
+import { HomeMarket } from '../components/HomeMarket';
+import {BankResearchWidget} from '../components/OverviewWidgets';
+import {NewsImpact,getNewsImpact} from '../components/NewsImpact';
+import {HomeGreeting,personalGreetingName} from '../components/HomeGreeting';
+import {useHomeBriefing} from '../components/useHomeBriefing';
+import {useHomeInsights} from '../components/useHomeInsights';
+import {NewsBackdrop,NewsBackdropDetails,getNewsBackdrop,type BackdropFilter} from '../components/NewsBackdrop';
 import { UpcomingCalendarEntry } from './Calendar';
+import '../home-widgets.css';
+import { displaySourceName, SourceLogo } from '../components/SourceLogo';
+import { type ActivityDay } from '../design-system/business-widgets';
+import { capitalize, fmtDateTime, fmtNum } from '../format';
 
 export function whyLine(item: FeedItem): string {
     const matched = item.relevance?.matched?.[0];
@@ -33,54 +39,88 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
         return {date:key,label:new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'}).format(date).replace('.',''),events:items.length,ready:items.filter(item=>item.insight_id).length};
     });
 }
+/** Only display a complete short sentence; longer source text stays in disclosure. */
+function shortExcerpt(text:string|undefined){
+    if(!text)return undefined;
+    return text.split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/).map(x=>x.trim()).find(x=>x.length>=45&&x.length<=200&&!x.includes('\n'));
+}
 export function Home() {
-    const { me, feed, savedIds, toggleSaved, reloadFeed, notify }=useSession();
-    const [tab,setTab]=useState('summary');const [busy,setBusy]=useState(false);
-    const [insights,setInsights]=useState<Record<number,InsightView>>({});
-    const top=feed[0];const readyItems=useMemo(()=>feed.filter(item=>item.insight_id),[feed]);
-    const ready=readyItems.length;const fresh=feed.length-ready;
+    const {me,feed,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+    const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
+    const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
+    const backdropOpener=useRef<HTMLElement|null>(null);
+    const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
+    const top=feed[0];
+    const {now,briefing}=useHomeBriefing(me.id,me.company_id,feed);
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
-    const themes=useMemo(()=>Array.from(new Set(feed.map(item=>item.event_type))).map(type=>({type,items:feed.filter(item=>item.event_type===type)})).slice(0,4),[feed]);
-    const days=useMemo(()=>activityDays(feed),[feed]);
+    const {insights,loading,failedIds}=useHomeInsights(feed,now,attempt,`${me.id}:${me.company_id}`);
+    const failed=failedIds.length>0&&Object.keys(insights).length===0;
+    const backdrop=useMemo(()=>getNewsBackdrop(feed.map(item=>({id:item.story_id,title:item.title,publishedAt:item.published_at,href:`#/assistant/${item.story_id}`,isManual:item.is_manual,analysis:insights[item.story_id]?.id===item.insight_id?insights[item.story_id]:undefined,analysisState:failedIds.includes(item.story_id)?'error':item.insight_id&&loading?'loading':'missing'})),now,loading),[feed,insights,failedIds,now,loading]);
+    const selectBackdrop=(filter:BackdropFilter)=>{
+        if(!backdropFilter)backdropOpener.current=document.activeElement as HTMLElement;
+        setBackdropFilter(filter);
+    };
     useEffect(()=>{
-        let current=true;
-        // Read existing analyses only. Opening the dashboard never starts generation.
-        setInsights({});
-        void Promise.allSettled(readyItems.slice(0,3).map(async item=>[item.story_id,await api.insight(item.insight_id!)] as const)).then(results=>{
-            if(current)setInsights(Object.fromEntries(results.flatMap(result=>result.status==='fulfilled'?[result.value]:[])));
-        });
-        return()=>{current=false;};
-    },[readyItems]);
-    const refresh=async()=>{setBusy(true);try{await reloadFeed();notify('Подборка обновлена');}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
-    return <div className='u5-home u5-home-v2'>
-        <header className='u5-welcome'><div><h1 tabIndex={-1}>Обзор бизнеса</h1><span className='u5-company-context'>{me.company}</span></div></header>
-        <div className='u5-quick-actions'>
+        if(backdropFilter){const heading=document.getElementById('news-backdrop-details-title');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'nearest'});}
+    },[backdropFilter]);
+    const closeBackdrop=()=>{setBackdropFilter(null);backdropOpener.current?.focus({preventScroll:true});};
+    const materials=Object.entries(insights).flatMap(([storyId,view])=>Object.values(view.sources).filter(source=>source.kind==='analytics').map(source=>({source,storyId:Number(storyId)}))).sort((a,b)=>(b.source.date??'').localeCompare(a.source.date??''));
+    const first=materials[0];
+    const material=first?{id:first.source.ref,title:first.source.title,date:first.source.date?new Date(first.source.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Дата не указана',excerpt:shortExcerpt(first.source.text),fragments:[...new Set(materials.filter(({source})=>source.title===first.source.title&&source.date===first.source.date).map(({source})=>source.text).filter((text):text is string=>!!text))],discussionHref:`#/assistant/${first.storyId}`,stale:first.source.stale}:undefined;
+
+    const refresh=async()=>{setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);notify('Подборка обновлена');}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
+    const preview=top?.summary?.trim();
+    const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
+    const impact=getNewsImpact(topView,top?.insight_id?(loading?'loading':'error'):'missing');
+    return <div className='u5-home home-widgets-page'>
+        <HomeGreeting name={personalGreetingName(me.display_name,me.role_title)} now={now} briefing={briefing} updating={busy} onRefresh={refresh}/>
+        <nav className='u5-quick-actions home-widgets-tools' aria-label='Быстрые действия'>
             <Button view='secondary' size={40} href='#/news' leftAddons={<NavigationNewsMIcon/>}>Найти событие</Button>
             <Button view='secondary' size={40} href='#/report' leftAddons={<DocumentCheckmarkMIcon/>}>Собрать отчёт</Button>
             <Button view='secondary' size={40} loading={busy} onClick={refresh} leftAddons={<ArrowsCwMIcon/>}>Обновить</Button>
-        </div>
-        <div className='u5-overview-layout'><div className='u5-overview-main'>
-            <div className='u5-first-row'>
-                <section className='u5-featured'>
-                    <div className='u5-featured-body'>
-                        <div className='u5-card-heading'><h2>Главное сегодня</h2><span className='u5-feature-selection'>Из вашей подборки</span></div>
-                        {top?<><div className='u5-feature-story'><div className='u5-publisher-line'><SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={30}/><span>{top.source}<time>{fmtDateTime(top.published_at)}</time></span></div><a className='u5-feature-title' href={`#/news/${top.story_id}`}>{top.title}</a>{top.summary&&top.summary!==top.title&&<p className='u5-feature-summary'>{top.summary.length>230?`${top.summary.slice(0,230).replace(/\s+\S*$/,'')}…`:top.summary}</p>}<div className='u5-feature-reason'><span>Связь с компанией</span><p>{whyLine(top)}</p></div></div><div className='u5-feature-actions'><Button className='u5-primary' view='primary' size={40} href={`#/news/${top.story_id}`}>{top.insight_id?'Открыть разбор':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div></>:<div className='u5-empty'><h3>Пока нет событий</h3><p>Обновите подборку или проверьте профиль компании.</p></div>}
+        </nav>
+        <div className='home-overview-layout'><div className='home-overview-main'>
+            <div className='home-lead-row'>
+            <section className='home-priority overview-widget' aria-label='Главное для компании' data-impact={impact.tone}>
+                <header><h2>Главное сегодня</h2><span>Из вашей подборки</span></header>
+                {top?<>
+                    <div className='home-priority-news'>
+                    <div className='home-priority-source'><SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/><span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span></div>
+                    <NewsImpact key={`${top.story_id}:${top.insight_id??'pending'}`} value={impact}/>
+                    <a className='home-priority-title' href={`#/assistant/${top.story_id}`}>{top.title}</a>
+                    {preview&&preview!==top.title&&<p className='home-priority-preview'>{preview}</p>}
                     </div>
-                </section>
-                <section className='u5-card u5-work-card'><h2>Моя подборка</h2><div className='u5-work-rows'><a href='#/news?filter=new'><span>Без разбора</span><CountBadge value={fresh}/></a><a href='#/news?filter=ready'><span>Готовые разборы</span><CountBadge value={ready}/></a><a href='#/saved'><span>Сохранённое</span><CountBadge value={savedIds.length}/></a></div><a className='u5-mini-report' href='#/report'><strong>Итоги<br/>за период</strong><span>Собрать отчёт <ChevronRightMIcon/></span><img src='/assets/ui5/report-object.png' alt='' width='140' height='140'/></a></section>
+                    <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
+                </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
+            </section>
+            <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop}/>
+            {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>setAttempt(x=>x+1)}/>}
             </div>
-            <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>{[['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']].map(([id,title])=><button key={id} id={`overview-tab-${id}`} role='tab' aria-controls={`overview-${id}`} tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{const tabs=['summary','market','payments'];const index=tabs.indexOf(tab);const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;if(next!==null){event.preventDefault();setTab(tabs[next]);document.getElementById(`overview-tab-${tabs[next]}`)?.focus();}}}>{title}</button>)}</div>
-            <div role='tabpanel' id={`overview-${tab}`} aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
-            {tab==='summary'&&<>
-                {readyItems.length>0&&<section className='u5-card u5-ready-brief'><div className='u5-card-heading'><h2>Из готовых разборов</h2><a href='#/news?filter=ready'>Все разборы <ChevronRightMIcon/></a></div>{readyItems.slice(0,3).map(item=>{const insight=insights[item.story_id]?.insight;const claim=insight?.why_it_matters[0];const check=insight?.limitations.find(text=>!/(заглушк|генеративн|rules-stub)/i.test(text));const profileSummary=claim&&item.relevance.matched.some(factor=>factor.reasons.some(reason=>claim.text===reason||claim.text===`${factor.title}: ${reason}`));return <a className='u5-brief-row' href={`#/news/${item.story_id}`} key={item.story_id}><span className='u5-brief-topic'>{EVENT_TYPES[item.event_type]??'Событие'}</span><strong>{item.title}</strong>{claim&&!profileSummary&&<span className='u5-brief-insight'>{claim.text}</span>}{claim&&<span className='u5-brief-origin'>{insight?.model?.includes('rules-stub')?'Демо-разбор по правилам':claim.kind==='model'?'Вывод AI':claim.kind==='alfa_analytics'?'Материал банка':'Из источника'}</span>}{check&&<span className='u5-brief-condition'>Проверить: {check}</span>}<ChevronRightMIcon/></a>;})}</section>}
-                <section className='u5-card u5-business-topics'><div className='u5-card-heading'><h2>Темы вашей компании</h2><a href='#/news' aria-label='Все темы'><ChevronRightMIcon/></a></div><div className='u5-topic-grid'>{themes.map(({type,items},index)=><a key={type} className={`u5-topic-panel u5-topic-panel--${index%3}`} href={`#/news?topic=${encodeURIComponent(type)}`}><div><h3>{EVENT_TYPES[type]??'Другие события'}</h3><span className='u5-count'>{items.length}</span></div><p>{items[0].title}</p><span className='u5-topic-link'>Открыть тему <ChevronRightMIcon/></span></a>)}</div>{!themes.length&&<p>Темы появятся вместе с подборкой.</p>}</section>
-                <details className='u5-activity-details'><summary>Как менялась подборка</summary><div className='u5-chart-row'><CoverageGauge ready={ready} total={feed.length} saved={savedIds.length}/><ActivityChart days={days}/></div></details>
-            </>}
-            {tab==='market'&&<section className='u5-card'><Market currencies={[]}/><p className='u5-caption'>Рыночные показатели. Условия ваших договоров могут отличаться.</p></section>}
+            <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
+                {([['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']] as const).map(([id,title])=><button type='button' key={id} id={`overview-tab-${id}`} role='tab' aria-controls='overview-panel' tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{
+                    const tabs=['summary','market','payments'] as const;const index=tabs.indexOf(tab);
+                    const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;
+                    if(next!==null){event.preventDefault();setTab(tabs[next]);document.getElementById(`overview-tab-${tabs[next]}`)?.focus();}
+                }}>{title}</button>)}
+            </div>
+            <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
+            {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
+            {tab!=='payments'&&<BankResearchWidget artSrc='/assets/ui5/research-report-object.png' key={material?.id??'empty'} material={material} loading={loading} failed={failed} onRetry={()=>setAttempt(x=>x+1)}/>}
             {tab==='payments'&&<Payments/>}
             </div>
-            <details className='u5-selection-details'><summary>О подборке</summary><dl className='u5-selection-facts'><div><dt>Охват</dt><dd>До 100 событий по профилю {me.company_id}.</dd></div><div><dt>Порядок</dt><dd>Оценка значимости сервиса, не вероятность ущерба.</dd></div><div><dt>Данные</dt><dd>Обезличенное демо. Синтетические новости отмечены отдельно.</dd></div></dl></details>
-        </div><aside className='u5-right-feed'><UpcomingCalendarEntry/><div className='u5-card-heading'><h2>Последние события</h2><a href='#/news' aria-label='Все события'><ChevronRightMIcon/></a></div><div className='u5-feed-rows'>{recent.map(item=><a href={`#/news/${item.story_id}`} key={item.story_id}><div><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={30}/><span>{item.source}<time>{fmtDateTime(item.published_at)}</time></span></div><h3>{item.title}</h3>{item.insight_id&&<span className='u5-feed-state'>Разбор готов <ChevronRightMIcon/></span>}</a>)}</div><a className='u5-all-events' href='#/news'>Вся подборка <ChevronRightMIcon/></a></aside></div>
+        </div>
+        <aside className='u5-right-feed home-latest-feed' aria-label='Последние события'>
+            <UpcomingCalendarEntry/>
+            <div className='u5-card-heading'><h2>Последние события</h2><a href='#/news' aria-label='Все события'><ChevronRightMIcon/></a></div>
+            <div className='u5-feed-rows'>{recent.map(item=><a href={`#/assistant/${item.story_id}`} key={item.story_id}>
+                <div><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={30}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}<time>{fmtDateTime(item.published_at)}</time></span></div>
+                <h3>{item.title}</h3>
+                {item.insight_id&&<span className='u5-feed-state'>Разбор готов <ChevronRightMIcon/></span>}
+            </a>)}</div>
+            {!recent.length&&<p className='home-widget-empty'>События появятся после обновления подборки.</p>}
+            <a className='u5-all-events' href='#/news'>Вся подборка <ChevronRightMIcon/></a>
+        </aside></div>
+        <details className='home-supporting home-selection'><summary>О подборке</summary><p>События отобраны по профилю компании. Их порядок — оценка значимости сервиса, не вероятность ущерба. Данные компании обезличены. Перед решением проверьте основания и условия применимости.</p></details>
     </div>;
 }
 function Payments() {

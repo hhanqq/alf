@@ -1,0 +1,123 @@
+[
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 7,
+    "snippet": "font-size: 12px is off the DESIGN.md type ramp",
+    "ignoreValue": "12px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 10,
+    "snippet": "Undocumented color #5c4b70 is outside DESIGN.md colors",
+    "ignoreValue": "#5c4b70"
+  },
+  {
+    "antipattern": "design-system-radius",
+    "name": "Radius outside DESIGN.md",
+    "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 10,
+    "snippet": "border-radius: 6px is outside the DESIGN.md rounded scale",
+    "ignoreValue": "6px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 10,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 13,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "ignoreValue": "13px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 14,
+    "snippet": "font-size: 12px is off the DESIGN.md type ramp",
+    "ignoreValue": "12px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 23,
+    "snippet": "font-size: 11px is off the DESIGN.md type ramp",
+    "ignoreValue": "11px"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 24,
+    "snippet": "Undocumented color #7b7185 is outside DESIGN.md colors",
+    "ignoreValue": "#7b7185"
+  },
+  {
+    "antipattern": "design-system-color",
+    "name": "Color outside DESIGN.md",
+    "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 27,
+    "snippet": "Undocumented color #756b80 is outside DESIGN.md colors",
+    "ignoreValue": "#756b80"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 27,
+    "snippet": "font-size: 13px is off the DESIGN.md type ramp",
+    "ignoreValue": "13px"
+  },
+  {
+    "antipattern": "design-system-font-size",
+    "name": "Font size outside DESIGN.md",
+    "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
+    "severity": "advisory",
+    "category": "quality",
+    "file": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24/web/src/news-controls.css",
+    "line": 28,
+    "snippet": "font-size: 17px is off the DESIGN.md type ramp",
+    "ignoreValue": "17px"
+  }
+]

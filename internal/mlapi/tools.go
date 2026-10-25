@@ -50,7 +50,20 @@ type ToolRelevance struct {
 	Components map[string]float64 `json:"components"` // factor, sector, geo, semantic, importance, trust, recency
 	Matched    []MatchedFactor    `json:"matched"`
 	Reasons    []string           `json:"reasons"` // отрасль, география, контрагенты — человекочитаемо
+	// Связь события с компанией до учёта роли: direct — признак компании объясняет канал влияния,
+	// conditional — связь есть, но существенное условие неизвестно (Unknowns), none — совпала только общая тема.
+	// Пусто — разметка ML до появления поля.
+	Link      string   `json:"link,omitzero"`
+	LinkBasis []string `json:"link_basis,omitzero"` // на каких признаках компании держится связь
+	Unknowns  []string `json:"unknowns,omitzero"`   // условия, от которых зависит вывод
 }
+
+// Состояния связи события с компанией (ToolRelevance.Link).
+const (
+	LinkDirect      = "direct"
+	LinkConditional = "conditional"
+	LinkNone        = "none"
+)
 
 // ToolCounterparty — получатель или отправитель платежей компании. Share — доля в платежах (recipients)
 // или поступлениях (senders) без переводов самой себе. Платёж не говорит о типе отношений (поставка, аренда, заём).

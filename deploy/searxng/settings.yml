@@ -1,0 +1,26 @@
+# SearXNG для веб-поиска по запросу пользователя (WEB_SEARCH_URL у api). Сервис внутренний, порт наружу
+# не публикуется: к нему обращается только backend. Остальные настройки — значения SearXNG по умолчанию.
+use_default_settings: true
+
+general:
+  instance_name: "alf-search"
+
+server:
+  # Ключ задаётся переменной SEARXNG_SECRET в docker-compose.yml.
+  secret_key: "set-by-SEARXNG_SECRET"
+  # Ограничитель частоты рассчитан на публичные экземпляры; здесь клиент один — backend.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  default_lang: "ru"
+  # json нужен backend (/search?format=json); без него SearXNG отвечает 403.
+  formats:
+    - html
+    - json
+
+outgoing:
+  request_timeout: 5.0
+  max_request_timeout: 10.0

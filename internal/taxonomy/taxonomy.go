@@ -52,8 +52,12 @@ var FactorTitle = map[string]string{
 	Finance:        "финансовые рынки и банки",
 }
 
-// Roles — роли пользователей из кейса.
-var Roles = []string{"owner", "ceo", "cfo", "chief_accountant", "treasurer", "c_level", "other"}
+// Roles — роли пользователей: десять конкретных из спецификации и две общие (c_level, other) для совместимости.
+var Roles = []string{
+	"owner", "ceo", "cfo", "chief_accountant", "treasurer",
+	"commercial", "procurement", "logistics_head", "foreign_trade", "hr",
+	"c_level", "other",
+}
 
 var RoleTitle = map[string]string{
 	"owner":            "Собственник",
@@ -61,17 +65,46 @@ var RoleTitle = map[string]string{
 	"cfo":              "Финансовый директор",
 	"chief_accountant": "Главный бухгалтер",
 	"treasurer":        "Руководитель казначейства",
+	"commercial":       "Коммерческий директор",
+	"procurement":      "Руководитель закупок",
+	"logistics_head":   "Руководитель логистики",
+	"foreign_trade":    "Руководитель ВЭД",
+	"hr":               "HR-директор",
 	"c_level":          "Руководитель направления",
 	"other":            "Сотрудник",
 }
 
-// RoleFactorWeight — насколько роль чувствительна к фактору. По умолчанию 1.
+// RoleSummary — приоритетные темы роли для экрана выбора.
+var RoleSummary = map[string]string{
+	"owner":            "Рынки, инвестиционные условия, развитие",
+	"ceo":              "Спрос, ограничения, условия работы",
+	"cfo":              "Финансирование, цены, издержки",
+	"chief_accountant": "Учёт, документы, отчётность",
+	"treasurer":        "Расчёты, ставки, валютные условия",
+	"commercial":       "Спрос, цены, условия продажи",
+	"procurement":      "Стоимость и доступность закупаемого",
+	"logistics_head":   "Перевозки, тарифы, ограничения",
+	"foreign_trade":    "Внешнеторговые правила и ограничения",
+	"hr":               "Рынок труда, условия найма, расходы на персонал",
+	"c_level":          "Влияние на своё направление",
+	"other":            "Общее влияние на компанию",
+}
+
+// RoleFactorWeight — насколько роль чувствительна к фактору. По умолчанию 1. Это стартовые настройки, а не
+// откалиброванные значения. Закупкам товарный фактор задан для всех товарных рынков: вес работает только
+// при чувствительности компании к фактору, то есть по её отрасли.
 var RoleFactorWeight = map[string]map[string]float64{
 	"treasurer":        {KeyRate: 1.6, FX: 1.6, Finance: 1.4, Inflation: 1.1},
 	"cfo":              {KeyRate: 1.4, FX: 1.3, TaxRegulation: 1.5, Inflation: 1.2, Finance: 1.2},
 	"chief_accountant": {TaxRegulation: 3.0, LaborMarket: 1.3, KeyRate: 0.8, FX: 0.9},
 	"ceo":              {ConsumerDemand: 1.2, Construction: 1.2, TradeSanctions: 1.2, Logistics: 1.1},
 	"owner":            {ConsumerDemand: 1.2, Construction: 1.2, TradeSanctions: 1.2, BudgetGov: 1.1},
+	"commercial":       {ConsumerDemand: 1.6, Inflation: 1.3, FX: 1.2},
+	"procurement": {OilFuel: 1.5, Metals: 1.5, AgroFood: 1.5, Energy: 1.5,
+		FX: 1.4, TradeSanctions: 1.4, Logistics: 1.2},
+	"logistics_head": {Logistics: 1.8, OilFuel: 1.4, TradeSanctions: 1.2},
+	"foreign_trade":  {TradeSanctions: 1.8, FX: 1.6, Logistics: 1.3},
+	"hr":             {LaborMarket: 2.0, TaxRegulation: 1.3, Inflation: 1.2},
 }
 
 func RoleWeight(role, factor string) float64 {

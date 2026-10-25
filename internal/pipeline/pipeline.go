@@ -324,13 +324,14 @@ type batcher interface {
 	SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResults
 }
 
-// saveMatches пишет ленту из ответа ML. Строки для неизвестных компаний и ролей и с невалидным скором отбрасываются.
+// saveMatches пишет ленту из ответа ML. Строки для неизвестных компаний и ролей, с невалидным скором и без связи
+// события с компанией (link = none: совпала только общая тема) отбрасываются.
 // У сюжета остаётся максимальный скор среди его публикаций.
 func saveMatches(ctx context.Context, db batcher, newsID, storyID int64, matches []mlapi.Match, known map[string]bool) (int, error) {
 	batch := &pgx.Batch{}
 	for _, m := range matches {
 		if !known[m.CompanyID] || !slices.Contains(taxonomy.Roles, m.UserRole) ||
-			math.IsNaN(m.Score) || m.Score <= 0 || m.Score > 1 {
+			math.IsNaN(m.Score) || m.Score <= 0 || m.Score > 1 || m.Breakdown.Link == mlapi.LinkNone {
 			continue
 		}
 		b := m.Breakdown

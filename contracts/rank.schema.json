@@ -62,7 +62,7 @@
                   "required": ["company_id", "user_role", "score", "breakdown"],
                   "properties": {
                     "company_id": {"type": "string"},
-                    "user_role": {"enum": ["treasurer", "cfo", "chief_accountant", "ceo", "owner"]},
+                    "user_role": {"enum": ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial", "procurement", "logistics_head", "foreign_trade", "hr", "c_level", "other"]},
                     "score": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
                     "breakdown": {
                       "type": "object",

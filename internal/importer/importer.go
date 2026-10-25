@@ -222,11 +222,13 @@ func merge(ctx context.Context, tx pgx.Tx, stats *Stats) error {
 			UPDATE stg_companies s SET okved_section = o.code
 			FROM okved_sections o
 			WHERE s.okved_division BETWEEN o.division_from AND o.division_to`, nil},
-		// Компании демо-пользователей и запусков агента не удаляем: на них ссылаются users и agent_runs.
+		// Компании демо-пользователей, запусков агента и диалогов не удаляем: на них ссылаются users, agent_runs
+		// и conversations.
 		{"delete missing companies", `
 			DELETE FROM companies c WHERE NOT EXISTS (SELECT 1 FROM stg_companies s WHERE s.id = c.id)
 				AND NOT EXISTS (SELECT 1 FROM users u WHERE u.company_id = c.id)
-				AND NOT EXISTS (SELECT 1 FROM agent_runs ar WHERE ar.company_id = c.id)`,
+				AND NOT EXISTS (SELECT 1 FROM agent_runs ar WHERE ar.company_id = c.id)
+				AND NOT EXISTS (SELECT 1 FROM conversations cv WHERE cv.company_id = c.id)`,
 			&stats.CompaniesDeleted},
 		{"upsert companies", `
 			INSERT INTO companies SELECT * FROM stg_companies

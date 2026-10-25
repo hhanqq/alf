@@ -1,0 +1,66 @@
+{
+  "role_count": 10,
+  "assignments": 340,
+  "unique_publishers": 151,
+  "reserve_publishers": 4,
+  "reserve_assignments": 10,
+  "availability": {
+    "html_index_observed": 111,
+    "web_index_observed": 19,
+    "rss_verified": 21
+  },
+  "publishers_with_verified_rss": 21,
+  "verified_rss_urls": 30,
+  "per_role": {
+    "owner": {
+      "selected": 32,
+      "core": 13,
+      "access_needs_check": 0
+    },
+    "ceo": {
+      "selected": 32,
+      "core": 11,
+      "access_needs_check": 0
+    },
+    "cfo": {
+      "selected": 35,
+      "core": 21,
+      "access_needs_check": 0
+    },
+    "chief_accountant": {
+      "selected": 35,
+      "core": 17,
+      "access_needs_check": 0
+    },
+    "treasurer": {
+      "selected": 35,
+      "core": 16,
+      "access_needs_check": 0
+    },
+    "commercial_director": {
+      "selected": 33,
+      "core": 12,
+      "access_needs_check": 0
+    },
+    "procurement_head": {
+      "selected": 35,
+      "core": 6,
+      "access_needs_check": 0
+    },
+    "logistics_head": {
+      "selected": 35,
+      "core": 11,
+      "access_needs_check": 0
+    },
+    "foreign_trade_head": {
+      "selected": 35,
+      "core": 8,
+      "access_needs_check": 0
+    },
+    "hr_director": {
+      "selected": 33,
+      "core": 13,
+      "access_needs_check": 0
+    }
+  }
+}

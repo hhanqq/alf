@@ -40,11 +40,11 @@ export function InsightDecision({ view, item, cite, onCite }: DecisionProps) {
         <div className='decision-summary-grid'>
             <section className='decision-summary-fact' aria-labelledby='decision-event-title'>
                 <h3 id='decision-event-title'>Что произошло</h3>
-                <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
+                <SummaryClaims claims={ins.what_happened} cite={cite} onCite={onCite} />
             </section>
             <section className='decision-summary-impact' aria-labelledby='decision-impact-title'>
                 <h3 id='decision-impact-title'>Значение для компании</h3>
-                <Claims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
+                <SummaryClaims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
             </section>
         </div>
         <details className='u5-factor-details decision-relevance-details'>
@@ -104,4 +104,8 @@ export function SourceMaterialMeta({ source }: { source: Source }) {
         {source.text && !isWebLink(source.url) && <span>{source.kind === 'feature' || source.kind === 'counterparty' ? 'Данные из контекста компании; внешняя ссылка не передана' : 'Фрагмент доступен; внешняя ссылка не передана'}</span>}
         {source.text && isWebLink(source.url) && <span>Фрагмент доступен; доступность полного материала по ссылке не проверена</span>}
     </div>;
+}
+
+function SummaryClaims({claims,cite,onCite}:{claims:Claim[];cite:CiteFn;onCite:(n:number)=>void}) {
+    return <><Claims claims={claims.slice(0,2)} cite={cite} onCite={onCite}/>{claims.length>2&&<details className='event-claims-more'><summary>Ещё {claims.length-2}</summary><Claims claims={claims.slice(2)} cite={cite} onCite={onCite}/></details>}</>;
 }

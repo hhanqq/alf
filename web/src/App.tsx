@@ -42,7 +42,8 @@ function useRoute(): [string, string | undefined, string] {
     const parse = (): [string, string | undefined, string] => {
         const [path, query = ''] = window.location.hash.slice(1).split('?');
         const [, page = '', arg] = path.split('/');
-        return [page, arg, query];
+        // Old news deep links resolve to the same event workspace.
+        return [page === 'news' && arg ? 'assistant' : page, arg, query];
     };
     const [route, setRoute] = useState(parse);
     useEffect(() => { const on = () => { setRoute(parse()); window.scrollTo(0, 0); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
@@ -133,9 +134,9 @@ export function App() {
                 <a className='u5-sidebar-assistant' href='#/assistant' aria-current={isAssistant?'page':undefined}><span className='u5-orb' aria-hidden='true'/><strong>Помощник</strong><span>Задать вопрос о бизнесе</span><NavigationChatMIcon aria-hidden='true'/></a>
             </aside>
             <div className='main'><main className='page' key={`${me.id}:${me.company_id}`}>
-                {page==='news' && <News storyId={arg?Number(arg):undefined} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'}/>}
-                {page==='saved' && <News savedOnly/>}
-                {page==='assistant' && <AssistantPage storyId={arg?Number(arg):undefined}/>}
+                {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
+                {page==='saved' && <News key='saved' savedOnly/>}
+                {page==='assistant' && <AssistantPage storyId={arg?Number(arg):undefined} returnTo={new URLSearchParams(query).get('returnTo')??undefined}/>}
                 {page==='report' && <ReportPage/>}
                 {page==='calendar' && <CalendarPage eventId={arg} initialFilter={new URLSearchParams(query).get('filter')??'company'}/>}
                 {page==='profile' && <CompanyProfile/>}

@@ -13,6 +13,7 @@ import '../calendar-scanability.css';
 import { SelectField } from '../components/SelectField';
 import { MonthCalendar, CalendarDateBadge } from '../components/MonthCalendar';
 import { SourceLogo } from '../components/SourceLogo';
+import { UpcomingCalendarCard } from '../components/OverviewWidgets';
 import { CALENDAR_EVENTS, CALENDAR_CHECKED_AT, CALENDAR_TOPICS, calendarRelevance, type BusinessCalendarEvent } from '../calendar-data';
 import { calendarStatus, canRemind, downloadCalendar, eventInstant, formatCalendarDay, formatReminderTime, isReminderCurrent, isReminderDue, moscowDay, REMINDER_OPTIONS, reminderTime, scheduleSignature, timeUntilEvent, type CalendarReminder, type ReminderOffset } from '../calendar-utils';
 import { useCalendarReminders } from '../use-calendar-reminders';
@@ -82,7 +83,7 @@ function EventDetails({event,now}:{event:BusinessCalendarEvent;now:Date}) {
         {event.previousDate&&<p className='u5-calendar-change'><strong>Дата изменилась</strong> · было {formatCalendarDay(event.previousDate)}. Обновите внешний календарь.</p>}
         <KeyFacts facts={calendarFacts(event,profile)} label='Главное о событии'/>
         {!['cancelled','date-tbc'].includes(event.status)&&<section className='u5-calendar-next-steps' aria-label='Подготовка к событию'><h4>{past?'Что проверить':'К чему подготовиться'}</h4><ul>{calendarSteps(event,profile).map(step=><li key={step.text}><span>{step.when}</span><p>{step.text}</p></li>)}</ul></section>}
-        {event.result?<a className='u5-calendar-result' href={event.result.storyId?`#/news/${event.result.storyId}`:event.result.url} target={event.result.storyId?undefined:'_blank'} rel='noreferrer'>Результат опубликован · {event.result.storyId?'Открыть разбор':'Открыть публикацию'} <ChevronRightMIcon/></a>:past&&<p className='u5-calendar-change'>Результат пока не добавлен. Проверьте публикацию у источника.</p>}
+        {event.result?<a className='u5-calendar-result' href={event.result.storyId?`#/assistant/${event.result.storyId}`:event.result.url} target={event.result.storyId?undefined:'_blank'} rel='noreferrer'>Результат опубликован · {event.result.storyId?'Открыть разбор':'Открыть публикацию'} <ChevronRightMIcon/></a>:past&&<p className='u5-calendar-change'>Результат пока не добавлен. Проверьте публикацию у источника.</p>}
         <details className='u5-calendar-evidence'><summary>Основания и расписание</summary><dl><div><dt>Публикация</dt><dd>{event.description}</dd></div><div><dt>Связь с профилем</dt><dd>{reason??'В профиле недостаточно данных, чтобы подтвердить связь.'}</dd></div><div><dt>Проверено</dt><dd>{formatCalendarDay(event.checkedAt)} · даты могут измениться</dd></div></dl></details>
     </>;
 }
@@ -123,7 +124,7 @@ export function UpcomingCalendarEntry() {
     const {profile}=useSession();const {reminders,now}=useCalendarReminders();
     const due=CALENDAR_EVENTS.find(event=>reminders[event.id]&&isReminderDue(event,reminders[event.id],now));
     const next=due??CALENDAR_EVENTS.find(event=>event.date>=moscowDay(now)&&calendarRelevance(event,profile)&&canRemind(event));
-    return <section className='u5-home-calendar'><div className='u5-card-heading'><h2>{due?'Вы просили напомнить':'Впереди'}</h2><a href='#/calendar' aria-label='Открыть календарь'><CalendarLineMIcon/></a></div>{next?<a className='u5-home-calendar-event' href={`#/calendar/${next.id}`}><CalendarDateBadge date={next.date}/><span><strong>{next.title}</strong><small>{next.time?`${next.time} мск`:'По расписанию ЦБ'}</small></span><ChevronRightMIcon/></a>:<p>Новых событий для компании пока нет.</p>}<a className='u5-home-calendar-link' href='#/calendar'>Календарь событий <ChevronRightMIcon/></a></section>;
+    return <UpcomingCalendarCard reminderDue={Boolean(due)} event={next?{id:next.id,date:next.date,title:next.title,when:`${timeUntilEvent(next.date,now)}${next.time?` · ${next.time} мск`:''}`,href:`#/calendar/${next.id}`}:undefined}/>;
 }
 
 export function CalendarNotificationBell({fresh}:{fresh:number}) {

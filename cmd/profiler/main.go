@@ -21,23 +21,17 @@ import (
 	"alf/internal/profile"
 )
 
-// demoUsers — синтетические учётки для сквозного сценария: разные отрасли, продукты и роли.
-// У топливного трейдера три роли, чтобы показать, как лента меняется от роли.
+// demoUsers — синтетические учётки для сквозного сценария: пять компаний разных отраслей (все CLIENT),
+// у каждой четыре роли на выбор. Первая роль — роль по умолчанию при входе.
 var demoUsers = []struct {
-	login, name, role, company string
+	login, name, company string
+	roles                []string
 }{
-	{"fuel-cfo", "Финансовый директор", "cfo", "U_26030"},
-	{"fuel-treasurer", "Руководитель казначейства", "treasurer", "U_26030"},
-	{"fuel-accountant", "Главный бухгалтер", "chief_accountant", "U_26030"},
-	{"infra-ceo", "Генеральный директор", "ceo", "U_9250"},
-	{"infra-cfo", "Финансовый директор", "cfo", "U_9250"},
-	{"import-treasurer", "Руководитель казначейства", "treasurer", "U_1941"},
-	{"import-owner", "Собственник", "owner", "U_1941"},
-	{"grain-ceo", "Генеральный директор", "ceo", "U_34911"},
-	{"logistics-cfo", "Финансовый директор", "cfo", "U_3263"},
-	{"fashion-owner", "Собственник", "owner", "U_1595"},
-	{"horeca-ceo", "Генеральный директор", "ceo", "U_212593"},
-	{"realty-cfo", "Финансовый директор", "cfo", "U_99802"},
+	{"infra", "Инфраструктурное строительство", "U_9250", []string{"ceo", "cfo", "chief_accountant", "procurement"}},
+	{"autoparts", "Оптовая торговля автозапчастями", "U_2222", []string{"owner", "commercial", "procurement", "foreign_trade"}},
+	{"food", "Оптовая торговля продуктами", "U_102920", []string{"ceo", "commercial", "logistics_head", "hr"}},
+	{"fuel", "Оптовая торговля топливом", "U_26030", []string{"cfo", "treasurer", "procurement", "foreign_trade"}},
+	{"freight", "Грузоперевозки", "U_3263", []string{"owner", "cfo", "logistics_head", "hr"}},
 }
 
 func main() {
@@ -64,9 +58,10 @@ const defaultDemoPassword = "alfa-demo-2026"
 func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	for _, u := range demoUsers {
 		_, err := pool.Exec(ctx, `
-			INSERT INTO users (login, display_name, role, company_id) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (login) DO UPDATE SET display_name = EXCLUDED.display_name, role = EXCLUDED.role, company_id = EXCLUDED.company_id`,
-			u.login, u.name, u.role, u.company)
+			INSERT INTO users (login, display_name, role, roles, company_id) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (login) DO UPDATE SET display_name = EXCLUDED.display_name, role = EXCLUDED.role,
+				roles = EXCLUDED.roles, company_id = EXCLUDED.company_id, disabled_at = NULL`,
+			u.login, u.name, u.roles[0], u.roles, u.company)
 		if err != nil {
 			return err
 		}
@@ -75,7 +70,11 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	log.Info("demo users ready", "users", len(demoUsers), "passwords_updated", updated)
+	disabled, err := disableOthers(ctx, pool)
+	if err != nil {
+		return err
+	}
+	log.Info("demo users ready", "users", len(demoUsers), "passwords_updated", updated, "disabled", disabled)
 
 	minRevenue, err := strconv.ParseFloat(cmp.Or(os.Getenv("PROFILE_MIN_REVENUE"), "0"), 64)
 	if err != nil || minRevenue <= 0 {
@@ -145,6 +144,17 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	}
 	log.Info("profiles saved", "count", len(todo))
 	return nil
+}
+
+// disableOthers отключает прежние демо-учётки, которых нет в demoUsers: войти под ними нельзя, выданные cookie
+// перестают действовать, а их запуски, разборы и отзывы остаются в базе.
+func disableOthers(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
+	logins := make([]string, len(demoUsers))
+	for i, u := range demoUsers {
+		logins[i] = u.login
+	}
+	tag, err := pool.Exec(ctx, `UPDATE users SET password_hash = NULL, disabled_at = now() WHERE disabled_at IS NULL AND NOT login = ANY ($1)`, logins)
+	return tag.RowsAffected(), err
 }
 
 // setPasswords ставит демо-пользователям хэш пароля, если его нет или он не подходит к password.

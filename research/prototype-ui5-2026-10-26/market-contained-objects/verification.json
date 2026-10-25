@@ -1,0 +1,1180 @@
+{
+  "measurements": [
+    {
+      "width": 1920,
+      "tiles": [
+        {
+          "card": {
+            "x": 342,
+            "y": 783.234375,
+            "width": 272.5,
+            "height": 265,
+            "right": 614.5,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 357,
+            "y": 870.234375,
+            "width": 242.5,
+            "height": 120,
+            "right": 599.5,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 398.25,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 558.25,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 357,
+            "y": 1002.234375,
+            "width": 123.890625,
+            "height": 32,
+            "right": 480.890625,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 357,
+            "y": 822.234375,
+            "width": 242.5,
+            "height": 36,
+            "right": 599.5,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-rate-object.webp"
+        },
+        {
+          "card": {
+            "x": 624.5,
+            "y": 783.234375,
+            "width": 272.5,
+            "height": 265,
+            "right": 897,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 639.5,
+            "y": 870.234375,
+            "width": 242.5,
+            "height": 120,
+            "right": 882,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 680.75,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 840.75,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 639.5,
+            "y": 1002.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 714.703125,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 639.5,
+            "y": 822.234375,
+            "width": 242.5,
+            "height": 36,
+            "right": 882,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-dollar-object.webp"
+        },
+        {
+          "card": {
+            "x": 907,
+            "y": 783.234375,
+            "width": 272.5,
+            "height": 265,
+            "right": 1179.5,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 922,
+            "y": 870.234375,
+            "width": 242.5,
+            "height": 120,
+            "right": 1164.5,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 963.25,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 1123.25,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 922,
+            "y": 1002.234375,
+            "width": 72,
+            "height": 32,
+            "right": 994,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 922,
+            "y": 822.234375,
+            "width": 242.5,
+            "height": 36,
+            "right": 1164.5,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-euro-object.webp"
+        },
+        {
+          "card": {
+            "x": 1189.5,
+            "y": 783.234375,
+            "width": 272.5,
+            "height": 265,
+            "right": 1462,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 1204.5,
+            "y": 870.234375,
+            "width": 242.5,
+            "height": 120,
+            "right": 1447,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 1245.75,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 1405.75,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 1204.5,
+            "y": 1002.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 1279.703125,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 1204.5,
+            "y": 822.234375,
+            "width": 242.5,
+            "height": 36,
+            "right": 1447,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-yuan-object.webp"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "tiles": [
+        {
+          "card": {
+            "x": 262,
+            "y": 783.234375,
+            "width": 197.5,
+            "height": 265,
+            "right": 459.5,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 277,
+            "y": 870.234375,
+            "width": 167.5,
+            "height": 120,
+            "right": 444.5,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 280.75,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 440.75,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 277,
+            "y": 1002.234375,
+            "width": 123.890625,
+            "height": 32,
+            "right": 400.890625,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 277,
+            "y": 822.234375,
+            "width": 167.5,
+            "height": 36,
+            "right": 444.5,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-rate-object.webp"
+        },
+        {
+          "card": {
+            "x": 469.5,
+            "y": 783.234375,
+            "width": 197.5,
+            "height": 265,
+            "right": 667,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 484.5,
+            "y": 870.234375,
+            "width": 167.5,
+            "height": 120,
+            "right": 652,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 488.25,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 648.25,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 484.5,
+            "y": 1002.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 559.703125,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 484.5,
+            "y": 822.234375,
+            "width": 167.5,
+            "height": 36,
+            "right": 652,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-dollar-object.webp"
+        },
+        {
+          "card": {
+            "x": 677,
+            "y": 783.234375,
+            "width": 197.5,
+            "height": 265,
+            "right": 874.5,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 692,
+            "y": 870.234375,
+            "width": 167.5,
+            "height": 120,
+            "right": 859.5,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 695.75,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 855.75,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 692,
+            "y": 1002.234375,
+            "width": 72,
+            "height": 32,
+            "right": 764,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 692,
+            "y": 822.234375,
+            "width": 167.5,
+            "height": 36,
+            "right": 859.5,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-euro-object.webp"
+        },
+        {
+          "card": {
+            "x": 884.5,
+            "y": 783.234375,
+            "width": 197.5,
+            "height": 265,
+            "right": 1082,
+            "bottom": 1048.234375
+          },
+          "art": {
+            "x": 899.5,
+            "y": 870.234375,
+            "width": 167.5,
+            "height": 120,
+            "right": 1067,
+            "bottom": 990.234375
+          },
+          "image": {
+            "x": 903.25,
+            "y": 850.234375,
+            "width": 160,
+            "height": 160,
+            "right": 1063.25,
+            "bottom": 1010.234375
+          },
+          "chip": {
+            "x": 899.5,
+            "y": 1002.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 974.703125,
+            "bottom": 1034.234375
+          },
+          "value": {
+            "x": 899.5,
+            "y": 822.234375,
+            "width": 167.5,
+            "height": 36,
+            "right": 1067,
+            "bottom": 858.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-yuan-object.webp"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "tiles": [
+        {
+          "card": {
+            "x": 230,
+            "y": 773.234375,
+            "width": 179.5,
+            "height": 265,
+            "right": 409.5,
+            "bottom": 1038.234375
+          },
+          "art": {
+            "x": 245,
+            "y": 860.234375,
+            "width": 149.5,
+            "height": 120,
+            "right": 394.5,
+            "bottom": 980.234375
+          },
+          "image": {
+            "x": 239.75,
+            "y": 840.234375,
+            "width": 160,
+            "height": 160,
+            "right": 399.75,
+            "bottom": 1000.234375
+          },
+          "chip": {
+            "x": 245,
+            "y": 992.234375,
+            "width": 123.890625,
+            "height": 32,
+            "right": 368.890625,
+            "bottom": 1024.234375
+          },
+          "value": {
+            "x": 245,
+            "y": 812.234375,
+            "width": 149.5,
+            "height": 36,
+            "right": 394.5,
+            "bottom": 848.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-rate-object.webp"
+        },
+        {
+          "card": {
+            "x": 419.5,
+            "y": 773.234375,
+            "width": 179.5,
+            "height": 265,
+            "right": 599,
+            "bottom": 1038.234375
+          },
+          "art": {
+            "x": 434.5,
+            "y": 860.234375,
+            "width": 149.5,
+            "height": 120,
+            "right": 584,
+            "bottom": 980.234375
+          },
+          "image": {
+            "x": 429.25,
+            "y": 840.234375,
+            "width": 160,
+            "height": 160,
+            "right": 589.25,
+            "bottom": 1000.234375
+          },
+          "chip": {
+            "x": 434.5,
+            "y": 992.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 509.703125,
+            "bottom": 1024.234375
+          },
+          "value": {
+            "x": 434.5,
+            "y": 812.234375,
+            "width": 149.5,
+            "height": 36,
+            "right": 584,
+            "bottom": 848.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-dollar-object.webp"
+        },
+        {
+          "card": {
+            "x": 609,
+            "y": 773.234375,
+            "width": 179.5,
+            "height": 265,
+            "right": 788.5,
+            "bottom": 1038.234375
+          },
+          "art": {
+            "x": 624,
+            "y": 860.234375,
+            "width": 149.5,
+            "height": 120,
+            "right": 773.5,
+            "bottom": 980.234375
+          },
+          "image": {
+            "x": 618.75,
+            "y": 840.234375,
+            "width": 160,
+            "height": 160,
+            "right": 778.75,
+            "bottom": 1000.234375
+          },
+          "chip": {
+            "x": 624,
+            "y": 992.234375,
+            "width": 72,
+            "height": 32,
+            "right": 696,
+            "bottom": 1024.234375
+          },
+          "value": {
+            "x": 624,
+            "y": 812.234375,
+            "width": 149.5,
+            "height": 36,
+            "right": 773.5,
+            "bottom": 848.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-euro-object.webp"
+        },
+        {
+          "card": {
+            "x": 798.5,
+            "y": 773.234375,
+            "width": 179.5,
+            "height": 265,
+            "right": 978,
+            "bottom": 1038.234375
+          },
+          "art": {
+            "x": 813.5,
+            "y": 860.234375,
+            "width": 149.5,
+            "height": 120,
+            "right": 963,
+            "bottom": 980.234375
+          },
+          "image": {
+            "x": 808.25,
+            "y": 840.234375,
+            "width": 160,
+            "height": 160,
+            "right": 968.25,
+            "bottom": 1000.234375
+          },
+          "chip": {
+            "x": 813.5,
+            "y": 992.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 888.703125,
+            "bottom": 1024.234375
+          },
+          "value": {
+            "x": 813.5,
+            "y": 812.234375,
+            "width": 149.5,
+            "height": 36,
+            "right": 963,
+            "bottom": 848.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-yuan-object.webp"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "tiles": [
+        {
+          "card": {
+            "x": 230,
+            "y": 291.234375,
+            "width": 241,
+            "height": 265,
+            "right": 471,
+            "bottom": 556.234375
+          },
+          "art": {
+            "x": 245,
+            "y": 378.234375,
+            "width": 211,
+            "height": 120,
+            "right": 456,
+            "bottom": 498.234375
+          },
+          "image": {
+            "x": 270.5,
+            "y": 358.234375,
+            "width": 160,
+            "height": 160,
+            "right": 430.5,
+            "bottom": 518.234375
+          },
+          "chip": {
+            "x": 245,
+            "y": 510.234375,
+            "width": 123.890625,
+            "height": 32,
+            "right": 368.890625,
+            "bottom": 542.234375
+          },
+          "value": {
+            "x": 245,
+            "y": 330.234375,
+            "width": 211,
+            "height": 36,
+            "right": 456,
+            "bottom": 366.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-rate-object.webp"
+        },
+        {
+          "card": {
+            "x": 481,
+            "y": 291.234375,
+            "width": 241,
+            "height": 265,
+            "right": 722,
+            "bottom": 556.234375
+          },
+          "art": {
+            "x": 496,
+            "y": 378.234375,
+            "width": 211,
+            "height": 120,
+            "right": 707,
+            "bottom": 498.234375
+          },
+          "image": {
+            "x": 521.5,
+            "y": 358.234375,
+            "width": 160,
+            "height": 160,
+            "right": 681.5,
+            "bottom": 518.234375
+          },
+          "chip": {
+            "x": 496,
+            "y": 510.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 571.203125,
+            "bottom": 542.234375
+          },
+          "value": {
+            "x": 496,
+            "y": 330.234375,
+            "width": 211,
+            "height": 36,
+            "right": 707,
+            "bottom": 366.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-dollar-object.webp"
+        },
+        {
+          "card": {
+            "x": 230,
+            "y": 568.234375,
+            "width": 241,
+            "height": 265,
+            "right": 471,
+            "bottom": 833.234375
+          },
+          "art": {
+            "x": 245,
+            "y": 655.234375,
+            "width": 211,
+            "height": 120,
+            "right": 456,
+            "bottom": 775.234375
+          },
+          "image": {
+            "x": 270.5,
+            "y": 635.234375,
+            "width": 160,
+            "height": 160,
+            "right": 430.5,
+            "bottom": 795.234375
+          },
+          "chip": {
+            "x": 245,
+            "y": 787.234375,
+            "width": 72,
+            "height": 32,
+            "right": 317,
+            "bottom": 819.234375
+          },
+          "value": {
+            "x": 245,
+            "y": 607.234375,
+            "width": 211,
+            "height": 36,
+            "right": 456,
+            "bottom": 643.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-euro-object.webp"
+        },
+        {
+          "card": {
+            "x": 481,
+            "y": 568.234375,
+            "width": 241,
+            "height": 265,
+            "right": 722,
+            "bottom": 833.234375
+          },
+          "art": {
+            "x": 496,
+            "y": 655.234375,
+            "width": 211,
+            "height": 120,
+            "right": 707,
+            "bottom": 775.234375
+          },
+          "image": {
+            "x": 521.5,
+            "y": 635.234375,
+            "width": 160,
+            "height": 160,
+            "right": 681.5,
+            "bottom": 795.234375
+          },
+          "chip": {
+            "x": 496,
+            "y": 787.234375,
+            "width": 75.203125,
+            "height": 32,
+            "right": 571.203125,
+            "bottom": 819.234375
+          },
+          "value": {
+            "x": 496,
+            "y": 607.234375,
+            "width": 211,
+            "height": 36,
+            "right": 707,
+            "bottom": 643.234375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 13,
+          "imageSource": "http://localhost:8080/assets/ui5/market-yuan-object.webp"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "tiles": [
+        {
+          "card": {
+            "x": 36,
+            "y": 338.484375,
+            "width": 154,
+            "height": 242,
+            "right": 190,
+            "bottom": 580.484375
+          },
+          "art": {
+            "x": 47,
+            "y": 421.484375,
+            "width": 132,
+            "height": 104,
+            "right": 179,
+            "bottom": 525.484375
+          },
+          "image": {
+            "x": 53,
+            "y": 413.484375,
+            "width": 120,
+            "height": 120,
+            "right": 173,
+            "bottom": 533.484375
+          },
+          "chip": {
+            "x": 47,
+            "y": 537.484375,
+            "width": 116.46875,
+            "height": 30,
+            "right": 163.46875,
+            "bottom": 567.484375
+          },
+          "value": {
+            "x": 47,
+            "y": 376.484375,
+            "width": 132,
+            "height": 33,
+            "right": 179,
+            "bottom": 409.484375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-rate-object.webp"
+        },
+        {
+          "card": {
+            "x": 200,
+            "y": 338.484375,
+            "width": 154,
+            "height": 242,
+            "right": 354,
+            "bottom": 580.484375
+          },
+          "art": {
+            "x": 211,
+            "y": 421.484375,
+            "width": 132,
+            "height": 104,
+            "right": 343,
+            "bottom": 525.484375
+          },
+          "image": {
+            "x": 217,
+            "y": 413.484375,
+            "width": 120,
+            "height": 120,
+            "right": 337,
+            "bottom": 533.484375
+          },
+          "chip": {
+            "x": 211,
+            "y": 537.484375,
+            "width": 71.265625,
+            "height": 30,
+            "right": 282.265625,
+            "bottom": 567.484375
+          },
+          "value": {
+            "x": 211,
+            "y": 376.484375,
+            "width": 132,
+            "height": 33,
+            "right": 343,
+            "bottom": 409.484375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-dollar-object.webp"
+        },
+        {
+          "card": {
+            "x": 36,
+            "y": 592.484375,
+            "width": 154,
+            "height": 242,
+            "right": 190,
+            "bottom": 834.484375
+          },
+          "art": {
+            "x": 47,
+            "y": 675.484375,
+            "width": 132,
+            "height": 104,
+            "right": 179,
+            "bottom": 779.484375
+          },
+          "image": {
+            "x": 53,
+            "y": 667.484375,
+            "width": 120,
+            "height": 120,
+            "right": 173,
+            "bottom": 787.484375
+          },
+          "chip": {
+            "x": 47,
+            "y": 791.484375,
+            "width": 68.28125,
+            "height": 30,
+            "right": 115.28125,
+            "bottom": 821.484375
+          },
+          "value": {
+            "x": 47,
+            "y": 630.484375,
+            "width": 132,
+            "height": 33,
+            "right": 179,
+            "bottom": 663.484375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-euro-object.webp"
+        },
+        {
+          "card": {
+            "x": 200,
+            "y": 592.484375,
+            "width": 154,
+            "height": 242,
+            "right": 354,
+            "bottom": 834.484375
+          },
+          "art": {
+            "x": 211,
+            "y": 675.484375,
+            "width": 132,
+            "height": 104,
+            "right": 343,
+            "bottom": 779.484375
+          },
+          "image": {
+            "x": 217,
+            "y": 667.484375,
+            "width": 120,
+            "height": 120,
+            "right": 337,
+            "bottom": 787.484375
+          },
+          "chip": {
+            "x": 211,
+            "y": 791.484375,
+            "width": 71.265625,
+            "height": 30,
+            "right": 282.265625,
+            "bottom": 821.484375
+          },
+          "value": {
+            "x": 211,
+            "y": 630.484375,
+            "width": 132,
+            "height": 33,
+            "right": 343,
+            "bottom": 663.484375
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-yuan-object.webp"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "tiles": [
+        {
+          "card": {
+            "x": 36,
+            "y": 494.125,
+            "width": 119,
+            "height": 278,
+            "right": 155,
+            "bottom": 772.125
+          },
+          "art": {
+            "x": 47,
+            "y": 595.125,
+            "width": 97,
+            "height": 104,
+            "right": 144,
+            "bottom": 699.125
+          },
+          "image": {
+            "x": 35.5,
+            "y": 587.125,
+            "width": 120,
+            "height": 120,
+            "right": 155.5,
+            "bottom": 707.125
+          },
+          "chip": {
+            "x": 47,
+            "y": 711.125,
+            "width": 97,
+            "height": 48,
+            "right": 144,
+            "bottom": 759.125
+          },
+          "value": {
+            "x": 47,
+            "y": 550.125,
+            "width": 97,
+            "height": 33,
+            "right": 144,
+            "bottom": 583.125
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-rate-object.webp"
+        },
+        {
+          "card": {
+            "x": 165,
+            "y": 494.125,
+            "width": 119,
+            "height": 278,
+            "right": 284,
+            "bottom": 772.125
+          },
+          "art": {
+            "x": 176,
+            "y": 577.125,
+            "width": 97,
+            "height": 104,
+            "right": 273,
+            "bottom": 681.125
+          },
+          "image": {
+            "x": 164.5,
+            "y": 569.125,
+            "width": 120,
+            "height": 120,
+            "right": 284.5,
+            "bottom": 689.125
+          },
+          "chip": {
+            "x": 176,
+            "y": 729.125,
+            "width": 71.265625,
+            "height": 30,
+            "right": 247.265625,
+            "bottom": 759.125
+          },
+          "value": {
+            "x": 176,
+            "y": 532.125,
+            "width": 97,
+            "height": 33,
+            "right": 273,
+            "bottom": 565.125
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-dollar-object.webp"
+        },
+        {
+          "card": {
+            "x": 36,
+            "y": 784.125,
+            "width": 119,
+            "height": 242,
+            "right": 155,
+            "bottom": 1026.125
+          },
+          "art": {
+            "x": 47,
+            "y": 867.125,
+            "width": 97,
+            "height": 104,
+            "right": 144,
+            "bottom": 971.125
+          },
+          "image": {
+            "x": 35.5,
+            "y": 859.125,
+            "width": 120,
+            "height": 120,
+            "right": 155.5,
+            "bottom": 979.125
+          },
+          "chip": {
+            "x": 47,
+            "y": 983.125,
+            "width": 68.28125,
+            "height": 30,
+            "right": 115.28125,
+            "bottom": 1013.125
+          },
+          "value": {
+            "x": 47,
+            "y": 822.125,
+            "width": 97,
+            "height": 33,
+            "right": 144,
+            "bottom": 855.125
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-euro-object.webp"
+        },
+        {
+          "card": {
+            "x": 165,
+            "y": 784.125,
+            "width": 119,
+            "height": 242,
+            "right": 284,
+            "bottom": 1026.125
+          },
+          "art": {
+            "x": 176,
+            "y": 867.125,
+            "width": 97,
+            "height": 104,
+            "right": 273,
+            "bottom": 971.125
+          },
+          "image": {
+            "x": 164.5,
+            "y": 859.125,
+            "width": 120,
+            "height": 120,
+            "right": 284.5,
+            "bottom": 979.125
+          },
+          "chip": {
+            "x": 176,
+            "y": 983.125,
+            "width": 71.265625,
+            "height": 30,
+            "right": 247.265625,
+            "bottom": 1013.125
+          },
+          "value": {
+            "x": 176,
+            "y": 822.125,
+            "width": 97,
+            "height": 33,
+            "right": 273,
+            "bottom": 855.125
+          },
+          "artOverflow": "hidden",
+          "cardOverflow": "hidden",
+          "bottomPadding": 12,
+          "imageSource": "http://localhost:8080/assets/ui5/market-yuan-object.webp"
+        }
+      ]
+    }
+  ],
+  "copy": [
+    {
+      "page": "Вход",
+      "matches": []
+    },
+    {
+      "page": "Главная",
+      "matches": []
+    },
+    {
+      "page": "Показатели",
+      "matches": []
+    },
+    {
+      "page": "События",
+      "matches": []
+    },
+    {
+      "page": "Помощник / готовый разбор",
+      "matches": []
+    },
+    {
+      "page": "Отчёт",
+      "matches": []
+    },
+    {
+      "page": "Нейтральное имя источника",
+      "matches": []
+    }
+  ],
+  "chartKeyboardAndHover": true,
+  "uniqueObjects": 4,
+  "errors": [],
+  "posts": [],
+  "scope": "Read-only app checks. Login request only; ready analysis reused; publisher override only in browser response.",
+  "storybook": {
+    "build": "passed",
+    "url": "http://127.0.0.1:6007",
+    "marketRender": true,
+    "expansion": true,
+    "errors": []
+  }
+}

@@ -16,6 +16,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,11 +25,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"alf/internal/mlapi"
+	"alf/internal/taxonomy"
 )
 
 type Config struct {
-	Secret       string // подпись cookie и токенов запусков
-	ToolsBaseURL string // адрес Tool API, по которому ML обращается к backend
+	IgnoreStubCache bool   // при настоящем ML старые rules-stub разборы не считаются готовыми
+	Secret          string // подпись cookie и токенов запусков
+	ToolsBaseURL    string // адрес Tool API, по которому ML обращается к backend
+	Web             webCfg // веб-поиск (websearch.Web); нулевое значение — только корпус
 }
 
 type Server struct {
@@ -90,8 +94,20 @@ func (s *Server) Handler() http.Handler {
 		}
 	}
 	mux.HandleFunc("GET /api/me", user(s.me))
+	mux.HandleFunc("PUT /api/session/role", user(s.switchRole))
 	mux.HandleFunc("GET /api/profile", user(s.profile))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
+	mux.HandleFunc("GET /api/runs", user(s.listRuns))
+	mux.HandleFunc("GET /api/backdrop", user(s.backdrop))
+	mux.HandleFunc("GET /api/conversations", user(s.listConversations))
+	mux.HandleFunc("POST /api/conversations", user(s.createConversation))
+	mux.HandleFunc("GET /api/conversations/{id}/messages", user(s.conversationMessages))
+	mux.HandleFunc("POST /api/conversations/{id}/messages", user(s.postMessage))
+	mux.HandleFunc("POST /api/news/research", user(s.researchNews))
+	mux.HandleFunc("GET /api/news/research/{id}", user(s.getResearch))
+	mux.HandleFunc("POST /api/news/research/{id}/select", user(s.selectResearchNews))
+	mux.HandleFunc("GET /api/manual-events", user(s.manualEvents))
+	mux.HandleFunc("POST /api/manual-events", user(s.createManualEvent))
 	mux.HandleFunc("GET /api/stories/{id}", user(s.story))
 	mux.HandleFunc("POST /api/stories/{id}/insight", user(s.generateInsight))
 	mux.HandleFunc("GET /api/insights/{id}", user(s.getInsight))
@@ -115,17 +131,32 @@ func (s *Server) ToolsHandler() http.Handler {
 	return logRequests(s.log, mux)
 }
 
-// User — демо-пользователь: человек с ролью в компании.
+// User — демо-пользователь: человек в компании. Role — активная роль сессии, Roles — роли, которые он может выбрать.
 type User struct {
-	ID          int64  `json:"id"`
-	Login       string `json:"login"`
-	DisplayName string `json:"display_name"`
-	Role        string `json:"role"`
-	RoleTitle   string `json:"role_title"`
-	CompanyID   string `json:"company_id"`
-	Company     string `json:"company"` // вид деятельности: компании в данных обезличены
-	Region      string `json:"region"`
+	ID          int64        `json:"id"`
+	Login       string       `json:"login"`
+	DisplayName string       `json:"display_name"`
+	Role        string       `json:"role"`
+	RoleTitle   string       `json:"role_title"`
+	Roles       []RoleOption `json:"roles"`
+	CompanyID   string       `json:"company_id"`
+	Company     string       `json:"company"` // вид деятельности: компании в данных обезличены
+	Region      string       `json:"region"`
 }
+
+// RoleOption — вариант роли на экране выбора.
+type RoleOption struct {
+	Code    string `json:"code"`
+	Title   string `json:"title"`
+	Summary string `json:"summary"`
+}
+
+func (u User) allows(role string) bool {
+	return slices.ContainsFunc(u.Roles, func(o RoleOption) bool { return o.Code == role })
+}
+
+// sessionValue — «логин:роль» в cookie. Cookie без роли (старый формат) — роль по умолчанию.
+func sessionValue(login, role string) string { return login + ":" + role }
 
 const sessionCookie = "alf_session"
 
@@ -163,21 +194,45 @@ func (s *Server) currentUser(r *http.Request) (User, error) {
 	if err != nil {
 		return User{}, err
 	}
-	login, ok := s.verify(purposeSession, c.Value)
+	value, ok := s.verify(purposeSession, c.Value)
 	if !ok {
 		return User{}, errors.New("bad session")
 	}
-	return s.userByLogin(r.Context(), login)
+	login, role, _ := strings.Cut(value, ":")
+	return s.userByLogin(r.Context(), login, role)
 }
 
-func (s *Server) userByLogin(ctx context.Context, login string) (User, error) {
-	var u User
+// userByLogin загружает пользователя с активной ролью role. Роль вне разрешённых (или пустая) —
+// роль пользователя по умолчанию: отозванная роль не даёт доступа к её ленте.
+func (s *Server) userByLogin(ctx context.Context, login, role string) (User, error) {
+	var (
+		u     User
+		roles []string
+	)
 	err := s.db.QueryRow(ctx, `
-		SELECT u.id, u.login, u.display_name, u.role, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
-		FROM users u JOIN companies c ON c.id = u.company_id WHERE u.login = $1`, login).
-		Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &u.CompanyID, &u.Company, &u.Region)
+		SELECT u.id, u.login, u.display_name, u.role, u.roles, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
+		FROM users u JOIN companies c ON c.id = u.company_id WHERE u.login = $1 AND u.disabled_at IS NULL`, login).
+		Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &roles, &u.CompanyID, &u.Company, &u.Region)
+	u.Roles = roleOptions(u.Role, roles)
+	if role != "" && u.allows(role) {
+		u.Role = role
+	}
 	u.RoleTitle = roleTitle(u.Role)
 	return u, err
+}
+
+// roleOptions — разрешённые роли в порядке taxonomy.Roles; пустой список — только роль по умолчанию.
+func roleOptions(def string, roles []string) []RoleOption {
+	if len(roles) == 0 {
+		roles = []string{def}
+	}
+	out := []RoleOption{}
+	for _, code := range taxonomy.Roles {
+		if slices.Contains(roles, code) {
+			out = append(out, RoleOption{Code: code, Title: taxonomy.RoleTitle[code], Summary: taxonomy.RoleSummary[code]})
+		}
+	}
+	return out
 }
 
 // runToken — токен Tool API для запуска агента.

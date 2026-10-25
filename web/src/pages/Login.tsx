@@ -101,12 +101,11 @@ export function Login({ onLogin, notice }: { notice?: string; onLogin: (login: s
                 </div>
                 <Gap size={32} />
                 <Typography.Title tag='h2' view='xsmall' font='styrene'>
-                    Демо-пользователи
+                    Доступные пользователи
                 </Typography.Title>
                 <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
-                    Нажмите на пользователя, чтобы подставить логин. Пароль для всех демо-учёток — в README, раздел
-                    «Тестовые учётные записи». Компании обезличены и показаны по виду деятельности; у одной компании
-                    несколько людей с разными ролями, у каждого своя лента.
+                    Выберите пользователя, чтобы подставить логин. Компании обезличены и показаны по виду деятельности;
+                    у каждого пользователя своя подборка с учётом роли.
                 </Text>
                 <Gap size={12} />
                 {!users && <Spinner preset={24} visible={true} />}

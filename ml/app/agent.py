@@ -17,7 +17,7 @@ from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
-                     check_insight, num)
+                     check_insight, num, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS
 from .tools import ToolError, Tools
@@ -247,6 +247,30 @@ class Agent:
         if e.usage and e.usage.cost_rub:
             self.budget.add(e.usage)
 
+    async def _related_news(self, run: Run, primary_ref: str = "") -> None:
+        """Старый backend отвечает 404/None; ошибки доступа/сервиса не превращаем в пустую выдачу."""
+        items = await run.tools.get("related_news")
+        if items is None:
+            return
+        if not isinstance(items, list):
+            raise ToolError("tool related_news: expected a list")
+        added = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            news_id = item.get("id")
+            ref = item.get("ref")
+            if (type(news_id) is not int or news_id <= 0 or ref != f"news:{news_id}"
+                    or not isinstance(item.get("title"), str) or not item["title"].strip()
+                    or ref == primary_ref or ref in run.sources.related):
+                continue
+            run.sources.news(item, related=True)
+            added += 1
+            if added == 4:
+                break
+        if added:
+            await run.say("tool", "Связанные публикации", f"Найдено публикаций для контекста: {added}")
+
     # ---------- /v1/insight ----------
 
     async def insight(self, req: dict, emit: Emit) -> dict:
@@ -265,6 +289,7 @@ class Agent:
         relevance = relevance or {"score": 0, "components": {}, "matched": [], "reasons": []}
         run.sources.news(news)
         run.sources.profile(profile)
+        await self._related_news(run, news["ref"])
         await run.say("tool", "Прочитал новость",
                       "" if (news.get("body") or "").strip() else "в ленте только заголовок и лид, полного текста нет")
         await run.say("tool", "Сверился с профилем компании", profile_brief(profile))
@@ -463,6 +488,8 @@ class Agent:
                 f"КОРПУС — документы аналитики Альфа-Банка, новые сверху:\n{corpus or '—'}\n"
                 f"<news>\n{news['title']}\n{news.get('summary') or ''}\n"
                 + "".join(f"- {x}\n" for x in enr.get("key_facts") or []) + "</news>")
+        if run.sources.unverified:
+            user += "\n" + MANUAL_NEWS_NOTE + " Анализируй как допущение пользователя."
         try:
             await run.say("llm", "Составляю план")
             raw, _ = await self._llm(run, self.models.plan, PLAN_SYSTEM, user, 600, "Планирование")
@@ -518,8 +545,15 @@ class Agent:
         note = "" if has_bank else "\nМатериалов Альфа-Банка по теме не найдено: bank_view = [].\n"
         stale = "".join(f"\nУСТАРЕВШИЙ материал {t} [{r}]: если используешь, прямо оговори это." for r, t in
                         run.sources.stale.items())
+        context = ""
+        if run.sources.related:
+            context += "\n" + RELATED_NEWS_NOTE + " Проверяй каждое утверждение отдельно по тексту его источников."
+        if run.sources.unverified:
+            context += ("\n" + MANUAL_NEWS_NOTE + " Не представляй его как независимо подтверждённый факт. "
+                        "Выводы из него формулируй условно: «Если исходить из вашего описания…», kind=model. "
+                        "Связанные публикации не подтверждают описание целиком.")
         return "ИСТОЧНИКИ (ссылайся только на них, ref — ровно как в квадратных скобках):\n<sources>\n" + \
-            run.sources.prompt_block() + "\n</sources>" + note + stale
+            run.sources.prompt_block() + "\n</sources>" + note + stale + context
 
     async def _verify(self, run: Run, ins: dict) -> dict:
         """LLM-проверка: подтверждает ли источник каждое утверждение. Неподтверждённые переписываются
@@ -589,6 +623,10 @@ class Agent:
                 lim.append(note)
         if not (news.get("body") or "").strip():
             lim.append("Лента отдала только заголовок и лид — полный текст новости не анализировался.")
+        if run.sources.related and RELATED_NEWS_NOTE not in lim:
+            lim.append(RELATED_NEWS_NOTE)
+        if run.sources.unverified and MANUAL_NEWS_NOTE not in lim:
+            lim.append(MANUAL_NEWS_NOTE)
         # Уверенность — полнота оснований (эвристика), не вероятность верности вывода.
         conf = 0.35 + 0.1 * min(3, len(ins["bank_view"])) + 0.2 * min(1.0, relevance.get("score", 0) * 2) \
             + 0.05 * min(2, len(ins["what_happened"]))
@@ -619,10 +657,12 @@ class Agent:
         profile = await run.tools.get("company_profile")
         if profile:
             run.sources.profile(profile)
+        news = None
         if req.get("news_id"):
             news = await run.tools.get("news")
             if news:
                 run.sources.news(news)
+        await self._related_news(run, news["ref"] if news else "")
         await run.log("plan", "Вопрос пользователя", req.get("question", ""))
 
         history = "\n".join(f"{m['role']}: {m['content']}" for m in (req.get("history") or [])[-6:])

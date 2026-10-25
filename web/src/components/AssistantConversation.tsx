@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Input } from '@alfalab/core-components/input';
@@ -9,7 +9,9 @@ import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { LightningMIcon } from '@alfalab/icons-glyph/LightningMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
-import { api, runInsight, type Claim, type FeedItem, type Source } from '../api';
+import { api, type Claim, type FeedItem, type Source } from '../api';
+import { EventAnalysis } from './InsightPanel';
+import { useEventAnalysis } from './useEventAnalysis';
 import { ResponseSources, sourcePanelId } from './ResponseSources';
 import '../assistant.css';
 import '../decision-scanability.css';
@@ -44,23 +46,23 @@ export function readConversation(scope: string, storyId: number): Conversation |
     } catch { return null; }
 }
 
-export function AssistantConversation({ scope, story, onSaved = () => {}, onStarted, embedded = false }: { scope: string; story: FeedItem; onSaved?: () => void; onStarted?: () => void; embedded?: boolean }) {
+export function AssistantConversation({ scope, story, onSaved = () => {}, onStarted, initialRequest, onInitialRequestUsed, context }: { scope: string; story: FeedItem; onSaved?: () => void; onStarted?: () => void; initialRequest?:{id:string;question:string}; onInitialRequestUsed?:()=>void; context: ReactNode }) {
     const [turns, setTurns] = useState<Turn[]>(() => readConversation(scope, story.story_id)?.turns ?? []);
     const [question, setQuestion] = useState('');
     const [busy, setBusy] = useState(false);
     const [stage, setStage] = useState('');
     const [storageFailed, setStorageFailed] = useState(false);
     const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
-    const [insightId, setInsightId] = useState(story.insight_id);
+    const analysis = useEventAnalysis(story);
     const input = useRef<HTMLInputElement>(null);
     const dialogue = useRef<HTMLDivElement>(null);
     const scrollArea = useRef<HTMLDivElement>(null);
     const followLatest = useRef(true);
     useLayoutEffect(() => {
-        if (followLatest.current && scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
-    }, [turns, stage]);
+        if (turns.length && followLatest.current && scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
+    }, [turns, stage, analysis.view]);
     useEffect(() => {
-        const surface = dialogue.current?.closest<HTMLElement>('.assistant-page, .detail-assistant');
+        const surface = dialogue.current?.closest<HTMLElement>('.assistant-page');
         const resize = () => surface?.style.setProperty('--chat-viewport-height', `${window.visualViewport?.height ?? window.innerHeight}px`);
         resize();
         window.visualViewport?.addEventListener('resize', resize);
@@ -73,6 +75,19 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
     const busyRef = useRef(false);
     const controller = useRef<AbortController>();
     useEffect(() => { active.current = true; return () => { active.current = false; requestId.current += 1; controller.current?.abort(); }; }, []);
+
+    const consumedInitialRequest=useRef<string|null>(null);
+    useEffect(()=>{
+        if(!initialRequest||consumedInitialRequest.current===initialRequest.id)return;
+        const timer=window.setTimeout(()=>{
+            consumedInitialRequest.current=initialRequest.id;
+            onInitialRequestUsed?.();
+            void ask(initialRequest.question);
+        },0);
+        return ()=>window.clearTimeout(timer);
+        // A request is consumed once, including React StrictMode's effect replay.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[initialRequest?.id]);
 
     function persist(next: Turn[]) {
         try {
@@ -96,19 +111,11 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
         setTurns(pending); setQuestion(''); setBusy(true); onStarted?.();
         controller.current = new AbortController();
         try {
-            let targetId = insightId;
-            if (!targetId) {
-                setStage('Готовим разбор выбранного события…');
-                targetId = await runInsight(story.story_id, false, step => { if (isCurrent()) setStage(step.title || 'Готовим разбор…'); }, controller.current.signal);
-                if (!isCurrent()) return;
-                setInsightId(targetId);
-            }
-            setStage('Проверяем материалы разбора…');
-            const view = await api.insight(targetId);
+            setStage('Открываем материалы события…');
+            const view = await analysis.prepare();
             if (!isCurrent()) return;
-            if (view.story_id !== story.story_id) throw new Error('Контекст разбора изменился. Выберите событие заново.');
             setStage('Готовим ответ по выбранному событию…');
-            const response = await api.chat(targetId, value, conversationHistory);
+            const response = await api.chat(view.id, value, conversationHistory);
             if (!isCurrent()) return;
             const complete = [...base, { id, question: value, answer: response.response.answer, claims: response.response.claims, sources: response.sources, suggestions: response.response.suggested_questions, model: view.insight.model }];
             setTurns(complete); persist(complete);
@@ -131,13 +138,17 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
     const submit = (event: FormEvent) => { event.preventDefault(); void ask(question); };
     const suggested = turns.at(-1)?.suggestions?.slice(0, 3) ?? [];
 
-    return <div ref={dialogue} className={embedded ? 'event-conversation assistant-dialogue' : 'assistant-dialogue'}>
-        <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
+    return <div ref={dialogue} className='assistant-dialogue'>
+        <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
+        {context}
+        {analysis.error && <div className='assistant-response-error' role='alert'><h2>Не удалось открыть разбор</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
+        {analysis.preparing && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
+        {analysis.view && <EventAnalysis key={analysis.view.id} view={analysis.view} item={story} busy={busy || analysis.preparing} onRegenerate={()=>{if(!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
         {turns.length > 0 && <div className='assistant-conversation' aria-label='Диалог по выбранному событию'>
-            {!embedded && <div className='assistant-conversation-title'><h2>Разбираем событие</h2><a href={`#/news/${story.story_id}`}>Открыть полный разбор <ChevronRightMIcon /></a></div>}
+            <h2 className='sr-only'>Обсуждение события</h2>
             {turns.map((turn, index) => <article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question}</p></div><div className='assistant-answer'>
                 {turn.error ? <div className='assistant-response-error' role='alert'><p>{turn.error}</p><Button view='secondary' size={40} disabled={busy} onClick={() => void ask(turn.question, turn.id)}>Повторить вопрос</Button></div> : turn.answer === undefined ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Готовим ответ…'}</span><button type='button' onClick={stop}>Остановить</button></div> : <>
-                    <span className='assistant-answer-label'>Помощник · {turn.model?.includes('rules-stub') ? 'демо-ответ по правилам' : 'ответ по материалам разбора'}</span>
+                    <span className='assistant-answer-label'>Помощник · {turn.model?.includes('rules-stub') ? 'ответ по шаблону · требует проверки' : 'ответ по материалам разбора'}</span>
                     {turn.claims?.length ? <AnswerClaimGroups claims={turn.claims} sources={turn.sources ?? {}} panelId={sourcePanelId(story.story_id, index)} onSource={ref => {
                         setOpenSources(current => ({...current, [turn.id]: ref}));
                         requestAnimationFrame(() => document.getElementById(sourcePanelId(story.story_id, index))?.scrollIntoView({block:'nearest'}));
@@ -152,8 +163,7 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
         </div>
         <form className='assistant-question' onSubmit={submit}>
             <label className='sr-only' htmlFor={questionId}>Вопрос по выбранному событию</label>
-            <Input className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={embedded ? 48 : 64} value={question} onChange={event => setQuestion(event.target.value)} placeholder={embedded ? 'Вопрос по этому событию' : 'Что хотите узнать об этом событии?'} maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label={insightId ? 'Спросить по разбору' : 'Подготовить разбор и спросить'} disabled={busy || !question.trim()} />} />
-            {!insightId && <span className='assistant-prepare-note'>После отправки вопроса подготовим разбор этого события.</span>}
+            <Input className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={64} value={question} onChange={event => setQuestion(event.target.value)} placeholder='Что хотите узнать об этом событии?' maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label='Отправить вопрос' disabled={busy || !question.trim()} />} />
         </form>
 
 

@@ -1,0 +1,330 @@
+{
+  "prepared_on": "2026-10-26",
+  "reason": "Текущий доступ и содержимое раздела не подтверждены; не входят в основные количества.",
+  "sources": [
+    {
+      "id": "duma_gov_ru",
+      "name": "Государственная Дума",
+      "publisher": "Государственная Дума",
+      "news_url": "https://duma.gov.ru/news/",
+      "kind": "government",
+      "topics": [
+        "Законодательные инициативы и этапы рассмотрения законопроектов"
+      ],
+      "language": "ru",
+      "access_note": "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно.",
+      "rss_url": null,
+      "verification_date": "2026-10-26",
+      "evidence_url": "https://duma.gov.ru/news/",
+      "evidence_note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+      "selection_subject": "Законодательные инициативы и этапы рассмотрения законопроектов",
+      "publisher_key": "duma.gov.ru",
+      "alternate_sections": [],
+      "research_notes": [
+        "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки."
+      ],
+      "research_evidence": [
+        {
+          "date": "2026-10-26",
+          "url": "https://duma.gov.ru/news/",
+          "note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+          "verification_status": null,
+          "research_batch": "parent-selection.json"
+        }
+      ],
+      "access_notes": [
+        "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно."
+      ],
+      "rss_candidates": [],
+      "technical_checks": [
+        {
+          "url": "https://duma.gov.ru/news/",
+          "checked_at": "2026-10-25T19:34:29.023136+00:00",
+          "http_status": 0,
+          "final_url": "https://duma.gov.ru/news/",
+          "content_type": "",
+          "curl_exit": 35,
+          "error": "curl: (35) Recv failure: Connection reset by peer",
+          "bytes": 0,
+          "sha256": null,
+          "title": "",
+          "visible_characters": 0,
+          "date_mentions": [],
+          "feed_candidates": [],
+          "feed_root": null,
+          "feed_items": 0,
+          "access_challenge_detected": false
+        }
+      ],
+      "verified_feeds": [],
+      "availability_status": "access_needs_check",
+      "automation_status": "not_enabled_by_this_task",
+      "reuse_rights_status": "not_reviewed",
+      "free_scope": "public_items_only",
+      "role_ids": [
+        "owner",
+        "ceo",
+        "hr_director"
+      ]
+    },
+    {
+      "id": "kdelo_ru",
+      "name": "Кадровое дело — новости",
+      "publisher": "Кадровое дело",
+      "news_url": "https://www.kdelo.ru/news",
+      "kind": "professional_media",
+      "topics": [
+        "Новости для кадровой службы; только свободно доступные тексты и анонсы"
+      ],
+      "language": "ru",
+      "access_note": "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно.",
+      "rss_url": null,
+      "verification_date": "2026-10-26",
+      "evidence_url": "https://www.kdelo.ru/news",
+      "evidence_note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+      "selection_subject": "Новости для кадровой службы; только свободно доступные тексты и анонсы",
+      "publisher_key": "kdelo.ru",
+      "alternate_sections": [],
+      "research_notes": [
+        "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки."
+      ],
+      "research_evidence": [
+        {
+          "date": "2026-10-26",
+          "url": "https://www.kdelo.ru/news",
+          "note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+          "verification_status": null,
+          "research_batch": "parent-selection.json"
+        }
+      ],
+      "access_notes": [
+        "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно."
+      ],
+      "rss_candidates": [],
+      "technical_checks": [
+        {
+          "url": "https://www.kdelo.ru/news",
+          "checked_at": "2026-10-25T19:34:52.654207+00:00",
+          "http_status": 302,
+          "final_url": "https://www.kdelo.ru/_api/fake-pages/targetcookiesync?csopid=eb5a83c3-9682-4320-b5c4-b7915d2e5ad5&targetUri=https%3A%2F%2Fwww.kdelo.ru%2Fnews&targetcookiesync=a5b6057b-714c-4029-a0c0-24d863cad52b",
+          "content_type": "text/html",
+          "curl_exit": 28,
+          "error": "curl: (28) Operation timed out after 21057 milliseconds with 0 bytes received",
+          "bytes": 0,
+          "sha256": null,
+          "title": "",
+          "visible_characters": 0,
+          "date_mentions": [],
+          "feed_candidates": [],
+          "feed_root": null,
+          "feed_items": 0,
+          "access_challenge_detected": false
+        }
+      ],
+      "verified_feeds": [],
+      "availability_status": "access_needs_check",
+      "automation_status": "not_enabled_by_this_task",
+      "reuse_rights_status": "not_reviewed",
+      "free_scope": "public_items_only",
+      "role_ids": [
+        "hr_director"
+      ]
+    },
+    {
+      "id": "economy_gov_ru",
+      "name": "Минэкономразвития России",
+      "publisher": "Минэкономразвития России",
+      "news_url": "https://www.economy.gov.ru/material/news/",
+      "kind": "government",
+      "topics": [
+        "Экономические прогнозы, меры поддержки, условия работы отраслей"
+      ],
+      "language": "ru",
+      "access_note": "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно.",
+      "rss_url": null,
+      "verification_date": "2026-10-26",
+      "evidence_url": "https://www.economy.gov.ru/material/news/",
+      "evidence_note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+      "selection_subject": "Экономические прогнозы, меры поддержки, условия работы отраслей",
+      "publisher_key": "economy.gov.ru",
+      "alternate_sections": [],
+      "research_notes": [
+        "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки."
+      ],
+      "research_evidence": [
+        {
+          "date": "2026-10-26",
+          "url": "https://www.economy.gov.ru/material/news/",
+          "note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+          "verification_status": null,
+          "research_batch": "parent-selection.json"
+        }
+      ],
+      "access_notes": [
+        "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно."
+      ],
+      "rss_candidates": [],
+      "technical_checks": [
+        {
+          "url": "https://economy.gov.ru/material/news/",
+          "checked_at": "2026-10-25T19:34:24.490096+00:00",
+          "http_status": 0,
+          "final_url": "https://economy.gov.ru/material/news/",
+          "content_type": "",
+          "curl_exit": 6,
+          "error": "curl: (6) Could not resolve host: economy.gov.ru",
+          "bytes": 0,
+          "sha256": null,
+          "title": "",
+          "visible_characters": 0,
+          "date_mentions": [],
+          "feed_candidates": [],
+          "feed_root": null,
+          "feed_items": 0,
+          "access_challenge_detected": false
+        }
+      ],
+      "verified_feeds": [],
+      "availability_status": "access_needs_check",
+      "automation_status": "not_enabled_by_this_task",
+      "reuse_rights_status": "not_reviewed",
+      "free_scope": "public_items_only",
+      "role_ids": [
+        "owner",
+        "ceo",
+        "commercial_director"
+      ]
+    },
+    {
+      "id": "fas_gov_ru",
+      "name": "ФАС России",
+      "publisher": "ФАС России",
+      "news_url": "https://fas.gov.ru/news",
+      "kind": "regulator",
+      "topics": [
+        "Конкуренция, тарифы, практика по закупкам и ценообразованию"
+      ],
+      "language": "ru",
+      "access_note": "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно.",
+      "rss_url": null,
+      "verification_date": "2026-10-26",
+      "evidence_url": "https://fas.gov.ru/news",
+      "evidence_note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+      "selection_subject": "Конкуренция, тарифы, практика по закупкам и ценообразованию",
+      "publisher_key": "fas.gov.ru",
+      "alternate_sections": [],
+      "research_notes": [
+        "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки."
+      ],
+      "research_evidence": [
+        {
+          "date": "2026-10-26",
+          "url": "https://fas.gov.ru/news",
+          "note": "Адрес и содержимое раздела сверяются с web-проверкой и протоколом HTTP этой подборки.",
+          "verification_status": null,
+          "research_batch": "parent-selection.json"
+        }
+      ],
+      "access_notes": [
+        "Только публичные материалы. Полнота отдельных статей и условия автоматического использования проверяются отдельно."
+      ],
+      "rss_candidates": [],
+      "technical_checks": [
+        {
+          "url": "https://fas.gov.ru/news",
+          "checked_at": "2026-10-25T19:34:25.185323+00:00",
+          "http_status": 0,
+          "final_url": "https://fas.gov.ru/news",
+          "content_type": "",
+          "curl_exit": 35,
+          "error": "curl: (35) LibreSSL SSL_connect: SSL_ERROR_SYSCALL in connection to fas.gov.ru:443",
+          "bytes": 0,
+          "sha256": null,
+          "title": "",
+          "visible_characters": 0,
+          "date_mentions": [],
+          "feed_candidates": [],
+          "feed_root": null,
+          "feed_items": 0,
+          "access_challenge_detected": false
+        }
+      ],
+      "verified_feeds": [],
+      "availability_status": "access_needs_check",
+      "automation_status": "not_enabled_by_this_task",
+      "reuse_rights_status": "not_reviewed",
+      "free_scope": "public_items_only",
+      "role_ids": [
+        "owner",
+        "ceo",
+        "commercial_director"
+      ]
+    }
+  ],
+  "role_assignments": {
+    "owner": [
+      {
+        "source_id": "economy_gov_ru",
+        "reason": "Экономические прогнозы, меры поддержки, условия работы отраслей",
+        "priority": "core"
+      },
+      {
+        "source_id": "fas_gov_ru",
+        "reason": "Конкуренция, тарифы, практика по закупкам и ценообразованию",
+        "priority": "conditional"
+      },
+      {
+        "source_id": "duma_gov_ru",
+        "reason": "Законодательные инициативы и этапы рассмотрения законопроектов",
+        "priority": "conditional"
+      }
+    ],
+    "ceo": [
+      {
+        "source_id": "economy_gov_ru",
+        "reason": "Экономические прогнозы, меры поддержки, условия работы отраслей",
+        "priority": "core"
+      },
+      {
+        "source_id": "fas_gov_ru",
+        "reason": "Конкуренция, тарифы, практика по закупкам и ценообразованию",
+        "priority": "core"
+      },
+      {
+        "source_id": "duma_gov_ru",
+        "reason": "Законодательные инициативы и этапы рассмотрения законопроектов",
+        "priority": "core"
+      }
+    ],
+    "commercial_director": [
+      {
+        "source_id": "economy_gov_ru",
+        "reason": "Экономические прогнозы, меры поддержки, условия работы отраслей",
+        "priority": "core"
+      },
+      {
+        "source_id": "fas_gov_ru",
+        "reason": "Конкуренция, тарифы, практика по закупкам и ценообразованию",
+        "priority": "conditional"
+      }
+    ],
+    "hr_director": [
+      {
+        "source_id": "duma_gov_ru",
+        "reason": "Проекты и этапы принятия норм о труде; проект не выдаётся за действующее правило.",
+        "priority": "core"
+      },
+      {
+        "source_id": "kdelo_ru",
+        "reason": "Новости для кадровой службы; только свободно доступные тексты и анонсы",
+        "priority": "conditional"
+      }
+    ],
+    "cfo": [],
+    "chief_accountant": [],
+    "treasurer": [],
+    "procurement_head": [],
+    "logistics_head": [],
+    "foreign_trade_head": []
+  }
+}

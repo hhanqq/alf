@@ -1,0 +1,6 @@
+[
+  {"name": "Новый разбор", "login": "fuel", "password": "alfa-demo-2026", "kind": "insight", "story_id": 1},
+  {"name": "Открытие готового разбора", "login": "fuel", "password": "alfa-demo-2026", "kind": "insight_cached", "story_id": 1},
+  {"name": "Уточнение в чате", "login": "fuel", "password": "alfa-demo-2026", "kind": "chat", "story_id": 1,
+   "question": "Как это повлияет на закупки топлива в ближайший квартал?"}
+]
