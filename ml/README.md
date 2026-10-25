@@ -111,8 +111,8 @@ docker compose run --rm -v ./ml/scripts:/srv/scripts -v ./ml/bench:/srv/bench ml
     python -m scripts.bench [--file benchmark-v2.json] [--only rank,classify,dedup,retrieval,insight,chat] \
     [--repeat N] [--max-rub 100] [--judge offline|kimi|none] [--limit N] [--estimate] [--fresh]
 python -m scripts.bench_judge report-<время>.json judged.jsonl      # оценки офлайн-судьи → отчёт
-python -m scripts.bench_review export > items.json                  # пакет сверки для команды
-python -m scripts.bench_review apply decisions.json                 # решения команды → benchmark-v2.json
+python -m scripts.bench_review export                               # локальная страница сверки bench/labeling/review/review.html
+python -m scripts.bench_review apply decisions-*.json               # решения команды → benchmark-v2.json
 ```
 
 **v1 — `bench/benchmark.json`** (для сравнения, `--file benchmark.json`): 50 примеров на реальных данных стенда 24.10.2026, разметка — черновик эталона, подготовленный ИИ-ассистентом по текстам новостей и профилей, до проверки командой:

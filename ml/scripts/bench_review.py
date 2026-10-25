@@ -1,12 +1,14 @@
-"""Пакет сверки для команды: элементы для страницы «Сверка бенчмарка v2» и перенос решений обратно в бенчмарк.
+"""Пакет сверки для команды: локальная страница bench/labeling/review/review.html и перенос решений в бенчмарк.
 
-  python -m scripts.bench_review export [--judge-queue judge-queue-….jsonl --judged оценки.jsonl] > items.json
+  python -m scripts.bench_review export [--html bench/labeling/review/review.html]
+                                        [--judge-queue judge-queue-….jsonl --judged оценки.jsonl]
       Элементы сверки: расхождения (pending), аудит согласованных меток (audit), кейсы разборов и чата (case),
-      20% оценок офлайн-судьи (judge). Страница хранит их в своей базе (коллекция items), решения — в decisions.
-  python -m scripts.bench_review apply decisions.json
-      Решения → bench/benchmark-v2.json: метка становится status "resolved" (или меняется по аудиту), кейс —
-      "resolved" (верный), "pending" с комментарием (нужна правка) или "dropped" (убрать). Решения по оценкам судьи —
-      в labeling/judge_audit.json.
+      20% оценок офлайн-судьи (judge). Страница — один HTML-файл с данными внутри (шаблон scripts/review_template.html),
+      открывается в браузере без сети; решения хранятся в браузере и выгружаются кнопкой в decisions-*.json.
+  python -m scripts.bench_review apply decisions-a.json [decisions-b.json …]
+      Решения → bench/benchmark-v2.json (из нескольких файлов — более позднее по времени): метка становится status
+      "resolved" (или меняется по аудиту), кейс — "resolved" (верный), "pending" с комментарием (нужна правка) или
+      "dropped" (убрать). Решения по оценкам судьи — в labeling/judge_audit.json.
 """
 import argparse
 import json
@@ -190,7 +192,9 @@ def apply(data: dict, decisions: list[dict]) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["export", "apply"])
-    ap.add_argument("decisions", nargs="?")
+    ap.add_argument("decisions", nargs="*", help="apply: файлы решений decisions-*.json")
+    ap.add_argument("--html", default=str(BENCH / "labeling" / "review" / "review.html"),
+                    help="export: куда записать локальную страницу сверки")
     ap.add_argument("--file", default="benchmark-v2.json")
     ap.add_argument("--judge-queue")
     ap.add_argument("--judged")
@@ -199,10 +203,22 @@ def main() -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     if args.cmd == "export":
         out = export(data, Path(args.judge_queue) if args.judge_queue else None, Path(args.judged) if args.judged else None)
-        sys.stdout.reconfigure(encoding="utf-8")
-        print(json.dumps(out, ensure_ascii=False))
+        template = (Path(__file__).parent / "review_template.html").read_text(encoding="utf-8")
+        payload = json.dumps(out, ensure_ascii=False).replace("</", "<\\/")  # «</script>» в данных не закроет тег
+        html = Path(args.html)
+        html.parent.mkdir(parents=True, exist_ok=True)
+        html.write_text(template.replace('/*REVIEW_DATA*/{"items": [], "profiles": {}}', payload, 1), encoding="utf-8")
+        kinds = {}
+        for it in out["items"]:
+            kinds[it["kind"]] = kinds.get(it["kind"], 0) + 1
+        print(f"страница сверки: {html} — {len(out['items'])} элементов {kinds}")
         return
-    decisions = json.loads(Path(args.decisions).read_text(encoding="utf-8"))
+    latest: dict[str, dict] = {}
+    for f in args.decisions:
+        for d in json.loads(Path(f).read_text(encoding="utf-8")):
+            if d["item"] not in latest or (d.get("at") or "") > (latest[d["item"]].get("at") or ""):
+                latest[d["item"]] = d
+    decisions = list(latest.values())
     stats = apply(data, decisions)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     (BENCH / "labeling" / "judge_audit.json").write_text(json.dumps(stats["judge"], ensure_ascii=False, indent=1),

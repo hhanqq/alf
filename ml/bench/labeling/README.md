@@ -65,4 +65,6 @@
 - `labels_a.jsonl`, `labels_b.jsonl` — сырые метки проходов, по строке на элемент: `section`, `item`, метка, `why`;
 - `adjudication.jsonl` — предложения арбитра по расхождениям;
 - `agreement.json` — κ калибровки и полной разметки по разделам;
-- `review/` — пакет для команды: спорные, аудит, кейсы insight и chat, оценки судьи на аудит.
+- `review/review.html` — локальная страница сверки для команды (данные внутри файла, без сети): спорные, аудит,
+  кейсы insight и chat, оценки судьи на аудит; решения выгружаются в `decisions-*.json` и применяются
+  `python -m scripts.bench_review apply decisions-*.json`. Пересобрать: `python -m scripts.bench_review export`.

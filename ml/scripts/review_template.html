@@ -1,0 +1,331 @@
+<title>Сверка бенчмарка v2</title>
+<style>
+/* Layout: фильтры слева (на телефоне — лента чипов сверху), справа — карточки элементов; сводка над списком. */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --sunk: #e9edf1; --line: #d5dce3;
+  --fg: #18222d; --muted: #5b6875; --accent: #1f4f8c; --accent-weak: #e3ecf7;
+  --ok: #1d7a4c; --ok-weak: #e2f3ea; --warn: #9a6100; --warn-weak: #fbefd9; --bad: #a33636; --bad-weak: #f8e4e4;
+  --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; --font-data: ui-monospace, "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --surface: #18202a; --sunk: #0d1218; --line: #2b3643;
+  --fg: #e4eaf0; --muted: #94a3b2; --accent: #8db6ec; --accent-weak: #1c2c42;
+  --ok: #6cc79b; --ok-weak: #15302a; --warn: #e2b25e; --warn-weak: #33291a; --bad: #ec8d8d; --bad-weak: #3a1f22; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #18202a; --sunk: #0d1218; --line: #2b3643;
+  --fg: #e4eaf0; --muted: #94a3b2; --accent: #8db6ec; --accent-weak: #1c2c42;
+  --ok: #6cc79b; --ok-weak: #15302a; --warn: #e2b25e; --warn-weak: #33291a; --bad: #ec8d8d; --bad-weak: #3a1f22; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-ui); padding: 24px 16px 48px; margin: 0 }
+[hidden] { display: none !important }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px }
+h1 { font-size: 1.6rem; font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -0.01em }
+h2 { font-size: 1rem; font-weight: 600; margin: 0 }
+.lede { color: var(--muted); max-width: 68ch; margin: 6px 0 0 }
+header.top { grid-column: 1 / -1; display: grid; gap: 14px }
+.summary { display: flex; flex-wrap: wrap; gap: 10px }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; min-width: 150px }
+.stat b { display: block; font: 600 1.25rem/1.2 var(--font-data); font-variant-numeric: tabular-nums }
+.stat span { color: var(--muted); font-size: 0.82rem }
+.bar { height: 6px; background: var(--sunk); border-radius: 3px; overflow: hidden; margin-top: 6px }
+.bar i { display: block; height: 100%; background: var(--ok); width: 0 }
+aside { display: grid; gap: 18px; align-content: start; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px) }
+.group { display: grid; gap: 6px }
+.group > .label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600 }
+.chips { display: flex; flex-direction: column; gap: 4px }
+.chip { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 6px; color: var(--fg) }
+.chip:hover { background: var(--sunk) }
+.chip[aria-pressed="true"] { background: var(--accent-weak); color: var(--accent); font-weight: 600 }
+.chip:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.chip .n { font: 500 0.8rem var(--font-data); color: var(--muted); font-variant-numeric: tabular-nums }
+main { display: grid; gap: 14px; min-width: 0; align-content: start }
+.note { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); padding: 18px; color: var(--muted) }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0 }
+.card.done { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)) }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.8rem }
+.tag { padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); font-weight: 500 }
+.tag.pending { background: var(--warn-weak); color: var(--warn) }
+.tag.audit { background: var(--accent-weak); color: var(--accent) }
+.tag.case { background: var(--sunk); color: var(--fg) }
+.tag.judge { background: var(--bad-weak); color: var(--bad) }
+.tag.done { background: var(--ok-weak); color: var(--ok) }
+.id { font: 500 0.78rem var(--font-data); color: var(--muted) }
+.title { font-weight: 600; font-size: 1.02rem; text-wrap: balance }
+.text { color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 78ch }
+.small { font-size: 0.86rem; color: var(--muted) }
+details { border-top: 1px solid var(--line); padding-top: 8px }
+summary { cursor: pointer; color: var(--accent); font-size: 0.88rem }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px }
+.lab { background: var(--sunk); border-radius: 6px; padding: 10px 12px; min-width: 0 }
+.lab .who { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600 }
+.lab .val { font: 600 0.95rem var(--font-data); margin: 2px 0 }
+.lab.prop { background: var(--accent-weak) }
+.decide { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px }
+.opts { display: flex; flex-wrap: wrap; gap: 6px }
+button.opt { font: 500 0.9rem var(--font-ui); border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 6px 12px; border-radius: 6px; cursor: pointer }
+button.opt:hover { border-color: var(--accent) }
+button.opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+button.opt:disabled { opacity: 0.55; cursor: default }
+textarea, input[type=text] { font: 0.9rem var(--font-ui); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; resize: vertical }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
+button.save { font: 600 0.9rem var(--font-ui); background: var(--fg); color: var(--bg); border: 0; border-radius: 6px; padding: 7px 14px; cursor: pointer }
+button.save:disabled { opacity: 0.5; cursor: default }
+.status { font-size: 0.84rem; color: var(--muted) }
+.status.err { color: var(--bad) }
+code, .mono { font-family: var(--font-data); font-size: 0.85em }
+.crit { display: grid; gap: 4px; margin: 0; padding-left: 18px }
+.more { display: flex; justify-content: center }
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0, 1fr) }
+  aside { position: static; grid-template-columns: minmax(0, 1fr) }
+  .chips { flex-direction: row; flex-wrap: wrap }
+  .chip { background: var(--surface); border: 1px solid var(--line) }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Сверка бенчмарка v2</h1>
+      <p class="lede">Локальная страница сверки эталона ML: расхождения двух разметчиков, случайная выборка согласованных меток на аудит, кейсы разборов и чата, выборка оценок офлайн-судьи. Решения сохраняются в этом браузере. Когда закончите (или в конце дня), нажмите «Выгрузить решения» и пришлите файл: <code>python -m scripts.bench_review apply decisions-*.json</code> перенесёт их в <code>benchmark-v2.json</code>.</p>
+      <div class="row" style="justify-content:flex-start;margin-top:10px">
+        <label for="who" class="small">Кто сверяет</label>
+        <input type="text" id="who" placeholder="Имя" style="max-width:200px">
+        <button class="save" type="button" id="export">Выгрузить решения</button>
+        <label class="opt" for="import" style="cursor:pointer">Загрузить решения из файла</label>
+        <input type="file" id="import" accept="application/json" hidden>
+        <span class="status" id="io-status"></span>
+      </div>
+    </div>
+    <div class="summary" id="summary">
+      <div class="stat"><b id="s-total">—</b><span>элементов на сверке</span></div>
+      <div class="stat"><b id="s-done">—</b><span>решено</span><div class="bar"><i id="s-bar"></i></div></div>
+      <div class="stat"><b id="s-min">—</b><span>минут осталось, по оценке</span></div>
+    </div>
+  </header>
+
+  <aside>
+    <div class="group"><div class="label">Что сверяем</div><div class="chips" id="f-kind"></div></div>
+    <div class="group"><div class="label">Раздел</div><div class="chips" id="f-section"></div></div>
+    <div class="group"><div class="label">Состояние</div><div class="chips" id="f-state"></div></div>
+  </aside>
+
+  <main id="list">
+    <div class="note" id="empty">Элементов нет: файл собран без данных. Соберите его заново: <code>python -m scripts.bench_review export --html</code>.</div>
+  </main>
+</div>
+
+<script>
+const KINDS = { pending: "Расхождения", audit: "Аудит меток", case: "Кейсы разборов и чата", judge: "Оценки судьи" };
+const SECTIONS = { rank: "Ленты", classify: "Разметка", dedup: "Склейка", retrieval: "Поиск", insight: "Разборы", chat: "Чат" };
+const MINUTES = { pending: 1.5, audit: 0.4, case: 3, judge: 2.5 };
+const GRADE = { 0: "0 — не касается", 1: "1 — косвенно", 2: "2 — прямо" };
+const RGRADE = { 0: "0 — не отвечает", 1: "1 — контекст", 2: "2 — прямо отвечает" };
+const ROLE = { owner: "собственник", ceo: "гендиректор", cfo: "финдиректор", chief_accountant: "главный бухгалтер", treasurer: "казначей", c_level: "топ-менеджер" };
+
+const DATA = /*REVIEW_DATA*/{"items": [], "profiles": {}};
+const STORE = "bench-review-v2:decisions";
+const state = { items: [], decisions: {}, profiles: {}, kind: "pending", section: "all", st: "open", shown: 40 };
+function loadLocal() { try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (_) { return {}; } }
+function saveLocal() { try { localStorage.setItem(STORE, JSON.stringify(state.decisions)); return true; } catch (_) { return false; } }
+function who() { return (document.getElementById("who").value || "").trim(); }
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+
+function chips(box, entries, current, onPick) {
+  box.replaceChildren(...entries.map(([key, label, n]) => el("button", { class: "chip", type: "button", "aria-pressed": String(key === current), onclick: () => onPick(key) },
+    el("span", { text: label }), el("span", { class: "n", text: n }))));
+}
+
+function decided(it) { return !!state.decisions[it.id]; }
+
+function filtered() {
+  return state.items.filter(it => (state.kind === "all" || it.kind === state.kind) && (state.section === "all" || it.section === state.section)
+    && (state.st === "all" || (state.st === "open" ? !decided(it) : decided(it))));
+}
+
+function renderFilters() {
+  const by = (pred) => state.items.filter(pred).length;
+  chips(document.getElementById("f-kind"), [["all", "Всё", by(() => true)], ...Object.entries(KINDS).map(([k, l]) => [k, l, by(i => i.kind === k)])],
+    state.kind, k => { state.kind = k; state.shown = 40; render(); });
+  const inKind = state.items.filter(i => state.kind === "all" || i.kind === state.kind);
+  chips(document.getElementById("f-section"), [["all", "Все разделы", inKind.length], ...Object.entries(SECTIONS).map(([k, l]) => [k, l, inKind.filter(i => i.section === k).length]).filter(e => e[2])],
+    state.section, k => { state.section = k; state.shown = 40; render(); });
+  const inSec = inKind.filter(i => state.section === "all" || i.section === state.section);
+  chips(document.getElementById("f-state"), [["open", "Ждут решения", inSec.filter(i => !decided(i)).length], ["done", "Решено", inSec.filter(decided).length], ["all", "Все", inSec.length]],
+    state.st, k => { state.st = k; state.shown = 40; render(); });
+}
+
+function renderSummary() {
+  const total = state.items.length, done = state.items.filter(decided).length;
+  const left = state.items.filter(i => !decided(i)).reduce((s, i) => s + (MINUTES[i.kind] || 1), 0);
+  document.getElementById("s-total").textContent = total || "—";
+  document.getElementById("s-done").textContent = total ? `${done} из ${total}` : "—";
+  document.getElementById("s-bar").style.width = total ? `${Math.round(100 * done / total)}%` : "0";
+  document.getElementById("s-min").textContent = total ? Math.round(left) : "—";
+}
+
+function newsBlock(n) {
+  if (!n) return null;
+  const text = [n.summary, n.body].filter(Boolean).join("\n\n");
+  return el("div", {}, el("div", { class: "title", text: n.title }),
+    el("div", { class: "small", text: [n.source, n.published_at].filter(Boolean).join(" · ") }),
+    text ? el("div", { class: "text", text }) : el("div", { class: "small", text: "Только заголовок, текста нет." }));
+}
+
+function profileBlock(it) {
+  const p = state.profiles[it.company_id];
+  if (!it.company_id) return null;
+  return el("details", {}, el("summary", { text: `Профиль компании ${it.company_id}${it.role ? " · роль: " + (ROLE[it.role] || it.role) : ""}` }),
+    el("div", { class: "text small", text: p || "Профиль загружается…" }));
+}
+
+function labelBox(who, val, why, prop) {
+  return el("div", { class: "lab" + (prop ? " prop" : "") }, el("div", { class: "who", text: who }), el("div", { class: "val", text: val }), why ? el("div", { class: "small", text: why }) : null);
+}
+
+function fmt(section, v) {
+  if (v === undefined || v === null) return "—";
+  if (section === "rank") return GRADE[v] ?? String(v);
+  if (section === "retrieval") return RGRADE[v] ?? String(v);
+  if (section === "dedup") return typeof v === "object" ? `${v.same ? "одно событие" : "разные"}${v.type ? " · " + v.type : ""}` : String(v);
+  if (section === "classify" && typeof v === "object") return `${v.relevant ? "деловая" : "не деловая"}${v.main_any?.length ? " · " + v.main_any.join(", ") : ""}${v.event_types?.length ? " · " + v.event_types.join(", ") : ""}`;
+  return typeof v === "object" ? JSON.stringify(v) : String(v);
+}
+
+function options(it) {
+  if (it.kind === "case") return [["ok", "Кейс верный"], ["fix", "Нужна правка"], ["drop", "Убрать кейс"]];
+  if (it.kind === "judge") return [["agree", "Оценка верная"], ["high", "Судья завысил"], ["low", "Судья занизил"]];
+  if (it.section === "rank") return [[0, GRADE[0]], [1, GRADE[1]], [2, GRADE[2]]];
+  if (it.section === "retrieval") return [[0, RGRADE[0]], [1, RGRADE[1]], [2, RGRADE[2]]];
+  if (it.section === "dedup") return [[true, "Одно событие"], [false, "Разные события"]];
+  if (it.section === "classify") return [[true, "Деловая"], [false, "Не деловая"]];
+  return [["ok", "Верно"], ["fix", "Неверно"]];
+}
+
+function body(it) {
+  const b = it.body || {};
+  const parts = [];
+  if (it.section === "dedup") {
+    parts.push(el("div", { class: "two" }, el("div", { class: "lab" }, el("div", { class: "who", text: "Новость 1" }), newsBlock(b.news_1)),
+      el("div", { class: "lab" }, el("div", { class: "who", text: "Новость 2" }), newsBlock(b.news_2))));
+  } else if (it.section === "retrieval" && it.kind !== "case") {
+    parts.push(el("div", {}, el("div", { class: "small", text: "Запрос агента" }), el("div", { class: "title", text: b.query })));
+    parts.push(el("div", { class: "lab" }, el("div", { class: "who", text: `${b.doc_title || ""} · ${b.doc_date || ""} · с. ${b.page ?? ""}${b.stale ? " · устаревший" : ""}` }), el("div", { class: "text small", text: b.content || "" })));
+  } else if (it.kind === "case" || it.kind === "judge") {
+    if (b.news) parts.push(newsBlock(b.news));
+    if (b.question) parts.push(el("div", {}, el("div", { class: "small", text: "Вопрос пользователя" }), el("div", { class: "title", text: b.question })));
+    if (b.answer) parts.push(el("details", { open: "" }, el("summary", { text: "Ответ системы" }), el("div", { class: "text small", text: b.answer })));
+    if (b.checks) parts.push(el("details", {}, el("summary", { text: "Проверки кодом" }), el("div", { class: "text small mono", text: b.checks })));
+    if (b.rubric) parts.push(el("div", {}, el("div", { class: "small", text: it.kind === "judge" ? "Критерии и оценки судьи" : "Критерии для судьи" }),
+      el("ol", { class: "crit" }, ...b.rubric.map(r => el("li", { text: r })))));
+    if (b.review) parts.push(el("div", { class: "lab prop" }, el("div", { class: "who", text: "Замечания второго прохода" }), el("div", { class: "text small", text: b.review })));
+  } else {
+    parts.push(newsBlock(b.news));
+  }
+  return parts;
+}
+
+function card(it) {
+  const d = state.decisions[it.id];
+  const kids = [];
+  kids.push(el("div", { class: "meta" }, el("span", { class: "tag " + it.kind, text: KINDS[it.kind] }), el("span", { class: "tag", text: SECTIONS[it.section] || it.section }),
+    it.case ? el("span", { class: "tag", text: it.case }) : null, d ? el("span", { class: "tag done", text: "решено" }) : null, el("span", { class: "id", text: it.id })));
+  if (it.headline) kids.push(el("div", { class: "title", text: it.headline }));
+  kids.push(...body(it));
+  kids.push(profileBlock(it));
+  if (it.a !== undefined || it.b !== undefined || it.proposal !== undefined) {
+    const boxes = [];
+    if (it.kind === "audit") boxes.push(labelBox("Согласованная метка A и B", fmt(it.section, it.a), it.why_a));
+    else {
+      if (it.a !== undefined) boxes.push(labelBox("Разметчик A", fmt(it.section, it.a), it.why_a));
+      if (it.b !== undefined) boxes.push(labelBox("Разметчик B", fmt(it.section, it.b), it.why_b));
+    }
+    if (it.proposal !== undefined) boxes.push(labelBox("Предложение арбитра", fmt(it.section, it.proposal), it.proposal_why, true));
+    kids.push(el("div", { class: "two" }, ...boxes));
+  }
+  kids.push(decideBox(it, d));
+  return el("article", { class: "card" + (d ? " done" : ""), id: "c-" + it.id }, ...kids);
+}
+
+function decideBox(it, d) {
+  const box = el("div", { class: "decide" });
+  let pick = d ? d.choice : (it.kind === "audit" ? it.a : undefined);
+  const opts = el("div", { class: "opts" });
+  const note = el("textarea", { id: "n-" + it.id, rows: "2", placeholder: it.kind === "case" ? "Что поправить в кейсе" : "Комментарий, если нужен" });
+  note.value = d?.comment || "";
+  const status = el("div", { class: "status" });
+  const save = el("button", { class: "save", type: "button", text: d ? "Обновить решение" : "Сохранить решение" });
+  const ro = false;
+  const draw = () => { for (const b of opts.children) b.setAttribute("aria-pressed", String(JSON.stringify(b._v) === JSON.stringify(pick))); save.disabled = ro || pick === undefined; };
+  for (const [v, label] of options(it)) {
+    const b = el("button", { class: "opt", type: "button", text: label, onclick: () => { pick = v; draw(); } });
+    b._v = v; b.disabled = ro; opts.append(b);
+  }
+  save.addEventListener("click", () => {
+    if (pick === undefined) return;
+    state.decisions[it.id] = { item: it.id, section: it.section, kind: it.kind, choice: pick, comment: note.value.trim(), by: who(), at: new Date().toISOString() };
+    const ok = saveLocal();
+    render();
+    const st = document.querySelector(`#c-${CSS.escape(it.id)} .decide .status`);
+    if (st && !ok) { st.className = "status err"; st.textContent = "Браузер не дал сохранить: выгрузите решения в файл, чтобы не потерять их."; }
+  });
+  if (d) status.textContent = `Решение${d.by ? ": " + d.by : ""}, ${new Date(d.at).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`;
+  draw();
+  box.append(opts, note, el("div", { class: "row" }, status, save));
+  return box;
+}
+
+function render() {
+  renderFilters(); renderSummary();
+  const list = document.getElementById("list");
+  if (!state.items.length) { list.replaceChildren(document.getElementById("empty") || el("div", { class: "note", text: "Элементов пока нет." })); return; }
+  const xs = filtered();
+  const kids = xs.slice(0, state.shown).map(card);
+  if (!xs.length) kids.push(el("div", { class: "note", text: "В этом фильтре всё решено. Выберите другой раздел или состояние." }));
+  if (xs.length > state.shown) kids.push(el("div", { class: "more" }, el("button", { class: "save", type: "button", text: `Показать ещё ${Math.min(40, xs.length - state.shown)} из ${xs.length - state.shown}`, onclick: () => { state.shown += 40; render(); } })));
+  list.replaceChildren(...kids);
+}
+
+
+function start() {
+  state.items = (DATA.items || []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  state.profiles = DATA.profiles || {};
+  state.decisions = loadLocal();
+  try { document.getElementById("who").value = localStorage.getItem(STORE + ":who") || ""; } catch (_) {}
+  document.getElementById("who").addEventListener("change", () => { try { localStorage.setItem(STORE + ":who", who()); } catch (_) {} });
+  document.getElementById("export").addEventListener("click", () => {
+    const list = Object.values(state.decisions);
+    const blob = new Blob([JSON.stringify(list, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `decisions-${(who() || "team").replace(/[^\wа-яё-]+/gi, "_")}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a); a.click(); a.remove();
+    document.getElementById("io-status").textContent = `Выгружено решений: ${list.length}`;
+  });
+  document.getElementById("import").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    try {
+      const list = JSON.parse(await f.text());
+      let n = 0;
+      for (const d of list) { const cur = state.decisions[d.item]; if (!cur || (d.at || "") > (cur.at || "")) { state.decisions[d.item] = d; n++; } }
+      saveLocal(); render();
+      document.getElementById("io-status").textContent = `Загружено решений: ${n}`;
+    } catch (_) { document.getElementById("io-status").textContent = "Файл не похож на выгрузку решений."; }
+    e.target.value = "";
+  });
+  if (state.items.length && !state.items.some(i => i.kind === state.kind)) state.kind = "all";
+  render();
+}
+start();
+</script>
