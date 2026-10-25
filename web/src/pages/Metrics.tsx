@@ -1,123 +1,40 @@
-import { useEffect, useState } from 'react';
-
-import { Gap } from '@alfalab/core-components/gap';
-import { Spinner } from '@alfalab/core-components/spinner';
-import { Typography, Text } from '@alfalab/core-components/typography';
-
-import { SuperEllipse } from '@alfalab/core-components/icon-view/super-ellipse';
-import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
-import { DocumentCheckmarkMIcon } from '@alfalab/icons-glyph/DocumentCheckmarkMIcon';
-import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
-import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
-import { ChartLineAscMIcon } from '@alfalab/icons-glyph/ChartLineAscMIcon';
-import { StarMIcon } from '@alfalab/icons-glyph/StarMIcon';
-import { WalletMIcon } from '@alfalab/icons-glyph/WalletMIcon';
-import { LightningMIcon } from '@alfalab/icons-glyph/LightningMIcon';
-
-import { api, Metrics as MetricsData } from '../api';
-import { PageHeader } from '../components/Page';
+import { useCallback, useEffect, useState } from 'react';
+import { ButtonDesktop } from '@alfalab/core-components/button/desktop';
+import { api, type Metrics as MetricsData } from '../api';
 import { FEEDBACK_REASONS, fmtNum } from '../format';
+import '../profile-report.css';
+import '../secondary-scanability.css';
 
-const STATUS_TITLE: Record<string, string> = {
-    new: 'в очереди',
-    matched: 'в лентах',
-    skipped: 'отсеяно',
-    failed: 'ошибки',
-};
-
-const METRIC_ICONS = [
-    <NavigationNewsMIcon key='news' />,
-    <DocumentCheckmarkMIcon key='insights' />,
-    <BookOpenCheckMIcon key='grounded' />,
-    <BankMIcon key='bank' />,
-    <ChartLineAscMIcon key='confidence' />,
-    <StarMIcon key='feedback' />,
-    <WalletMIcon key='spent' />,
-    <LightningMIcon key='sources' />,
-];
+const STATUS_TITLE: Record<string, string> = { new: 'В очереди', matched: 'В подборках', skipped: 'Не подошли', failed: 'С ошибкой' };
 
 export function Metrics() {
-    const [m, setM] = useState<MetricsData | null>(null);
+    const [metrics, setMetrics] = useState<MetricsData | null>(null);
     const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        api.metrics()
-            .then(setM)
-            .catch((e: Error) => setError(e.message));
+    const [loading, setLoading] = useState(true);
+    const load = useCallback(async () => {
+        setError(null); setLoading(true);
+        try { setMetrics(await api.metrics()); }
+        catch (reason) { setError(reason instanceof Error ? reason.message : 'Попробуйте загрузить данные ещё раз.'); }
+        finally { setLoading(false); }
     }, []);
-
-    if (error) {
-        return (
-            <Text view='primary-medium' color='negative'>
-                {error}
-            </Text>
-        );
-    }
-    if (!m) return <Spinner preset={24} visible={true} />;
-
-    const total = Object.values(m.news_by_status).reduce((a, b) => a + b, 0);
-    const ins = m.insights;
-    const cards: [string, string, string][] = [
-        [
-            'Новостей обработано',
-            fmtNum(total),
-            Object.entries(m.news_by_status)
-                .map(([k, v]) => `${STATUS_TITLE[k] ?? k}: ${v}`)
-                .join(', '),
-        ],
-        ['Разборов подготовлено', fmtNum(ins.total), `неудачных запусков: ${ins.failed_runs}`],
-        ['Утверждений с источниками', `${Math.round(ins.grounded_share * 100)}%`, `${ins.claims} всего, отброшено ${ins.dropped_claims}`],
-        ['Без позиции банка', fmtNum(ins.without_bank_view), 'разборов, где не нашлось материалов банка'],
-        ['Полнота оснований, в среднем', `${Math.round(ins.avg_confidence * 100)}%`, `эвристика, не вероятность; шагов агента: ${fmtNum(ins.avg_agent_steps)}`],
-        ['Оценки пользователей', `${m.feedback.likes} / ${m.feedback.dislikes}`, 'полезно / нет'],
-        ['Расход на модели сегодня', `${fmtNum(m.llm_spent_today_rub)} ₽`, 'лимит команды 500 ₽ в день'],
-        ['Источники с ошибками', fmtNum(m.sources_with_errors), 'ленты, не ответившие при последнем опросе'],
-    ];
-    const reasons = Object.entries(m.dislike_reasons);
-
-    return (
-        <>
-            <PageHeader title='Качество сервиса' subtitle='Мониторинг для команды: работа конвейера новостей, обоснованность разборов, обратная связь пользователей и расход на модели.' />
-            <div className='metrics'>
-                {cards.map(([title, value, note], i) => (
-                    <div className='card metric' key={title}>
-                        <SuperEllipse size={48} backgroundColor='var(--color-light-base-bg-secondary)'>
-                            {METRIC_ICONS[i]}
-                        </SuperEllipse>
-                        <Gap size={16} />
-                        <Text view='primary-small' color='secondary' tag='div'>
-                            {title}
-                        </Text>
-                        <Gap size={4} />
-                        <Typography.Title tag='div' view='small' font='styrene'>
-                            {value}
-                        </Typography.Title>
-                        <Gap size={4} />
-                        <Text view='primary-small' color='secondary' tag='div'>
-                            {note}
-                        </Text>
-                    </div>
-                ))}
+    useEffect(() => { void load(); }, [load]);
+    const ins = metrics?.insights;
+    return <div className='u5-service-quality'>
+        <header className='u5-detail-heading'><h1>Качество сервиса</h1><p>Работа сервиса и обратная связь · для команды проекта</p></header>
+        {error && <section className='u5-quality-error' role='alert'><strong>Не удалось загрузить показатели</strong><p>{error}</p><ButtonDesktop view='secondary' size={40} onClick={() => void load()} disabled={loading}>Повторить</ButtonDesktop></section>}
+        {loading && <div className='u5-quality-skeleton' role='status'>Загружаем показатели…</div>}
+        {!loading && metrics && ins && <>
+            <section className='u5-quality-summary' aria-label='Основные показатели'>
+                <div><span>Готовые разборы</span><strong>{fmtNum(ins.total)}</strong><small>Неудачных запусков: {ins.failed_runs}</small></div>
+                <div><span>Утверждения с источниками</span><strong>{Math.round(ins.grounded_share * 100)}%</strong><small>Из {fmtNum(ins.claims)} утверждений</small><span className='u5-quality-caveat'>Ссылка не подтверждает достоверность</span></div>
+                <div><span>Оценки пользователей</span><strong>{metrics.feedback.likes} / {metrics.feedback.dislikes}</strong><small>Полезно / не полезно</small></div>
+            </section>
+            <div className='u5-profile-payments'>
+                <section className='u5-profile-panel'><h2>Обработка новостей</h2><dl className='u5-quality-table'>{Object.entries(metrics.news_by_status).map(([status, count]) => <div key={status}><dt>{STATUS_TITLE[status] ?? status}</dt><dd>{fmtNum(count)}</dd></div>)}<div><dt>Источники с ошибками<small>При последней проверке</small></dt><dd>{metrics.sources_with_errors}</dd></div></dl></section>
+                <section className='u5-profile-panel'><h2>Проверка разборов</h2><dl className='u5-quality-table'><div><dt>Без материалов банка</dt><dd>{fmtNum(ins.without_bank_view)}</dd></div><div><dt>Отброшенные утверждения</dt><dd>{fmtNum(ins.dropped_claims)}</dd></div><div><dt>Полнота оснований<small>Эвристика сервиса, не вероятность</small></dt><dd>{Math.round(ins.avg_confidence * 100)}%</dd></div><div><dt>Расход на модели сегодня</dt><dd>{fmtNum(metrics.llm_spent_today_rub)} ₽</dd></div></dl></section>
             </div>
-            {reasons.length > 0 && (
-                <>
-                    <Gap size={24} />
-                    <section className='card'>
-                        <Typography.Title tag='h2' view='xsmall' font='styrene'>
-                            Почему разборы не понравились
-                        </Typography.Title>
-                        <Gap size={8} />
-                        {reasons.map(([k, v]) => (
-                            <div key={k} className='list-row' style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--gap-10) 0' }}>
-                                <Text view='primary-medium'>{FEEDBACK_REASONS.find((r) => r.value === k)?.title ?? (k || 'без причины')}</Text>
-                                <Text view='primary-medium' weight='medium'>
-                                    {v}
-                                </Text>
-                            </div>
-                        ))}
-                    </section>
-                </>
-            )}
-        </>
-    );
+            {Object.keys(metrics.dislike_reasons).length > 0 && <section className='u5-profile-panel'><h2>Что стоит улучшить</h2><dl className='u5-quality-table'>{Object.entries(metrics.dislike_reasons).map(([reason, count]) => <div key={reason}><dt>{FEEDBACK_REASONS.find(item => item.value === reason)?.title ?? (reason || 'Причина не указана')}</dt><dd>{count}</dd></div>)}</dl></section>}
+            <details className='u5-data-details'><summary>Как читать показатели</summary><dl className='u5-reference-facts'><div><dt>Область оценки</dt><dd>Работа прототипа. Показатели не заменяют проверку качества аналитики.</dd></div><div><dt>Полнота оснований</dt><dd>Эвристика сервиса, не вероятность и не оценка достоверности.</dd></div><div><dt>Шагов агента в среднем</dt><dd>{fmtNum(ins.avg_agent_steps)}</dd></div></dl></details>
+        </>}
+    </div>;
 }

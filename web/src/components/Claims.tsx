@@ -7,6 +7,7 @@ import { BankSIcon } from '@alfalab/icons-glyph/BankSIcon';
 import { MagicWandSIcon } from '@alfalab/icons-glyph/MagicWandSIcon';
 
 import { Claim, ClaimKind, Source } from '../api';
+import { SourceLogo } from './SourceLogo';
 import { fmtDay, isWebLink, KIND_TITLE, PRODUCTS } from '../format';
 
 /** Происхождение утверждения — иконка и подпись; цвет задаёт класс kind в CSS. */
@@ -24,11 +25,12 @@ export function Claims(props: {
     cite: CiteFn;
     onCite?: (n: number) => void;
     onProduct?: (product: string) => void;
+    emptyText?: string;
 }) {
     if (!props.claims.length) {
         return (
             <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
-                Нет данных.
+                {props.emptyText ?? 'Данных для вывода пока нет.'}
             </Text>
         );
     }
@@ -68,6 +70,12 @@ export function Claims(props: {
     );
 }
 
+/** Keep the first conclusions scannable; all claims and citations remain available. */
+export function CompactClaims(props: Parameters<typeof Claims>[0] & {limit?:number; moreLabel?:string}) {
+    const {limit=2,moreLabel='Другие выводы',...rest}=props;
+    return <><Claims {...rest} claims={props.claims.slice(0,limit)}/>{props.claims.length>limit&&<details className='u5-disclosure'><summary>{moreLabel} · {props.claims.length-limit}</summary><Claims {...rest} claims={props.claims.slice(limit)}/></details>}</>;
+}
+
 /** Строка источников под ответом, как в современных AI-ответах: первые несколько, остальные — по «Ещё». */
 export function SourceChips(props: { order: string[]; sources: Record<string, Source>; onOpen: (n: number) => void }) {
     const shown = 4;
@@ -78,7 +86,7 @@ export function SourceChips(props: { order: string[]; sources: Record<string, So
                 const s = props.sources[ref];
                 return (
                     <button type='button' key={ref} className={`source-chip ${s.kind}`} onClick={() => props.onOpen(i + 1)}>
-                        <span className='source-chip-n'>{i + 1}</span>
+                        <span className='source-chip-n'>{i + 1}</span>{['news','analytics','forecast'].includes(s.kind)&&<SourceLogo source={s.kind==='news'?s.title:'Альфа-Банк'} url={s.url} size={20}/>}
                         <span className='source-chip-title'>{s.title}</span>
                         {s.date && <span className='source-chip-meta'>{fmtDay(s.date)}</span>}
                     </button>

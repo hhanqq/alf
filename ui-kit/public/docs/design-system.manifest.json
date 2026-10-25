@@ -1,0 +1,805 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-10-25",
+  "language": "ru",
+  "name": "Дизайн-система персональной новостной аналитики",
+  "purpose": "Помочь ИИ и разработчику создавать интерфейсы нашего модуля: событие → связь с компанией → влияние и условия → основания → уместный следующий шаг.",
+  "scope": {
+    "artifact": "React/TypeScript UI-kit and Storybook",
+    "primaryStories": [
+      "Проектные экраны/Новостная аналитика",
+      "Проектные компоненты/Смысл и состояния",
+      "Проектные компоненты/UI5 · рабочие состояния",
+      "Проектные компоненты/Календарь событий",
+      "Проектные компоненты/Поля фильтров",
+      "Проектные компоненты/Ключевые факты"
+    ],
+    "referenceOnly": "Экраны Альфа-Бизнес 5.0 из видео задают визуальный ориентир, не функции нашей аналитики.",
+    "notApprovedAsWhole": "Окончательный MVP и сроки поставки всех BR не утверждены.",
+    "validationStatus": "Фактические результаты запусков здесь не заявлены.",
+    "storyCount": 101,
+    "currentPrototypeIteration": 2,
+    "fixtureStatus": "Прежние Project* stories — отдельные фикстуры UI-контракта, не текущие подключённые экраны прототипа."
+  },
+  "authoritativePaths": [
+    {
+      "path": "AI_GUIDE.md",
+      "purpose": "Практический продуктовый и интерфейсный контракт"
+    },
+    {
+      "path": "requirements-map.md",
+      "purpose": "BR → компонент → состояния → проверка → статус"
+    },
+    {
+      "path": "../research/business-requirements.md",
+      "version": "1.10",
+      "purpose": "Бизнес-требования и их происхождение"
+    },
+    {
+      "path": "../research/design-brief/decisions.md",
+      "purpose": "Решения пользователя и открытые вопросы"
+    },
+    {
+      "path": "src/index.ts",
+      "purpose": "Реальные публичные экспорты локальных исходников"
+    },
+    {
+      "path": "src/project/model.ts",
+      "purpose": "Контракты UI; не backend DTO"
+    },
+    {
+      "path": "src/project/components.tsx",
+      "purpose": "Реальные props и поведение проектных компонентов"
+    },
+    {
+      "path": "src/project/screens.tsx",
+      "purpose": "Композиция и локальные экранные сценарии"
+    },
+    {
+      "path": "src/project/fixtures.ts",
+      "purpose": "Демонстрационные компании, события и выводы"
+    },
+    {
+      "path": "src/theme/tokens.ts",
+      "purpose": "Токены; prepare-docs генерирует основные CSS-переменные и JSON"
+    },
+    {
+      "path": "src/project/project.css",
+      "purpose": "Фактический layout, проектные стили и media queries"
+    },
+    {
+      "path": "src/theme.css",
+      "purpose": "Шрифты, тема и визуальные референсные стили"
+    },
+    {
+      "path": "src/stories/ProjectComponents.stories.tsx",
+      "purpose": "Примеры смысловых компонентов и состояний"
+    },
+    {
+      "path": "src/stories/ProjectScreens.stories.tsx",
+      "purpose": "Проектные экраны и сценарии"
+    },
+    {
+      "path": ".storybook/main.ts",
+      "purpose": "Storybook/Vite и ESM-alias Core"
+    },
+    {
+      "path": ".storybook/preview.tsx",
+      "purpose": "Порядок CSS и обёртка темы"
+    },
+    {
+      "path": "../web/DESIGN.md",
+      "purpose": "Текущий применённый UI5-визуал и responsive действующего прототипа"
+    },
+    {
+      "path": "src/components/business-widgets.tsx",
+      "purpose": "Дуга покрытия, пары столбцов, вращающиеся разряды чисел"
+    },
+    {
+      "path": "../research/prototype-ui5-2026-10-25/motion.md",
+      "purpose": "Наблюдаемые интервалы пользовательского видео и принятые параметры"
+    },
+    {
+      "path": "src/components/SourceLogo.tsx",
+      "purpose": "Каноническая идентификация издателя и локальный логотип"
+    },
+    {
+      "path": "src/components/CountBadge.tsx",
+      "purpose": "Нейтральный расширяемый счётчик"
+    },
+    {
+      "path": "src/components/Welcome.tsx",
+      "purpose": "Приветствие после успешного явного входа"
+    },
+    {
+      "path": "src/components/greeting.ts",
+      "purpose": "Обращение по местному времени браузера"
+    },
+    {
+      "path": "src/stories/BusinessRefinement.stories.tsx",
+      "purpose": "Пять общих примеров: издатели, счётчики, приветствие, время суток и источники ответа"
+    },
+    {
+      "path": "public/assets/sources/provenance.json",
+      "purpose": "Источники и происхождение локальных логотипов"
+    },
+    {
+      "path": "../web/src/ui5-refinement.css",
+      "purpose": "Фактическая композиция итерации 2 поверх UI5"
+    },
+    {
+      "path": "src/components/ResponseSources.tsx",
+      "purpose": "Компактные источники ответа с раскрытием документа и сохранением всех фрагментов"
+    },
+    {
+      "path": "../knowledge/interface-content-rules.md",
+      "purpose": "Постоянное правило быстрого понимания, все состояния, пользователь25.10.2026"
+    }
+  ],
+  "imports": {
+    "entry": "src/index.ts",
+    "publishedPackage": false,
+    "requiredStyles": [
+      "@alfalab/core-components/themes/corp.css",
+      "src/theme.css"
+    ],
+    "wrapperClass": "ab5-theme",
+    "projectCss": "Импортируется проектными компонентами",
+    "staticFonts": "public/fonts/ → /fonts/; изменить URLs при ином base path"
+  },
+  "components": [
+    {
+      "name": "ProjectShell",
+      "path": "src/project/screens.tsx",
+      "when": "Постоянная оболочка аналитики и выбор доступной компании",
+      "states": [
+        "active section",
+        "company selection",
+        "mobile menu open/closed",
+        "local notification"
+      ],
+      "notImplemented": [
+        "backend access enforcement"
+      ]
+    },
+    {
+      "name": "BriefingPage",
+      "path": "src/project/screens.tsx",
+      "when": "Персональная сводка, поиск, фильтры и локальная навигация",
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error",
+        "partial",
+        "no-access",
+        "saved section",
+        "sources section"
+      ],
+      "notImplemented": [
+        "real freshness",
+        "persisted settings",
+        "approved default period"
+      ]
+    },
+    {
+      "name": "InsightDetail",
+      "path": "src/project/screens.tsx",
+      "when": "Отдельный разбор выбранного события в контексте компании",
+      "states": [
+        "saved/unsaved",
+        "source disclosure",
+        "demo chat loading/ready"
+      ],
+      "notImplemented": [
+        "live model",
+        "version history"
+      ]
+    },
+    {
+      "name": "InsightCard",
+      "path": "src/project/components.tsx",
+      "when": "Краткая суть, значимость, связь с компанией и переход к разбору",
+      "states": [
+        "risk",
+        "opportunity",
+        "watch",
+        "high/medium/low",
+        "compact",
+        "saved/unsaved",
+        "updated",
+        "not-relevant"
+      ],
+      "notImplemented": [
+        "calculated ranking",
+        "real monetary impact"
+      ]
+    },
+    {
+      "name": "InsightSummary",
+      "path": "src/project/components.tsx",
+      "when": "Главное для компании над подробными карточками",
+      "states": [
+        "up to three priority items",
+        "empty"
+      ],
+      "notImplemented": [
+        "approved scoring formula"
+      ]
+    },
+    {
+      "name": "SourceEvidence",
+      "path": "src/project/components.tsx",
+      "when": "Раскрытие поддержки утверждения и оснований авторитетности",
+      "states": [
+        "collapsed/expanded",
+        "available/unavailable",
+        "assessed/unassessed",
+        "missing assessment date/topic"
+      ],
+      "notImplemented": [
+        "full source registry",
+        "independence graph",
+        "claim-level version history"
+      ]
+    },
+    {
+      "name": "ImpactChain",
+      "path": "src/project/components.tsx",
+      "when": "Объяснение перехода от события через признаки бизнеса к выводу",
+      "states": [
+        "event",
+        "company",
+        "inference"
+      ],
+      "notImplemented": [
+        "proof of causal effect from UI alone"
+      ]
+    },
+    {
+      "name": "AdvicePanel",
+      "path": "src/project/components.tsx",
+      "when": "Совет с основанием, горизонтом и переходом к уточнению",
+      "states": [
+        "advice supplied",
+        "discuss callback"
+      ],
+      "notImplemented": [
+        "autonomous action",
+        "guaranteed outcome"
+      ]
+    },
+    {
+      "name": "ReviewPrompt",
+      "path": "src/project/components.tsx",
+      "when": "Предмет проверки неизвестных условий компании при обоснованном событии",
+      "states": [
+        "unknown conditions",
+        "optional importance"
+      ],
+      "notImplemented": [
+        "rumor validation",
+        "mandatory task assignment"
+      ]
+    },
+    {
+      "name": "BankView",
+      "path": "src/project/components.tsx",
+      "when": "Датированная позиция банка при наличии релевантного материала",
+      "states": [
+        "text/document/asOf",
+        "conditions collapsed/expanded"
+      ],
+      "notImplemented": [
+        "fabricated bank coverage"
+      ]
+    },
+    {
+      "name": "EvidenceNotice",
+      "path": "src/project/components.tsx",
+      "when": "Ограничения поддержки вывода отдельно от его важности",
+      "states": [
+        "supported",
+        "partial",
+        "conflicting",
+        "unavailable",
+        "superseded"
+      ],
+      "notImplemented": [
+        "numerical truth probability"
+      ]
+    },
+    {
+      "name": "FeedbackControl",
+      "path": "src/project/components.tsx",
+      "when": "Второстепенный необязательный отзыв",
+      "states": [
+        "unanswered",
+        "useful",
+        "not-useful",
+        "optional reason"
+      ],
+      "notImplemented": [
+        "server acknowledgement",
+        "async failure state",
+        "automatic model training"
+      ]
+    },
+    {
+      "name": "AnalyticsAssistant",
+      "path": "src/project/components.tsx",
+      "when": "Уточнение текущего события и условий влияния",
+      "states": [
+        "empty/messages",
+        "ready",
+        "loading",
+        "error",
+        "source anchors"
+      ],
+      "notImplemented": [
+        "live LLM",
+        "durable chat storage"
+      ]
+    },
+    {
+      "name": "ReportBuilder",
+      "path": "src/project/components.tsx",
+      "when": "Период и состав общего отчёта: локальный предпросмотр",
+      "states": [
+        "date input",
+        "invalid range",
+        "full/brief",
+        "preview",
+        "no materials"
+      ],
+      "notImplemented": [
+        "PDF generation/download",
+        "background job lifecycle"
+      ]
+    },
+    {
+      "name": "InsightState",
+      "path": "src/project/components.tsx",
+      "when": "Понятное объяснение отсутствия или ограничения результата",
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "partial",
+        "no-access"
+      ],
+      "notImplemented": [
+        "real collection status inferred from fixture"
+      ]
+    },
+    {
+      "name": "SourceLogo",
+      "path": "src/components/SourceLogo.tsx",
+      "when": "Постоянно показывать настоящего издателя, не отраслевую иконку",
+      "states": [
+        "11 local publisher assets",
+        "Alfa package mark",
+        "demo",
+        "unknown initials",
+        "image error fallback"
+      ],
+      "notImplemented": [
+        "source authority scoring"
+      ]
+    },
+    {
+      "name": "CountBadge",
+      "path": "src/components/CountBadge.tsx",
+      "when": "Показать количество без ложной срочности",
+      "states": [
+        "0",
+        "1",
+        "19",
+        "100",
+        "1000",
+        "finite nonnegative integer"
+      ],
+      "notImplemented": [
+        "urgency inference"
+      ]
+    },
+    {
+      "name": "Welcome",
+      "path": "src/components/Welcome.tsx",
+      "when": "Однократный переход после успешного явного входа",
+      "states": [
+        "2800ms auto",
+        "no entry button",
+        "Escape skip",
+        "900ms static reduced motion"
+      ],
+      "notImplemented": [
+        "navigation-page animation"
+      ]
+    },
+    {
+      "name": "greeting",
+      "path": "src/components/greeting.ts",
+      "when": "Формальное обращение по местному времени браузера",
+      "states": [
+        "05–12 morning",
+        "12–18 day",
+        "18–23 evening",
+        "23–05 night"
+      ],
+      "notImplemented": [
+        "server timezone inference"
+      ]
+    },
+    {
+      "name": "ResponseSources",
+      "path": "src/components/ResponseSources.tsx",
+      "when": "Показать источники ответа компактными таблетками слева",
+      "states": [
+        "closed",
+        "selected document",
+        "long title ellipsis with full title in disclosure",
+        "wrapping",
+        "keyboard activation and close focus",
+        "multiple excerpts grouped by title/date/URL"
+      ],
+      "notImplemented": [
+        "source authority scoring"
+      ]
+    },
+    {
+      "name": "MonthCalendar / CalendarDateBadge",
+      "path": "src/components/MonthCalendar.tsx",
+      "when": "Выбор даты в повестке будущих событий и компактная дата строки",
+      "states": [
+        "month navigation",
+        "selected date",
+        "today",
+        "event dots",
+        "empty month",
+        "arrow/Home/End/PageUp/PageDown keyboard navigation"
+      ],
+      "notImplemented": [
+        "automatic official schedule ingestion"
+      ]
+    },
+    {
+      "name": "SelectField",
+      "path": "src/components/SelectField.tsx",
+      "when": "Общее нативное поле выбора для фильтров, группировки и напоминаний",
+      "states": [
+        "40px default",
+        "32px compact",
+        "44px touch",
+        "long value ellipsis and full title",
+        "native keyboard",
+        "disabled",
+        "focus-visible"
+      ],
+      "notImplemented": []
+    },
+    {
+      "name": "KeyFacts",
+      "path": "src/components/KeyFacts.tsx",
+      "purpose": "Редакторские ключевые факты с оговоркой рядом; один смысловой акцент",
+      "stories": [
+        "Проектные компоненты/Ключевые факты"
+      ],
+      "states": [
+        "publication-and-relevance",
+        "unknown-relevance",
+        "narrow-with-qualification"
+      ]
+    }
+  ],
+  "layoutRules": {
+    "primary": "Короткая сводка по смысловым блокам; вторичная лента справа на desktop; подробный разбор отдельно.",
+    "contentMaxPx": 1480,
+    "base": {
+      "sidebarPx": 208,
+      "feedPx": 288,
+      "assistantPx": 340,
+      "gapPx": 24
+    },
+    "breakpoints": [
+      {
+        "query": "(max-width: 1180px)",
+        "changes": "Лента и помощник под основным контентом; sidebar 184px; контент padding 28px 24px."
+      },
+      {
+        "query": "(max-width: 760px)",
+        "changes": "Раскрываемое меню вместо постоянного sidebar; перенос шапки/контролов; даты отчёта одной колонкой; контент padding 24px 16px."
+      },
+      {
+        "query": "(min-width: 1700px)",
+        "changes": "Лента 312px, помощник 380px, gap 32px, контент padding 40px 48px."
+      }
+    ],
+    "referenceCanvas": {
+      "width": 1280,
+      "height": 720,
+      "appliesTo": "Только истории видео, не Project screens"
+    },
+    "desktopDesignReference": [
+      1920,
+      1080
+    ],
+    "status": "Текущая проектная реализация, не норматив банка",
+    "tokenSync": "Основные цвета, радиусы, отступы и сетка связаны с TS через tokens.generated.css. Типографика, медиазапросы и локальные исключения сверяются вручную.",
+    "appliesTo": "Прежние Project Storybook fixtures; для прототипа использовать prototypeIntegration и web/DESIGN.md."
+  },
+  "semanticAxes": [
+    {
+      "axis": "importance",
+      "field": "Insight.importance",
+      "values": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "meaning": "Значимость для выбранной компании с основанием; не вероятность ущерба",
+      "status": "UI-шкала, точная формула ранга открыта"
+    },
+    {
+      "axis": "urgency",
+      "field": "Insight.deadline",
+      "meaning": "Дата + причина + происхождение срока мер; не дата публикации",
+      "unknown": "Отсутствие срока не доказывает отсутствие срочности"
+    },
+    {
+      "axis": "uncertainty",
+      "field": "Insight.unknowns",
+      "meaning": "Неизвестное условие и то, что оно меняет; не автоматически низкая важность"
+    },
+    {
+      "axis": "sourceAuthority",
+      "field": "Source.authority",
+      "meaning": "Компетентность по теме, основание, assessed/unassessed, assessedAt/topic; не гарантия истины"
+    },
+    {
+      "axis": "claimSupport",
+      "field": "Insight.evidence; Source.supports; Source.availability",
+      "meaning": "Поддержка тезиса отдельно от авторитетности; available не равно supported",
+      "limitation": "Полной версии/статуса каждого утверждения в модели нет"
+    },
+    {
+      "axis": "applicability",
+      "field": "Insight.applicability",
+      "meaning": "relevant/needs-review/not-relevant + reason/reviewedAt; применимость к компании"
+    },
+    {
+      "axis": "versionFreshness",
+      "field": "Insight.freshness",
+      "meaning": "current/updated/superseded; не окончание экономического влияния"
+    },
+    {
+      "axis": "authorship",
+      "field": "Insight.chain[].origin; Insight.bankView",
+      "meaning": "Внешний факт, компания, вывод модели и датированная позиция банка различимы"
+    }
+  ],
+  "timeRules": {
+    "existingFields": [
+      "eventAt",
+      "publishedAt",
+      "analyzedAt",
+      "bankView.asOf",
+      "applicability.reviewedAt",
+      "deadline.date",
+      "authority.assessedAt"
+    ],
+    "mustNotCollapse": [
+      "дата события",
+      "публикация",
+      "банковская оценка",
+      "получение",
+      "обновление разбора",
+      "срез",
+      "срок мер",
+      "формирование PDF"
+    ],
+    "limitation": "Не все временные роли представлены отдельными полями текущего UI model."
+  },
+  "stateCoverage": {
+    "view": [
+      "ready",
+      "loading",
+      "empty",
+      "error",
+      "partial",
+      "no-access"
+    ],
+    "evidence": [
+      "supported",
+      "partial",
+      "conflicting",
+      "unavailable"
+    ],
+    "meaning": "Это состояния типов/историй, не результаты тестов или доказательство backend-покрытия.",
+    "futureExamples": [
+      "server feedback sending/error",
+      "report preparation/download failure",
+      "full claim/source version history"
+    ]
+  },
+  "productStatus": {
+    "caseRequired": [
+      "допустимый контекст",
+      "персональные инсайты",
+      "содержательное влияние",
+      "проверяемость",
+      "взаимодействие",
+      "постоянный вход"
+    ],
+    "userDecisions": [
+      "G01 советы с углублением",
+      "G03a срок мер",
+      "G04 Стоит проверить",
+      "G05 ненавязчивый отзыв",
+      "G06 сводка с лентой справа",
+      "G06–G07 общий подробный PDF за период",
+      "G10 актуальность с причиной",
+      "G11 авторитетность источника",
+      "Итерация 2: минималистичные тексты, Главное сегодня и факты для ЛПР",
+      "Помощник внизу sidebar, новости сгруппированы",
+      "Реальные логотипы источников; нейтральные расширяемые счётчики",
+      "Liquid glass и приветствие по видео",
+      "Не повторять один 3D-объект несколько раз на одном экране",
+      "Последняя правка: убрать дублирующую ссылку Бизнес-аналитика над меню; навигация начинается с Главной",
+      "G09: реализовать календарь ожидаемых событий и напоминания — запрос 25.10.2026"
+    ],
+    "proposals": [
+      "конкретные компоненты и сетка",
+      "responsive",
+      "рубрика авторитетности",
+      "чат как форма взаимодействия",
+      "BR01–08 рекомендованное ядро",
+      "BR09–10 развитие"
+    ],
+    "candidates": [
+      "G12/BR13 внешние каналы"
+    ]
+  },
+  "openDecisions": [
+    "Окончательный MVP и сроки",
+    "Приоритетная демо-роль/отрасль",
+    "G02 дополнительный ввод",
+    "G03 формула приоритета",
+    "G08 период PDF по умолчанию",
+    "G10a скрытие неактуального",
+    "G11a предварительные неподтверждённые сообщения",
+    "G12a внешний диалог; каналы, режим, допустимое содержание",
+    "Допустимость синтетических новостей в итоговой сдаче"
+  ],
+  "guardrails": [
+    "Роль не расширяет права на компании и данные.",
+    "Фикстуры явно демонстрационные; не реальные банковские сведения.",
+    "Стоит проверить относится к условиям компании при обоснованном событии; не контейнер слухов.",
+    "Платёж не доказывает поставку; ФТС не доказывает валютную экспозицию; сумма выручек не консолидация.",
+    "Не выдумывать точный ущерб, срочность, банк-позицию, рейтинги или успешную запись/доставку.",
+    "Нет автоматических финансовых действий или реальных внешних отправок.",
+    "Логотип издателя не подтверждает авторитетность и достоверность; demo не получает реальный бренд.",
+    "Один и тот же 3D-объект используется не более одного раза на одном экране. При необходимости новый bitmap создаётся с нуля image_gen; не recolor clone.",
+    "Не обещать image_gen 2.5: выбор версии инструментом не предоставляется.",
+    "Краткая формулировка не скрывает существенные неизвестные условия, ошибку или неполноту."
+  ],
+  "knownLimitations": [
+    "UI model не API.",
+    "В Storybook состояния локальны; нет долговременного хранения или серверного контроля доступа.",
+    "Помощник в Storybook отвечает из фикстур; реальный ML не интегрирован.",
+    "Отчёт в Storybook — HTML-предпросмотр; в действующем прототипе отдельно реализована печать/PDF.",
+    "Не все требования и целевые состояния реализованы.",
+    "A11y-addon не является доказательством WCAG.",
+    "Права на отдельное распространение шрифтов не установлены."
+  ],
+  "commands": {
+    "install": "npm ci",
+    "dev": "npm run storybook",
+    "types": "npm run typecheck",
+    "build": "npm run build-storybook",
+    "preview": "npm run preview",
+    "tests": "npm test",
+    "syncPrototype": "node scripts/sync-prototype.mjs"
+  },
+  "a11yRules": [
+    "Клавиатура и видимый focus-visible",
+    "Семантика Core и имена icon-only контролов",
+    "Фокус возвращается после модального окна; Escape закрывает его",
+    "Статусы не только цветом",
+    "Масштаб 200%, длинный русский текст, reduced motion",
+    "Завершение операции сообщается по факту"
+  ],
+  "maintenance": "Обновлять этот manifest и существующие docs при изменении типов/экспортов/статусов/layout; не дублировать правила в новых файлах.",
+  "prototypeIntegration": {
+    "path": "../web",
+    "designContract": "../web/DESIGN.md",
+    "sharedComponents": [
+      "src/components/business-widgets.tsx",
+      "src/components/SourceLogo.tsx",
+      "src/components/CountBadge.tsx",
+      "src/components/Welcome.tsx",
+      "src/components/greeting.ts",
+      "src/components/MonthCalendar.tsx",
+      "src/components/SelectField.tsx",
+      "src/components/KeyFacts.tsx"
+    ],
+    "motionStories": "src/stories/BusinessWidgets.stories.tsx",
+    "syncCommand": "node scripts/sync-prototype.mjs",
+    "motionEvidence": "../research/prototype-ui5-2026-10-25/motion.md",
+    "actualData": "Prototype API; UI stories remain explicit fixtures",
+    "implemented": [
+      "dashboard",
+      "saved events scoped by user/company on this device",
+      "event-scoped assistant with source links and retry",
+      "read-only period report and browser print/PDF",
+      "impact chain and visible limitations",
+      "Главное сегодня: source, news, short description and Разобрать с AI",
+      "existing insights and actual topic groups instead of repeated promotional tiles",
+      "topic/date news groups: first 4 rows and expand",
+      "company profile without exposure-weight risk bars",
+      "compact report setup, full document disclosure and separate print portal",
+      "assistant entry at sidebar bottom; no full-width fixed dock",
+      "bank claims grouped by source material",
+      "local publisher logos, CountBadge, skippable Welcome and local-time greeting",
+      "calendar agenda, profile relevance, preparation, local per-user/company reminders, in-app due indicators, ICS export"
+    ],
+    "limits": [
+      "rules-stub backend unchanged",
+      "report limited to up to 100 ranked events, not full archive",
+      "source-authority ratings and automatic impact actuality unavailable in API",
+      "external bots / server push not implemented; calendar reminders work locally and via user-imported ICS"
+    ],
+    "iteration": 2,
+    "refinementStories": "src/stories/BusinessRefinement.stories.tsx",
+    "sourceAssets": "public/assets/sources/",
+    "syncTargets": {
+      "widgetsAndTokens": "web/src/design-system/",
+      "sharedShellComponents": "web/src/components/",
+      "publisherAssets": "web/public/assets/sources/"
+    },
+    "visualRules": {
+      "surface": "white outer cards; mint/yellow/lavender inner blocks",
+      "glass": "topbar 24px blur, sidebar assistant 18px, welcome card 28px; no global card blur",
+      "counts": "neutral flexible capsule, min-width26/min-height24, radius8; no rolling digits",
+      "illustrationReuse": "one instance of a given 3D object per screen; reuse across screens allowed",
+      "currentRasterGeneration": "no new raster generated in iteration 2",
+      "currentRasterPlacement": [
+        "home: report ×1",
+        "report: report ×1",
+        "news empty: compass ×1",
+        "login background: compass ×1"
+      ],
+      "welcome": "CSS red disc ×1; 2800ms auto, no entry button, Escape skip; reduced motion static900ms",
+      "greetingLocalHourBoundaries": [
+        5,
+        12,
+        18,
+        23
+      ]
+    },
+    "layout": {
+      "sidebarPx": 208,
+      "headerPx": 72,
+      "feedPx": 280,
+      "contentMaxPx": 1560,
+      "breakpointsPx": [
+        1250,
+        960,
+        760,
+        1700
+      ],
+      "assistantEntry": "sidebar margin-top:auto; mobile inside expanded menu",
+      "newsGroupInitialRows": 4,
+      "reportPreviewInitialRows": 5,
+      "sidebarHeading": "none; navigation starts with Главная, assistant stays at bottom"
+    },
+    "verificationEvidence": "../research/prototype-ui5-2026-10-25/iteration-2/; metadata here is not a passing-test claim",
+    "calendarStories": "src/stories/Calendar.stories.tsx",
+    "layoutEvidence": "../research/prototype-ui5-2026-10-25/layout-audit/README.md"
+  },
+  "contentHierarchy": {
+    "rules": "../knowledge/interface-content-rules.md",
+    "evidence": "../research/prototype-ui5-2026-10-25/content-audit/README.md",
+    "principle": "Факт → значение → действие. Ограничения рядом, основания и редкие настройки по запросу."
+  }
+}

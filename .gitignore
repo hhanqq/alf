@@ -8,3 +8,14 @@
 
 .env
 /bin/
+
+# Frontend and Storybook build output
+/web/node_modules
+/web/dist/*
+!/web/dist/.gitkeep
+/ui-kit/node_modules
+ui-kit/storybook-static/
+ui-kit/test-results/
+ui-kit/playwright-report/
+*.log
+.DS_Store

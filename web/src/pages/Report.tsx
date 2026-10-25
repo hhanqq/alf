@@ -1,0 +1,331 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { ButtonDesktop } from '@alfalab/core-components/button/desktop';
+import { Checkbox } from '@alfalab/core-components/checkbox';
+import { ChevronDownMIcon } from '@alfalab/icons-glyph/ChevronDownMIcon';
+
+import { useSession } from '../App';
+import { api, UnauthorizedError, type Claim, type FeedItem, type InsightView, type Profile } from '../api';
+import { isReportPeriodValid, REPORT_FEED_LIMIT, reportDate, reportDay, reportScore, reportWebUrl, selectReportItems } from '../report-utils';
+import '../report.css';
+import '../profile-report.css';
+import '../secondary-scanability.css';
+
+type ReportDataset = {
+    key: string;
+    items: FeedItem[];
+    profile: Profile;
+    loadedAt: string;
+    profileWarning: string | null;
+};
+type ReportSnapshot = {
+    key: string;
+    company: string;
+    companyId: string;
+    role: string;
+    from: string;
+    to: string;
+    readyOnly: boolean;
+    loadedAt: string;
+    preparedAt: string;
+    profile: Profile;
+    profileWarning: string | null;
+    received: number;
+    invalidDates: number;
+    items: FeedItem[];
+    insights: Record<number, InsightView>;
+    failed: number[];
+};
+
+const errorText = (error: unknown) => error instanceof Error ? error.message : 'Не удалось получить данные';
+
+/** A read-only report. Never starts a model run or writes a new insight. */
+export function ReportPage() {
+    const { me, profile: sessionProfile } = useSession();
+    const sessionKey = `${me.id}:${me.company_id}:${me.role}`;
+    const [dataset, setDataset] = useState<ReportDataset | null>(null);
+    const [from, setFrom] = useState('');
+    const [to, setTo] = useState('');
+    const [readyOnly, setReadyOnly] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [building, setBuilding] = useState(false);
+    const [progress, setProgress] = useState({ done: 0, total: 0 });
+    const [error, setError] = useState<string | null>(null);
+    const [snapshot, setSnapshot] = useState<ReportSnapshot | null>(null);
+    const [printing, setPrinting] = useState(false);
+    const revision = useRef(0);
+    const activeKey = useRef(sessionKey);
+    activeKey.current = sessionKey;
+    const profileRef = useRef(sessionProfile);
+    profileRef.current = sessionProfile;
+
+    const load = useCallback(async () => {
+        const request = ++revision.current;
+        setLoading(true);
+        setBuilding(false);
+        setDataset(null);
+        setSnapshot(null);
+        setError(null);
+        try {
+            const [feedResult, profileResult] = await Promise.allSettled([api.feed(REPORT_FEED_LIMIT), api.profile()]);
+            if (request !== revision.current || activeKey.current !== sessionKey) return;
+            if (feedResult.status === 'rejected') throw feedResult.reason;
+            if (profileResult.status === 'rejected' && profileResult.reason instanceof UnauthorizedError) throw profileResult.reason;
+            const profile = profileResult.status === 'fulfilled' ? profileResult.value : profileRef.current;
+            if (profile.company_id !== me.company_id) throw new Error('Контекст компании изменился. Обновите страницу и войдите снова.');
+            const items = feedResult.value ?? [];
+            const days = items.map(item => reportDay(item.published_at)).filter((day): day is string => day !== null).sort();
+            const today = new Date().toISOString().slice(0, 10);
+            // Start with the actual available date span, not an assumed business default period.
+            setFrom(days[0] ?? today);
+            setTo(days[days.length - 1] ?? today);
+            setReadyOnly(false);
+            setDataset({
+                key: sessionKey, items, profile, loadedAt: new Date().toISOString(),
+                profileWarning: profileResult.status === 'rejected' ? 'Не удалось повторно получить профиль. Использован профиль текущей сессии; время его обновления неизвестно.' : null,
+            });
+        } catch (reason) {
+            if (request === revision.current && activeKey.current === sessionKey) setError(errorText(reason));
+        } finally {
+            if (request === revision.current && activeKey.current === sessionKey) setLoading(false);
+        }
+    }, [sessionKey, me.company_id]);
+
+    useEffect(() => {
+        void load();
+        return () => { revision.current += 1; };
+    }, [load]);
+
+    const currentDataset = dataset?.key === sessionKey ? dataset : null;
+    const validPeriod = isReportPeriodValid(from, to);
+    const selected = useMemo(() => selectReportItems(currentDataset?.items ?? [], from, to, readyOnly), [currentDataset, from, to, readyOnly]);
+    const currentSnapshot = snapshot?.key === sessionKey ? snapshot : null;
+    const changed = currentSnapshot !== null && (currentSnapshot.from !== from || currentSnapshot.to !== to || currentSnapshot.readyOnly !== readyOnly);
+    const preparedCount = selected.filter(item => item.insight_id != null).length;
+
+    async function prepare() {
+        if (!currentDataset || !validPeriod || !selected.length || building) return;
+        const request = ++revision.current;
+        const reportItems = [...selected];
+        const existing = reportItems.filter(item => item.insight_id != null);
+        const insights: Record<number, InsightView> = {};
+        const failed: number[] = [];
+        let cursor = 0;
+        let completed = 0;
+        let denied = false;
+        setBuilding(true);
+        setSnapshot(null);
+        setError(null);
+        setProgress({ done: 0, total: existing.length });
+        try {
+            // Bound parallel GETs so a long report does not overwhelm the running prototype.
+            await Promise.all(Array.from({ length: Math.min(4, existing.length) }, async () => {
+                while (cursor < existing.length && !denied && request === revision.current && activeKey.current === sessionKey) {
+                    const item = existing[cursor++];
+                    try {
+                        const view = await api.insight(item.insight_id!);
+                        if (view.story_id !== item.story_id || view.id !== item.insight_id) throw new Error('Получен разбор другого события');
+                        insights[item.story_id] = view;
+                    } catch (reason) {
+                        if (reason instanceof UnauthorizedError) denied = true;
+                        failed.push(item.story_id);
+                    }
+                    completed += 1;
+                    if (request === revision.current && activeKey.current === sessionKey) setProgress({ done: completed, total: existing.length });
+                }
+            }));
+            if (request !== revision.current || activeKey.current !== sessionKey) return;
+            if (denied) throw new Error('Сессия истекла. Войдите снова, чтобы получить отчёт своей компании.');
+            setSnapshot({
+                key: sessionKey, company: me.company, companyId: me.company_id, role: me.role_title,
+                from, to, readyOnly, loadedAt: currentDataset.loadedAt, preparedAt: new Date().toISOString(),
+                profile: currentDataset.profile, profileWarning: currentDataset.profileWarning,
+                received: currentDataset.items.length,
+                invalidDates: currentDataset.items.filter(item => reportDay(item.published_at) === null).length,
+                items: reportItems, insights, failed,
+            });
+        } catch (reason) {
+            if (request === revision.current && activeKey.current === sessionKey) setError(errorText(reason));
+        } finally {
+            if (request === revision.current && activeKey.current === sessionKey) setBuilding(false);
+        }
+    }
+
+    async function printReport() {
+        if (!currentSnapshot || changed || building || printing) return;
+        setPrinting(true);
+        try {
+            await document.fonts.ready;
+            window.print();
+        } finally { setPrinting(false); }
+    }
+
+    return <div className='report-page'>
+        <header className='report-page-heading'>
+            <div>
+                <a className='report-back' href='#/'>← К сводке</a>
+                <h1>Отчёт за период</h1>
+                <p>Соберите события и готовые разборы в один документ.</p>
+                <span className='report-company-label'>{me.company}</span>
+            </div>
+            <img className='report-object' src='/assets/ui5/report-object.png' alt='' aria-hidden='true' onError={event => { event.currentTarget.hidden = true; }} />
+        </header>
+
+        <section className='report-controls' aria-label='Параметры отчёта'>
+            <div className='report-date-controls'>
+                <label>С даты<input type='date' value={from} disabled={loading || building} aria-describedby='report-period-error' onChange={event => setFrom(event.target.value)} /></label>
+                <label>По дату<input type='date' value={to} disabled={loading || building} aria-invalid={!loading && !validPeriod} aria-describedby='report-period-error' onChange={event => setTo(event.target.value)} /></label>
+            </div>
+            <span id='report-period-error' className='report-date-error' role='status'>{!loading && !validPeriod ? 'Укажите корректный период: начало не позже окончания.' : ''}</span>
+            <Checkbox label='Только с готовым разбором' checked={readyOnly} disabled={loading || building} onChange={(_, payload) => setReadyOnly(payload.checked)} />
+            <div className='report-control-actions'>
+                <ButtonDesktop size={48} view='primary' loading={building} disabled={loading || building || !validPeriod || !selected.length} onClick={() => void prepare()}>Подготовить отчёт</ButtonDesktop>
+                <ButtonDesktop size={48} view='secondary' disabled={!currentSnapshot || changed || building || loading || printing} onClick={() => void printReport()}>Печать / PDF</ButtonDesktop>
+                <ButtonDesktop size={40} view='text' disabled={loading || building} onClick={() => void load()}>Обновить</ButtonDesktop>
+            </div>
+            <details className='u5-data-details report-help'><summary>О составе отчёта и PDF</summary><dl className='u5-reference-facts'>
+                <div><dt>Материалы</dt><dd>До {REPORT_FEED_LIMIT} событий текущей подборки. Используем готовые разборы, новые не создаём.</dd></div>
+                <div><dt>Период</dt><dd>Обе даты включены, время — UTC. У некоторых материалов передана дата получения вместо публикации.</dd></div>
+                <div><dt>Скачать PDF</dt><dd>Нажмите «Печать / PDF» и выберите «Сохранить в PDF» в окне браузера.</dd></div>
+            </dl></details>
+        </section>
+
+        {loading && <section className='report-status' role='status'><h2>Загружаем материалы…</h2></section>}
+        {error && <section className='report-status report-status--error' role='alert'><h2>Не удалось получить все данные</h2><p>{error}</p><ButtonDesktop size={40} view='secondary' onClick={() => void (currentDataset ? prepare() : load())} disabled={building || loading}>Повторить</ButtonDesktop></section>}
+        {currentDataset && !loading && <>
+            <section className='report-coverage' aria-label='Состав отчёта'>
+                <div><strong>{selected.length}</strong><span>событий</span></div>
+                <div><strong>{preparedCount}</strong><span>готовых разборов</span></div>
+                <p>Текущая подборка, не полный архив · до {REPORT_FEED_LIMIT} событий</p>
+            </section>
+            {currentDataset.profileWarning && <p className='report-warning'>{currentDataset.profileWarning}</p>}
+        </>}
+        {!loading && currentDataset && validPeriod && !selected.length && <section className='report-status' role='status'><h2>Нет событий за этот период</h2><p>Измените даты{readyOnly ? ' или снимите фильтр готовых разборов' : ''}. Поиск выполняется в текущей подборке.</p></section>}
+        {building && <section className='report-status' role='status' aria-live='polite'><h2>Собираем отчёт</h2><p>Получено разборов: {progress.done} из {progress.total}.</p></section>}
+        {changed && <p className='report-warning' role='status'>Даты или фильтр изменены. Подготовьте отчёт заново перед печатью.</p>}
+        {currentSnapshot ? <>
+            {currentSnapshot.failed.length > 0 && <p className='report-warning' role='status'>Не загружено разборов: {currentSnapshot.failed.length}. Публикации включены в отчёт без них. Повторите подготовку или распечатайте доступные материалы.</p>}
+            <section className='report-screen-summary' role='status'><div><h2>{changed ? 'Предыдущий отчёт' : 'Отчёт готов'}</h2><p>{reportDate(currentSnapshot.from)} — {reportDate(currentSnapshot.to)} · событий: {currentSnapshot.items.length}</p></div><a href='#/news'>К событиям →</a></section>
+            {Object.values(currentSnapshot.insights).some(view => /stub/i.test(view.insight.model ?? '')) && <p className='report-muted report-demo-note'>Разборы подготовлены демонстрационной моделью.</p>}
+            <details className='report-preview-details'><summary>Посмотреть отчёт</summary><ReportDocument snapshot={currentSnapshot} prefix='report-screen' /></details>
+            {createPortal(<div id='analytics-report-print'><ReportDocument snapshot={currentSnapshot} prefix='report-print' print /></div>, document.body)}
+        </> : currentDataset && !loading && !building && selected.length > 0 && <section className='report-selection'>
+            <h2>В отчёт войдут</h2>
+            <ol>{selected.slice(0, 5).map(item => <li key={item.story_id}><div><strong>{item.title}</strong><span>{reportDate(item.published_at)} · {item.source}</span></div><span>{item.insight_id != null ? 'С разбором' : 'Публикация'}</span></li>)}</ol>
+            {selected.length > 5 && <p className='report-selection-more'>И ещё {selected.length - 5}. Все события будут в готовом отчёте.</p>}
+        </section>}
+    </div>;
+}
+
+function ReportDocument({ snapshot, prefix, print = false }: { snapshot: ReportSnapshot; prefix: string; print?: boolean }) {
+    const [allExpanded, setAllExpanded] = useState(false);
+    const loadedCount = Object.keys(snapshot.insights).length;
+    const missingCount = snapshot.items.filter(item => item.insight_id == null).length;
+    const stubCount = Object.values(snapshot.insights).filter(view => /stub/i.test(view.insight.model ?? '')).length;
+    return <article className='report-document' aria-label='Подготовленный отчёт'>
+        <header className='report-document-heading'>
+            <span className='report-eyebrow'>Альфа-Бизнес · Новостная аналитика</span>
+            <h2>События и влияние на компанию</h2>
+            <p className='report-document-company'>{snapshot.company}</p>
+            <p>{reportDate(snapshot.from)} — {reportDate(snapshot.to)} · включительно, UTC</p>
+            <dl className='report-document-meta'>
+                <div><dt>Компания</dt><dd>{snapshot.companyId}</dd></div>
+                <div><dt>Контекст отбора</dt><dd>{snapshot.role}</dd></div>
+                <div><dt>Материалы получены</dt><dd>{reportDate(snapshot.loadedAt, true)}</dd></div>
+                <div><dt>Отчёт подготовлен</dt><dd>{reportDate(snapshot.preparedAt, true)}</dd></div>
+            </dl>
+        </header>
+        {print ? <ReportScope snapshot={snapshot} loadedCount={loadedCount} missingCount={missingCount} stubCount={stubCount} /> : <section className='report-scan-scope' aria-label='Состав отчёта'>
+            <dl className='report-scan-counts'><div><dt>События</dt><dd>{snapshot.items.length}</dd></div><div><dt>Разборы</dt><dd>{loadedCount}</dd></div><div><dt>Без разбора</dt><dd>{missingCount + snapshot.failed.length}</dd></div></dl>
+            <p className='report-scan-boundary'>Текущая подборка, не полный архив. Приоритет сервиса не означает размер ущерба.</p>
+            {snapshot.failed.length > 0 && <p className='report-warning'>Не загружено разборов: {snapshot.failed.length}. Их публикации доступны ниже.</p>}
+            {stubCount > 0 && <p className='report-scan-demo'>Демонстрационная модель · {stubCount} разборов</p>}
+            <details className='report-scope-details'><summary>Состав, данные и ограничения</summary><ReportScope snapshot={snapshot} loadedCount={loadedCount} missingCount={missingCount} stubCount={stubCount} /></details>
+        </section>}
+        {print ? <section className='report-contents'><h3>События по приоритету</h3><ol>{snapshot.items.map((item, index) => <li key={item.story_id}><ReportAnchor target={`${prefix}-story-${item.story_id}`} print={print}>{item.title}</ReportAnchor><span> №{index + 1} · оценка {reportScore(item.score)}</span></li>)}</ol></section> : <div className='report-story-list-heading'><h3>События по приоритету</h3><button type='button' aria-expanded={allExpanded} onClick={() => setAllExpanded(!allExpanded)}>{allExpanded ? 'Свернуть все' : 'Раскрыть все'}</button></div>}
+        {snapshot.items.map((item, index) => print ? <ReportStory key={item.story_id} item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print /> : <details className='report-story-disclosure' key={`${item.story_id}:${allExpanded}`} open={allExpanded}>
+            <summary><span className='report-story-index'>{index + 1}</span><span><strong>{item.title}</strong><small>{item.source} · {reportDate(item.published_at)}</small></span><span className='report-story-state'>{snapshot.insights[item.story_id] ? 'С разбором' : snapshot.failed.includes(item.story_id) ? 'Разбор недоступен' : 'Публикация'}</span><ChevronDownMIcon aria-hidden='true' /></summary>
+            <ReportStory item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print={false} />
+        </details>)}
+        <footer className='report-document-footer'>Конец отчёта · {snapshot.companyId} · подготовлен {reportDate(snapshot.preparedAt, true)}. Для нового среза вернитесь в сервис и обновите материалы.</footer>
+    </article>;
+}
+
+function ReportScope({ snapshot, loadedCount, missingCount, stubCount }: { snapshot: ReportSnapshot; loadedCount: number; missingCount: number; stubCount: number }) {
+    return <section className='report-document-scope'>
+        <h3>Состав и ограничения</h3>
+        <dl className='u5-reference-facts report-scope-facts'>
+            <div><dt>Что включено</dt><dd>Включено событий: {snapshot.items.length}. Доступных разборов: {loadedCount}. Без готового разбора: {missingCount}. Не удалось получить разбор: {snapshot.failed.length}.
+                {snapshot.readyOnly && <p>Фильтр оставляет только события с готовым разбором.</p>}
+                {snapshot.invalidDates > 0 && <p>Не включены материалы без корректной даты: {snapshot.invalidDates}.</p>}
+            </dd></div>
+            <div><dt>Охват и даты</dt><dd>Отбор выполнен по полученной персональной ленте ({snapshot.received} из не более {REPORT_FEED_LIMIT} событий), затем — по периоду. Это не полный архив публикаций. В материалах указана дата публикации или получения; дата самого события может отличаться.</dd></div>
+            <div><dt>Порядок событий</dt><dd>Порядок соответствует оценке приоритета сервиса на момент получения ленты. Она не означает вероятность события, достоверность источника или размер возможного ущерба. Готовые разборы могут быть созданы раньше среза; дата каждого указана отдельно.</dd></div>
+            <div><dt>Контекст компании</dt><dd>Профиль: {snapshot.profile.features.okved_name || 'Вид деятельности не указан'}{snapshot.profile.features.region ? `; ${snapshot.profile.features.region}` : ''}. Платёжные связи не доказывают поставки, страна ФТС не определяет валютную экспозицию. Дополнительные сведения, договоры и точный финансовый эффект этим отчётом не устанавливаются.
+                {snapshot.profileWarning && <p>{snapshot.profileWarning}</p>}
+            </dd></div>
+            <div><dt>Перед решением</dt><dd>Советы помогают проверить условия и принять решение. Они не выполняют операции и не гарантируют результат. Авторитетность издателей отдельно не проверена.</dd></div>
+        </dl>
+        {stubCount > 0 && <p className='report-warning'>В {stubCount} разборах использована демонстрационная модель правил. Это результаты прототипа, а не подтверждение качества генеративной аналитики.</p>}
+    </section>;
+}
+
+function ReportStory({ item, rank, view, failed, prefix, print }: { item: FeedItem; rank: number; view?: InsightView; failed: boolean; prefix: string; print: boolean }) {
+    const blocks: { title: string; claims: Claim[] }[] = view ? [
+        { title: 'Что произошло', claims: view.insight.what_happened ?? [] },
+        { title: 'Почему это важно для компании', claims: view.insight.why_it_matters ?? [] },
+        { title: 'Что можно сделать', claims: view.insight.actions ?? [] },
+        { title: 'Возможные риски', claims: view.insight.risks ?? [] },
+        { title: 'Возможности', claims: view.insight.opportunities ?? [] },
+        { title: 'Банковская аналитика в разборе', claims: view.insight.bank_view ?? [] },
+    ] : [];
+    const refs = [...new Set(blocks.flatMap(block => block.claims.flatMap(claim => claim.sources ?? [])))];
+    const sourceMap = view?.sources ?? {};
+    const url = reportWebUrl(item.url);
+    const reasons = item.relevance?.reasons ?? [];
+    return <section className='report-story' id={`${prefix}-story-${item.story_id}`} tabIndex={-1}>
+        {print && <header><span className='report-eyebrow'>Событие {rank} · оценка приоритета {reportScore(item.score)}</span><h3>{item.title}</h3><p className='report-muted'>{item.source} · публикация / получение {reportDate(item.published_at, true)}</p></header>}
+        {item.summary && <p className='report-story-summary'>{item.summary}</p>}
+        {reasons.length > 0 && <div className='report-relevance'><h4>Почему отобрано</h4><ul>{reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul></div>}
+        {url && <p className='report-publication-link'><a href={url} target={print ? undefined : '_blank'} rel='noreferrer'>Исходная публикация</a><span className='report-url'>{url}</span></p>}
+        {!view ? <p className='report-warning'>{failed ? 'Готовый разбор не удалось получить. Приведены только доступные сведения исходной публикации и причины отбора.' : 'Готового разбора в полученной ленте нет. Приведены исходные сведения; новые выводы автоматически не создавались.'}</p> : <>
+            <p className='report-analysis-date'>Разбор №{view.id} · подготовлен {reportDate(view.created_at, true)}. Дата создания разбора не доказывает актуальность его последствий на сегодня.</p>
+            {blocks.filter(block => block.claims.length > 0).map(block => <section className='report-claim-block' key={block.title}><h4>{block.title}</h4><ul>{block.claims.map((claim, index) => <li key={index}><span className={`report-claim-origin report-claim-origin--${claim.kind}`}>{claim.kind === 'fact' ? 'По источникам' : claim.kind === 'alfa_analytics' ? 'Банковский материал' : claim.kind === 'model' ? 'Вывод сервиса' : 'Происхождение не указано'}</span><p>{claim.text}</p><span className='report-claim-refs'>{claim.sources?.length ? [...new Set(claim.sources)].map(ref => <ReportAnchor key={ref} target={`${prefix}-story-${item.story_id}-source-${refs.indexOf(ref) + 1}`} print={print}>[{refs.indexOf(ref) + 1}]</ReportAnchor>) : 'Подтверждающие ссылки для этого тезиса не переданы'}</span></li>)}</ul></section>)}
+            {!view.insight.bank_view?.length && <p className='report-muted'>В доступном разборе нет отдельной оценки банка. Выводы сервиса не являются официальной позицией банка.</p>}
+            {Boolean(view.insight.limitations?.length) && <section className='report-limitations'><h4>Ограничения разбора</h4><ul>{view.insight.limitations.map((limitation, index) => <li key={index}>{limitation}</li>)}</ul></section>}
+            {Boolean(view.validation?.problems?.length) && <section className='report-limitations'><h4>Замечания проверки</h4><ul>{view.validation.problems.map((problem, index) => <li key={index}>{problem}</li>)}</ul></section>}
+            <section className='report-sources'><h4>Основания и источники</h4>{refs.length ? <ol>{refs.map((ref, index) => {
+                const source = sourceMap[ref];
+                const sourceUrl = reportWebUrl(source?.url);
+                return <li key={ref} id={`${prefix}-story-${item.story_id}-source-${index + 1}`} tabIndex={-1}>
+                    <ReportSourceDisclosure print={print} title={source?.title ?? `Источник ${ref} не получен`}>
+                    {source && <><p>{source.kind === 'analytics' ? 'Банковская аналитика' : source.kind === 'forecast' ? 'Прогноз' : source.kind === 'news' ? 'Публикация' : source.kind === 'market' ? 'Рыночные данные' : 'Контекст компании'} · {reportDate(source.date)}{source.page != null ? ` · страница ${source.page}` : ''}</p>{source.stale && <p>Материал помечен как устаревший. Сохраняющиеся последствия требуют отдельной проверки.</p>}{source.text && <blockquote>{source.text.length > 600 ? `${source.text.slice(0, 600)}…` : source.text}</blockquote>}{sourceUrl && <a className='report-source-url' href={sourceUrl} target={print ? undefined : '_blank'} rel='noreferrer'>{sourceUrl}</a>}</>}
+                    {!source && <p>Содержание основания недоступно; ссылка в разборе сама по себе его не подтверждает.</p>}
+                    </ReportSourceDisclosure>
+                </li>;
+            })}</ol> : <p>Для утверждений этого разбора ссылки не переданы.</p>}</section>
+            {!print && <a className='report-open-insight' href={`#/news/${item.story_id}`}>Открыть разбор в сервисе →</a>}
+        </>}
+    </section>;
+}
+
+function ReportSourceDisclosure({ print, title, children }: { print: boolean; title: string; children: ReactNode }) {
+    return print ? <><strong>{title}</strong>{children}</> : <details className='report-source-details'><summary>{title}</summary>{children}</details>;
+}
+
+/** Keep document links inside the page: the host application uses the hash for routing. */
+function ReportAnchor({ target, print, children }: { target: string; print: boolean; children: ReactNode }) {
+    return <a href={`#${target}`} onClick={print ? undefined : event => {
+        event.preventDefault();
+        const destination = document.getElementById(target);
+        let ancestor = destination?.parentElement;
+        while (ancestor) { if (ancestor instanceof HTMLDetailsElement) ancestor.open = true; ancestor = ancestor.parentElement; }
+        const sourceDetails = destination?.querySelector('details');
+        if (sourceDetails) sourceDetails.open = true;
+        destination?.scrollIntoView({ block: 'start' });
+        destination?.focus({ preventScroll: true });
+    }}>{children}</a>;
+}
+
+export const Report = ReportPage;
+export default ReportPage;

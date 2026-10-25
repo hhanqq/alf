@@ -1,0 +1,97 @@
+{
+  "checkedAt": "2026-10-25",
+  "scope": "Все 17 source_id из migrations/00003_news.sql: 11 брендов и синтетический demo. ТАСС включён в справочник изображений, источник сбора остаётся выключен.",
+  "runtime": "Только локальные файлы, без запросов к сайтам издателей. Unknown — текстовые инициалы. Demo — собственная надпись, не логотип СМИ.",
+  "assets": [
+    {
+      "file": "interfax.png",
+      "officialURL": "https://www.interfax.ru/touch-icon-ipad-retina.png",
+      "sha256": "659998cea72085e279d9c34b0fa152ca53c1f4afc41f8c7cc4478994391ff084",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "vedomosti.png",
+      "officialURL": "https://cdn4.vedomosti.ru/icons/apple-touch-icon.png",
+      "sha256": "07b7faee3dc1e11fe8fd577b034498d6a7ddc7bab144613c51d3610f048c174c",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "lenta.png",
+      "officialURL": "https://icdn.lenta.ru/images/icons/icon-256x256.png",
+      "sha256": "b9cb4172cd6823ba46b52eeccb5afc9449e3983be83d9cd4a5a532aaca3c1288",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "moex.svg",
+      "officialURL": "https://www.moex.com/favicon.svg",
+      "sha256": "aa5f8da46a08e4189e91e44ccb59b20ac01829cd32365b3aa096f5f3714d04c1",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "government.svg",
+      "officialURL": "http://government.ru/static/main/images/GOV/GOV-Logo-B-NoText.svg",
+      "sha256": "6db7f8ccd36e37ae675812769b6d28843d2de8ca0f034c6931ec83023a068f6d",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "cbr.svg",
+      "officialURL": "https://www.cbr.ru/common/images/logostyle/logos/d7/rus/vertical/dark.svg",
+      "sha256": "7a7af75e2889fd0753ee00b24237d208a04f65bfaaa9394ee1c3a13106e7fcc9",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта.",
+      "referencePage": "https://www.cbr.ru/about_br/brandbook/",
+      "qualityNote": "Официальный вертикальный логотип для малого размера; знак и название сохранены вместе."
+    },
+    {
+      "file": "prime.svg",
+      "officialURL": "https://img.cdn1prime.ru/i/favicons/favicon.svg",
+      "sha256": "21288ae6da66ce20a94913ffcd58de970d886d80ad4b5de3f0403c575fc134e0",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "finam.svg",
+      "officialURL": "https://cdn-lpbr01.finam.ru/lpbr-static/Frame_1_2a90adb550.svg",
+      "sha256": "e7e69a0d470f940f940243b9a190fb531478d59254e6ebefffd8aa5484dae066",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта.",
+      "qualityNote": "Векторный знак из шапки официального брендбука. Адрес получен из DOM страницы в браузере; файл без изменений.",
+      "referencePage": "https://brandbook.finam.ru/logotypes/"
+    },
+    {
+      "file": "kommersant.svg",
+      "officialURL": "https://iy.kommersant.ru/ContentFlex/images/favicons2020/favicon.svg",
+      "sha256": "f43129bc78dacf3d921b8cb368c626ed1cec9626539cfe982cf48ed38963c55d",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта.",
+      "qualityNote": "Векторная геометрия официального favicon издателя. Монохромный чёрный вариант соответствует аватару верифицированного официального канала @kommersant. Каллиграфический Ъ — знак издателя, а не обозначение отдельного спецпроекта.",
+      "referencePage": "https://t.me/kommersant",
+      "additionalReferences": [
+        "https://spbprojects.kommersant.ru/",
+        "https://events.kommersant.ru/",
+        "https://www.kommersant.ru/region/ufa/files/ufa/price/2026/%D0%9C%D0%B5%D0%B4%D0%B8%D0%B0%D0%BA%D0%B8%D1%82%202026.pdf#page=38"
+      ],
+      "transformation": "Только замена fill #004465 на #000000; геометрия и белая подложка сохранены. Это адаптация к подтверждённому чёрному варианту, не побайтовая копия опубликованного SVG."
+    },
+    {
+      "file": "rbc.png",
+      "officialURL": "https://s.rbk.ru/v10_rbcnews_static/rbcnews-10.7.50/images/rbc-logo.png",
+      "referencePage": "https://www.rbc.ru/privacy/",
+      "sha256": "cfe15946121b13a39faa781f336993b2ef0c57751caeba9e05b78d8216c8c3c2",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    },
+    {
+      "file": "tass.png",
+      "officialURL": "https://cdn.tass.ru/data/files/ru/logo-tass.zip",
+      "archiveEntry": "Logo for tass.ru/RUS/без дескриптора/RGB/png/Tass_logo__pos_RGB_rus_no descr.png",
+      "referencePage": "https://tass.ru/tass-style",
+      "sha256": "3fc8bfc7632686ddbd2467de5ae331468da8442f48a8dd456486ae3d1268dda3",
+      "licenseNote": "Знак принадлежит издателю; открытая лицензия не установлена. Используется для идентификации источника, не как бренд нашего продукта."
+    }
+  ],
+  "componentAssets": [
+    {
+      "brand": "Альфа-Банк",
+      "package": "@alfalab/icons-logotype@2.37.2",
+      "component": "AlfaBankLogoMIcon",
+      "source": "https://github.com/alfa-laboratory/icons",
+      "note": "Официальная библиотека проекта, SVG без внешнего запроса."
+    }
+  ]
+}

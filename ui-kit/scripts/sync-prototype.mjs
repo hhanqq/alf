@@ -1,0 +1,11 @@
+import {copyFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const destination=fileURLToPath(new URL('../../web/src/design-system/',import.meta.url));
+await mkdir(destination,{recursive:true});
+for(const name of ['business-widgets.tsx','business-widgets.css']) await copyFile(new URL('../src/components/'+name,import.meta.url),destination+name);
+for(const name of ['tokens.ts','tokens.generated.css']) await copyFile(new URL('../src/theme/'+name,import.meta.url),destination+name);
+const components=new URL('../../web/src/components/',import.meta.url);
+for(const name of ['KeyFacts.tsx','key-facts.css','SelectField.tsx','select-field.css','MonthCalendar.tsx','month-calendar.css','ResponseSources.tsx','response-sources.css','SourceLogo.tsx','source-logo.css','Welcome.tsx','welcome.css','greeting.ts','CountBadge.tsx','count-badge.css']) await copyFile(new URL('../src/components/'+name,import.meta.url),new URL(name,components));
+const {cp}=await import('node:fs/promises');
+await cp(new URL('../public/assets/sources/',import.meta.url),new URL('../../web/public/assets/sources/',import.meta.url),{recursive:true});
+console.log('UI-kit components, publisher assets and tokens synced to the prototype.');

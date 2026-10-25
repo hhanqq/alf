@@ -1,0 +1,41 @@
+.source-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--source-logo-size, 40px);
+    width: var(--source-logo-size, 40px);
+    height: var(--source-logo-size, 40px);
+    box-sizing: border-box;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #fff;
+    vertical-align: middle;
+}
+.source-logo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 4px;
+    box-sizing: border-box;
+}
+.source-logo--interfax > img,
+.source-logo--vedomosti > img,
+.source-logo--lenta > img { padding: 0; }
+.source-logo--government > img { padding: 5px; }
+.source-logo--rbc > img { padding: 3px; }
+.source-logo--finam > img { padding: 0; }
+.source-logo--alfabank { background: #ef3124; color: #fff; }
+.source-logo--alfabank > svg { width: 70%; height: 70%; }
+.source-logo--demo,
+.source-logo--unknown { background: #edf0f3; color: #555962; }
+.source-logo__fallback {
+    font-size: calc(var(--source-logo-size, 40px) * .32);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0;
+}
+.source-logo--demo .source-logo__fallback { font-size: calc(var(--source-logo-size, 40px) * .24); }
+@media print {
+    .source-logo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

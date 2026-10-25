@@ -1,0 +1,37 @@
+{
+  "name": "alfa-business-ui5-storybook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "storybook": "storybook dev -p 6006 --host 127.0.0.1 --no-open --disable-telemetry",
+    "build-storybook": "storybook build --disable-telemetry",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "preview": "vite preview --outDir storybook-static --host 127.0.0.1 --port 6006",
+    "prepare-docs": "node scripts/prepare-docs.mjs",
+    "prestorybook": "npm run prepare-docs",
+    "prebuild-storybook": "npm run prepare-docs"
+  },
+  "dependencies": {
+    "@alfalab/core-components": "50.37.0",
+    "@alfalab/core-components-config": "1.1.0",
+    "@alfalab/core-components-stack-context": "1.0.1",
+    "@alfalab/icons-glyph-26": "1.32.0",
+    "@alfalab/icons-logotype": "2.37.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@storybook/addon-a11y": "10.6.3",
+    "@storybook/addon-docs": "10.6.3",
+    "@storybook/react-vite": "10.6.3",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "6.1.2",
+    "storybook": "10.6.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.5"
+  }
+}

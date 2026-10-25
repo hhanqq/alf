@@ -1,0 +1,31 @@
+.u5-calendar-event-detail{padding-top:2px}
+.u5-calendar-fact-meta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px;font-size:12px;line-height:20px;color:#625b69}
+.u5-calendar-fact-meta>span{padding:3px 9px;border-radius:7px;background:#f0edf6;color:#5b506c}
+.u5-calendar-fact-meta>a{display:inline-flex;align-items:center;gap:6px;color:#62556f;text-decoration:none}
+.u5-calendar-fact-meta>a:hover{text-decoration:underline}
+.u5-calendar-fact-meta>a>svg{width:14px;height:14px}
+.u5-calendar-next-steps{margin:20px 0 16px}
+.u5-calendar-next-steps h4{font-size:14px!important;font-weight:500!important;margin-bottom:10px!important}
+.u5-calendar-next-steps ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.u5-calendar-next-steps li{display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:baseline}
+.u5-calendar-next-steps li>span{font-size:11px;line-height:19px;color:#685a77}
+.u5-calendar-next-steps p{font-size:13px;line-height:20px;margin:0;color:#343038;max-width:62ch}
+.u5-calendar-evidence{font-size:12px;line-height:19px;color:#625d68;margin:0 0 18px}
+.u5-calendar-evidence summary{cursor:pointer;color:#665175;min-height:32px;align-content:center;width:fit-content}
+.u5-calendar-evidence dl{margin:8px 0 0;display:grid;gap:12px;max-width:68ch}
+.u5-calendar-evidence dt{font-weight:500;color:#343038;margin-bottom:3px}
+.u5-calendar-evidence dd{margin:0}
+.u5-calendar-event-detail .u5-calendar-reminder-editor{padding:14px 0 0;border-radius:0;background:transparent;border-top:1px solid #eeecf1;color:#625d68}
+.u5-calendar-reminder-editor .u5-calendar-reminder-actions{margin:0;gap:8px 12px}
+.u5-calendar-reminder-editor form{margin-bottom:12px}
+.u5-calendar-reminder-editor form>label{margin:0 0 6px;font-size:12px;color:#343038;font-weight:500}
+.u5-calendar-reminder-controls .u5-calendar-cancel{padding:8px 0;background:none;border:0;font:inherit;color:#665175;cursor:pointer}
+.u5-calendar-reminder-saved{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.u5-calendar-reminder-saved>svg{width:20px;height:20px;flex:none;color:#675080}
+.u5-calendar-reminder-saved>div{display:grid;gap:3px}
+.u5-calendar-reminder-saved strong{font-size:14px;line-height:21px;color:#343038;font-weight:500}
+.u5-calendar-reminder-saved span{font-size:11px;line-height:18px;color:#625d68}
+.u5-calendar-delivery{display:grid;gap:3px;margin-top:10px;font-size:11px;line-height:17px;color:#685d73}
+.u5-calendar-reminder-editor .u5-calendar-change{margin:0 0 12px}
+.u5-calendar-evidence summary:focus-visible{outline:2px solid #7753b4;outline-offset:3px;border-radius:4px}
+@media(max-width:600px){.u5-calendar-next-steps li{grid-template-columns:1fr;gap:2px}.u5-calendar-next-steps ul{gap:12px}.u5-calendar-fact-meta{font-size:11px}.u5-calendar-reminder-controls{display:grid!important;grid-template-columns:minmax(0,1fr) auto}.u5-calendar-reminder-controls>.u5-select-field{grid-column:1/-1}.u5-calendar-reminder-controls>.u5-calendar-cancel{justify-self:end}.u5-calendar-delivery{max-width:36ch}}

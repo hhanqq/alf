@@ -1,0 +1,83 @@
+/* Reading order: event and impact, conditions, actions, supporting material. */
+.u5-detail-page .decision-scan{margin-top:22px;font-size:13px;line-height:21px}
+.decision-summary-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.decision-summary-grid>section{min-width:0;padding:16px 18px;border-radius:12px}
+.decision-summary-fact{background:#f4f5f7}
+.decision-summary-impact{background:#e4f4ee}
+.decision-summary-grid h3,.decision-source-entry h3{margin:0 0 10px;font-size:15px;line-height:22px;font-weight:500}
+.u5-detail-page .decision-summary-grid .claims,.u5-detail-page .decision-action-block .claims{margin:0}
+.u5-detail-page .decision-summary-grid .claim,.u5-detail-page .decision-action-block .claim{background:none;padding:0;border-radius:0;margin:0}
+.u5-detail-page .decision-summary-grid .claim+.claim,.u5-detail-page .decision-action-block .claim+.claim{margin-top:12px;padding-top:12px;border-top:1px solid #d7e2dd}
+.u5-detail-page .decision-summary-grid .claim p{font-size:14px;line-height:22px;max-width:72ch}
+.u5-detail-page .decision-summary-grid .claim-kind{margin-bottom:4px;background:none;padding:0;color:#5d6863}
+.decision-relevance-details{margin:16px 0 20px;border-bottom:1px solid #eeedf1;padding-bottom:14px}
+.decision-relevance-details>summary{cursor:pointer;font-size:13px;line-height:21px;color:#5c5268;padding:4px 0}
+.decision-factor-tags{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:8px;vertical-align:middle}
+.decision-factor-tags>span{display:inline-block;padding:3px 8px;border-radius:8px;background:#f1edf7;font-size:11px;line-height:18px;color:#685777}
+.decision-relevance-details[open]>summary{margin-bottom:14px}
+.u5-detail-page .decision-scan .decision-checks{padding:16px 18px;background:#fff6dd;font-size:13px;line-height:21px}
+.u5-detail-page .decision-scan .decision-checks .decision-section-head{gap:8px;align-items:center;margin-bottom:10px}
+.u5-detail-page .decision-scan .decision-checks h3{font-size:15px;line-height:22px;margin:0;font-weight:500}
+.u5-detail-page .decision-scan .decision-checks .decision-section-head>svg{margin:0;color:#71602e}
+.u5-detail-page .decision-scan .decision-checks ul{padding-left:18px}
+.u5-detail-page .decision-scan .decision-checks li{margin-bottom:7px}
+.u5-detail-page .decision-scan .decision-checks-note{margin-top:10px;color:#726544}
+.decision-action-block{margin:20px 0 0;padding:18px;border-radius:12px;background:#efebfb}
+.u5-detail-page .decision-action-block .answer-section{margin:0;padding:0}
+.u5-detail-page .decision-action-block .answer-section h3{font-size:17px;line-height:24px;margin:0}
+.u5-detail-page .decision-action-block .claim p{font-size:14px;line-height:22px}
+.u5-detail-page .decision-action-block .claim-kind{background:none;padding:0;color:#695779}
+.decision-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0}
+.u5-detail-page .decision-outcomes .answer-section{min-width:0;margin:0;padding:0}
+.u5-detail-page .decision-outcomes .answer-section h3{font-size:16px;line-height:23px;margin:0}
+.u5-detail-page .decision-outcomes .claim{background:#f7f7f9;border-radius:10px;padding:12px}
+.u5-detail-page .decision-outcomes .claim p{font-size:13px;line-height:21px}
+.u5-detail-page .decision-outcomes .claim-kind{font-size:10px;background:transparent;padding:0}
+.u5-detail-page .decision-bank{background:#f5f3f9;padding:18px;margin-top:24px}
+.u5-detail-page .decision-bank .decision-section-head{align-items:center;gap:8px;margin-bottom:8px}
+.u5-detail-page .decision-bank .decision-section-head h3{font-size:16px;line-height:23px;margin:0;font-weight:500}
+.u5-detail-page .decision-bank .decision-section-head>svg{width:19px;height:19px;margin:0}
+.decision-source-entry{margin-top:24px}
+.u5-detail-page .decision-source-entry .source-chips{margin:0}
+.decision-progress-current{display:flex;gap:12px;align-items:center;background:#f4f1f8;padding:18px;border-radius:12px}
+.decision-progress-current h3,.decision-load-error h3{font-size:16px;line-height:24px;margin:0 0 4px;font-weight:500}
+.decision-progress-current p,.decision-load-error p{margin:0;font-size:13px;line-height:21px;color:#6b6174}
+.decision-progress .progress-steps strong{font-size:13px;font-weight:500}
+.decision-progress .progress-steps p{font-size:12px;line-height:19px;margin:4px 0;color:#706b76;overflow-wrap:anywhere}
+.decision-progress .progress-steps svg{flex:none;width:16px;height:16px;color:#557365}
+.decision-load-error{padding:16px;border-radius:12px;background:#fff0eb}
+.decision-publications{flex-basis:100%;min-width:0;font-size:12px;line-height:19px;color:#63546d;margin-top:6px}
+.decision-publications>summary{cursor:pointer;width:fit-content;padding:4px 0}
+.decision-publications .publications{display:grid;gap:12px;margin:12px 0 0;padding-left:20px}
+.decision-publications .publications li>span{display:block;margin-top:3px;font-size:11px}
+.decision-source-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.decision-source-tabs>button{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:240px;min-height:34px;border:0;border-radius:10px;padding:6px 9px;background:#eeedf2;color:#64566e;font:inherit;font-size:12px;line-height:18px;text-align:left;cursor:pointer}
+.decision-source-tabs>button>span:first-child{flex:none;font-size:10px;color:#786b83}
+.decision-source-tabs>button>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.decision-source-tabs>button[aria-pressed=true]{background:#e7ddf4;color:#514160}
+.decision-source-tabs>button:hover{background:#e8e3ef}
+.decision-source-document{min-width:0;padding:16px;border-radius:12px;background:#fff;scroll-margin-top:100px}
+.decision-source-document h4{font-size:15px;line-height:23px;font-weight:500;margin:0 0 8px;overflow-wrap:anywhere}
+.decision-source-document-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;line-height:18px;color:#6d6576}
+.decision-source-document .source-text{font-size:13px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere;color:#49434e;margin:14px 0;max-width:76ch}
+.decision-source-verification{font-size:12px;line-height:19px;color:#6d6576;margin:14px 0 0;max-width:72ch}
+.decision-source-panel>.u5-disclosure{margin:8px 0 0}
+.assistant-claim-groups{display:grid;gap:18px}
+.assistant-claim-group{min-width:0}
+.assistant-claim-group>h3{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;font-weight:500;color:#5f5269;margin:0 0 10px}
+.assistant-claim-group--fact>h3{color:#496779}
+.assistant-claim-group--alfa_analytics>h3{color:#846051}
+.assistant-claim-group .assistant-claims{display:grid;gap:0}
+.assistant-claim-group .assistant-claims>li{padding:12px 0;border-top:1px solid #eeebf2}
+.assistant-claim-group .assistant-claims>li:first-child{border:0;padding-top:0}
+.assistant-claim-group .assistant-claims>li:last-child{padding-bottom:0}
+.assistant-claim-group .assistant-claims p{font-size:14px;line-height:23px;margin:0 0 8px;max-width:74ch}
+.assistant-claim-group--model{padding:16px;border-radius:12px;background:#f3eff9}
+.assistant-plain-answer .assistant-answer-text{max-width:74ch;margin:0 0 14px}
+.assistant-claim-group .assistant-claims li>a.assistant-citation{font-size:10px;line-height:17px;padding:3px 7px}
+.decision-source-tabs>button:focus-visible,.decision-relevance-details>summary:focus-visible,.decision-publications>summary:focus-visible{outline:2px solid #7753b4;outline-offset:3px}
+@media(max-width:700px){.decision-outcomes{grid-template-columns:1fr;gap:20px}.decision-factor-tags{display:flex;margin:7px 0 0 16px}.decision-summary-grid>section,.decision-action-block{padding:14px}.decision-source-tabs>button{max-width:100%}.assistant-claim-group--model{padding:12px}.decision-progress-current{padding:14px;align-items:flex-start}.u5-detail-page .decision-scan .decision-checks{padding:14px}.decision-source-document{padding:12px}}
+.assistant-bank-date-note{font-size:11px;line-height:18px;color:#756050;margin:-4px 0 12px}
+.assistant-bank-material>summary{cursor:pointer;color:#69517b;font-size:13px;line-height:20px}
+.assistant-bank-material>summary>span{font-weight:500}.assistant-bank-material>summary>small{display:block;margin:4px 0 0 16px;color:#716577;font-size:11px;line-height:18px}
+.assistant-bank-material[open]>summary{margin-bottom:12px}.assistant-bank-material>summary:focus-visible{outline:2px solid #7753b4;outline-offset:3px}

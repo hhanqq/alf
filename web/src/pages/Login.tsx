@@ -11,7 +11,7 @@ import { Brand } from '../App';
 import { api, User } from '../api';
 
 /** Окно авторизации: тестовые логин и пароль для жюри указаны в README. */
-export function Login({ onLogin }: { onLogin: (login: string, password: string) => Promise<void> }) {
+export function Login({ onLogin, notice }: { notice?: string; onLogin: (login: string, password: string) => Promise<void> }) {
     const [users, setUsers] = useState<User[] | null>(null);
     const [login, setLogin] = useState('');
     const [password, setPassword] = useState('');
@@ -61,8 +61,7 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                         </Typography.Title>
                         <Gap size={12} />
                         <Text view='primary-medium' className='hero-muted' tag='p' defaultMargins={false}>
-                            События отбираются по профилю компании и вашей роли. К каждому — разбор с источниками и
-                            позицией аналитиков Альфа-Банка.
+                            Главные события, их связь с вашей компанией и разбор по источникам.
                         </Text>
                     </div>
                 </section>
@@ -71,6 +70,7 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                         Вход в интернет-банк
                     </Typography.Title>
                     <Gap size={16} />
+                    {notice && <p className='login-session-notice' role='status'>{notice}</p>}
                     <form onSubmit={submit} noValidate={true}>
                         <Input
                             block={true}
@@ -119,6 +119,7 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                         {list.map((u) => (
                             <PureCell
                                 key={u.login}
+                                className='u5-login-user'
                                 verticalPadding='compact'
                                 onClick={() => {
                                     setLogin(u.login);
@@ -127,16 +128,16 @@ export function Login({ onLogin }: { onLogin: (login: string, password: string) 
                                 }}
                             >
                                 <PureCell.Content>
-                                    <PureCell.Main>
+                                    <PureCell.Main className='u5-login-user-main'>
+                                        <div className='u5-login-user-content'>
                                         <Text view='component-primary' tag='div'>
                                             {u.role_title}
                                         </Text>
-                                    </PureCell.Main>
-                                    <PureCell.Addon verticalAlign='center'>
-                                        <Text view='primary-small' color='secondary' style={{ fontFamily: 'monospace' }}>
+                                        <Text className='u5-login-user-login' view='primary-small' color='secondary' style={{ fontFamily: 'monospace' }}>
                                             {u.login}
                                         </Text>
-                                    </PureCell.Addon>
+                                        </div>
+                                    </PureCell.Main>
                                 </PureCell.Content>
                             </PureCell>
                         ))}
