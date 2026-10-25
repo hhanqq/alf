@@ -35,6 +35,11 @@ func main() {
 	// Tool API — на отдельном порту, который не публикуется наружу: к нему обращается только ML.
 	internalPort := cmp.Or(os.Getenv("INTERNAL_PORT"), "8079")
 
+	mlTimeouts, err := mlapi.TimeoutsFromEnv()
+	if err != nil {
+		log.Warn("ml timeouts", "err", err)
+	}
+
 	pool, err := db.Open(ctx)
 	if err != nil {
 		log.Error("open db", "err", err)
@@ -46,7 +51,7 @@ func main() {
 		Secret:       secret,
 		ToolsBaseURL: cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
 	}, pool,
-		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090")),
+		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts),
 		webFS(), log)
 
 	servers := []*http.Server{
@@ -69,6 +74,7 @@ func main() {
 	<-ctx.Done()
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	srv.Close(shutdown)
 	for _, hs := range servers {
 		hs.Shutdown(shutdown) //nolint:errcheck
 	}

@@ -1,155 +1,47 @@
-import { Gap } from '@alfalab/core-components/gap';
-import { ProgressBar } from '@alfalab/core-components/progress-bar';
-import { Table } from '@alfalab/core-components/table';
-import { Typography, Text } from '@alfalab/core-components/typography';
-
 import { useSession } from '../App';
-import { Counterparty } from '../api';
-import { PageHeader } from '../components/Page';
+import { type Counterparty } from '../api';
 import { capitalize, fmtNum, PRODUCT_TITLES } from '../format';
+import '../profile-report.css';
+import '../secondary-scanability.css';
 
 export function CompanyProfile() {
     const { me, profile } = useSession();
     const f = profile.features;
-
-    return (
-        <>
-            <PageHeader
-                title='Профиль компании'
-                subtitle='По этим признакам сервис отбирает события и объясняет их влияние. Все данные взяты из обезличенной выгрузки банка: вид деятельности, продукты, внешняя торговля, платежи.'
-            />
-            <section className='hero hero-compact' aria-label='Компания'>
-                <div>
-                    <Text view='primary-medium' className='hero-muted' tag='div'>
-                        {[me.company_id, f.region ?? me.region].filter(Boolean).join(', ')}
-                    </Text>
-                    <div className='hero-number'>
-                        {f.revenue_rub > 0 ? fmtNum(f.revenue_rub / 1e9) : '—'}
-                        <span> {f.revenue_rub > 0 ? 'млрд ₽ выручки' : 'выручка неизвестна'}</span>
-                    </div>
-                    <Text view='primary-medium' tag='div'>
-                        {f.okved_name}
-                    </Text>
-                    <Text view='primary-small' className='hero-muted' tag='div'>
-                        ОКВЭД {f.okved_code}, {f.okved_section_name}
-                    </Text>
-                    <Gap size={16} />
-                    <div className='hero-chips'>
-                        {f.products.length === 0 && <span className='hero-chip'>Продуктов банка нет</span>}
-                        {f.products.map((p) => (
-                            <span className='hero-chip' key={p}>
-                                {PRODUCT_TITLES[p] ?? p}
-                            </span>
-                        ))}
-                    </div>
-                </div>
-                <div className='hero-panel'>
-                    <HeroFact title='Внешняя торговля по данным ФТС' value={f.fts_countries.length ? f.fts_countries.join(', ') : 'нет данных'} />
-                    {f.assumed_currencies.length > 0 && (
-                        <HeroFact
-                            title='Предполагаемые валюты расчётов'
-                            value={f.assumed_currencies.join(', ')}
-                            note='Оценка по странам: валюты и направления торговли в данных кейса нет'
-                        />
-                    )}
-                    <HeroFact
-                        title='Группа компаний'
-                        value={f.group_size > 1 ? `${f.group_size} компаний` : 'нет'}
-                        note={`Связанных через физлиц: ${f.linked_companies}`}
-                    />
-                </div>
-            </section>
-            <Gap size={16} />
-            <div className='grid-2'>
-                <section className='card span-2'>
-                    <Typography.Title tag='h2' view='xsmall' font='styrene'>
-                        К чему чувствителен бизнес
-                    </Typography.Title>
-                    <Gap size={8} />
-                    {profile.exposures.map((e) => (
-                        <div key={e.factor} className='list-row' style={{ padding: 'var(--gap-12) 0' }}>
-                            <div className='factor-row'>
-                                <Text view='primary-medium' weight='medium'>
-                                    {capitalize(e.title)}
-                                </Text>
-                                <ProgressBar value={Math.round(e.weight * 100)} view='accent' size={4} />
-                                <Text view='primary-small' color='secondary'>
-                                    {fmtNum(e.weight)}
-                                </Text>
-                            </div>
-                            {e.reasons.map((r) => (
-                                <Text key={r} view='primary-small' color='secondary' tag='div'>
-                                    {r}
-                                </Text>
-                            ))}
-                        </div>
-                    ))}
-                </section>
-                <Counterparties title='Крупнейшие получатели платежей' list={f.payment_recipients} />
-                <Counterparties title='Крупнейшие отправители платежей' list={f.payment_senders} />
+    return <div className='u5-profile'>
+        <header className='u5-detail-heading'><h1>Профиль компании</h1><p>Данные, по которым подбираем события для вас</p></header>
+        <section className='u5-company-card' aria-label='Компания'>
+            <div className='u5-company-identity'>
+                <span className='u5-company-monogram' aria-hidden='true'>{me.company_id.replace('U_', '')}</span>
+                <div><h2>{f.okved_name || me.company}</h2><p>{[me.company_id, f.region || me.region, f.okved_code && `ОКВЭД ${f.okved_code}`].filter(Boolean).join(' · ')}</p></div>
             </div>
-        </>
-    );
-}
-
-function HeroFact({ title, value, note }: { title: string; value: string; note?: string }) {
-    return (
-        <div className='hero-fact'>
-            <Text view='primary-small' className='hero-muted' tag='div'>
-                {title}
-            </Text>
-            <Text view='primary-medium' weight='medium' tag='div'>
-                {value}
-            </Text>
-            {note && (
-                <Text view='primary-small' className='hero-muted' tag='div'>
-                    {note}
-                </Text>
-            )}
-        </div>
-    );
+            <dl className='u5-company-facts'>
+                <div><dt>Выручка</dt><dd>{f.revenue_rub > 0 ? `${fmtNum(f.revenue_rub / 1e9)} млрд ₽` : 'Нет данных'}</dd><small>Выгрузка банка · период не указан</small></div>
+                <div><dt>Внешняя торговля · ФТС</dt><dd>{f.fts_countries.length ? f.fts_countries.map(countryName).join(', ') : 'Нет данных'}</dd></div>
+                <div><dt>Группа компаний</dt><dd>{f.group_size > 1 ? `${f.group_size} компаний` : 'Не указана'}</dd>{f.linked_companies > 0 && <small>Связей через физлиц: {f.linked_companies}</small>}</div>
+            </dl>
+            <div className='u5-company-products'><h3>Продукты банка</h3><div>{f.products.length ? f.products.map(product => <span key={product}>{PRODUCT_TITLES[product] ?? product}</span>) : <p>В выгрузке не указаны</p>}</div></div>
+        </section>
+        <section className='u5-profile-panel'><div className='u5-panel-title'><h2>Что учитываем в подборке</h2><a href='#/news'>К событиям <span aria-hidden='true'>→</span></a></div>
+            {profile.exposures.length ? <div className='u5-profile-factors'>{profile.exposures.map(exposure => <details key={exposure.factor}><summary>{capitalize(exposure.title)}</summary><ul>{[...new Set(exposure.reasons)].map(reason => <li key={reason}>{reason}</li>)}</ul></details>)}</div> : <p className='u5-detail-muted'>Пока недостаточно данных для персонального отбора.</p>}
+        </section>
+        <div className='u5-profile-payments'><Counterparties title='Кому платит компания' list={f.payment_recipients} /><Counterparties title='От кого получает платежи' list={f.payment_senders} /></div>
+        <details className='u5-data-details'><summary>О данных компании</summary><dl className='u5-reference-facts'>
+            <div><dt>Источник</dt><dd>Обезличенная выгрузка банка: деятельность, продукты, связи и платежи.</dd></div>
+            <div><dt>Что неизвестно</dt><dd>Период выручки и платежей. Платёжная связь не подтверждает поставку; страна торговли — валюту расчётов.</dd></div>
+            {f.assumed_currencies.length > 0 && <div><dt>Предполагаемые валюты</dt><dd>{f.assumed_currencies.join(', ')} — допущение по странам, не подтверждённые валюты компании.</dd></div>}
+            <div><dt>Как используется</dt><dd>Факторы связывают события с профилем. Они не измеряют риск или возможный ущерб.</dd></div>
+        </dl></details>
+    </div>;
 }
 
 function Counterparties({ title, list }: { title: string; list: Counterparty[] }) {
-    return (
-        <section className='card'>
-            <Typography.Title tag='h2' view='xsmall' font='styrene'>
-                {title}
-            </Typography.Title>
-            <Gap size={12} />
-            {list.length === 0 ? (
-                <Text view='primary-small' color='secondary'>
-                    Нет данных о платежах
-                </Text>
-            ) : (
-                <Table compactView={true}>
-                    <Table.THead>
-                        <Table.THeadCell>Контрагент</Table.THeadCell>
-                        <Table.THeadCell textAlign='right' width={100}>
-                            Доля
-                        </Table.THeadCell>
-                    </Table.THead>
-                    <Table.TBody>
-                        {list.map((c) => (
-                            <Table.TRow key={c.id}>
-                                <Table.TCell>
-                                    <Text view='primary-small' tag='div'>
-                                        {c.id}
-                                    </Text>
-                                    <Text view='primary-small' color='secondary' tag='div'>
-                                        {c.okved_name || 'нет в выгрузке компаний'}
-                                    </Text>
-                                </Table.TCell>
-                                <Table.TCell>
-                                    <Text view='primary-small' style={{ display: 'block', textAlign: 'right' }}>
-                                        {Math.round(c.share * 100)}%
-                                    </Text>
-                                </Table.TCell>
-                            </Table.TRow>
-                        ))}
-                    </Table.TBody>
-                </Table>
-            )}
-        </section>
-    );
+    return <section className='u5-profile-panel'><h2>{title}</h2>{!list.length ? <p className='u5-detail-muted'>В выгрузке нет платежей</p> : <><p className='u5-detail-muted u5-payments-note'>Доля в платежах · период не указан</p><CounterpartyRows list={list.slice(0, 3)} />{list.length > 3 && <details className='u5-more-counterparties'><summary>Ещё {list.length - 3}</summary><CounterpartyRows list={list.slice(3)} /></details>}</>}</section>;
+}
+function CounterpartyRows({ list }: { list: Counterparty[] }) {
+    return <ul className='u5-counterparty-rows'>{list.map(counterparty => <li key={counterparty.id}><div><strong>{counterparty.id}</strong><span>{counterparty.okved_name || 'Вид деятельности не указан'}</span></div><b>{fmtNum(counterparty.share * 100)}%</b></li>)}</ul>;
+}
+
+function countryName(value: string): string {
+    if (['США', 'ОАЭ', 'КНР', 'РФ'].includes(value.toUpperCase())) return value.toUpperCase();
+    return value.toLocaleLowerCase('ru').replace(/(^|[\s-])([а-яёa-z])/gu, (_, separator: string, letter: string) => separator + letter.toLocaleUpperCase('ru'));
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Gap } from '@alfalab/core-components/gap';
+import { Button } from '@alfalab/core-components/button';
 import { Typography, Text } from '@alfalab/core-components/typography';
 
 import { api, MarketData, Relevance } from '../api';
@@ -30,19 +31,27 @@ function indicators(rel: Relevance | undefined, currencies: string[]): string[] 
 /** «Другой разрез»: данные Банка России рядом с прогнозом Альфа-Банка. */
 export function Market({ relevance, currencies }: { relevance?: Relevance; currencies: string[] }) {
     const [data, setData] = useState<[string, MarketData][]>([]);
+    const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const list = indicators(relevance, currencies).join(',');
 
     useEffect(() => {
         let alive = true;
-        Promise.all(list.split(',').map(async (ind) => [ind, await api.market(ind, 90)] as [string, MarketData]))
+        setLoading(true); setFailed(false); setData([]);
+        Promise.all(list.split(',').filter(Boolean).map(async (ind) => [ind, await api.market(ind, 90)] as [string, MarketData]))
             .then((d) => alive && setData(d.filter(([, m]) => m.market.points.length > 0)))
-            .catch(() => alive && setData([]));
+            .catch(() => { if (alive) setFailed(true); })
+            .finally(() => { if (alive) setLoading(false); });
         return () => {
             alive = false;
         };
-    }, [list]);
+    }, [list, attempt]);
 
-    if (!data.length) return null;
+    if (!list) return <div className='u5-market-state' role='status'>Для этого события рыночные показатели не выбраны.</div>;
+    if (loading) return <div className='u5-market-state' role='status'>Загружаем рыночные показатели…</div>;
+    if (failed) return <div className='u5-market-state' role='alert'><h3>Не удалось загрузить показатели</h3><p>Попробуйте получить данные ещё раз.</p><Button view='secondary' size={40} onClick={() => setAttempt(value => value + 1)}>Повторить загрузку</Button></div>;
+    if (!data.length) return <div className='u5-market-state' role='status'><h3>Рыночных данных пока нет</h3><p>По выбранным показателям нет значений за 90 дней.</p></div>;
     return (
         <section>
             <Typography.Title tag='h3' view='xsmall' font='styrene'>

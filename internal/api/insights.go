@@ -19,8 +19,12 @@ import (
 	"alf/internal/taxonomy"
 )
 
-// generateInsight запускает агента ML для сюжета из ленты пользователя и стримит шаги через SSE.
+// generateInsight отдаёт разбор сюжета из ленты пользователя: готовый из кэша или поток шагов агента ML (SSE).
 // Готовый разбор кэшируется по (сюжет, хэш профиля, роль); ?refresh=1 — пересчитать.
+//
+// Запуск агента не привязан к запросу: на ключ кэша идёт не больше одного запуска, повторное открытие
+// во время работы подключается к нему, а ушедший пользователь только отписывается — разбор доводится до
+// конца и попадает в кэш. Прерывает запуск только таймаут ML или остановка api (статус cancelled).
 func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User) {
 	storyID, ok := pathID(r)
 	if !ok {
@@ -53,6 +57,7 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		}
 	}
 
+	key := runKey{storyID: storyID, profileHash: profileHash, role: u.Role}
 	if r.URL.Query().Get("refresh") != "1" {
 		var cached int64
 		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
@@ -62,44 +67,52 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 			return
 		}
 	}
+	// refresh во время идущего запуска подключается к нему: второй платный запуск того же разбора не нужен.
+	run, _ := s.runs.join(key, func(run *liveRun) { s.runInsight(run, key, u, newsID) })
+	run.follow(ctx, send)
+}
+
+// runInsight — один запуск агента: от записи в agent_runs до сохранения разбора. Работает в фоне
+// с контекстом сервера, события отдаёт подписчикам через run.
+func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
+	ctx := s.bg
+	fail := func(runID int64, err error, msg string) {
+		s.finishRun(runID, err)
+		run.finish("error", map[string]string{"message": msg})
+	}
 
 	var runID int64
-	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, story_id, news_id, kind)
-		VALUES ($1, $2, $3, $4, 'insight') RETURNING id`, u.CompanyID, u.ID, storyID, newsID).Scan(&runID)
+	err := s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, story_id, news_id, kind)
+		VALUES ($1, $2, $3, $4, 'insight') RETURNING id`, u.CompanyID, u.ID, key.storyID, newsID).Scan(&runID)
 	if err != nil {
-		send("error", map[string]string{"message": "не удалось начать анализ"})
 		s.log.Error("create run", "err", err)
+		run.finish("error", map[string]string{"message": "не удалось начать анализ"})
 		return
 	}
-	send("run", map[string]int64{"run_id": runID})
+	run.publish("run", map[string]int64{"run_id": runID})
 
-	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
-	ins, err := s.ml.Insight(runCtx, mlapi.InsightRequest{
-		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: storyID, NewsID: newsID,
+	ins, err := s.ml.Insight(ctx, mlapi.InsightRequest{
+		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: key.storyID, NewsID: newsID,
 		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
-	}, func(st mlapi.Step) { send("step", st) })
+	}, func(st mlapi.Step) { run.publish("step", st) })
 	if err != nil {
-		s.finishRun(runID, err)
 		s.log.Error("insight run", "run", runID, "err", err)
-		send("error", map[string]string{"message": "ML-сервис не смог подготовить разбор, попробуйте позже"})
+		fail(runID, err, "ML-сервис не смог подготовить разбор, попробуйте позже")
 		return
 	}
 
-	// Разбор уже оплачен: проверку и сохранение доводим до конца, даже если клиент отключился.
+	// Разбор уже оплачен: проверку и сохранение доводим до конца, даже если api останавливается.
 	saveCtx, cancelSave := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancelSave()
 	f, _, err := s.companyFeatures(saveCtx, u.CompanyID)
 	if err != nil {
-		s.finishRun(runID, err)
-		send("error", map[string]string{"message": "профиль компании недоступен"})
+		fail(runID, err, "профиль компании недоступен")
 		return
 	}
 	validation, err := s.validate(saveCtx, &ins, f)
 	if err != nil {
-		s.finishRun(runID, err)
 		s.log.Error("validate insight", "run", runID, "err", err)
-		send("error", map[string]string{"message": "не удалось проверить источники разбора"})
+		fail(runID, err, "не удалось проверить источники разбора")
 		return
 	}
 	payload, _ := json.Marshal(ins)
@@ -112,21 +125,25 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		ON CONFLICT (story_id, profile_hash, user_role) DO UPDATE SET payload = EXCLUDED.payload,
 			validation = EXCLUDED.validation, model = EXCLUDED.model, prompt_version = EXCLUDED.prompt_version,
 			agent_run_id = EXCLUDED.agent_run_id, created_at = now()
-		RETURNING id`, u.CompanyID, u.Role, storyID, profileHash, payload, validationJSON,
+		RETURNING id`, u.CompanyID, u.Role, key.storyID, key.profileHash, payload, validationJSON,
 		ins.Model, ins.PromptVersion, runID).Scan(&insightID)
 	if err != nil {
-		s.finishRun(runID, err)
 		s.log.Error("save insight", "run", runID, "err", err)
-		send("error", map[string]string{"message": "не удалось сохранить разбор"})
+		fail(runID, err, "не удалось сохранить разбор")
 		return
 	}
 	s.finishRun(runID, nil)
-	send("done", map[string]any{"insight_id": insightID, "cached": false})
+	run.finish("done", map[string]any{"insight_id": insightID, "cached": false})
 }
 
+// finishRun записывает итог запуска. Остановка api (отмена контекста сервера) — cancelled: это не сбой
+// агента и в метрику неудачных запусков не идёт.
 func (s *Server) finishRun(runID int64, runErr error) {
 	status, errText := "done", ""
-	if runErr != nil {
+	switch {
+	case runErr != nil && s.bg.Err() != nil && errors.Is(runErr, context.Canceled):
+		status, errText = "cancelled", "api остановлен во время запуска"
+	case runErr != nil:
 		status, errText = "failed", runErr.Error()
 	}
 	_, err := s.db.Exec(context.Background(), `

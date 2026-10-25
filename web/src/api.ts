@@ -201,6 +201,11 @@ export interface AgentStep {
 }
 
 export class UnauthorizedError extends Error {}
+export const SESSION_EXPIRED_EVENT = 'alfa:session-expired';
+function sessionExpired(message: string): UnauthorizedError {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    return new UnauthorizedError(message);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const r = await fetch(path, {
@@ -210,7 +215,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
     if (!r.ok) {
         const body = (await r.json().catch(() => ({}))) as { error?: string };
-        if (r.status === 401) throw new UnauthorizedError(body.error ?? 'Нужно войти');
+        if (r.status === 401) {
+            const message = body.error ?? 'Нужно войти';
+            // Invalid login credentials are a form error, not an expired active session.
+            throw path === '/api/session' ? new UnauthorizedError(message) : sessionExpired(message);
+        }
         throw new Error(body.error ?? `Сервер ответил ${r.status}`);
     }
     return (r.status === 204 ? null : await r.json()) as T;
@@ -257,7 +266,7 @@ export async function runInsight(
         credentials: 'same-origin',
         signal,
     });
-    if (r.status === 401) throw new UnauthorizedError('Нужно войти');
+    if (r.status === 401) throw sessionExpired('Нужно войти');
     if (!r.ok || !r.body) {
         const body = (await r.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? 'Не удалось запустить разбор');

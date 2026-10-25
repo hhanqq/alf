@@ -1,0 +1,70 @@
+/* Shared control sizes and content-driven reflow for the existing UI5 surfaces. */
+.u5-news-tools{display:grid;grid-template-columns:auto minmax(220px,1fr) 156px 220px;gap:12px;align-items:center}
+.u5-news-tools>.u5-native-select,.u5-news-search{min-width:0;margin:0}
+.u5-news-search{width:100%}.u5-native-select{display:block}
+.u5-news-view>label{min-width:0;align-items:center}.u5-news-view .u5-select-field{width:124px;flex:none}
+
+.u5-calendar-page{--u5-calendar-aside:280px}
+.u5-calendar-toolbar{display:grid;grid-template-columns:minmax(0,1fr) var(--u5-calendar-aside);gap:24px;align-items:center}
+.u5-calendar-layout{grid-template-columns:minmax(0,1fr) var(--u5-calendar-aside)}
+.u5-calendar-topic{display:block;min-width:0;width:100%}
+.u5-calendar-reminder-controls .u5-select-field{flex:1;min-width:130px}
+.u5-calendar-reminder-controls>button{flex:none}
+.u5-calendar-filters{min-width:0}
+
+.u5-home-calendar-event strong{overflow-wrap:break-word}
+.u5-home-v2 .u5-mini-report{min-height:174px}
+.u5-home-v2 .u5-mini-report>strong{display:block;max-width:100%}
+.u5-home-v2 .u5-mini-report>span{width:calc(100% - 28px);bottom:14px}
+.u5-home-v2 .u5-mini-report img{width:104px;height:104px;right:-6px;bottom:38px}
+
+.login-box,.login-grid,.login-users,.login-company{min-width:0}
+.login-users{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.login-users>*,.login-grid>*{min-width:0}
+.login-company :is(strong,p,span){overflow-wrap:break-word}
+.u5-login-user-content{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;min-width:0;width:100%}
+.u5-login-user-content>*{min-width:0;max-width:100%;overflow-wrap:break-word}
+
+@media(max-width:1250px){
+    .u5-news-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .u5-news-tools>.u5-segments{width:fit-content;max-width:100%}
+    .u5-news-tools>.u5-native-select,.u5-news-search{order:initial}
+    .u5-home-calendar{padding:14px}
+    .u5-home-calendar-event{gap:10px}
+    .u5-home-calendar-event>.u5-calendar-date{width:40px;min-height:50px}
+    .u5-home-calendar-event>svg{display:none}
+    .u5-home-v2 .u5-mini-report img{width:80px;height:80px;right:8px;bottom:36px}
+}
+@media(max-width:1150px){
+    .u5-calendar-page{--u5-calendar-aside:248px}
+    .u5-calendar-toolbar{gap:16px}
+}
+@media(max-width:1000px){.u5-calendar-toolbar{grid-template-columns:minmax(0,1fr) 220px}}
+@media(max-width:900px){
+    .u5-calendar-toolbar{grid-template-columns:minmax(0,1fr);gap:12px}
+    .report-page .report-selection li>div{max-width:100%}
+}
+@media(max-width:760px){
+    .u5-news-tools{gap:10px}
+    .u5-news-tools>.u5-segments,.u5-news-tools>.u5-news-search{grid-column:1/-1;width:100%}
+    .u5-news-tools>.u5-segments{display:flex}
+    .u5-news-tools>.u5-segments button{flex:1}
+    .u5-news-tools>.u5-native-select{width:100%;order:initial}
+    .u5-news-view{gap:12px;flex-wrap:wrap}
+    .u5-news-view .u5-select-field{width:120px}
+    .u5-calendar-topic .u5-select-field{width:100%}
+}
+@media(max-width:600px){
+    .u5-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;white-space:normal}
+    .u5-quick-actions>*{min-width:0;width:100%;margin:0}
+    .u5-quick-actions>*:last-child{grid-column:1/-1}
+    .u5-home-v2 .u5-quick-actions>a,.u5-home-v2 .u5-quick-actions>button{padding-left:10px;padding-right:10px;font-size:12px!important}
+    .u5-calendar-reminder-controls{align-items:stretch}
+    .u5-login-user-content{flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+    .u5-login-user-main{min-width:0;white-space:normal;overflow-wrap:break-word}
+    .u5-login-user-login{margin:0;align-self:flex-start}
+}
+@media(max-width:420px){
+    .report-page .report-date-controls{grid-template-columns:minmax(0,1fr);gap:14px}
+    .report-page .report-date-controls label,.report-page .report-date-controls input{min-width:0;max-width:100%}
+}

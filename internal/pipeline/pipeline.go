@@ -27,10 +27,13 @@ import (
 type Config struct {
 	BatchSize   int
 	MaxAttempts int
+	// StoryWindow — насколько исходная новость дубля может отстоять по времени публикации. Совпадает с окном
+	// поиска дублей в ML; дальше ссылка duplicate_of считается ошибкой ML и игнорируется.
+	StoryWindow time.Duration
 }
 
 func DefaultConfig() Config {
-	return Config{BatchSize: 32, MaxAttempts: 5}
+	return Config{BatchSize: 32, MaxAttempts: 5, StoryWindow: 72 * time.Hour}
 }
 
 // Ranker — ML-сервис, ранжирующий пачку новостей (mlapi.Client).
@@ -255,11 +258,23 @@ func (p *Pipeline) saveEnrichment(ctx context.Context, newsID int64, e mlapi.Enr
 }
 
 // assignStory относит новость к сюжету: дубль по оценке ML, иначе почти одинаковый заголовок (simhash), иначе новый сюжет.
+//
+// duplicate_of принимается, только если исходная новость уже в ленте (matched, есть сюжет) и опубликована
+// в пределах окна сюжета. Индекс ML хранит новости по id из этой БД: если БД пересоздать, а индекс ML оставить,
+// id совпадут с другими новостями, и без проверки чужой сюжет получила бы случайная публикация.
 func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64) (int64, error) {
 	var storyID int64
 	if duplicateOf != 0 && duplicateOf != it.ID {
-		err := p.db.QueryRow(ctx, `SELECT story_id FROM news WHERE id = $1 AND story_id IS NOT NULL`, duplicateOf).Scan(&storyID)
-		if err != nil && err != pgx.ErrNoRows {
+		err := p.db.QueryRow(ctx, `
+			SELECT story_id FROM news
+			WHERE id = $1 AND story_id IS NOT NULL AND status = 'matched'
+				AND abs(extract(epoch FROM coalesce(published_at, fetched_at) - $2::timestamptz)) <= $3`,
+			duplicateOf, it.PublishedAt, p.cfg.StoryWindow.Seconds()).Scan(&storyID)
+		switch {
+		case err == pgx.ErrNoRows:
+			p.log.Warn("duplicate_of rejected: source news is not in the feed or outside the story window",
+				"news", it.ID, "duplicate_of", duplicateOf)
+		case err != nil:
 			return 0, fmt.Errorf("find duplicate story: %w", err)
 		}
 	}

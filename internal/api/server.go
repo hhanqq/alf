@@ -37,10 +37,32 @@ type Server struct {
 	ml  *mlapi.Client
 	log *slog.Logger
 	web fs.FS
+
+	// Запуски разбора живут дольше запроса: контекст сервера отменяется только в Close.
+	bg     context.Context
+	stopBg context.CancelFunc
+	runs   runRegistry
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
-	return &Server{cfg: cfg, db: db, ml: ml, web: web, log: log}
+	bg, stop := context.WithCancel(context.Background())
+	return &Server{cfg: cfg, db: db, ml: ml, web: web, log: log, bg: bg, stopBg: stop}
+}
+
+// Close прерывает идущие запуски разбора (они получают статус cancelled) и ждёт, пока они запишут итог.
+// Вызывать до остановки HTTP-серверов: подписчики SSE закрываются вместе с запусками.
+func (s *Server) Close(ctx context.Context) {
+	s.stopBg()
+	done := make(chan struct{})
+	go func() {
+		s.runs.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		s.log.Warn("insight runs did not finish before shutdown")
+	}
 }
 
 func (s *Server) Handler() http.Handler {

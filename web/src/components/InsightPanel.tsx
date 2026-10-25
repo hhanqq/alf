@@ -4,7 +4,6 @@ import { Button } from '@alfalab/core-components/button';
 import { Gap } from '@alfalab/core-components/gap';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Link } from '@alfalab/core-components/link';
-import { ProgressBar } from '@alfalab/core-components/progress-bar';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { Status } from '@alfalab/core-components/status';
 import { Tag } from '@alfalab/core-components/tag';
@@ -20,10 +19,13 @@ import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
 
 import { useSession } from '../App';
 import { AgentStep, api, FeedItem, InsightView, NewsItem, runInsight, TraceStep } from '../api';
-import { EVENT_TYPES, FEEDBACK_REASONS, fmtDateTime, fmtDay, fmtNum, isWebLink, PRODUCTS, STEP_KIND } from '../format';
-import { Chat } from './Chat';
+import { EVENT_TYPES, FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, PRODUCTS, STEP_KIND } from '../format';
+import { SourceLogo } from './SourceLogo';
+import { AssistantConversation, conversationScope } from './AssistantConversation';
 import { Claims, Legend, SourceChips } from './Claims';
+import '../decision-scanability.css';
 import { Market } from './Market';
+import { DatedBankAssessment, InsightDecision, SourceMaterialMeta } from './InsightDecision';
 
 /** Разбор сюжета: готовый из кэша или новый запуск агента со стримингом шагов. */
 export function InsightPanel({ item }: { item: FeedItem }) {
@@ -65,25 +67,23 @@ export function InsightPanel({ item }: { item: FeedItem }) {
     }, [item.story_id]);
 
     return (
-        <article className='card thread'>
+        <article className='thread'>
             {view ? (
                 <InsightBody view={view} item={item} onRegenerate={() => run(true)} />
             ) : (
                 <>
-                    <StoryHeader title={item.title} source={item.source} date={item.published_at} eventType={item.event_type} />
+                    <div className='card detail-reading'><StoryHeader title={item.title} source={item.source} date={item.published_at} eventType={item.event_type} />
                     {error ? (
                         <div className='answer'>
-                            <Text view='primary-medium' color='negative' tag='p' defaultMargins={false}>
-                                {error}
-                            </Text>
+                            <div className='decision-load-error' role='alert'><h3>Не удалось подготовить разбор</h3><p>{error}</p></div>
                             <Gap size={12} />
                             <Button view='secondary' size={40} onClick={() => run(false)}>
-                                Повторить
+                                Повторить разбор
                             </Button>
                         </div>
                     ) : (
                         <Progress steps={steps} running={running} />
-                    )}
+                    )}</div>
                 </>
             )}
         </article>
@@ -102,7 +102,7 @@ function StoryHeader(props: { title: string; source: string; date: string; event
                 {props.title}
             </Typography.Title>
             <Gap size={8} />
-            <div className='thread-meta'>
+            <div className='thread-meta'><SourceLogo source={props.source} size={28}/>
                 <Text view='primary-small' color='secondary'>
                     {props.source}, {fmtDateTime(props.date)}
                 </Text>
@@ -114,35 +114,16 @@ function StoryHeader(props: { title: string; source: string; date: string; event
 
 /** Пока агент работает — тот же вид, что у ответа: строка «готовлю» и пройденные шаги. */
 function Progress({ steps, running }: { steps: AgentStep[]; running: boolean }) {
-    return (
-        <section className='answer' aria-live='polite'>
-            <AnswerAuthor />
-            <Gap size={12} />
-            <Text view='primary-large' tag='p' defaultMargins={false}>
-                Готовлю разбор для вашей компании: собираю данные и проверяю выводы по источникам.
-            </Text>
-            <Gap size={16} />
-            <ol className='progress-steps'>
-                {steps.map((s) => (
-                    <li key={s.seq}>
-                        <CheckmarkCircleSIcon color='var(--color-light-text-positive)' style={{ marginTop: 2, flex: 'none' }} />
-                        <Text view='primary-small' color='secondary'>
-                            <span className='progress-step-title'>{s.title}</span>
-                            {s.detail ? `: ${s.detail}` : ''}
-                        </Text>
-                    </li>
-                ))}
-                {running && (
-                    <li>
-                        <Spinner preset={16} visible={true} />
-                        <Text view='primary-small' color='secondary'>
-                            {steps.length ? 'Работаю' : 'Запускаю анализ'}
-                        </Text>
-                    </li>
-                )}
-            </ol>
-        </section>
-    );
+    const latest = steps.at(-1);
+    return <section className='answer decision-progress' aria-live='polite'>
+        <div className='decision-progress-current'>
+            <Spinner preset={24} visible={running} />
+            <div><h3>Готовим разбор для компании</h3><p>{latest?.title || 'Собираем материалы события'}</p></div>
+        </div>
+        {!!steps.length && <details className='u5-disclosure'><summary>Этапы подготовки · {steps.length}</summary><ol className='progress-steps'>
+            {steps.map(step => <li key={step.seq}><CheckmarkCircleSIcon aria-hidden='true' /><div><strong>{step.title}</strong>{step.detail && <p>{step.detail}</p>}</div></li>)}
+        </ol></details>}
+    </section>;
 }
 
 function AnswerAuthor() {
@@ -158,10 +139,10 @@ function AnswerAuthor() {
     );
 }
 
-type Panel = 'why' | 'sources' | 'trace' | null;
+type Panel = 'sources' | 'trace' | null;
 
 function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: FeedItem; onRegenerate: () => void }) {
-    const { profile, notify } = useSession();
+    const { notify, me } = useSession();
     const ins = view.insight;
     const [panel, setPanel] = useState<Panel>(null);
     const [flash, setFlash] = useState<number | null>(null);
@@ -172,8 +153,11 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
         for (const block of [ins.what_happened, ins.why_it_matters, ins.risks, ins.opportunities, ins.actions, ins.bank_view]) {
             for (const c of block) for (const r of c.sources) if (view.sources[r] && !refs.includes(r)) refs.push(r);
         }
+        for (const factor of item.relevance.matched) {
+            if (view.sources[factor.ref] && !refs.includes(factor.ref)) refs.push(factor.ref);
+        }
         return refs;
-    }, [ins, view.sources]);
+    }, [ins, view.sources, item.relevance.matched]);
     const cite = (ref: string) => {
         const i = order.indexOf(ref);
         return i < 0 ? null : i + 1;
@@ -187,12 +171,12 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
         window.setTimeout(() => setFlash(null), 1800);
     };
     const onProduct = (product: string) =>
-        notify('Заявка передана менеджеру', `${PRODUCTS[product] ?? product}: менеджер свяжется с вами (демо)`);
+        notify('Обсуждение с менеджером', `${PRODUCTS[product] ?? product}: демонстрационное действие, заявка не отправляется`);
     const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
 
     return (
         <>
-            <StoryHeader
+            <div className='card detail-reading'><StoryHeader
                 title={view.news.title}
                 source={view.news.source}
                 date={view.news.published_at}
@@ -207,52 +191,30 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
                     {ins.headline}
                 </Text>
                 <Gap size={12} />
-                <WhyLine item={item} open={panel === 'why'} onToggle={() => toggle('why')} />
-                {panel === 'why' && <WhyDetails item={item} />}
-                <Gap size={12} />
-                <SourceChips order={order} sources={view.sources} onOpen={onCite} />
-                <Gap size={12} />
                 <p className='answer-note'>
                     <InformationCircleSIcon />
                     <span>
-                        Выводы AI сформированы автоматически: это не официальная позиция Альфа-Банка и не инвестиционная
-                        рекомендация. Позиция банка — только в блоке «Позиция Альфа-Банка», с датой материала.
+                        {ins.model?.includes('rules-stub')?'Демо-разбор по правилам.':'Выводы AI.'} Не является позицией банка или инвестиционной рекомендацией.
                     </span>
                 </p>
 
-                <AnswerSection title='Что произошло'>
-                    <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
-                </AnswerSection>
-                <AnswerSection title='Почему это важно вашей компании'>
-                    <Claims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
-                </AnswerSection>
-                <AnswerSection title='Риски'>
-                    <Claims claims={ins.risks} cite={cite} onCite={onCite} />
-                </AnswerSection>
-                <AnswerSection title='Возможности'>
-                    <Claims claims={ins.opportunities} cite={cite} onCite={onCite} />
-                </AnswerSection>
-                <AnswerSection title='Что можно сделать'>
-                    <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} />
-                </AnswerSection>
-                <AnswerSection title='Позиция Альфа-Банка'>
-                    {ins.bank_view.length > 0 ? (
-                        <Claims claims={ins.bank_view} cite={cite} onCite={onCite} />
-                    ) : (
-                        <p className='answer-note'>
-                            <InformationCircleSIcon />
-                            <span>
-                                В материалах Альфа-Банка нет данных по теме события: разбор основан только на внешних
-                                источниках и данных компании.
-                            </span>
-                        </p>
-                    )}
-                </AnswerSection>
+                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} />
+                <div className='decision-action-block'>
+                    <AnswerSection title='Что можно сделать'>
+                        <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} emptyText='Действия пока не предложены.' />
+                    </AnswerSection>
+                </div>
+                {(ins.risks.length > 0 || ins.opportunities.length > 0) && <div className='decision-outcomes'>
+                    {ins.risks.length > 0 && <AnswerSection title='Риски'><Claims claims={ins.risks} cite={cite} onCite={onCite} /></AnswerSection>}
+                    {ins.opportunities.length > 0 && <AnswerSection title='Возможности'><Claims claims={ins.opportunities} cite={cite} onCite={onCite} /></AnswerSection>}
+                </div>}
+                <DatedBankAssessment view={view} cite={cite} onCite={onCite} />
+                <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
                 <Gap size={24} />
-                <Market relevance={item.relevance} currencies={profile.features.assumed_currencies} />
+                <details className='u5-disclosure'><summary>Рыночный контекст</summary><Market relevance={item.relevance} currencies={[]} /></details>
 
                 <Gap size={20} />
-                <Legend />
+                <details className='u5-disclosure'><summary>Как читать разбор</summary><Legend /></details>
                 <AnswerActions
                     insightId={view.id}
                     initial={view.feedback}
@@ -266,7 +228,11 @@ function InsightBody({ view, item, onRegenerate }: { view: InsightView; item: Fe
                 {panel === 'trace' && <Trace steps={view.trace} />}
             </section>
 
-            <Chat insightId={view.id} />
+            </div>
+            <aside className='detail-assistant' aria-label='Помощник по этому событию'>
+                <header><h2>Вопрос по событию</h2><p>Ответим по материалам этого разбора</p></header>
+                <AssistantConversation key={`${conversationScope(me)}:${item.story_id}`} scope={conversationScope(me)} story={{...item, insight_id: view.id}} embedded />
+            </aside>
         </>
     );
 }
@@ -283,81 +249,29 @@ function AnswerSection({ title, children }: { title: string; children: ReactNode
     );
 }
 
-/** Почему событие в ленте — одной строкой, детали по клику. */
-function WhyLine({ item, open, onToggle }: { item: FeedItem; open: boolean; onToggle: () => void }) {
-    const factors = item.relevance.matched.slice(0, 3).map((m) => m.title);
-    if (!factors.length) return null;
-    return (
-        <button type='button' className='why-line' aria-expanded={open} onClick={onToggle}>
-            <span>
-                В вашей ленте, потому что затрагивает: <b>{factors.join(', ')}</b>
-            </span>
-            <ChevronDownSIcon className={open ? 'rotated' : undefined} />
-        </button>
-    );
-}
-
-function WhyDetails({ item }: { item: FeedItem }) {
-    return (
-        <div className='answer-panel'>
-            {item.relevance.matched.map((m) => (
-                <div className='factor-row' key={m.factor}>
-                    <Text view='primary-small'>{m.title}</Text>
-                    <ProgressBar value={Math.min(100, (m.weight / 1.6) * 100)} view='accent' size={4} />
-                    <Text view='primary-small' color='secondary'>
-                        {fmtNum(m.weight)}
-                    </Text>
-                </div>
-            ))}
-            <Gap size={8} />
-            {item.relevance.reasons.map((r) => (
-                <Text key={r} view='primary-small' color='secondary' tag='p' defaultMargins={false}>
-                    {r}
-                </Text>
-            ))}
-        </div>
-    );
-}
-
 function NewsLinks({ news, item, storyId }: { news: NewsItem; item: FeedItem; storyId: number }) {
     const [publications, setPublications] = useState<NewsItem[] | null>(null);
-    return (
-        <>
-            {isWebLink(news.url) ? (
-                <Link href={news.url} target='_blank' rel='noopener noreferrer' rightAddons={<OutsideSIcon />}>
-                    Первоисточник
-                </Link>
-            ) : (
-                <Text view='primary-small' color='secondary'>
-                    синтетическая новость для демо
-                </Text>
-            )}
-            {item.sources > 1 && !publications && (
-                <Link pseudo={true} onClick={() => api.story(storyId).then((s) => setPublications(s.news))}>
-                    Все публикации сюжета ({item.sources})
-                </Link>
-            )}
-            {publications && (
-                <ul className='publications'>
-                    {publications.map((n) => (
-                        <li key={n.id}>
-                            {isWebLink(n.url) ? (
-                                <Link href={n.url} target='_blank' rel='noopener noreferrer'>
-                                    {n.title}
-                                </Link>
-                            ) : (
-                                <Text view='primary-small'>{n.title}</Text>
-                            )}
-                            <Text view='primary-small' color='secondary'>
-                                {' '}
-                                {n.source}, {fmtDateTime(n.published_at)}
-                            </Text>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </>
-    );
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const load = async () => {
+        if (loading || publications) return;
+        setLoading(true); setError(null);
+        try { setPublications((await api.story(storyId)).news); }
+        catch { setError('Не удалось загрузить публикации.'); }
+        finally { setLoading(false); }
+    };
+    return <>
+        {isWebLink(news.url) ? <Link href={news.url} target='_blank' rel='noopener noreferrer' rightAddons={<OutsideSIcon />}>Первоисточник</Link> : <Text view='primary-small' color='secondary'>Синтетическая новость для демо</Text>}
+        {item.sources > 1 && <details className='decision-publications' onToggle={event => {if (event.currentTarget.open) void load();}}>
+            <summary>Публикации сюжета · {item.sources}</summary>
+            {loading && <p role='status'>Загружаем публикации…</p>}
+            {error && <div role='alert'><p>{error}</p><Button size={32} view='secondary' onClick={() => void load()}>Повторить загрузку</Button></div>}
+            {publications && <ul className='publications'>{publications.map(publication => <li key={publication.id}>
+                {isWebLink(publication.url) ? <Link href={publication.url} target='_blank' rel='noopener noreferrer'>{publication.title}</Link> : <Text view='primary-small'>{publication.title}</Text>}
+                <Text view='primary-small' color='secondary'>{publication.source} · {fmtDateTime(publication.published_at)}</Text>
+            </li>)}</ul>}
+        </details>}
+    </>;
 }
 
 /** Нижняя панель ответа, как в чат-интерфейсах: оценка, пересборка и раскрытие деталей. */
@@ -373,12 +287,29 @@ function AnswerActions(props: {
     const { notify } = useSession();
     const [rating, setRating] = useState<number | null>(props.initial);
     const [askReason, setAskReason] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [feedbackError, setFeedbackError] = useState<string | null>(null);
+
+    useEffect(() => {
+        setRating(props.initial);
+        setAskReason(false);
+        setFeedbackError(null);
+    }, [props.insightId, props.initial]);
 
     const send = async (r: 1 | -1, reason: string) => {
-        await api.feedback(props.insightId, r, reason);
-        setRating(r);
-        setAskReason(false);
-        notify('Спасибо за оценку', 'Отзыв учтём при настройке ленты');
+        if (saving) return;
+        setSaving(true);
+        setFeedbackError(null);
+        try {
+            await api.feedback(props.insightId, r, reason);
+            setRating(r);
+            setAskReason(false);
+            notify('Спасибо за оценку', 'Отзыв сохранён');
+        } catch (error) {
+            setFeedbackError(error instanceof Error ? error.message : 'Не удалось сохранить отзыв');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -386,6 +317,7 @@ function AnswerActions(props: {
             <div className='answer-actions'>
                 <IconButton
                     icon={ThumbUpMIcon}
+                    disabled={saving}
                     size={32}
                     aria-label='Разбор полезен'
                     aria-pressed={rating === 1}
@@ -394,6 +326,7 @@ function AnswerActions(props: {
                 />
                 <IconButton
                     icon={ThumbDownMIcon}
+                    disabled={saving}
                     size={32}
                     aria-label='Разбор не помог'
                     aria-pressed={rating === -1}
@@ -405,19 +338,23 @@ function AnswerActions(props: {
                 <PanelButton label={`Источники: ${props.sourcesCount}`} on={props.panel === 'sources'} onClick={() => props.onToggle('sources')} />
                 <PanelButton label={`Ход работы: ${props.stepsCount}`} on={props.panel === 'trace'} onClick={() => props.onToggle('trace')} />
             </div>
+            {feedbackError && <p className='decision-feedback-error' role='alert'>Отзыв не сохранён: {feedbackError}. Попробуйте отправить его ещё раз.</p>}
+            {saving && <p className='decision-muted' role='status'>Сохраняем отзыв…</p>}
             {askReason && (
                 <div className='answer-panel'>
                     <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
-                        Что не так с разбором?
+                        Что можно улучшить? Причину можно не указывать.
                     </Text>
                     <Gap size={8} />
                     <div className='chips'>
                         {FEEDBACK_REASONS.map((r) => (
-                            <Tag key={r.value} size={32} view='outlined' shape='rounded' onClick={() => send(-1, r.value)}>
+                            <Tag key={r.value} disabled={saving} size={32} view='outlined' shape='rounded' onClick={() => send(-1, r.value)}>
                                 {r.title}
                             </Tag>
                         ))}
                     </div>
+                    <Gap size={12} />
+                    <Button view='secondary' size={32} disabled={saving} onClick={() => send(-1, '')}>Отправить без причины</Button>
                 </div>
             )}
         </>
@@ -439,61 +376,24 @@ function PanelButton({ label, on, onClick }: { label: string; on: boolean; onCli
 }
 
 function SourceList({ order, view, flash }: { order: string[]; view: InsightView; flash: number | null }) {
-    const ins = view.insight;
-    return (
-        <div className='answer-panel'>
-            <ol className='sources'>
-                {order.map((ref, i) => {
-                    const s = view.sources[ref];
-                    const meta = [fmtDay(s.date), s.page ? `с. ${s.page}` : ''].filter(Boolean).join(', ');
-                    return (
-                        <li key={ref} data-n={i + 1} className={flash === i + 1 ? 'flash' : undefined}>
-                            <span className='source-n'>{i + 1}</span>
-                            <div>
-                                {isWebLink(s.url) ? (
-                                    <Link href={s.url} target='_blank' rel='noopener noreferrer'>
-                                        {s.title}
-                                    </Link>
-                                ) : (
-                                    <Text view='primary-small' weight='medium'>
-                                        {s.title}
-                                    </Text>
-                                )}
-                                {meta && (
-                                    <Text view='primary-small' color='secondary'>
-                                        {' '}
-                                        ({meta})
-                                    </Text>
-                                )}
-                                {s.stale && (
-                                    <>
-                                        {' '}
-                                        <Status color='orange' view='soft' uppercase={false} size={20}>
-                                            материал устарел
-                                        </Status>
-                                    </>
-                                )}
-                                {s.text && (
-                                    <Text view='primary-small' color='secondary' tag='p' defaultMargins={false} className='source-text'>
-                                        {s.text}
-                                    </Text>
-                                )}
-                            </div>
-                        </li>
-                    );
-                })}
-            </ol>
-            <Gap size={12} />
-            <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
-                Полнота оснований: {Math.round(ins.confidence * 100)}% (эвристика по числу и типу источников, не
-                вероятность). Проверка источников: {view.validation.claims} утверждений
-                {view.validation.dropped
-                    ? `, отброшено из-за отсутствующего или неподходящего источника: ${view.validation.dropped}`
-                    : ', у каждого есть существующий источник подходящего типа'}
-                . Смысловое соответствие текста источнику автоматически не проверяется. {ins.limitations.join(' ')}
-            </Text>
-        </div>
-    );
+    const [selected, setSelected] = useState<number | null>(flash ?? (order.length ? 1 : null));
+    useEffect(() => { if (flash !== null) setSelected(flash); }, [flash]);
+    const source = selected === null ? null : view.sources[order[selected - 1]];
+    return <div className='answer-panel decision-source-panel'>
+        {!order.length && <p className='decision-muted'>Источники в ответе не переданы.</p>}
+        <div className='decision-source-tabs' aria-label='Источники разбора'>{order.map((ref,index) => <button type='button' key={ref} aria-pressed={selected === index + 1} onClick={() => setSelected(selected === index + 1 ? null : index + 1)} title={view.sources[ref].title}>
+            <span>{index + 1}</span><span>{view.sources[ref].title}</span>
+        </button>)}</div>
+        {source && <div className='sources'><section className='decision-source-document' data-n={selected}>
+            <h4>{source.title}</h4>
+            <div className='decision-source-document-meta'>{source.date && <span>{fmtDay(source.date)}</span>}{source.page && <span>с. {source.page}</span>}{source.stale && <Status color='orange' view='soft' uppercase={false} size={20}>Материал устарел</Status>}</div>
+            <SourceMaterialMeta source={source} />
+            {source.text && <p className='source-text'>{source.text}</p>}
+            {isWebLink(source.url) && <Link href={source.url} target='_blank' rel='noopener noreferrer' rightAddons={<OutsideSIcon />}>Открыть источник</Link>}
+        </section></div>}
+        <p className='decision-source-verification'>Ссылка не подтверждает утверждение. Соответствие тексту и авторитетность источника автоматически не проверены.</p>
+        <details className='u5-disclosure'><summary>Проверка ссылок</summary><p className='decision-muted'>Проверено наличие ссылок у {view.validation.claims} утверждений.{view.validation.dropped ? ` Исключено без подходящего источника: ${view.validation.dropped}.` : ''}</p></details>
+    </div>;
 }
 
 function Trace({ steps }: { steps: TraceStep[] }) {

@@ -1,0 +1,50 @@
+{
+  "verified_at": "2026-10-25",
+  "family": "Alfa Interface Sans",
+  "weights": {
+    "regular": 400,
+    "medium": 500,
+    "bold": 700
+  },
+  "purpose": "Локальный референсный UI-кит для воспроизведения пользовательского видео Альфа-Бизнес 5.0",
+  "source": "Публичный официальный репозиторий core-ds/core-components; GitHub connector fetch_file base64",
+  "font_license_status": "Отдельная лицензия/условия распространения шрифтов не установлены; не приравниваются автоматически к MIT React-кода.",
+  "files": [
+    {
+      "weight": "regular",
+      "git_blob_sha": "9f03811569859dccb0f1a1287bd81492454a60f6",
+      "source_url": "https://github.com/core-ds/core-components/blob/master/.storybook/public/fonts/alfa-interface-sans_regular.woff2",
+      "raw_url": "https://raw.githubusercontent.com/core-ds/core-components/master/.storybook/public/fonts/alfa-interface-sans_regular.woff2",
+      "path": "ui-kit/public/fonts/alfa-interface-sans_regular.woff2",
+      "bytes": 25924,
+      "sha256": "d01f0c2f390e7c373693660a0170189420fc0afe622ef55e3322e570c13e3a3b",
+      "signature": "wOF2",
+      "header_length_matches_file": true,
+      "git_blob_sha_matches_download": true
+    },
+    {
+      "weight": "medium",
+      "git_blob_sha": "eb575c06c52348c5fb5886bdfde528b3d7cc22b1",
+      "source_url": "https://github.com/core-ds/core-components/blob/master/.storybook/public/fonts/alfa-interface-sans_medium.woff2",
+      "raw_url": "https://raw.githubusercontent.com/core-ds/core-components/master/.storybook/public/fonts/alfa-interface-sans_medium.woff2",
+      "path": "ui-kit/public/fonts/alfa-interface-sans_medium.woff2",
+      "bytes": 26080,
+      "sha256": "755be234d337016be4e3e82496fbd27c1618841ede2ba73eeda7bf2abd8f9eab",
+      "signature": "wOF2",
+      "header_length_matches_file": true,
+      "git_blob_sha_matches_download": true
+    },
+    {
+      "weight": "bold",
+      "git_blob_sha": "9e35d7e718d62ac0885a95e8a852c1b0a7f476fa",
+      "source_url": "https://github.com/core-ds/core-components/blob/master/.storybook/public/fonts/alfa-interface-sans_bold.woff2",
+      "raw_url": "https://raw.githubusercontent.com/core-ds/core-components/master/.storybook/public/fonts/alfa-interface-sans_bold.woff2",
+      "path": "ui-kit/public/fonts/alfa-interface-sans_bold.woff2",
+      "bytes": 26588,
+      "sha256": "266ba91e69dc335f050ab70561fc579c98d61a6ea52796148931d4f4eb11aa4c",
+      "signature": "wOF2",
+      "header_length_matches_file": true,
+      "git_blob_sha_matches_download": true
+    }
+  ]
+}

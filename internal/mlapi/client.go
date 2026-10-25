@@ -9,24 +9,62 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
 
 // Client — клиент ML-сервиса для backend.
 type Client struct {
-	url  string
-	http *http.Client
+	url      string
+	http     *http.Client
+	timeouts Timeouts
 }
 
-func NewClient(url string) *Client {
-	// Агент может работать долго: таймаут задаёт контекст запроса, а не клиент.
-	return &Client{url: strings.TrimSuffix(url, "/"), http: &http.Client{}}
+// Timeouts — сколько backend ждёт ответа ML. Значения по умолчанию рассчитаны на худший случай:
+// при первом запуске ML на CPU считает эмбеддинги всех профилей до ответа на /v1/rank, а агент разбора
+// делает несколько вызовов LLM, каждый с запасной моделью.
+type Timeouts struct {
+	Rank, Insight, Chat time.Duration
+}
+
+func DefaultTimeouts() Timeouts {
+	return Timeouts{Rank: 15 * time.Minute, Insight: 10 * time.Minute, Chat: 3 * time.Minute}
+}
+
+// TimeoutsFromEnv читает ML_RANK_TIMEOUT, ML_INSIGHT_TIMEOUT, ML_CHAT_TIMEOUT в формате time.ParseDuration
+// (15m, 600s). Пустое или неверное значение — значение по умолчанию; неверные перечисляются в ошибке.
+func TimeoutsFromEnv() (Timeouts, error) {
+	t := DefaultTimeouts()
+	var bad []string
+	for name, dst := range map[string]*time.Duration{
+		"ML_RANK_TIMEOUT": &t.Rank, "ML_INSIGHT_TIMEOUT": &t.Insight, "ML_CHAT_TIMEOUT": &t.Chat,
+	} {
+		v := os.Getenv(name)
+		if v == "" {
+			continue
+		}
+		d, err := time.ParseDuration(v)
+		if err != nil || d <= 0 {
+			bad = append(bad, fmt.Sprintf("%s=%q", name, v))
+			continue
+		}
+		*dst = d
+	}
+	if len(bad) > 0 {
+		return t, fmt.Errorf("неверный таймаут ML, взято значение по умолчанию: %s", strings.Join(bad, ", "))
+	}
+	return t, nil
+}
+
+func NewClient(url string, t Timeouts) *Client {
+	// Таймаут задаёт контекст запроса, а не http.Client: агент отдаёт SSE-поток, и его нельзя обрывать по общему лимиту.
+	return &Client{url: strings.TrimSuffix(url, "/"), http: &http.Client{}, timeouts: t}
 }
 
 // Rank отправляет пачку новостей на разметку и ранжирование. Пачка до 32 новостей; разметка LLM может занять время.
 func (c *Client) Rank(ctx context.Context, req RankRequest) (RankResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, c.timeouts.Rank)
 	defer cancel()
 	var out RankResponse
 	err := c.postJSON(ctx, "/v1/rank", req, &out)
@@ -34,7 +72,7 @@ func (c *Client) Rank(ctx context.Context, req RankRequest) (RankResponse, error
 }
 
 func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, c.timeouts.Chat)
 	defer cancel()
 	var out ChatResponse
 	err := c.postJSON(ctx, "/v1/chat", req, &out)
@@ -43,6 +81,8 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error
 
 // Insight запускает агента и читает SSE-поток: шаги передаются в onStep, итог — результатом.
 func (c *Client) Insight(ctx context.Context, req InsightRequest, onStep func(Step)) (Insight, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeouts.Insight)
+	defer cancel()
 	resp, err := c.post(ctx, "/v1/insight", req)
 	if err != nil {
 		return Insight{}, err

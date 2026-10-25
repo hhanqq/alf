@@ -1,0 +1,7 @@
+.u5-select-field{position:relative;display:inline-flex;vertical-align:middle;min-width:0;width:100%;max-width:100%;--u5-select-height:40px;--u5-select-bg:#e7e7eb;--u5-select-hover:#dfdde5;--u5-select-color:#504b59}
+.u5-select-field--32{--u5-select-height:32px}.u5-select-field--white{--u5-select-bg:#ffffffc9;--u5-select-hover:#fff}
+.u5-select-field>.u5-field-select{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:var(--u5-select-height);margin:0;padding:0 38px 0 12px;border:0;border-radius:10px;background:var(--u5-select-bg);color:var(--u5-select-color);appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;line-height:20px;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:background 160ms ease}
+.u5-select-field>.u5-field-select:hover:not(:disabled){background:var(--u5-select-hover)}.u5-select-field>.u5-field-select:focus-visible{outline:2px solid #7753b4;outline-offset:3px}.u5-select-field>.u5-field-select:disabled{opacity:.55;cursor:not-allowed}
+.u5-select-field>svg{position:absolute;top:50%;right:12px;transform:translateY(-50%);width:16px;height:16px;pointer-events:none;color:var(--u5-select-color)}
+@media(pointer:coarse){.u5-select-field{--u5-select-height:44px}}
+@media(prefers-reduced-motion:reduce){.u5-select-field>.u5-field-select{transition:none}}

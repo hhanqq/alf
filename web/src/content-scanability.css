@@ -1,0 +1,11 @@
+.u5-brief-insight{display:block;max-width:65ch;font-size:13px;line-height:21px;color:#48414f;margin:6px 0}
+.u5-selection-facts{display:grid;gap:12px;margin:14px 0 0;font-size:12px;line-height:19px;max-width:70ch}
+.u5-selection-facts>div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px}
+.u5-selection-facts dt{font-weight:500;color:#39343f}.u5-selection-facts dd{margin:0;color:#625b69}
+.u5-market-state{font-size:14px;line-height:22px;color:#625b69;padding:14px 0}
+.u5-market-state h3{font-size:16px;line-height:24px;color:#302b36;margin:0 0 6px;font-weight:500}
+.u5-market-state p{margin:0 0 14px;max-width:60ch}
+.u5-calendar-heading>span{white-space:nowrap}
+.u5-calendar-about dl{margin:12px 0;display:grid;gap:12px}.u5-calendar-about dt{font-weight:500;color:#39343f}.u5-calendar-about dd{margin:3px 0 0}
+@media(max-width:1000px){.u5-calendar-sidebar .u5-calendar-about{display:block;margin-top:12px;max-width:65ch}}
+@media(max-width:600px){.u5-selection-facts>div{grid-template-columns:1fr;gap:3px}}
