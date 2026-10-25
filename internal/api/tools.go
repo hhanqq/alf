@@ -198,13 +198,13 @@ func (s *Server) toolNews(ctx context.Context, id int64) (mlapi.ToolNews, error)
 		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, n.url,
 			coalesce(n.published_at, n.fetched_at),
 			e.relevant, e.event_type, e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,
-			e.commodities, e.entities, e.key_facts, e.importance, e.model
+			e.commodities, e.entities, e.key_facts, e.importance, e.model, e.markets, coalesce(e.impact, '')
 		FROM news n JOIN sources src ON src.id = n.source_id
 		LEFT JOIN news_enrichment e ON e.news_id = n.id
 		WHERE n.id = $1`, id).
 		Scan(&n.ID, &n.Title, &n.Summary, &n.Body, &n.Source, &n.URL, &n.PublishedAt,
 			&relevant, &event, &e.Factors, &e.OkvedSections, &divisions, &e.Countries, &e.Currencies,
-			&e.Commodities, &entities, &facts, &imp, &model)
+			&e.Commodities, &entities, &facts, &imp, &model, &e.Markets, &e.Impact)
 	if err != nil {
 		return n, err
 	}

@@ -124,7 +124,7 @@ class Bench:
     def deduper(self) -> Deduper:
         return Deduper(StoryIndex(timedelta(hours=self.s.story_window_h)), self.llm, self.budget,
                        _models(self.s.dedup_models),
-                       DedupConfig(low=self.s.story_sim_low, auto=self.s.story_sim_auto, fallback=self.s.story_sim))
+                       DedupConfig(low=self.s.story_sim_low, fallback=self.s.story_sim))
 
     # --- ленты: пул новостей × 8 профилей через Ranker, индексы в памяти
     async def rank_pool(self) -> dict:
@@ -206,7 +206,7 @@ class Bench:
             await d.assign(a, parse_time(a["published_at"]), va, news_text(a), find_duplicate=False)
             root = await d.assign(b, parse_time(b["published_at"]), vb, news_text(b), find_duplicate=True)
             same = root == a["id"]
-            how = "auto" if d.stats.auto else "llm" if d.stats.llm_calls else "fallback" if d.stats.fallback else "no_candidates"
+            how = "llm" if d.stats.llm_calls else "fallback" if d.stats.fallback else "no_candidates"
             cases.append({"id": case["id"], "a": a["id"], "b": b["id"], "cosine": round(float(va @ vb), 3),
                           "expected_same": case["same"], "got_same": same, "decided_by": how,
                           "pass": same == case["same"], "note": case["note"]})

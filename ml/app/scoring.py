@@ -8,6 +8,7 @@ import math
 from dataclasses import dataclass
 from datetime import datetime
 
+from .markets import MARKETS, market_matches
 from .taxonomy import FACTOR_TITLE, role_weight
 
 # Веса компонент: казначею и финдиректору важнее макрофакторы, гендиректору и собственнику — своя отрасль.
@@ -77,17 +78,27 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
 
     sector_score = 0.0
     sections = e.get("okved_sections") or []
-    if f.get("okved_division") in (e.get("okved_divisions") or []):
+    markets = e.get("markets")
+    if markets is not None:
+        # Разметка с рынками (rank-v5): совпадение по группе ОКВЭД компании, без широкого совпадения по разделу —
+        # оно давало 0,7 рознице одежды за новость об «АвтоВАЗе» (оба в разделе G).
+        own = market_matches(f.get("okved_code", ""), markets)
+        if own:
+            sector_score = 1.0
+            reasons.append(f"событие на рынке «{MARKETS[own[0]][0]}»: ваш вид деятельности — {f.get('okved_name', '')}")
+    elif f.get("okved_division") in (e.get("okved_divisions") or []):
         sector_score = 1.0
         reasons.append("событие касается вашей отрасли: " + f.get("okved_name", ""))
     elif f.get("okved_section") in sections:
         sector_score = 0.7
         reasons.append("событие касается вашего сектора: " + f.get("okved_section_name", ""))
-    else:
+    if sector_score == 0:
         recipient = f.get("recipient_sections") or {}
         sender = f.get("sender_sections") or {}
         group = f.get("group_sections") or []
-        for s in sections:
+        # У контрагентов известен только раздел. Раздел G (торговля) есть у платежей почти любого оптовика,
+        # по нему рынки внутри торговли не различить: для разметки с рынками он не считается.
+        for s in sections if markets is None else [s for s in sections if s != "G"]:
             share = recipient.get(s, 0)
             if share >= 0.15:
                 sector_score = max(sector_score, 0.5)

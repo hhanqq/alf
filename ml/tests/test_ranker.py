@@ -8,6 +8,7 @@ import pytest
 
 from app.classifier import Classifier, validate
 from app.llm import Budget, LLMError, Usage
+from app.dedup import SYSTEM as DEDUP_SYSTEM
 from app.dedup import DedupConfig, Deduper
 from app.ranker import Ranker
 from app.scoring import SemanticRange
@@ -43,11 +44,13 @@ class FakeLLM:
             err = LLMError("down")
             err.usage = Usage(model, 10, 0, 0.01)
             raise err
+        if system == DEDUP_SYSTEM:  # кандидат в дубли есть только у перепечаток в этих тестах
+            return {"duplicate_of": 1}, Usage(model, 200, 5, 0.001)
         if "футбол" in user.lower():
             raw = {"relevant": False, "event_type": "other", "factors": [], "importance": 0}
         else:
             raw = {"relevant": True, "event_type": "monetary_policy", "factors": ["key_rate", "nonsense"],
-                   "okved_divisions": ["64"], "countries": ["КНР", "Россия"], "currencies": ["cny", "RUB"],
+                   "markets": ["finance", "nonsense"], "countries": ["КНР", "Россия"], "currencies": ["cny", "RUB"],
                    "importance": 0.9,
                    "entities": [{"name": "Банк России", "type": "regulator"}, {"name": "Банк России", "type": "x"}],
                    "key_facts": [] if self.no_facts else ["Ставка сохранена на уровне 14%."]}
@@ -88,8 +91,9 @@ def test_rank_llm():
     e = first["enrichment"]
     assert e["factors"] == ["key_rate"]  # неизвестный фактор отброшен
     assert e["countries"] == ["КИТАЙ"] and e["currencies"] == ["CNY"]
-    assert e["okved_divisions"] == [64] and e["okved_sections"] == ["K"]
-    assert e["model"] == "m1" and e["prompt_version"] == "rank-v4"
+    # Классы и разделы выводятся из рынка, а не пишутся моделью; неизвестный рынок отброшен.
+    assert e["markets"] == ["finance"] and e["okved_divisions"] == [64, 65, 66] and e["okved_sections"] == ["K"]
+    assert e["model"] == "m1" and e["prompt_version"] == "rank-v5"
     assert e["key_facts"] == ["Ставка сохранена на уровне 14%."]
     assert e["entities"] == [{"name": "Банк России", "type": "regulator"}]  # дубль сущности убран
     assert dup["status"] == "ranked" and dup["duplicate_of"] == 1
@@ -99,7 +103,8 @@ def test_rank_llm():
     for m in first["matches"]:
         assert 0 < m["score"] <= 1 and m["score"] == m["breakdown"]["score"]
         assert m["breakdown"]["matched"][0]["ref"] == "feature:exposure.key_rate"
-    assert budget.calls == 3 and budget.spent_rub == pytest.approx(0.03)  # один вызов на новость
+    # разметка — по вызову на новость, плюс проверка перепечатки LLM
+    assert budget.calls == 4 and budget.spent_rub == pytest.approx(0.031)
 
     # Профиль с тем же хэшем не эмбеддится повторно; пересчёт ленты не размечает и не ищет дубль.
     emb.texts = []
@@ -108,7 +113,7 @@ def test_rank_llm():
     (res,) = run(r.rank({"profiles": [PROFILE], "news": [again]}))["results"]
     assert PROFILE["text"] not in emb.texts
     assert res["status"] == "ranked" and res["duplicate_of"] == 0 and res["matches"]
-    assert budget.calls == 3
+    assert budget.calls == 4
 
 
 def test_rank_llm_down_falls_back_to_rules():
@@ -201,10 +206,11 @@ def run_dedup(llm, cos, budget_rub=100):
     return asyncio.run(go()), d, budget
 
 
-def test_dedup_auto_without_llm():
+def test_dedup_high_cosine_still_checked_by_llm():
+    # «Курс на 23 октября» и «на 24 октября» — косинус 0,948, но это разные события: решает LLM.
     llm = DedupLLM(answer=0)
     root, d, _ = run_dedup(llm, 0.95)
-    assert root == 1 and llm.prompts == [] and d.stats.auto == 1
+    assert root == 0 and len(llm.prompts) == 1 and d.stats.llm_calls == 1
 
 
 def test_dedup_llm_decides_in_band():
@@ -234,3 +240,70 @@ def test_dedup_sees_same_batch_neighbour():
                                            news(2, "ЦБ сохранил ставку", 1)]}
     first, second = run(r.rank(req))["results"]
     assert first["duplicate_of"] == 0 and second["duplicate_of"] == 1
+
+
+# --- рынки вместо кодов ОКВЭД
+
+CLIENT_GROUPS = ["17.21", "27.12", "27.90", "33.12", "35.11", "41.20", "42.11", "42.12", "42.21", "42.99", "45.11",
+                 "45.19", "45.20", "45.31", "46.21", "46.31", "46.32", "46.33", "46.34", "46.35", "46.38", "46.43",
+                 "46.46", "46.49", "46.51", "46.52", "46.69", "46.71", "46.72", "46.73", "46.74", "46.75", "46.90",
+                 "47.30", "47.71", "49.4", "49.41", "52.29", "56.10", "62.01", "64.20", "64.91", "64.99", "68.20",
+                 "68.3", "71.12", "73.11", "80.20"]  # все группы ОКВЭД 115 клиентов кейса
+
+
+def test_markets_cover_clients():
+    from app.markets import MARKETS, market_matches
+    missing = [g for g in CLIENT_GROUPS if not market_matches(g, list(MARKETS))]
+    assert missing == []
+
+
+def test_market_matches_by_group_not_class():
+    from app.markets import market_matches
+    assert market_matches("46.71.2", ["fuel"]) == ["fuel"]
+    assert market_matches("46.21", ["fuel"]) == []  # оптовик зерна — не рынок топлива, хотя тоже класс 46
+    assert market_matches("46.21", ["grain", "food"]) == ["grain"]
+    assert market_matches("47.71", ["auto"]) == []  # «АвтоВАЗ» не задевает розницу одежды
+
+
+def test_sector_by_markets():
+    from app.scoring import SemanticRange, ScoreInput, score
+    now = datetime.now(timezone.utc)
+    f = {"okved_code": "46.71.2", "okved_name": "Торговля оптовая моторным топливом", "okved_division": 46,
+         "okved_section": "G", "exposures": [], "recipient_sections": {"G": 0.6}}
+    sem = SemanticRange(0.45, 0.6)
+
+    def sector(e):
+        return score(ScoreInput({"factors": [], "importance": 0.5, **e}, 0.0, 1.0, now), f, "ceo", now, sem)[0]
+
+    fuel = sector({"markets": ["fuel"], "okved_sections": ["B", "C", "D", "G", "H"]})
+    assert fuel["components"]["sector"] == 1 and "рынке «нефть, газ, уголь и моторное топливо»" in fuel["reasons"][0]
+    # Новость о другом рынке торговли: ни совпадения по разделу G, ни по контрагентам из G.
+    other = sector({"markets": ["auto"], "okved_sections": ["C", "G"], "okved_divisions": [29, 45]})
+    assert other["components"]["sector"] == 0
+    # Старая разметка без рынков — прежнее правило по классу.
+    old = sector({"okved_divisions": [46], "okved_sections": ["G"]})
+    assert old["components"]["sector"] == 1
+
+
+def test_llm_unavailable_returns_503():
+    from app.classifier import Classifier
+    from app.llm import LLMUnavailable
+
+    class DownLLM:
+        configured = True
+
+        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+            raise LLMUnavailable("HTTP 503")
+
+    c = Classifier(DownLLM(), Budget(100), "m1", "m2")
+    with pytest.raises(LLMUnavailable):  # /v1/rank ответит 503, пачка вернётся в очередь
+        run(c.classify(news(1, "Банк России сохранил ставку", 1)))
+
+    class BadJSON:
+        configured = True
+
+        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+            raise LLMError("bad json")
+
+    e = run(Classifier(BadJSON(), Budget(100), "m1", "m2").classify(news(1, "Банк России сохранил ставку", 1)))
+    assert e["prompt_version"] == "rules-v1:llm_error"  # ответ не разобрать — правила с видимой меткой

@@ -104,7 +104,7 @@ make reset                                  # удалить БД
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | `alf` / `5432` | БД, порт на хосте открыт только для 127.0.0.1 |
 | `EMBEDDINGS_PORT` | `8081` | порт TEI на хосте (127.0.0.1) |
 | `QDRANT_PORT` | `6333` | порт Qdrant на хосте (127.0.0.1) |
-| `STORY_SIM_LOW`, `STORY_SIM_AUTO`, `STORY_SIM` | `0.70`, `0.92`, `0.82` | склейка в сюжет (косинус bge-m3): кандидаты, дубль без LLM, порог без LLM; между LOW и AUTO решает LLM (`DEDUP_MODELS`) |
+| `STORY_SIM_LOW`, `STORY_SIM` | `0.70`, `0.82` | склейка в сюжет (косинус bge-m3): кандидаты от LOW, дубль решает LLM (`DEDUP_MODELS`); без LLM — дубль от `STORY_SIM` |
 | `RRF_K` | `60` | константа RRF гибридного поиска по аналитике банка (BM25 + векторный, веса равные) |
 | `SEMANTIC_LOW`, `SEMANTIC_HIGH` | `0.45`, `0.60` | нормировка семантической близости новости к профилю |
 | `CLASSIFY_MODEL`, `CLASSIFY_FALLBACK_MODEL` | `google/gemma-4-26b-a4b-it`, `z-ai/glm-5.3-flash` | модели LLM-разметки новостей в `/v1/rank` |

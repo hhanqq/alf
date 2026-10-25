@@ -11,16 +11,15 @@ import logging
 import re
 
 from . import rules
-from .llm import LLM, Budget, LLMError, BudgetExceeded
-from .taxonomy import (COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES,
-                       OKVED_SECTIONS, section_of)
+from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable
+from .markets import MARKET_LINES, MARKETS, market_okved
+from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rank-v4"
+PROMPT_VERSION = "rank-v5"
 
 _FACTOR_LINES = "\n".join(f"- {f}: {t}" for f, t in FACTOR_TITLE.items())
-_SECTION_LINES = "\n".join(f"- {s}: {t}" for s, t in OKVED_SECTIONS.items())
 
 _ROLE = """Ты — аналитик корпоративного банка. Размечаешь новость для ленты руководителей крупного бизнеса
 (собственник, гендиректор, финдиректор, главбух, казначей). Отвечай только JSON-объектом, без пояснений.
@@ -52,12 +51,13 @@ SYSTEM = _ROLE + f"""
   только если новость про налоговую, таможенную или санкционную политику в целом, без конкретного рынка.
   ФАКТОРЫ:
 {_FACTOR_LINES}
-- okved_sections: буквы разделов ОКВЭД2 отраслей, которых напрямую касается событие (не больше 4):
-{_SECTION_LINES}
-- okved_divisions: классы ОКВЭД2 (две первые цифры кода, числами), которых напрямую касается событие, не больше 6.
-  Примеры: 01 растениеводство, 10 пищевая промышленность, 19 нефтепереработка, 24 металлургия, 35 электроэнергетика,
-  41-43 строительство, 45 торговля автомобилями, 46 оптовая торговля, 47 розница, 49 сухопутный транспорт,
-  52 складирование и логистика, 56 общепит, 64 банки, 68 недвижимость.
+- markets: 0–3 кода из списка РЫНКИ — рынки, где из-за события меняются цены, спрос, поставки или правила для
+  компаний этого рынка (производителей, оптовиков, розницы, смежных услуг). Не место события и не отрасль
+  участника: запрет экспорта сахара — food; повышение акцизов на пиво — drinks; новые правила ипотеки — housing;
+  пожар на складе транспортной компании без последствий для поставок — []. Если relevant=false или событие
+  касается экономики в целом (ставка, курс, бюджет) без конкретного рынка — [].
+  РЫНКИ:
+{MARKET_LINES}
 - countries: иностранные государства, которых касается событие, ЗАГЛАВНЫМИ по-русски, как в таможенной статистике:
   КИТАЙ, ТУРЦИЯ, ОАЭ, ИНДИЯ, КАЗАХСТАН, БЕЛАРУСЬ, ЮЖНАЯ КОРЕЯ, ГОНКОНГ, США, ГЕРМАНИЯ. Россию не указывай.
 - currencies: коды ISO 4217 валют, о которых идёт речь (CNY, USD, EUR, TRY, AED ...). Рубль (RUB) не указывай.
@@ -88,15 +88,14 @@ EVENT_TYPE_ALIASES = {
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
-    "required": ["impact", "relevant", "event_type", "factors", "okved_sections", "okved_divisions", "countries",
-                 "currencies", "commodities", "importance", "key_facts", "entities"],
+    "required": ["impact", "relevant", "event_type", "factors", "markets", "countries", "currencies", "commodities",
+                 "importance", "key_facts", "entities"],
     "properties": {
         "impact": {"type": "string"},
         "relevant": {"type": "boolean"},
         "event_type": {"type": "string", "enum": EVENT_TYPES},
         "factors": {"type": "array", "items": {"type": "string", "enum": FACTORS}},
-        "okved_sections": {"type": "array", "items": {"type": "string", "enum": list(OKVED_SECTIONS)}},
-        "okved_divisions": {"type": "array", "items": {"type": "integer"}},
+        "markets": {"type": "array", "items": {"type": "string", "enum": list(MARKETS)}},
         "countries": {"type": "array", "items": {"type": "string"}},
         "currencies": {"type": "array", "items": {"type": "string"}},
         "commodities": {"type": "array", "items": {"type": "string"}},
@@ -143,7 +142,7 @@ def validate(raw: dict, model: str) -> dict:
     """Приводит ответ модели к контракту: только значения словарей, массивы — не null."""
     e = rules.empty_enrichment(model, PROMPT_VERSION)
     impact = raw.get("impact")
-    e["impact"] = impact.strip()[:300] if isinstance(impact, str) else ""
+    e["impact"] = impact.strip() if isinstance(impact, str) else ""
     e["relevant"] = bool(raw.get("relevant"))
     et = raw.get("event_type")
     et = EVENT_TYPE_ALIASES.get(et, et)
@@ -156,22 +155,9 @@ def validate(raw: dict, model: str) -> dict:
             factors.append(f)
     e["factors"] = factors
 
-    divisions = []
-    for d in raw.get("okved_divisions") or []:
-        try:
-            d = int(str(d).strip()[:2])
-        except ValueError:
-            continue
-        if 1 <= d <= 99 and section_of(d) and d not in divisions:
-            divisions.append(d)
-    e["okved_divisions"] = divisions[:6]
-    sections = [s.upper() for s in _str_list(raw.get("okved_sections"), 8) if s.upper() in OKVED_SECTIONS]
-    # Раздел следует из класса: дополняем, чтобы сравнение по разделу не теряло совпадений.
-    for d in e["okved_divisions"]:
-        s = section_of(d)
-        if s not in sections:
-            sections.append(s)
-    e["okved_sections"] = sections
+    e["markets"] = [m for m in _str_list(raw.get("markets"), 6) if m in MARKETS][:3] if e["relevant"] else []
+    # Разделы и классы — из рынков: их хранит backend, по разделам сравниваются контрагенты компании.
+    e["okved_sections"], e["okved_divisions"] = market_okved(e["markets"])
 
     countries = []
     for c in _str_list(raw.get("countries"), 10):
@@ -213,12 +199,17 @@ class Classifier:
         self.body_chars = body_chars
 
     async def classify(self, news: dict) -> dict:
-        """Разметка новости. LLM недоступна или кончился лимит — правила, никогда не исключение."""
+        """Разметка новости.
+
+        Обе модели недоступны (сеть, таймаут, 429, 5xx) — LLMUnavailable: /v1/rank ответит 503, backend вернёт пачку
+        в очередь без списания попытки, и новость разметит LLM, когда шлюз оживёт. Правила вместо LLM — только
+        по исчерпании дневного лимита (prompt_version …:budget) и при ответе модели, который не разобрать
+        (…:llm_error): так плохая новость не застрянет в очереди навсегда. Обе метки видны в разметке."""
         if not self.llm.configured:
             return rules.enrich(news)
         raw, model, budget_hit = await self._call(news, SYSTEM, user_prompt(news, self.body_chars), SCHEMA, 900)
         if raw is None:
-            return self._by_rules(news, budget=budget_hit)
+            return self._by_rules(news, "budget" if budget_hit else "llm_error")
         e = validate(raw, model)
         if e["relevant"] and not e["key_facts"]:
             e["key_facts"] = rules.enrich(news)["key_facts"]  # модель не выписала факты — первые предложения лида
@@ -226,9 +217,11 @@ class Classifier:
 
     async def _call(self, news: dict, system: str, prompt: str, schema: dict,
                     max_tokens: int) -> tuple[dict | None, str, bool]:
-        """Вызов с запасной моделью. Возвращает (ответ или None, модель, исчерпан ли бюджет)."""
+        """Вызов с запасной моделью. Возвращает (ответ или None, модель, исчерпан ли бюджет).
+        Все модели недоступны — LLMUnavailable."""
         if self.budget.exhausted():
             return None, "", True
+        unavailable: LLMUnavailable | None = None
         for model in self.models:
             try:
                 raw, usage = await self.llm.chat_json(model, system, prompt, max_tokens=max_tokens, schema=schema)
@@ -239,18 +232,25 @@ class Classifier:
                 self.budget.exhaust()  # ключ исчерпан целиком: до сброса не тратим время на вызовы
                 log.warning("news %s: budget exceeded at gateway", news.get("id"))
                 return None, model, True
+            except LLMUnavailable as err:
+                self._spend(err)
+                log.warning("news %s with %s: unavailable: %s", news.get("id"), model, err)
+                unavailable = unavailable or err
+                continue
             except LLMError as err:
                 self._spend(err)
                 log.warning("news %s with %s: %s", news.get("id"), model, err)
             except Exception:  # неожиданный ответ шлюза не должен ронять всю пачку
                 log.exception("news %s with %s", news.get("id"), model)
+            unavailable = None  # модель ответила, но ответ не разобрать — дело в новости, а не в шлюзе
+        if unavailable is not None:
+            raise unavailable
         return None, "", False
 
     @staticmethod
-    def _by_rules(news: dict, budget: bool) -> dict:
+    def _by_rules(news: dict, reason: str) -> dict:
         e = rules.enrich(news)
-        if budget:
-            e["prompt_version"] = rules.PROMPT_VERSION + ":budget"
+        e["prompt_version"] = f"{rules.PROMPT_VERSION}:{reason}"
         return e
 
     def _spend(self, err: LLMError) -> None:

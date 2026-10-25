@@ -50,11 +50,10 @@ class Settings:
     # Дневной лимит на разборы и чат; вместе с разметкой — не больше 500 ₽ ключа.
     insight_daily_budget_rub: float = field(default_factory=lambda: _float("INSIGHT_DAILY_BUDGET_RUB", 350))
 
-    # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль без LLM от STORY_SIM_AUTO,
-    # между ними решает LLM (DEDUP_MODELS); без LLM — дубль от STORY_SIM.
+    # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
+    # без LLM — дубль от STORY_SIM.
     story_sim: float = field(default_factory=lambda: _float("STORY_SIM", 0.82))
     story_sim_low: float = field(default_factory=lambda: _float("STORY_SIM_LOW", 0.70))
-    story_sim_auto: float = field(default_factory=lambda: _float("STORY_SIM_AUTO", 0.92))
     dedup_models: str = field(default_factory=lambda: _env("DEDUP_MODELS", "google/gemma-4-26b-a4b-it,z-ai/glm-5.3-flash"))
     story_window_h: float = field(default_factory=lambda: _float("STORY_WINDOW_H", 72))
     # Нормировка semantic: косинус bge-m3 новости и профиля ниже low — 0, выше high — 1.

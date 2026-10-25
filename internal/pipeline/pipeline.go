@@ -237,17 +237,18 @@ func (p *Pipeline) saveEnrichment(ctx context.Context, newsID int64, e mlapi.Enr
 	}
 	_, err := p.db.Exec(ctx, `
 		INSERT INTO news_enrichment (news_id, relevant, event_type, okved_sections, okved_divisions, entities,
-			countries, currencies, commodities, factors, key_facts, importance, model, prompt_version)
-		VALUES ($1, $2, nullif($3, ''), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+			countries, currencies, commodities, factors, key_facts, importance, model, prompt_version, markets, impact)
+		VALUES ($1, $2, nullif($3, ''), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, nullif($16, ''))
 		ON CONFLICT (news_id) DO UPDATE SET relevant = EXCLUDED.relevant, event_type = EXCLUDED.event_type,
 			okved_sections = EXCLUDED.okved_sections, okved_divisions = EXCLUDED.okved_divisions,
+			markets = EXCLUDED.markets, impact = EXCLUDED.impact,
 			entities = EXCLUDED.entities, countries = EXCLUDED.countries, currencies = EXCLUDED.currencies,
 			commodities = EXCLUDED.commodities, factors = EXCLUDED.factors, key_facts = EXCLUDED.key_facts,
 			importance = EXCLUDED.importance, model = EXCLUDED.model,
 			prompt_version = EXCLUDED.prompt_version, created_at = now()`,
 		newsID, relevant, e.EventType, nonNil(e.OkvedSections), divisions, entities,
 		nonNil(e.Countries), nonNil(e.Currencies), nonNil(e.Commodities), nonNil(e.Factors), facts,
-		clamp01(e.Importance), e.Model, e.PromptVersion)
+		clamp01(e.Importance), e.Model, e.PromptVersion, e.Markets, e.Impact)
 	if err != nil {
 		return fmt.Errorf("save enrichment %d: %w", newsID, err)
 	}
@@ -371,7 +372,8 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 	rows, err := p.db.Query(ctx, `
 		SELECT n.id, n.title, coalesce(n.summary, ''), n.source_id, coalesce(n.published_at, n.fetched_at), s.trust, n.story_id,
 			coalesce(e.event_type, ''), e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,
-			e.commodities, coalesce(e.importance, 0), coalesce(e.model, ''), coalesce(e.prompt_version, '')
+			e.commodities, coalesce(e.importance, 0), coalesce(e.model, ''), coalesce(e.prompt_version, ''),
+			e.markets, coalesce(e.impact, '')
 		FROM news n
 		JOIN sources s ON s.id = n.source_id
 		JOIN news_enrichment e ON e.news_id = n.id
@@ -393,7 +395,7 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 		)
 		err := r.Scan(&it.ID, &it.Title, &it.Summary, &it.Source, &it.PublishedAt, &trust, &it.storyID,
 			&e.EventType, &e.Factors, &e.OkvedSections, &divisions, &e.Countries, &e.Currencies,
-			&e.Commodities, &imp, &e.Model, &e.PromptVersion)
+			&e.Commodities, &imp, &e.Model, &e.PromptVersion, &e.Markets, &e.Impact)
 		it.Trust = float64(trust)
 		e.Importance = float64(imp)
 		e.Relevant = true

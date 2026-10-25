@@ -5,9 +5,9 @@
 внутри чужого сюжета, а пропуск backend ещё ловит по simhash заголовка. Поэтому:
 
 1. кандидаты — до трёх новостей в окне 72 ч с косинусом ≥ LOW;
-2. лучший кандидат с косинусом ≥ AUTO — почти дословная перепечатка, дубль без LLM;
-3. иначе один вызов LLM (Gemma) с новостью и кандидатами: то же ли это событие;
-4. LLM недоступна или кончился лимит разметки — прежнее правило: дубль, если косинус ≥ FALLBACK.
+2. один вызов LLM (Gemma) с новостью и кандидатами: то же ли это событие. Верхнего порога «дубль без LLM» нет:
+   «курс доллара на 23 октября — 81,13» и «…на 24 октября — 80,54» дают косинус 0,948, а это разные события;
+3. LLM недоступна или кончился лимит разметки — прежнее правило: дубль, если косинус ≥ FALLBACK.
 """
 
 import logging
@@ -34,7 +34,6 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["duplica
 @dataclass
 class DedupConfig:
     low: float = 0.70  # ниже — не кандидат
-    auto: float = 0.92  # выше — дубль без LLM
     fallback: float = 0.82  # порог без LLM (нет ключа, ошибка, лимит)
     candidates: int = 3
 
@@ -43,7 +42,6 @@ class DedupConfig:
 class DedupStats:
     checked: int = 0  # новостей с поиском дубля
     with_candidates: int = 0
-    auto: int = 0
     llm_calls: int = 0
     llm_duplicates: int = 0
     fallback: int = 0
@@ -68,9 +66,6 @@ class Deduper:
         return root
 
     async def _decide(self, text: str, cands: list[Candidate]) -> int:
-        if cands[0].score >= self.cfg.auto:
-            self.stats.auto += 1
-            return cands[0].root
         if self.llm.configured and not self.budget.exhausted():
             verdict = await self._ask(text, cands)
             if verdict is not None:

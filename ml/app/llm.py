@@ -20,6 +20,10 @@ class LLMError(Exception):
     usage: "Usage | None" = None  # расход неудачного вызова: деньги за попытки уже списаны
 
 
+class LLMUnavailable(LLMError):
+    """Шлюз или модель недоступны: сеть, таймаут, 429, 5xx. Ответ по существу не получен."""
+
+
 class BudgetExceeded(LLMError):
     pass
 
@@ -124,16 +128,17 @@ class LLM:
                     r = await self.http.post(self.base_url + "/chat/completions", json=body,
                                              headers={"Authorization": "Bearer " + self.api_key})
             except httpx.HTTPError as e:
-                last = LLMError(f"{model}: {type(e).__name__}")
+                last = LLMUnavailable(f"{model}: {type(e).__name__}")
                 continue
             if r.status_code != 200:
                 text = r.text[:300]
                 if "budget" in text.lower():
                     last = BudgetExceeded(f"{model}: {text}")
                     break
-                last = LLMError(f"{model}: HTTP {r.status_code}: {text}")
                 if r.status_code in (429, 500, 502, 503, 504):
+                    last = LLMUnavailable(f"{model}: HTTP {r.status_code}: {text}")
                     continue
+                last = LLMError(f"{model}: HTTP {r.status_code}: {text}")
                 break
             data = r.json()
             u = data.get("usage") or {}

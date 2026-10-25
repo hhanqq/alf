@@ -16,7 +16,7 @@ from .classifier import Classifier
 from .config import Settings
 from .dedup import DedupConfig, Deduper
 from .embed import Embedder
-from .llm import LLM, Budget
+from .llm import LLM, Budget, LLMUnavailable
 from .qdrant import Qdrant, QdrantError
 from .ranker import Ranker
 from .scoring import SemanticRange
@@ -48,7 +48,7 @@ def build(s: Settings) -> dict:
     classifier = Classifier(llm, rank_budget, s.classify_model, s.classify_fallback_model, s.classify_body_chars)
     # Проверка дублей LLM — часть разметки ленты и тратит тот же дневной лимит.
     dedup = Deduper(stories, llm, rank_budget, _models(s.dedup_models),
-                    DedupConfig(low=s.story_sim_low, auto=s.story_sim_auto, fallback=s.story_sim))
+                    DedupConfig(low=s.story_sim_low, fallback=s.story_sim))
     ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles)
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
@@ -107,8 +107,8 @@ async def rank(request: Request) -> Response:
     req = await request.json()
     try:
         resp = await c["ranker"].rank(req)
-    except (httpx.HTTPError, QdrantError) as e:
-        # Эмбеддинги или Qdrant недоступны: ошибка вернёт пачку в очередь без списания попытки.
+    except (httpx.HTTPError, QdrantError, LLMUnavailable) as e:
+        # Эмбеддинги, Qdrant или LLM недоступны: ошибка вернёт пачку в очередь без списания попытки.
         log.error("rank: %s", e)
         return JSONResponse({"error": str(e)}, status_code=503)
     ranked = sum(r["status"] == "ranked" for r in resp["results"])

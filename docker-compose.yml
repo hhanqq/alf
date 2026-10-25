@@ -125,11 +125,9 @@ services:
       CLASSIFY_FALLBACK_MODEL: ${CLASSIFY_FALLBACK_MODEL:-z-ai/glm-5.3-flash}
       RANK_DAILY_BUDGET_RUB: ${RANK_DAILY_BUDGET_RUB:-100}
       INSIGHT_DAILY_BUDGET_RUB: ${INSIGHT_DAILY_BUDGET_RUB:-350}
-      # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль без LLM от STORY_SIM_AUTO, между ними решает LLM;
-      # без LLM (ошибка, лимит) — дубль от STORY_SIM.
+      # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль решает LLM; без LLM (ошибка, лимит) — дубль от STORY_SIM.
       STORY_SIM: ${STORY_SIM:-0.82}
       STORY_SIM_LOW: ${STORY_SIM_LOW:-0.70}
-      STORY_SIM_AUTO: ${STORY_SIM_AUTO:-0.92}
       RRF_K: ${RRF_K:-60}
       SEMANTIC_LOW: ${SEMANTIC_LOW:-0.45}
       SEMANTIC_HIGH: ${SEMANTIC_HIGH:-0.60}
