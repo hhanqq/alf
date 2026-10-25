@@ -107,7 +107,7 @@ make reset                                  # удалить БД
 | `STORY_SIM_LOW`, `STORY_SIM` | `0.70`, `0.82` | склейка в сюжет (косинус bge-m3): кандидаты от LOW, дубль решает LLM (`DEDUP_MODELS`); без LLM — дубль от `STORY_SIM` |
 | `RRF_K` | `60` | константа RRF гибридного поиска по аналитике банка (BM25 + векторный, веса равные) |
 | `SEMANTIC_LOW`, `SEMANTIC_HIGH` | `0.45`, `0.60` | нормировка семантической близости новости к профилю |
-| `CLASSIFY_MODEL`, `CLASSIFY_FALLBACK_MODEL` | `google/gemma-4-26b-a4b-it`, `z-ai/glm-5.3-flash` | модели LLM-разметки новостей в `/v1/rank` |
+| `CLASSIFY_MODEL`, `CLASSIFY_FALLBACK_MODEL` | `deepseek/deepseek-v4.1-flash`, `z-ai/glm-5.3-flash` | модели LLM-разметки новостей в `/v1/rank` |
 | `RANK_DAILY_BUDGET_RUB`, `INSIGHT_DAILY_BUDGET_RUB` | `100`, `350` | дневные лимиты ML внутри общих 500 ₽: разметка (дальше — правилами) и разборы с чатом (дальше — ошибка) |
 | `PLAN_MODELS`, `DRAFT_MODELS`, `VERIFY_MODELS`, `CHAT_MODELS` | см. `ml/app/config.py` | модели агента через запятую: основная и запасные |
 | `PROFILE_MIN_REVENUE` | `15000000000` | порог выручки для профилирования |
@@ -220,7 +220,7 @@ ML-сервис — отдельный HTTP-сервис на любом сте�
         "entities": [{"name": "Правительство РФ", "type": "government"}],
         "key_facts": ["Запрет на экспорт бензина продлён до 31 декабря."],
         "importance": 0.8,
-        "model": "google/gemma-4-26b-a4b-it",
+        "model": "deepseek/deepseek-v4.1-flash",
         "prompt_version": "rank-v1"
       },
       "matches": [
@@ -467,8 +467,8 @@ LLM — OpenAI-совместимый шлюз `LLM_BASE_URL` (по умолча
 
 | Модель | Использование в `ml/` |
 |---|---|
-| `google/gemma-4-26b-a4b-it` | разметка в `/v1/rank`: один вызов на новость |
-| `deepseek/deepseek-v4.1-flash` | агент и чат: план, черновик, самопроверка, ответ |
+| `google/gemma-4-26b-a4b-it` | не используется: при строгой схеме ответа 9 из 88 разметок со значениями вне словарей |
+| `deepseek/deepseek-v4.1-flash` | разметка и склейка в `/v1/rank`; агент и чат: план, отбор, черновик, самопроверка, ответ |
 | `z-ai/glm-5.3-flash` | запасная для разметки и агента |
 | `qwen/qwen3.6-35b-a3b` | не используется |
 | `qwen/qwen3-vl-30b-a3b-instruct` | распознавание сканов аналитики (своё OCR, если понадобится) |

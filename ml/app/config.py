@@ -34,7 +34,7 @@ class Settings:
 
     llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL", "https://changellenge.up.railway.app/v1"))
     llm_api_key: str = field(default_factory=lambda: os.environ.get("LLM_API_KEY", ""))
-    classify_model: str = field(default_factory=lambda: _env("CLASSIFY_MODEL", "google/gemma-4-26b-a4b-it"))
+    classify_model: str = field(default_factory=lambda: _env("CLASSIFY_MODEL", "deepseek/deepseek-v4.1-flash"))
     classify_fallback_model: str = field(default_factory=lambda: _env("CLASSIFY_FALLBACK_MODEL", "z-ai/glm-5.3-flash"))
     classify_body_chars: int = field(default_factory=lambda: _int("CLASSIFY_BODY_CHARS", 0))  # 0 — новость целиком
     llm_concurrency: int = field(default_factory=lambda: _int("LLM_CONCURRENCY", 8))
@@ -54,7 +54,7 @@ class Settings:
     # без LLM — дубль от STORY_SIM.
     story_sim: float = field(default_factory=lambda: _float("STORY_SIM", 0.82))
     story_sim_low: float = field(default_factory=lambda: _float("STORY_SIM_LOW", 0.70))
-    dedup_models: str = field(default_factory=lambda: _env("DEDUP_MODELS", "google/gemma-4-26b-a4b-it,z-ai/glm-5.3-flash"))
+    dedup_models: str = field(default_factory=lambda: _env("DEDUP_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))
     story_window_h: float = field(default_factory=lambda: _float("STORY_WINDOW_H", 72))
     # Нормировка semantic: косинус bge-m3 новости и профиля ниже low — 0, выше high — 1.
     semantic_low: float = field(default_factory=lambda: _float("SEMANTIC_LOW", 0.45))

@@ -72,19 +72,6 @@ SYSTEM = _ROLE + f"""
   Если relevant=false — [].
 """
 
-# Значения, которые модель путает между словарями ФАКТОРЫ и ТИПЫ.
-FACTOR_ALIASES = {
-    "trade": "trade_sanctions", "sanctions": "trade_sanctions", "tax": "tax_regulation", "regulation": "tax_regulation",
-    "prices": "inflation", "monetary_policy": "key_rate", "budget": "budget_gov", "labor": "labor_market",
-    "demand": "consumer_demand", "markets": "finance", "tariffs": "logistics", "oil": "oil_fuel", "fuel": "oil_fuel",
-}
-EVENT_TYPE_ALIASES = {
-    "key_rate": "monetary_policy", "inflation": "prices", "tax_regulation": "tax", "trade_sanctions": "trade",
-    "budget_gov": "budget", "labor_market": "labor", "consumer_demand": "demand", "finance": "markets",
-    "oil_fuel": "commodity_prices", "metals": "commodity_prices", "agro_food": "commodity_prices",
-    "construction": "industry", "real_estate": "industry", "energy": "tariffs", "logistics": "tariffs",
-}
-
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
@@ -144,16 +131,10 @@ def validate(raw: dict, model: str) -> dict:
     impact = raw.get("impact")
     e["impact"] = impact.strip() if isinstance(impact, str) else ""
     e["relevant"] = bool(raw.get("relevant"))
+    # Схема строгая: значение вне словаря — ошибка модели, его отбрасываем (без угадывания по алиасам).
     et = raw.get("event_type")
-    et = EVENT_TYPE_ALIASES.get(et, et)
     e["event_type"] = et if et in EVENT_TYPES else "other"
-
-    factors = []
-    for f in _str_list(raw.get("factors"), 16):
-        f = FACTOR_ALIASES.get(f.lower(), f.lower())
-        if f in FACTORS and f not in factors:
-            factors.append(f)
-    e["factors"] = factors
+    e["factors"] = [f for f in _str_list(raw.get("factors"), 16) if f in FACTORS]
 
     e["markets"] = [m for m in _str_list(raw.get("markets"), 6) if m in MARKETS][:3] if e["relevant"] else []
     # Разделы и классы — из рынков: их хранит backend, по разделам сравниваются контрагенты компании.

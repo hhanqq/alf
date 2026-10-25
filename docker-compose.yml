@@ -121,7 +121,7 @@ services:
       EMBEDDINGS_URL: http://embeddings
       # Qdrant: кэш эмбеддингов, индекс аналитики (гибрид bge-m3 + BM25) и индекс сюжетов — переживают рестарт.
       QDRANT_URL: http://qdrant:6333
-      CLASSIFY_MODEL: ${CLASSIFY_MODEL:-google/gemma-4-26b-a4b-it}
+      CLASSIFY_MODEL: ${CLASSIFY_MODEL:-deepseek/deepseek-v4.1-flash}
       CLASSIFY_FALLBACK_MODEL: ${CLASSIFY_FALLBACK_MODEL:-z-ai/glm-5.3-flash}
       RANK_DAILY_BUDGET_RUB: ${RANK_DAILY_BUDGET_RUB:-100}
       INSIGHT_DAILY_BUDGET_RUB: ${INSIGHT_DAILY_BUDGET_RUB:-350}
