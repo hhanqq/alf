@@ -107,6 +107,7 @@ def empty_enrichment(model: str, prompt_version: str) -> dict:
         "relevant": False, "event_type": "other", "factors": [], "okved_sections": [], "okved_divisions": [],
         "countries": [], "currencies": [], "commodities": [], "entities": [], "key_facts": [],
         "importance": 0.0, "model": model, "prompt_version": prompt_version,
+        "impact": "",  # механизм влияния своими словами — только у LLM-разметки; backend пока не хранит
     }
 
 

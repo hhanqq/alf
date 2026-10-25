@@ -17,7 +17,7 @@ from .taxonomy import (COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE,
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rank-v3"
+PROMPT_VERSION = "rank-v4"
 
 _FACTOR_LINES = "\n".join(f"- {f}: {t}" for f, t in FACTOR_TITLE.items())
 _SECTION_LINES = "\n".join(f"- {s}: {t}" for s, t in OKVED_SECTIONS.items())
@@ -29,10 +29,16 @@ _ROLE = """Ты — аналитик корпоративного банка. Р
 """
 
 SYSTEM = _ROLE + f"""
-Поля ответа:
-- relevant (bool): true — событие может повлиять на бизнес компаний: экономика, рынки, ставки, курсы, цены,
-  налоги и регулирование, отрасли, торговля и санкции, госзаказ, крупные компании. false — спорт, происшествия,
-  культура, политика без экономических последствий, светская хроника, погода без влияния на отрасли.
+Поля ответа, в этом порядке:
+- impact: одна фраза — чьи деньги и через что затрагивает событие: цены, издержки, спрос, поставки, курс, ставка,
+  налоги, регулирование, госзаказ. Только то, что следует из текста новости, без домыслов. Если такого механизма
+  в тексте нет — «экономических последствий в тексте нет».
+- relevant (bool): true — только если в impact назван конкретный механизм влияния на бизнес компаний: экономика,
+  рынки, ставки, курсы, цены, налоги и регулирование, отрасли, торговля и санкции, госзаказ, крупные компании.
+  false — спорт, культура, светская хроника, политика без экономических последствий, погода без влияния на отрасли.
+  Происшествия (аварии, пожары, обломки, ДТП, преступления) — false, если в тексте нет последствий для производства,
+  поставок или цен. Например: «обломки беспилотника повредили жилой дом» — false; «пожар остановил крупный НПЗ» —
+  true (выпадает выпуск топлива); «из-за аварии закрыт морской порт» — true (срываются поставки).
 - event_type: тип события, строго один код из списка ТИПЫ: {", ".join(EVENT_TYPES)}.
 - factors: факторы влияния на бизнес, строго коды из списка ФАКТОРЫ (это другой список, не ТИПЫ),
   ПО УБЫВАНИЮ значимости: первый — главный, о чём новость. Не добавляй факторы, упомянутые вскользь.
@@ -77,9 +83,11 @@ EVENT_TYPE_ALIASES = {
 
 SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["relevant", "event_type", "factors", "okved_sections", "okved_divisions", "countries", "currencies",
-                 "commodities", "importance", "key_facts", "entities"],
+    # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
+    "required": ["impact", "relevant", "event_type", "factors", "okved_sections", "okved_divisions", "countries",
+                 "currencies", "commodities", "importance", "key_facts", "entities"],
     "properties": {
+        "impact": {"type": "string"},
         "relevant": {"type": "boolean"},
         "event_type": {"type": "string", "enum": EVENT_TYPES},
         "factors": {"type": "array", "items": {"type": "string", "enum": FACTORS}},
@@ -130,6 +138,8 @@ def _country(name: str) -> str | None:
 def validate(raw: dict, model: str) -> dict:
     """Приводит ответ модели к контракту: только значения словарей, массивы — не null."""
     e = rules.empty_enrichment(model, PROMPT_VERSION)
+    impact = raw.get("impact")
+    e["impact"] = impact.strip()[:300] if isinstance(impact, str) else ""
     e["relevant"] = bool(raw.get("relevant"))
     et = raw.get("event_type")
     et = EVENT_TYPE_ALIASES.get(et, et)

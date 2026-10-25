@@ -16,6 +16,14 @@ PRODUCT_TITLES = {"loan": "кредиты", "deposit": "депозиты", "leas
                   "factoring": "факторинг", "salary_project": "зарплатный проект", "rko": "расчётно-кассовое обслуживание"}
 MARKET_TITLES = {"key_rate": "Ключевая ставка Банка России", "usd_rub": "Официальный курс доллара",
                  "eur_rub": "Официальный курс евро", "cny_rub": "Официальный курс юаня"}
+FORECAST_TITLES = {  # как taxonomy.IndicatorTitle в backend
+    "key_rate_eop": "ключевая ставка на конец года", "key_rate_avg": "средняя ключевая ставка за год",
+    "cpi_dec_dec": "инфляция (дек./дек.)", "usd_rub_eop": "курс доллара на конец года",
+    "cny_rub_eop": "курс юаня на конец года", "gdp_yoy": "рост ВВП", "investment_yoy": "динамика инвестиций",
+    "consumption_yoy": "рост потребления", "imports_yoy": "рост импорта",
+    "unemployment_eop": "безработица на конец года", "nominal_wages_yoy": "рост номинальных зарплат",
+    "retail_yoy": "рост розничного оборота",
+}
 
 
 def num(v: float) -> str:
@@ -69,8 +77,11 @@ class Sources:
     def forecast(self, f: dict) -> None:
         unit = "%" if f.get("unit") == "pct" else " ₽"
         note = f"; {f['note']}" if f.get("note") else ""
-        self.add(f["ref"], f"Прогноз Альфа-Банка: {f['indicator']} {f.get('period', '')} — {num(f['value'])}{unit} "
-                           f"(«{f.get('doc_title', '')}», с. {f.get('page', '')}{note})")
+        # Дата документа — чтобы модель могла сравнить прогноз с более ранними версиями во фрагментах обзоров.
+        date = f", {f['published_on']}" if f.get("published_on") else ""
+        title = FORECAST_TITLES.get(f["indicator"], f["indicator"])
+        self.add(f["ref"], f"Прогноз Альфа-Банка: {title}, {f.get('period', '')} — {num(f['value'])}{unit} "
+                           f"(«{f.get('doc_title', '')}»{date}, с. {f.get('page', '')}{note})")
 
     def market(self, m: dict) -> None:
         pts = m.get("points") or []

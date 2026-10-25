@@ -89,7 +89,7 @@ def test_rank_llm():
     assert e["factors"] == ["key_rate"]  # неизвестный фактор отброшен
     assert e["countries"] == ["КИТАЙ"] and e["currencies"] == ["CNY"]
     assert e["okved_divisions"] == [64] and e["okved_sections"] == ["K"]
-    assert e["model"] == "m1" and e["prompt_version"] == "rank-v3"
+    assert e["model"] == "m1" and e["prompt_version"] == "rank-v4"
     assert e["key_facts"] == ["Ставка сохранена на уровне 14%."]
     assert e["entities"] == [{"name": "Банк России", "type": "regulator"}]  # дубль сущности убран
     assert dup["status"] == "ranked" and dup["duplicate_of"] == 1
@@ -159,6 +159,16 @@ def test_validate_irrelevant_drops_factors():
     assert e["factors"] == [] and e["key_facts"] == [] and e["importance"] == 1.0 and e["event_type"] == "other"
     for k in ("okved_sections", "okved_divisions", "countries", "currencies", "commodities", "entities"):
         assert e[k] == []
+    assert e["impact"] == ""
+
+
+def test_impact_before_relevant():
+    from app.classifier import SCHEMA, SYSTEM
+    # Модель сначала называет механизм влияния, потом решает relevant: порядок в схеме и в промпте.
+    assert list(SCHEMA["properties"])[:2] == ["impact", "relevant"] and SCHEMA["required"][:2] == ["impact", "relevant"]
+    assert SYSTEM.index("- impact:") < SYSTEM.index("- relevant")
+    e = validate({"impact": "  экономических последствий в тексте нет ", "relevant": False}, "m")
+    assert e["impact"] == "экономических последствий в тексте нет" and not e["relevant"]
 
 
 class DedupLLM:

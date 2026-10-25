@@ -56,6 +56,16 @@ class AnalyticsIndex:
     def ready(self) -> bool:
         return bool(self.chunks) and self.version == self.loaded
 
+    def catalog(self) -> list[dict]:
+        """Документы корпуса, новые сверху: планировщику — что есть в аналитике, прогнозам — дата документа."""
+        docs: dict[str, dict] = {}
+        for c in self.chunks:
+            docs.setdefault(c.get("doc_id", ""), {
+                "doc_id": c.get("doc_id", ""), "title": c.get("doc_title", ""),
+                "published_on": c.get("published_on", ""), "factors": c.get("doc_factors") or [],
+                "stale": bool(c.get("stale"))})
+        return sorted(docs.values(), key=lambda d: d["published_on"], reverse=True)
+
     async def refresh(self, tools: Tools) -> None:
         """Подтягивает корпус и, если версия новая, перестраивает индекс; векторы — в фоне."""
         async with self.lock:
@@ -98,16 +108,27 @@ class AnalyticsIndex:
     async def _store_vectors(self, version: str, chunks: list[dict], vecs: np.ndarray) -> None:
         self.vecs = vecs
 
-    async def search(self, tools: Tools, queries: list[str], factors: list[str], k: int = 6) -> tuple[list[dict], str]:
-        """Лучшие фрагменты по нескольким запросам и способ поиска."""
+    async def search(self, tools: Tools, queries: list[str], factors: list[str], k: int = 6,
+                     doc_ids: list[str] | None = None, words: list[str] | None = None) -> tuple[list[dict], str]:
+        """Лучшие фрагменты по нескольким запросам и способ поиска.
+
+        Фильтры для уточняющего поиска агента: doc_ids — только эти документы, words — фрагмент обязан содержать
+        каждое слово (по основе: «дизель» найдёт «дизельное»)."""
         await self.refresh(tools)
         if not self.chunks or not queries:
             return [], "vector"
         if not self.ready and self.build:
             await asyncio.wait({self.build}, timeout=WAIT_FOR_INDEX_S)
-        return await self._search(queries, factors, k)
+        return await self._search(queries, factors, k, doc_ids or [], [w for w in words or [] if w.strip()])
 
-    async def _search(self, queries: list[str], factors: list[str], k: int) -> tuple[list[dict], str]:
+    def _allowed(self, c: dict, doc_ids: list[str], words: list[str]) -> bool:
+        if doc_ids and c.get("doc_id") not in doc_ids:
+            return False
+        stems = _stems(chunk_text(c))
+        return all(_stems(w) <= stems for w in words)
+
+    async def _search(self, queries: list[str], factors: list[str], k: int, doc_ids: list[str] = (),
+                      words: list[str] = ()) -> tuple[list[dict], str]:
         # Фрагменты документов с факторами события получают небольшую прибавку.
         boost = [0.03 if set(c.get("doc_factors") or []) & set(factors) else 0.0 for c in self.chunks]
         if self.ready and self.vecs is not None:
@@ -121,7 +142,7 @@ class AnalyticsIndex:
                 cs = _stems(chunk_text(c))
                 scored.append((max((len(q & cs) / max(1, len(q)) for q in qs), default=0) + b, c))
             min_score, mode = 0.3, "keywords"
-        out = [{**c, "score": round(s, 3)} for s, c in scored if s >= min_score]
+        out = [{**c, "score": round(s, 3)} for s, c in scored if s >= min_score and self._allowed(c, doc_ids, words)]
         out.sort(key=lambda c: -c["score"])
         return out[:k], mode
 
@@ -138,7 +159,8 @@ class QdrantAnalytics(AnalyticsIndex):
         self.rrf_k = rrf_k  # веса BM25 и векторного поиска равные
 
     async def setup(self) -> None:
-        await self.q.ensure_collection(COLLECTION, text_field=TEXT_FIELD, keyword_fields=("version", "doc_factors"))
+        await self.q.ensure_collection(COLLECTION, text_field=TEXT_FIELD,
+                                       keyword_fields=("version", "doc_factors", "doc_id"))
 
     def _payload(self, version: str, c: dict, embedded: bool) -> dict:
         return {**c, "version": version, "embedded": embedded, TEXT_FIELD: chunk_text(c)}
@@ -160,8 +182,14 @@ class QdrantAnalytics(AnalyticsIndex):
                                           "payload": self._payload(version, c, True)}
                                          for c, v in zip(chunks, vecs)])
 
-    async def _search(self, queries: list[str], factors: list[str], k: int) -> tuple[list[dict], str]:
-        flt = {"must": [{"key": "version", "match": {"value": self.loaded}}]}
+    async def _search(self, queries: list[str], factors: list[str], k: int, doc_ids: list[str] = (),
+                      words: list[str] = ()) -> tuple[list[dict], str]:
+        must = [{"key": "version", "match": {"value": self.loaded}}]
+        if doc_ids:
+            must.append({"key": "doc_id", "match": {"any": doc_ids}})
+        # Полнотекстовый индекс со стеммером: фрагмент обязан содержать каждое слово.
+        must += [{"key": TEXT_FIELD, "match": {"text": w}} for w in words]
+        flt = {"must": must}
         hybrid = self.ready
         vecs = await self.embedder.embed(queries) if hybrid else [None] * len(queries)
 

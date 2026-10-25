@@ -63,7 +63,8 @@ class FakeLLM:
         self.prompts.append((system[:30], user))
         u = Usage(model, 1000, 200, 0.05)
         if system is agent_mod.PLAN_SYSTEM:
-            return {"steps": ["прочитать", "найти позицию банка"], "analytics_queries": ["прогноз ключевой ставки"],
+            return {"mechanism": "Ставка определяет стоимость кредитов компании.",
+                    "steps": ["прочитать", "найти позицию банка"], "analytics_queries": ["прогноз ключевой ставки"],
                     "forecast_indicators": ["key_rate_eop", "bogus"], "market_indicators": ["key_rate"],
                     "counterparties": []}, u
         if system is agent_mod.DRAFT_SYSTEM:
@@ -81,6 +82,14 @@ class FakeLLM:
                     "bank_view": [{"text": "Банк ждёт 14% на конец года.", "kind": "model", "sources": ["forecast:1"]},
                                   {"text": "Банк ждёт 10%.", "kind": "alfa_analytics", "sources": ["chunk:1"]}],
                     "limitations": []}, u
+        if system is agent_mod.SELECT_SYSTEM:
+            # Раунд 1: обзор ставки подходит, но мало — уточнить поиск по стали; раунд 2: сталь не о событии.
+            if "РАУНД 1" in user:
+                assert "1. «Обзор ставки», 2026-09-11, с. 2, текст: Ожидаем ставку 14%" in user
+                return {"keep": [1], "decision": "refine", "reason": "нужна ещё отраслевая аналитика",
+                        "queries": ["цены на сталь"], "docs": ["steel", "unknown"], "words": ["сталь"]}, u
+            assert "1. «Сталь 2021»" in user
+            return {"keep": [], "decision": "none", "reason": "о стали 2021 года, не о ставке"}, u
         if system is agent_mod.VERIFY_SYSTEM:
             n = next(int(line[1:line.index(" ")]) for line in user.splitlines() if "Банк ждёт 10%" in line)
             return {"issues": [{"id": n, "problem": "в источнике 14%", "action": "remove"}]}, u
@@ -133,7 +142,8 @@ def test_index_keywords_until_built(setup, monkeypatch):
     assert mode2 == "vector" and second[0]["ref"] == "chunk:1"
 
 
-def test_insight(setup):
+def test_insight(setup, monkeypatch):
+    monkeypatch.setattr(agent_mod, "SEARCH_CANDIDATES", 1)  # по одному кандидату на раунд — виден цикл
     a, llm, budget, log_steps = setup
     steps = []
 
@@ -149,15 +159,73 @@ def test_insight(setup):
     # bank_view: model принудительно стал alfa_analytics (ссылка forecast:), выдуманные 10% удалены проверкой.
     assert ins["bank_view"] == [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics",
                                  "sources": ["forecast:1"]}]
-    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v1" and 0 < ins["confidence"] <= 0.95
+    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v2" and 0 < ins["confidence"] <= 0.95
     kinds = [s["kind"] for s in steps]
-    assert kinds[0] == "tool" and {"plan", "search", "llm", "check"} <= set(kinds)
+    assert kinds[0] == "tool" and {"plan", "search", "check"} <= set(kinds)
     assert [s["seq"] for s in steps] == list(range(1, len(steps) + 1))
+    # Прогресс для пользователя — действия и результат, без моделей, токенов, скора и кодов показателей.
+    progress = "\n".join(f"{s['title']}: {s['detail']}" for s in steps)
+    assert "токен" not in progress and "скор" not in progress and "key_rate" not in progress
+    # Перед долгими операциями — текущая операция: фронт показывает заголовок последнего шага.
+    titles = [s["title"] for s in steps]
+    assert titles.index("Пишу разбор") < titles.index("Написал разбор")         < titles.index("Сверяю каждое утверждение с источником") < titles.index("Сверил каждое утверждение с источником")
+    assert titles.index("Составляю план") < titles.index("Составил план")         < titles.index("Ищу позицию Альфа-Банка в его аналитике")
+    assert "Почему это важно для вас: чувствительность к факторам: ключевая ставка" in progress
+    assert "Составил план: соберу позицию Альфа-Банка из его аналитики, " \
+           "прогнозы банка (ключевая ставка на конец года), данные ЦБ (ключевая ставка Банка России)" in progress
+    assert "Уточняю поиск: нужна ещё отраслевая аналитика" in progress
+    assert "Отобрал в аналитике Альфа-Банка 1 фрагмент по теме события: «Обзор ставки» от 11 сентября 2026" \
+        in progress
+    # Цикл поиска в журнале: раунд 2 — с фильтрами от модели (неизвестный документ отброшен), отбор с причиной.
+    search_log = [s for s in log_steps if s["kind"] == "search"]
+    assert [s["title"] for s in search_log] == [
+        "Поиск в аналитике Альфа-Банка, раунд 1", "Отбор фрагментов, раунд 1",
+        "Поиск в аналитике Альфа-Банка, раунд 2", "Отбор фрагментов, раунд 2"]
+    assert "запросы: цены на сталь; документы: steel; обязательные слова: сталь" in search_log[2]["detail"]
+    assert search_log[3]["detail"].endswith("решение: в аналитике банка этого нет — о стали 2021 года, не о ставке")
+    assert "Взял прогнозы Альфа-Банка: ключевая ставка на конец года — 14% (2026)" in progress
+    assert "ключевая ставка Банка России — 14% (без изменений за месяц)" in progress
+    assert "Написал разбор: 7 утверждений со ссылками на источники; без подтверждённого источника убрал 1" in progress
+    assert "Сверил каждое утверждение с источником: убрал 1" in progress
+    # Подробности — в журнале: план с кодами показателей, модель, токены и стоимость.
     assert all(s["kind"] != "tool" for s in log_steps)  # инструменты журналирует backend
     assert any(s.get("cost_rub") for s in log_steps)
-    assert budget.calls == 3  # план, черновик, проверка
+    assert any("key_rate_eop" in s.get("detail", "") for s in log_steps if s["kind"] == "plan")
+    assert budget.calls == 5  # план, отбор ×2, черновик, проверка
     draft_user = next(u for s, u in llm.prompts if s == agent_mod.DRAFT_SYSTEM[:30])
+    assert "[chunk:2]" not in draft_user  # отбор отклонил
     assert "[chunk:1]" in draft_user and "[forecast:1]" in draft_user and "[market:key_rate]" in draft_user
+    # Прогноз — с названием показателя и датой документа из корпуса (backend отдаёт только название документа).
+    assert "[forecast:1] Прогноз Альфа-Банка: ключевая ставка на конец года, 2026 — 14% («Обзор ставки», 2026-09-11" \
+        in draft_user
+    assert "МЕХАНИЗМ ВЛИЯНИЯ (гипотеза планировщика, проверь по источникам): Ставка определяет стоимость кредитов" \
+        in draft_user
+    # Планировщик видит каталог аналитики банка (новые сверху, устаревшие помечены) и товары из разметки.
+    plan_user = next(u for s, u in llm.prompts if s == agent_mod.PLAN_SYSTEM[:30])
+    assert "КОРПУС — документы аналитики Альфа-Банка, новые сверху:\n" \
+           "- «Обзор ставки», 2026-09-11; темы: ключевая ставка и стоимость долга\n" \
+           "- «Сталь 2021», 2021-04-15; темы: металлы — УСТАРЕЛ" in plan_user
+    assert "товары и сырьё: —" in plan_user and "- Ставка 14%." in plan_user
+    plan_log = next(s for s in log_steps if s["kind"] == "plan")
+    assert plan_log["detail"].startswith("механизм: Ставка определяет стоимость кредитов компании.")
+
+
+def test_progress_texts():
+    assert agent_mod.plural(1, "фрагмент", "фрагмента", "фрагментов") == "1 фрагмент"
+    assert agent_mod.plural(3, "фрагмент", "фрагмента", "фрагментов") == "3 фрагмента"
+    assert agent_mod.plural(12, "фрагмент", "фрагмента", "фрагментов") == "12 фрагментов"
+    assert agent_mod.plural(21, "фрагмент", "фрагмента", "фрагментов") == "21 фрагмент"
+    assert agent_mod.human_date("2026-08-05") == "5 августа 2026"
+    assert agent_mod.countries("КИТАЙ, ЮЖНАЯ КОРЕЯ, ОАЭ, ГВИНЕЯ-БИСАУ") == "Китай, Южная Корея, ОАЭ, Гвинея-Бисау"
+    assert agent_mod.plain("bank_view пуст: нет alfa_analytics") == "оценка банка пуст: нет аналитика банка"
+    assert agent_mod.short_title("Ключевая ставка ЦБ РФ: ставка без изменения") == "Ключевая ставка ЦБ РФ"
+    f = {"features": {"okved_name": "Торговля оптовая топливом", "fts_countries": ["КИТАЙ", "ТУРЦИЯ"],
+                      "products": ["loan", "deposit"]}}
+    assert agent_mod.profile_brief(f) == \
+        "Торговля оптовая топливом; внешняя торговля: Китай, Турция; продукты банка: кредиты, депозиты"
+    fx = [{"ref": "market:cny_rub", "indicator": "cny_rub",
+           "points": [{"date": "2026-09-24", "value": 11.4}, {"date": "2026-10-24", "value": 11.23}]}]
+    assert agent_mod.markets_brief(fx) == "официальный курс юаня — 11,23 ₽ (-1,5% за месяц)"
 
 
 def test_insight_budget_exhausted(setup):
