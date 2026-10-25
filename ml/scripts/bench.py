@@ -399,7 +399,8 @@ class Bench:
                     checks["refs_docs"] = any(d in t for d in case["refs_docs_any"] for t in titles)
                 cases.append({"id": case["id"], "status": "ok", "seconds": seconds, "checks": checks,
                               "violations": violates(case["must_not"], texts),
-                              "pass": all(checks.values()), "answer": resp.get("answer", "")[:600]})
+                              "pass": all(checks.values()), "answer": resp.get("answer", "")[:600],
+                              "claims": [c.get("text", "") for c in resp.get("claims") or []]})
             finally:
                 await h.aclose()
         return {"summary": {"pass": mean(c["pass"] for c in cases)}, "cases": cases}
