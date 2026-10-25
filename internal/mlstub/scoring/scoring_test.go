@@ -83,7 +83,7 @@ func TestScoreRecency(t *testing.T) {
 	}
 }
 
-// Отрасли контрагентов называются по направлению платежей, валюта — предполагаемой.
+// Отрасли контрагентов называются по направлению платежей, валюта — как валюта страны ФТС, а не установленная.
 func TestScorePaymentReasons(t *testing.T) {
 	now := time.Now()
 	f := fuelTrader()
@@ -94,9 +94,52 @@ func TestScorePaymentReasons(t *testing.T) {
 	want := []string{
 		"затрагивает отрасль получателей ваших платежей (60% платежей)",
 		"затрагивает отрасль отправителей платежей вам (40% поступлений)",
-		"касается предполагаемой валюты расчётов: EUR",
+		"касается валюты страны из ваших данных ФТС: EUR",
 	}
 	if !slices.Equal(b.Reasons, want) {
 		t.Errorf("reasons = %q", b.Reasons)
+	}
+}
+
+// Контрольный расчёт из спецификации (раздел 8): узкое отраслевое изменение про рынок автозапчастей
+// не попадает в ленту компании-разработчика ПО только из-за общего налогового фактора и множителя главбуха.
+func TestScoreNarrowEventNeedsSubjectLink(t *testing.T) {
+	now := time.Now()
+	generic := profile.Exposure{Factor: "tax_regulation", Weight: 0.3, Reasons: []string{"налоги и регулирование касаются любой компании"},
+		Basis: []string{profile.BasisGeneric}, Generic: true}
+	software := profile.Features{OkvedCode: "62.01", Division: 62, Section: "J", Exposures: []profile.Exposure{generic}}
+	autoparts := profile.Features{OkvedCode: "45.31.1", OkvedName: "Торговля оптовая автозапчастями", Division: 45, Section: "G",
+		Exposures: []profile.Exposure{generic}}
+	narrow := Input{
+		Enrichment: mlapi.Enrichment{Factors: []string{"tax_regulation"}, Markets: []string{"auto"}, OkvedDivisions: []int{45}, Importance: 0.8},
+		Semantic:   0.8, Trust: 1, PublishedAt: now,
+	}
+
+	if b, ok := Score(narrow, software, "chief_accountant", now); ok || b.Link != mlapi.LinkNone {
+		t.Errorf("software company, chief accountant: ok=%v %+v", ok, b)
+	}
+	if b, ok := Score(narrow, autoparts, "ceo", now); !ok || b.Link != mlapi.LinkDirect {
+		t.Errorf("autoparts company, CEO: ok=%v %+v", ok, b)
+	}
+
+	// Общее событие без отрасли касается всех, но множитель роли к общему фактору не применяется.
+	broad := narrow
+	broad.Enrichment = mlapi.Enrichment{Factors: []string{"tax_regulation"}, Importance: 0.8}
+	accountant, _ := Score(broad, software, "chief_accountant", now)
+	ceo, _ := Score(broad, software, "ceo", now)
+	if accountant.Link != mlapi.LinkDirect || accountant.Components["factor"] != ceo.Components["factor"] {
+		t.Errorf("broad event: accountant %+v, ceo %+v", accountant, ceo)
+	}
+}
+
+// Связь только через страны ФТС и предполагаемую валюту — условная, с названным неизвестным условием.
+func TestScoreConditionalLink(t *testing.T) {
+	now := time.Now()
+	f := profile.Features{OkvedCode: "62.01", Division: 62, Section: "J", FTSCountries: []string{"КИТАЙ"}, AssumedCurrencies: []string{"CNY"},
+		Exposures: []profile.Exposure{{Factor: "fx", Weight: 0.9, Reasons: []string{"страны ФТС: КИТАЙ"}, Basis: []string{profile.BasisFTS}}}}
+	in := Input{Enrichment: mlapi.Enrichment{Factors: []string{"fx"}, Currencies: []string{"CNY"}, Importance: 0.9}, Semantic: 0.8, Trust: 1, PublishedAt: now}
+	b, ok := Score(in, f, "treasurer", now)
+	if !ok || b.Link != mlapi.LinkConditional || len(b.Unknowns) == 0 {
+		t.Errorf("conditional link: ok=%v %+v", ok, b)
 	}
 }

@@ -193,11 +193,12 @@ type ChatResponse struct {
 // LogStep — запись шага агента, которую ML передаёт в Tool API (POST log_step):
 // план, поиск в собственном индексе, вызов LLM, самопроверка. Вызовы инструментов backend журналирует сам.
 type LogStep struct {
-	Kind      string  `json:"kind"` // plan, search, llm, check, final
-	Title     string  `json:"title"`
-	Detail    any     `json:"detail,omitzero"`
-	Model     string  `json:"model,omitzero"`
-	TokensIn  int     `json:"tokens_in,omitzero"`
-	TokensOut int     `json:"tokens_out,omitzero"`
-	CostRub   float64 `json:"cost_rub,omitzero"`
+	Kind       string  `json:"kind"` // plan, search, llm, check, final
+	Title      string  `json:"title"`
+	Detail     any     `json:"detail,omitzero"`
+	Model      string  `json:"model,omitzero"`
+	TokensIn   int     `json:"tokens_in,omitzero"`
+	TokensOut  int     `json:"tokens_out,omitzero"`
+	CostRub    float64 `json:"cost_rub,omitzero"`
+	DurationMs int     `json:"duration_ms,omitzero"` // длительность этапа на стороне ML
 }

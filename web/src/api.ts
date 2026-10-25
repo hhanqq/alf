@@ -71,7 +71,7 @@ export interface NewsResearchResult {
     research_id: number;
     query: string;
     question: string;
-    search_scope: 'connected_sources';
+    search_scope: 'corpus' | 'web';
     ambiguous: boolean;
     matches: {item: FeedItem; score: number}[];
 }

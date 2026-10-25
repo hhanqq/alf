@@ -169,6 +169,8 @@ func TestRunOnceStoresRankResults(t *testing.T) {
 					{CompanyID: "C9", UserRole: "cfo", Score: 0.9},    // компании нет
 					{CompanyID: "C1", UserRole: "intern", Score: 0.9}, // роли нет
 					{CompanyID: "C1", UserRole: "ceo", Score: 7},      // скор вне 0..1
+					{CompanyID: "C1", UserRole: "hr", Score: 0.9, // нет связи с компанией
+						Breakdown: mlapi.ToolRelevance{Link: mlapi.LinkNone}},
 				}},
 			2: {NewsID: 2, Status: mlapi.RankRanked, DuplicateOf: 1, Matches: []mlapi.Match{{CompanyID: "C1", UserRole: "cfo", Score: 0.7}}},
 			3: {NewsID: 3, Status: mlapi.RankIrrelevant},

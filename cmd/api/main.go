@@ -19,6 +19,7 @@ import (
 	"alf/internal/api"
 	"alf/internal/db"
 	"alf/internal/mlapi"
+	"alf/internal/websearch"
 	"alf/web"
 )
 
@@ -53,9 +54,15 @@ func main() {
 		IgnoreStubCache: ignoreStubCache,
 		Secret:          secret,
 		ToolsBaseURL:    cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
+		Web:             webSearch(log),
 	}, pool,
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts),
 		webFS(), log)
+	if n, err := srv.RecoverRuns(ctx); err != nil {
+		log.Warn("recover runs", "err", err)
+	} else if n > 0 {
+		log.Info("runs interrupted by restart closed", "runs", n)
+	}
 
 	servers := []*http.Server{
 		{Addr: ":" + port, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second},
@@ -97,3 +104,22 @@ func webFS() fs.FS {
 	}
 	return web.FS()
 }
+
+// webSearch — веб-поиск по запросу пользователя через SearXNG (WEB_SEARCH_URL). Без адреса поиск идёт
+// только по подключённым публикациям, и интерфейс сообщает об этом (search_scope: corpus).
+func webSearch(log *slog.Logger) websearch.Web {
+	base := os.Getenv("WEB_SEARCH_URL")
+	if base == "" {
+		log.Info("WEB_SEARCH_URL is not set: research searches the connected corpus only")
+		return websearch.Web{}
+	}
+	provider, err := websearch.NewSearXNG(base)
+	if err != nil {
+		log.Warn("web search disabled", "err", err)
+		return websearch.Web{}
+	}
+	return websearch.Web{Search: provider, Fetch: websearch.NewFetcher(webUserAgent)}
+}
+
+// webUserAgent — честный User-Agent при загрузке страниц, выбранных в веб-поиске.
+const webUserAgent = "alf-news-analytics/0.1 (hackathon prototype; fetches pages found by user search)"

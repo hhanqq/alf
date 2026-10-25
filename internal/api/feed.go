@@ -20,16 +20,21 @@ import (
 func roleTitle(role string) string { return taxonomy.RoleTitle[role] }
 
 func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
+	// Пользователи без пароля войти не могут: в подсказке на странице входа их нет.
 	rows, err := s.db.Query(r.Context(), `
-		SELECT u.id, u.login, u.display_name, u.role, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
-		FROM users u JOIN companies c ON c.id = u.company_id ORDER BY u.company_id, u.id`)
+		SELECT u.id, u.login, u.display_name, u.role, u.roles, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
+		FROM users u JOIN companies c ON c.id = u.company_id WHERE u.password_hash IS NOT NULL AND u.disabled_at IS NULL ORDER BY u.id`)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	users, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (User, error) {
-		var u User
-		err := row.Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &u.CompanyID, &u.Company, &u.Region)
+		var (
+			u     User
+			roles []string
+		)
+		err := row.Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &roles, &u.CompanyID, &u.Company, &u.Region)
+		u.Roles = roleOptions(u.Role, roles)
 		u.RoleTitle = roleTitle(u.Role)
 		return u, err
 	})
@@ -59,7 +64,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var hash *string
-	err := s.db.QueryRow(r.Context(), `SELECT password_hash FROM users WHERE login = $1`, req.Login).Scan(&hash)
+	err := s.db.QueryRow(r.Context(), `SELECT password_hash FROM users WHERE login = $1 AND disabled_at IS NULL`, req.Login).Scan(&hash)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.serverError(w, r, err)
 		return
@@ -72,15 +77,37 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusUnauthorized, badCredentials)
 		return
 	}
-	u, err := s.userByLogin(r.Context(), req.Login)
+	u, err := s.userByLogin(r.Context(), req.Login, "")
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
+	s.setSession(w, u)
+	writeJSON(w, u)
+}
+
+func (s *Server) setSession(w http.ResponseWriter, u User) {
 	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: s.seal(purposeSession, u.Login), Path: "/",
+		Name: sessionCookie, Value: s.seal(purposeSession, sessionValue(u.Login, u.Role)), Path: "/",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600,
 	})
+}
+
+// switchRole меняет активную роль сессии без повторного входа. Компания и пользователь не меняются.
+func (s *Server) switchRole(w http.ResponseWriter, r *http.Request, u User) {
+	var req struct {
+		Role string `json:"role"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&req); err != nil {
+		httpError(w, http.StatusBadRequest, "неверный запрос")
+		return
+	}
+	if !u.allows(req.Role) {
+		httpError(w, http.StatusForbidden, "эта роль недоступна пользователю")
+		return
+	}
+	u.Role, u.RoleTitle = req.Role, roleTitle(req.Role)
+	s.setSession(w, u)
 	writeJSON(w, u)
 }
 
@@ -139,6 +166,9 @@ type feedItem struct {
 	EventType   string              `json:"event_type"`
 	Sources     int                 `json:"sources"` // сколько публикаций в сюжете
 	InsightID   *int64              `json:"insight_id"`
+	// RunStatus — последний запуск разбора сюжета в этом контексте (компания и роль): running, done, failed,
+	// cancelled; null — разбор не запускали. Вместе с insight_id даёт состояние «готовим / готов / ошибка».
+	RunStatus *string `json:"run_status"`
 }
 
 func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
@@ -151,7 +181,9 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			(SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = f.company_id
 			 WHERE i.story_id = f.story_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
 			 AND (NOT $4::boolean OR i.model <> 'rules-stub')
-			 ORDER BY i.id DESC LIMIT 1)
+			 ORDER BY i.id DESC LIMIT 1),
+			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
+			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
 		FROM feed_items f
 		JOIN news n ON n.id = f.news_id
 		JOIN sources src ON src.id = n.source_id
@@ -169,7 +201,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			raw []byte
 		)
 		err := row.Scan(&it.StoryID, &it.NewsID, &it.Title, &it.Summary, &it.Source, &it.SourceID, &it.URL,
-			&it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.IsManual, &it.InsightID)
+			&it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.IsManual, &it.InsightID, &it.RunStatus)
 		if err == nil {
 			err = json.Unmarshal(raw, &it.Relevance)
 		}
@@ -333,7 +365,88 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request, _ User) {
 		return
 	}
 	out["dislike_reasons"] = reasons
+
+	if out["latency"], err = s.latencyMetrics(ctx); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	writeJSON(w, out)
+}
+
+// runLatency — скорость успешных запусков одного типа. Процентили в мс; нет данных — null.
+type runLatency struct {
+	Count          int      `json:"count"`
+	TotalP50Ms     *int64   `json:"total_p50_ms"`
+	TotalP95Ms     *int64   `json:"total_p95_ms"`
+	FirstStepP50Ms *int64   `json:"first_step_p50_ms"` // от старта до первого шага агента
+	FirstStepP95Ms *int64   `json:"first_step_p95_ms"`
+	AvgLLMCalls    *float64 `json:"avg_llm_calls"`
+	AvgCostRub     *float64 `json:"avg_cost_rub"`
+}
+
+type stepLatency struct {
+	Count int    `json:"count"`
+	P50Ms *int64 `json:"p50_ms"`
+	P95Ms *int64 `json:"p95_ms"`
+}
+
+type latencyView struct {
+	Days  int                    `json:"days"`
+	Runs  map[string]runLatency  `json:"runs"`  // insight, chat, research
+	Steps map[string]stepLatency `json:"steps"` // по виду шага; только шаги с duration_ms
+}
+
+// latencyMetrics — p50 и p95 полного времени и времени до первого шага по завершённым за неделю запускам,
+// число вызовов модели и стоимость на запуск; длительность этапов — из duration_ms шагов.
+func (s *Server) latencyMetrics(ctx context.Context) (latencyView, error) {
+	v := latencyView{Days: 7, Runs: map[string]runLatency{"insight": {}, "chat": {}, "research": {}}, Steps: map[string]stepLatency{}}
+	rows, err := s.db.Query(ctx, `
+		WITH r AS (
+			SELECT ar.kind, ar.cost_rub, s.llm,
+				extract(epoch FROM ar.finished_at - ar.started_at) * 1000 AS total_ms,
+				extract(epoch FROM s.first_at - ar.started_at) * 1000 AS first_ms
+			FROM agent_runs ar
+			CROSS JOIN LATERAL (SELECT min(created_at) AS first_at, count(*) FILTER (WHERE kind = 'llm') AS llm
+				FROM agent_steps WHERE run_id = ar.id) s
+			WHERE ar.status = 'done' AND ar.finished_at IS NOT NULL AND ar.started_at > now() - interval '7 days')
+		SELECT kind, count(*),
+			round(percentile_cont(0.5) WITHIN GROUP (ORDER BY total_ms))::bigint,
+			round(percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms))::bigint,
+			round(percentile_cont(0.5) WITHIN GROUP (ORDER BY first_ms))::bigint,
+			round(percentile_cont(0.95) WITHIN GROUP (ORDER BY first_ms))::bigint,
+			avg(llm)::float8, avg(cost_rub)::float8
+		FROM r GROUP BY kind`)
+	if err != nil {
+		return v, err
+	}
+	var (
+		kind string
+		l    runLatency
+	)
+	_, err = pgx.ForEachRow(rows, []any{&kind, &l.Count, &l.TotalP50Ms, &l.TotalP95Ms, &l.FirstStepP50Ms, &l.FirstStepP95Ms,
+		&l.AvgLLMCalls, &l.AvgCostRub}, func() error {
+		v.Runs[kind], l = l, runLatency{} // сброс: иначе pgx может переиспользовать указатели прошлой строки
+		return nil
+	})
+	if err != nil {
+		return v, err
+	}
+
+	rows, err = s.db.Query(ctx, `
+		SELECT kind, count(*),
+			round(percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms))::bigint,
+			round(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms))::bigint
+		FROM agent_steps WHERE duration_ms IS NOT NULL AND created_at > now() - interval '7 days'
+		GROUP BY kind`)
+	if err != nil {
+		return v, err
+	}
+	var st stepLatency
+	_, err = pgx.ForEachRow(rows, []any{&kind, &st.Count, &st.P50Ms, &st.P95Ms}, func() error {
+		v.Steps[kind], st = st, stepLatency{}
+		return nil
+	})
+	return v, err
 }
 
 // countBy — запрос вида SELECT key, count(*) ... GROUP BY 1 в словарь.

@@ -2,7 +2,11 @@ package api
 
 import (
 	"context"
+	"net/http"
 	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // runKey — ключ кэша разбора: один и тот же разбор нужен всем пользователям компании с этой ролью.
@@ -103,4 +107,75 @@ func (g *runRegistry) join(key runKey, start func(*liveRun)) (run *liveRun, star
 		start(run)
 	})
 	return run, true
+}
+
+// runView — фоновая задача пользователя для индикатора и истории: разбор, ответ в чате или поиск публикаций.
+type runView struct {
+	ID         int64      `json:"run_id"`
+	Kind       string     `json:"kind"`   // insight, chat, research
+	Status     string     `json:"status"` // running, done, failed, cancelled
+	StoryID    *int64     `json:"story_id"`
+	Title      string     `json:"title,omitzero"`
+	CompanyID  string     `json:"company_id"`
+	Role       string     `json:"user_role"`
+	RoleTitle  string     `json:"role_title"`
+	Stage      string     `json:"stage,omitzero"`   // последний шаг идущей задачи
+	Message    string     `json:"message,omitzero"` // причина ошибки для пользователя
+	StartedAt  time.Time  `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
+}
+
+// runMessages — причины для пользователя: текст ошибки ML и базы наружу не отдаётся.
+var runMessages = map[string]string{
+	"failed":    "Не удалось подготовить результат. Можно повторить.",
+	"cancelled": "Подготовка прервана перезапуском сервиса. Можно повторить.",
+}
+
+// listRuns — задачи пользователя: active=1 — только идущие (для индикатора), иначе последние limit.
+// Задачи всех его ролей: индикатор показывает, в каком контексте идёт работа, и роль сам не меняет.
+func (s *Server) listRuns(w http.ResponseWriter, r *http.Request, u User) {
+	active := r.URL.Query().Get("active") == "1"
+	rows, err := s.db.Query(r.Context(), `
+		SELECT ar.id, ar.kind, ar.status, ar.story_id, coalesce(st.title, ''), ar.company_id, coalesce(ar.user_role, ''),
+			coalesce((SELECT coalesce(nullif(x.result->>'title', ''), x.tool, x.kind) FROM agent_steps x
+				WHERE x.run_id = ar.id ORDER BY x.seq DESC, x.id DESC LIMIT 1), ''),
+			ar.started_at, ar.finished_at
+		FROM agent_runs ar LEFT JOIN stories st ON st.id = ar.story_id
+		WHERE ar.user_id = $1 AND ar.company_id = $2 AND (NOT $3 OR ar.status = 'running')
+		ORDER BY ar.id DESC LIMIT $4`, u.ID, u.CompanyID, active, queryInt(r, "limit", 20, 100))
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	runs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (runView, error) {
+		var v runView
+		err := row.Scan(&v.ID, &v.Kind, &v.Status, &v.StoryID, &v.Title, &v.CompanyID, &v.Role, &v.Stage, &v.StartedAt, &v.FinishedAt)
+		v.RoleTitle, v.Message = roleTitle(v.Role), runMessages[v.Status]
+		if v.Status != "running" {
+			v.Stage = ""
+		}
+		return v, err
+	})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, runs)
+}
+
+// RecoverRuns закрывает задачи, оставшиеся «идущими» после аварийной остановки api: живых процессов у них нет,
+// и без этого интерфейс показывал бы «Готовим» бесконечно. Вызывать при старте до приёма запросов.
+// Рассчитано на одну реплику api: при нескольких репликах это закрыло бы чужие идущие запуски.
+func (s *Server) RecoverRuns(ctx context.Context) (int64, error) {
+	tag, err := s.db.Exec(ctx, `UPDATE agent_runs SET status = 'cancelled', finished_at = now(),
+		error = 'api перезапущен во время запуска' WHERE status = 'running'`)
+	if err != nil {
+		return 0, err
+	}
+	if _, err = s.db.Exec(ctx, `UPDATE research_sessions SET status = 'error', updated_at = now() WHERE status = 'searching'`); err != nil {
+		return 0, err
+	}
+	_, err = s.db.Exec(ctx, `UPDATE messages SET status = 'error',
+		text = 'Ответ прерван перезапуском сервиса. Задайте вопрос ещё раз.' WHERE status = 'pending'`)
+	return tag.RowsAffected(), err
 }

@@ -113,7 +113,7 @@ func TestResearchPublicCandidatesSelectionAndEvidence(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &view); err != nil {
 		t.Fatal(err)
 	}
-	if view.ID <= 0 || !view.Ambiguous || view.SearchScope != "connected_sources" || len(view.Matches) != 2 || view.Matches[0].Item.NewsID != first.news {
+	if view.ID <= 0 || !view.Ambiguous || view.SearchScope != "corpus" || view.Status != "ready" || len(view.Matches) != 2 || view.Matches[0].Item.NewsID != first.news {
 		t.Fatalf("view=%+v", view)
 	}
 	var afterNews, afterStories, afterFeed int

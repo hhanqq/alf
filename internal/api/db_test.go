@@ -340,3 +340,143 @@ func TestAnalyticsCorpus(t *testing.T) {
 		t.Errorf("log_step search: status %d", code)
 	}
 }
+
+// Роль меняется внутри сессии без повторного входа и только на разрешённую пользователю.
+func TestSwitchRole(t *testing.T) {
+	f := newFixture(t)
+	if _, err := f.pool.Exec(t.Context(), `UPDATE users SET roles = '{cfo,treasurer}' WHERE login = 'c1_cfo'`); err != nil {
+		t.Fatal(err)
+	}
+	h := f.srv.Handler()
+	me := func(cookie *http.Cookie) User {
+		t.Helper()
+		code, body := call(t, h, "GET", "/api/me", "", "", cookie)
+		var u User
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &u) != nil {
+			t.Fatalf("me: status %d, body %s", code, body)
+		}
+		return u
+	}
+	old := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	if u := me(old); u.Role != "cfo" || len(u.Roles) != 2 || u.Roles[1].Code != "treasurer" || u.Roles[1].Summary == "" {
+		t.Fatalf("default role: %+v", u)
+	}
+
+	req := httptest.NewRequestWithContext(t.Context(), "PUT", "/api/session/role", strings.NewReader(`{"role": "treasurer"}`))
+	req.AddCookie(old)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	cookies := rec.Result().Cookies()
+	if rec.Code != http.StatusOK || len(cookies) != 1 {
+		t.Fatalf("switch: status %d, body %s", rec.Code, rec.Body)
+	}
+	if u := me(cookies[0]); u.Role != "treasurer" || u.RoleTitle != "Руководитель казначейства" || u.CompanyID != "C1" {
+		t.Errorf("after switch: %+v", u)
+	}
+
+	if code, _ := call(t, h, "PUT", "/api/session/role", "", `{"role": "ceo"}`, old); code != http.StatusForbidden {
+		t.Errorf("not allowed role: status %d", code)
+	}
+	// Подписанная cookie с ролью, которую у пользователя потом отозвали, даёт роль по умолчанию.
+	revoked := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", "ceo"))}
+	if u := me(revoked); u.Role != "cfo" {
+		t.Errorf("revoked role: %+v", u)
+	}
+}
+
+// Отключённая учётка не работает и по cookie, выданной до отключения.
+func TestDisabledUserSession(t *testing.T) {
+	f := newFixture(t)
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	if code, _ := call(t, f.srv.Handler(), "GET", "/api/me", "", "", cookie); code != http.StatusOK {
+		t.Fatalf("before disable: status %d", code)
+	}
+	if _, err := f.pool.Exec(t.Context(), `UPDATE users SET disabled_at = now() WHERE login = 'c1_cfo'`); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := call(t, f.srv.Handler(), "GET", "/api/me", "", "", cookie); code != http.StatusUnauthorized {
+		t.Errorf("after disable: status %d", code)
+	}
+}
+
+// Скорость в /api/metrics: только успешные запуски за неделю, процентили по типам запуска и видам шагов.
+func TestMetricsLatency(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	for i := 1; i <= 3; i++ {
+		var run int64
+		err := f.pool.QueryRow(ctx, `INSERT INTO agent_runs (company_id, kind, status, started_at, finished_at, cost_rub)
+			VALUES ('C1', 'insight', 'done', now() - interval '1 hour', now() - interval '1 hour' + $1 * interval '1 second', $1)
+			RETURNING id`, i).Scan(&run)
+		if err == nil {
+			_, err = f.pool.Exec(ctx, `INSERT INTO agent_steps (run_id, seq, kind, duration_ms, created_at)
+				SELECT $1, 1, 'llm', $2 * 100, started_at + $2 * interval '100 milliseconds' FROM agent_runs WHERE id = $1
+				UNION ALL SELECT $1, 2, 'llm', NULL, now() UNION ALL SELECT $1, 3, 'tool', 50, now()`, run, i)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO agent_runs (company_id, kind, status, started_at, finished_at) VALUES
+			('C1', 'chat', 'done', now() - interval '1 minute', now() - interval '1 minute' + interval '500 milliseconds'),
+			('C1', 'insight', 'done', now() - interval '8 days', now() - interval '8 days' + interval '60 seconds'),
+			('C1', 'insight', 'failed', now() - interval '1 hour', now())`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	code, body := call(t, f.srv.Handler(), "GET", "/api/metrics", "", "", cookie)
+	var m struct {
+		Latency latencyView `json:"latency"`
+	}
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &m) != nil {
+		t.Fatalf("metrics: status %d, body %s", code, body)
+	}
+	val := func(p *int64) int64 {
+		if p == nil {
+			return -1
+		}
+		return *p
+	}
+	ins := m.Latency.Runs["insight"]
+	if ins.Count != 3 || val(ins.TotalP50Ms) != 2000 || val(ins.TotalP95Ms) != 2900 ||
+		val(ins.FirstStepP50Ms) != 200 || val(ins.FirstStepP95Ms) != 290 ||
+		ins.AvgLLMCalls == nil || *ins.AvgLLMCalls != 2 || ins.AvgCostRub == nil || *ins.AvgCostRub != 2 {
+		t.Errorf("insight latency = %s", body)
+	}
+	chat := m.Latency.Runs["chat"]
+	if chat.Count != 1 || val(chat.TotalP50Ms) != 500 || chat.FirstStepP50Ms != nil || *chat.AvgLLMCalls != 0 {
+		t.Errorf("chat latency = %+v", chat)
+	}
+	if r, ok := m.Latency.Runs["research"]; !ok || r.Count != 0 || r.TotalP50Ms != nil {
+		t.Errorf("research latency = %+v, present %v", r, ok)
+	}
+	llm, tool := m.Latency.Steps["llm"], m.Latency.Steps["tool"]
+	if llm.Count != 3 || val(llm.P50Ms) != 200 || val(llm.P95Ms) != 290 || tool.Count != 3 || val(tool.P95Ms) != 50 {
+		t.Errorf("step latency = %+v", m.Latency.Steps)
+	}
+}
+
+// Длительность этапа от ML сохраняется в шаге; отсутствующая — NULL, недопустимая отклоняется.
+func TestLogStepDuration(t *testing.T) {
+	f := newFixture(t)
+	tools := f.srv.ToolsHandler()
+	token := f.srv.runToken(f.run)
+	for body, want := range map[string]int{
+		`{"kind": "llm", "title": "a", "duration_ms": 1500}`:    http.StatusNoContent,
+		`{"kind": "plan", "title": "b"}`:                        http.StatusNoContent,
+		`{"kind": "llm", "title": "c", "duration_ms": -1}`:      http.StatusBadRequest,
+		`{"kind": "llm", "title": "d", "duration_ms": 3600001}`: http.StatusBadRequest,
+	} {
+		if code, _ := call(t, tools, "POST", "/internal/tools/log_step", token, body, nil); code != want {
+			t.Errorf("log_step %s: status %d, want %d", body, code, want)
+		}
+	}
+	var got string
+	err := f.pool.QueryRow(t.Context(), `SELECT string_agg(kind || ':' || coalesce(duration_ms::text, 'null'), ',' ORDER BY kind)
+		FROM agent_steps WHERE run_id = $1`, f.run).Scan(&got)
+	if err != nil || got != "llm:1500,plan:null" {
+		t.Errorf("steps = %q, err %v", got, err)
+	}
+}

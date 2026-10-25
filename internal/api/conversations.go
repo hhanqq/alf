@@ -1,0 +1,411 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"alf/internal/mlapi"
+)
+
+// Диалоги хранятся на сервере за пользователем: список не зависит от текущей ленты, история доступна
+// с другого устройства, принятый вопрос не теряется при уходе со страницы. Каждый запрос проверяет владельца
+// и компанию сессии: пользователи одной компании чужих диалогов не видят.
+
+type conversationView struct {
+	ID          int64     `json:"id"`
+	StoryID     *int64    `json:"story_id"`
+	StoryTitle  string    `json:"story_title,omitzero"`
+	InsightID   *int64    `json:"insight_id"`
+	Role        string    `json:"user_role"`
+	RoleTitle   string    `json:"role_title"`
+	Title       string    `json:"title"`
+	LastMessage string    `json:"last_message,omitzero"`
+	Pending     bool      `json:"pending"` // есть вопрос, ответ на который ещё готовится
+	Messages    int       `json:"messages"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+type messageView struct {
+	ID        int64           `json:"id"`
+	Author    string          `json:"author"` // user, assistant
+	Text      string          `json:"text"`
+	Status    string          `json:"status"` // pending, done, error
+	ReplyTo   *int64          `json:"reply_to"`
+	Answer    json.RawMessage `json:"answer,omitzero"` // chatResult проверенного ответа
+	CreatedAt time.Time       `json:"created_at"`
+}
+
+const (
+	maxQuestionLen = 4000
+	historyForML   = 20 // реплик предыдущей переписки в контексте модели; в базе хранится вся
+)
+
+const selectConversation = `
+	SELECT c.id, c.story_id, coalesce(st.title, ''), c.insight_id, c.user_role, c.title,
+		coalesce((SELECT left(m.text, 200) FROM messages m WHERE m.conversation_id = c.id AND m.status <> 'pending'
+			ORDER BY m.id DESC LIMIT 1), ''),
+		EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.status = 'pending'),
+		(SELECT count(*) FROM messages m WHERE m.conversation_id = c.id),
+		c.created_at, c.updated_at
+	FROM conversations c LEFT JOIN stories st ON st.id = c.story_id`
+
+func scanConversation(row pgx.Row) (conversationView, error) {
+	var v conversationView
+	err := row.Scan(&v.ID, &v.StoryID, &v.StoryTitle, &v.InsightID, &v.Role, &v.Title, &v.LastMessage, &v.Pending,
+		&v.Messages, &v.CreatedAt, &v.UpdatedAt)
+	v.RoleTitle = roleTitle(v.Role)
+	return v, err
+}
+
+// listConversations — диалоги пользователя в компании сессии, свежие первыми. Фильтры: story_id, role.
+func (s *Server) listConversations(w http.ResponseWriter, r *http.Request, u User) {
+	q := r.URL.Query()
+	var storyID int64
+	if v := q.Get("story_id"); v != "" {
+		var ok bool
+		if storyID, ok = parseID(v); !ok {
+			httpError(w, http.StatusBadRequest, "неверный story_id")
+			return
+		}
+	}
+	rows, err := s.db.Query(r.Context(), selectConversation+`
+		WHERE c.user_id = $1 AND c.company_id = $2 AND ($3 = 0 OR c.story_id = $3) AND ($4 = '' OR c.user_role = $4)
+		ORDER BY c.updated_at DESC, c.id DESC LIMIT $5 OFFSET $6`,
+		u.ID, u.CompanyID, storyID, q.Get("role"), queryInt(r, "limit", 20, 100), queryInt(r, "offset", 0, 1_000_000))
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (conversationView, error) { return scanConversation(row) })
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, list)
+}
+
+// createConversation — новый диалог о событии в текущей роли. client_id делает создание идемпотентным.
+func (s *Server) createConversation(w http.ResponseWriter, r *http.Request, u User) {
+	var req struct {
+		StoryID   int64  `json:"story_id"`
+		InsightID *int64 `json:"insight_id"`
+		Title     string `json:"title"`
+		ClientID  string `json:"client_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil || req.StoryID <= 0 ||
+		utf8.RuneCountInString(req.ClientID) > 100 {
+		httpError(w, http.StatusBadRequest, "нужен story_id события")
+		return
+	}
+	ctx := r.Context()
+	// Событие должно быть доступно в этом контексте: в ленте компании и роли (включая выбранное в поиске
+	// и добавленное вручную), разбор — этой же компании и роли.
+	var title string
+	err := s.db.QueryRow(ctx, `SELECT st.title FROM feed_items f JOIN stories st ON st.id = f.story_id
+		WHERE f.company_id = $1 AND f.user_role = $2 AND f.story_id = $3`, u.CompanyID, u.Role, req.StoryID).Scan(&title)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpError(w, http.StatusNotFound, "событие не найдено")
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if req.InsightID != nil {
+		var ok bool
+		err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM insights WHERE id = $1 AND company_id = $2 AND user_role = $3 AND story_id = $4)`,
+			*req.InsightID, u.CompanyID, u.Role, req.StoryID).Scan(&ok)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		if !ok {
+			httpError(w, http.StatusNotFound, "разбор не найден")
+			return
+		}
+	}
+	title = truncate(cmp.Or(strings.TrimSpace(req.Title), title), 300)
+
+	var id int64
+	err = s.db.QueryRow(ctx, `
+		INSERT INTO conversations (user_id, company_id, user_role, story_id, insight_id, title, client_id)
+		VALUES ($1, $2, $3, $4, $5, $6, nullif($7, ''))
+		ON CONFLICT (user_id, client_id) DO UPDATE SET client_id = EXCLUDED.client_id
+		RETURNING id`, u.ID, u.CompanyID, u.Role, req.StoryID, req.InsightID, title, req.ClientID).Scan(&id)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	v, err := s.conversation(ctx, u, id)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, v)
+}
+
+func (s *Server) conversation(ctx context.Context, u User, id int64) (conversationView, error) {
+	return scanConversation(s.db.QueryRow(ctx, selectConversation+` WHERE c.id = $1 AND c.user_id = $2 AND c.company_id = $3`,
+		id, u.ID, u.CompanyID))
+}
+
+// conversationMessages — сообщения диалога по возрастанию; before=<id сообщения> загружает более ранние частями.
+func (s *Server) conversationMessages(w http.ResponseWriter, r *http.Request, u User) {
+	id, ok := pathID(r)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "неверный id")
+		return
+	}
+	ctx := r.Context()
+	conv, err := s.conversation(ctx, u, id)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	before, _ := parseID(r.URL.Query().Get("before"))
+	limit := queryInt(r, "limit", 50, 200)
+	rows, err := s.db.Query(ctx, `
+		SELECT id, author, text, status, reply_to, payload, created_at FROM messages
+		WHERE conversation_id = $1 AND ($2 = 0 OR id < $2) ORDER BY id DESC LIMIT $3`, id, before, limit+1)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	msgs, err := pgx.CollectRows(rows, scanMessage)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	more := len(msgs) > limit
+	msgs = msgs[:min(len(msgs), limit)]
+	for i, j := 0, len(msgs)-1; i < j; i, j = i+1, j-1 {
+		msgs[i], msgs[j] = msgs[j], msgs[i]
+	}
+	writeJSON(w, map[string]any{"conversation": conv, "messages": msgs, "has_more": more})
+}
+
+func scanMessage(row pgx.CollectableRow) (messageView, error) {
+	var (
+		m       messageView
+		payload []byte
+	)
+	err := row.Scan(&m.ID, &m.Author, &m.Text, &m.Status, &m.ReplyTo, &payload, &m.CreatedAt)
+	m.Answer = payload
+	return m, err
+}
+
+var errConversationBusy = errors.New("conversation has a pending question")
+
+// postMessage принимает вопрос: сохраняет его и заготовку ответа (pending) и готовит ответ в фоне.
+// Отвечает сразу 202; результат читается через GET сообщений. Повтор с тем же client_id возвращает
+// уже принятую пару и второй запуск не создаёт.
+func (s *Server) postMessage(w http.ResponseWriter, r *http.Request, u User) {
+	id, ok := pathID(r)
+	if !ok {
+		httpError(w, http.StatusBadRequest, "неверный id")
+		return
+	}
+	var req struct {
+		Text     string `json:"text"`
+		ClientID string `json:"client_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&req); err != nil ||
+		strings.TrimSpace(req.Text) == "" || utf8.RuneCountInString(req.ClientID) > 100 {
+		httpError(w, http.StatusBadRequest, "пустой вопрос")
+		return
+	}
+	text := truncate(strings.TrimSpace(req.Text), maxQuestionLen)
+	ctx := r.Context()
+	conv, err := s.conversation(ctx, u, id)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	// Диалог продолжается в своей роли: смена роли в сессии не переносит его в другой контекст.
+	if !u.allows(conv.Role) {
+		httpError(w, http.StatusForbidden, "роль этого диалога вам больше недоступна")
+		return
+	}
+	cu := u
+	cu.Role, cu.RoleTitle = conv.Role, roleTitle(conv.Role)
+	insightID, err := s.conversationInsight(ctx, cu, conv)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpError(w, http.StatusConflict, "разбор события ещё не готов: вопросы по нему можно задать после разбора")
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	question, answer, created, err := s.acceptQuestion(ctx, conv.ID, insightID, text, req.ClientID)
+	if errors.Is(err, errConversationBusy) {
+		httpError(w, http.StatusConflict, "дождитесь ответа на предыдущий вопрос")
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	// Пара уже сохранена: дальше ответ не должен зависеть от запроса. Историю читает фоновая задача с контекстом
+	// сервера, иначе ушедший пользователь или сбой чтения оставили бы заготовку ответа pending навсегда.
+	if created {
+		if s.bg.Err() != nil {
+			s.failReply(answer.ID, "Сервис перезапускается. Задайте вопрос ещё раз.")
+		} else {
+			s.runs.wg.Go(func() { s.reply(cu, insightID, conv.ID, question.ID, answer.ID, text) })
+		}
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusAccepted)
+	json.NewEncoder(w).Encode(map[string]any{"question": question, "answer": answer}) //nolint:errcheck
+}
+
+// conversationInsight — разбор, по которому идёт диалог. Если диалог начат до готовности разбора,
+// берётся последний разбор события для профиля и роли и закрепляется за диалогом.
+func (s *Server) conversationInsight(ctx context.Context, u User, conv conversationView) (int64, error) {
+	if conv.InsightID != nil {
+		return *conv.InsightID, nil
+	}
+	if conv.StoryID == nil {
+		return 0, pgx.ErrNoRows
+	}
+	var id int64
+	err := s.db.QueryRow(ctx, `
+		SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = i.company_id AND p.profile_hash = i.profile_hash
+		WHERE i.story_id = $1 AND i.company_id = $2 AND i.user_role = $3 AND (NOT $4::boolean OR i.model <> 'rules-stub')
+		ORDER BY i.id DESC LIMIT 1`, *conv.StoryID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache).Scan(&id)
+	if err != nil {
+		return 0, err
+	}
+	_, err = s.db.Exec(ctx, `UPDATE conversations SET insight_id = $2 WHERE id = $1 AND insight_id IS NULL`, conv.ID, id)
+	return id, err
+}
+
+// acceptQuestion сохраняет вопрос и заготовку ответа в одной транзакции. created=false — вопрос с этим
+// client_id уже принят: возвращается существующая пара.
+func (s *Server) acceptQuestion(ctx context.Context, convID, insightID int64, text, clientID string) (q, a messageView, created bool, err error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return q, a, false, err
+	}
+	defer tx.Rollback(context.Background()) //nolint:errcheck
+	if _, err = tx.Exec(ctx, `SELECT id FROM conversations WHERE id = $1 FOR UPDATE`, convID); err != nil {
+		return q, a, false, err
+	}
+	const cols = `id, author, text, status, reply_to, payload, created_at`
+	if clientID != "" {
+		rows, err := tx.Query(ctx, `SELECT `+cols+` FROM messages WHERE conversation_id = $1 AND
+			(client_id = $2 OR reply_to = (SELECT id FROM messages WHERE conversation_id = $1 AND client_id = $2)) ORDER BY id`,
+			convID, clientID)
+		if err != nil {
+			return q, a, false, err
+		}
+		pair, err := pgx.CollectRows(rows, scanMessage)
+		if err != nil {
+			return q, a, false, err
+		}
+		if len(pair) == 2 {
+			return pair[0], pair[1], false, nil
+		}
+	}
+	var busy bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM messages WHERE conversation_id = $1 AND status = 'pending')`, convID).Scan(&busy); err != nil {
+		return q, a, false, err
+	}
+	if busy {
+		return q, a, false, errConversationBusy
+	}
+	rows, err := tx.Query(ctx, `INSERT INTO messages (conversation_id, author, text, client_id) VALUES ($1, 'user', $2, nullif($3, ''))
+		RETURNING `+cols, convID, text, clientID)
+	if err == nil {
+		q, err = pgx.CollectExactlyOneRow(rows, scanMessage)
+	}
+	if err != nil {
+		return q, a, false, err
+	}
+	rows, err = tx.Query(ctx, `INSERT INTO messages (conversation_id, author, status, reply_to) VALUES ($1, 'assistant', 'pending', $2)
+		RETURNING `+cols, convID, q.ID)
+	if err == nil {
+		a, err = pgx.CollectExactlyOneRow(rows, scanMessage)
+	}
+	if err != nil {
+		return q, a, false, err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE conversations SET updated_at = now(), insight_id = coalesce(insight_id, $2) WHERE id = $1`,
+		convID, insightID); err != nil {
+		return q, a, false, err
+	}
+	return q, a, true, tx.Commit(ctx)
+}
+
+// chatHistory — завершённые реплики диалога до вопроса upTo, последние historyForML. Историю для модели
+// собирает сервер, а не клиент: в контекст не попадают чужие или подделанные реплики.
+func (s *Server) chatHistory(ctx context.Context, convID, upTo int64) ([]mlapi.ChatMessage, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT author, text FROM (
+			SELECT id, author, text FROM messages WHERE conversation_id = $1 AND id < $2 AND status = 'done' AND text <> ''
+			ORDER BY id DESC LIMIT $3) last
+		ORDER BY id`, convID, upTo, historyForML)
+	if err != nil {
+		return nil, err
+	}
+	history, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (mlapi.ChatMessage, error) {
+		var m mlapi.ChatMessage
+		return m, row.Scan(&m.Role, &m.Content)
+	})
+	return sanitizeHistory(history), err
+}
+
+// reply готовит ответ на вопрос questionID в фоне с контекстом сервера и записывает его в заготовку answerID.
+func (s *Server) reply(u User, insightID, convID, questionID, answerID int64, question string) {
+	history, err := s.chatHistory(s.bg, convID, questionID)
+	var res chatResult
+	if err == nil {
+		res, err = s.answerChat(s.bg, u, insightID, question, history)
+	}
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(s.bg), 10*time.Second)
+	defer cancel()
+	if err != nil {
+		msg := "Не удалось подготовить ответ. Задайте вопрос ещё раз."
+		switch {
+		case s.bg.Err() != nil:
+			msg = "Ответ прерван перезапуском сервиса. Задайте вопрос ещё раз."
+		case errors.Is(err, errChatML):
+			msg = "ML-сервис не ответил. Задайте вопрос ещё раз позже."
+		default:
+			s.log.Error("conversation reply", "message", answerID, "err", err)
+		}
+		_, err = s.db.Exec(saveCtx, `UPDATE messages SET status = 'error', text = $2 WHERE id = $1`, answerID, msg)
+	} else {
+		payload, _ := json.Marshal(res)
+		_, err = s.db.Exec(saveCtx, `UPDATE messages SET status = 'done', text = $2, payload = $3, run_id = $4 WHERE id = $1`,
+			answerID, res.Response.Answer, payload, res.RunID)
+	}
+	if err != nil {
+		s.log.Error("save conversation reply", "message", answerID, "err", err)
+	}
+}
+
+func (s *Server) failReply(answerID int64, msg string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := s.db.Exec(ctx, `UPDATE messages SET status = 'error', text = $2 WHERE id = $1`, answerID, msg); err != nil {
+		s.log.Error("save conversation reply", "message", answerID, "err", err)
+	}
+}
+
+func parseID(s string) (int64, bool) {
+	id, err := strconv.ParseInt(s, 10, 64)
+	return id, err == nil && id > 0
+}

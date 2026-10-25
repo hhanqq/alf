@@ -153,6 +153,18 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Веб-поиск по запросу пользователя (SearXNG, без ключа). Только внутренняя сеть compose: порт не публикуется,
+  # обращается к нему только api. Настройки — deploy/searxng/settings.yml (включён формат json, limiter выключен).
+  searxng:
+    image: searxng/searxng:2026.10.19-81371861f
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-alf-searxng-internal}
+      # settings.yml смонтирован только для чтения: не менять владельца файла.
+      FORCE_OWNERSHIP: "false"
+    volumes:
+      - ./deploy/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    restart: unless-stopped
+
   api:
     <<: *go
     command: ["/app/api"]
@@ -163,11 +175,15 @@ services:
       # Tool API слушается на внутреннем порту, который наружу не публикуется: к нему обращается только ML.
       INTERNAL_PORT: "8079"
       TOOLS_BASE_URL: http://api:8079/internal/tools
+      # Веб-поиск (SearXNG). Пустое значение — поиск только по подключённым публикациям (search_scope: corpus).
+      WEB_SEARCH_URL: ${WEB_SEARCH_URL-http://searxng:8080}
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      searxng:
+        condition: service_started
     restart: unless-stopped
 
 volumes:

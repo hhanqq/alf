@@ -76,6 +76,8 @@ func (s *Server) registerTools(mux *http.ServeMux) {
 	tool("market_data", func(r *http.Request, _ run) (any, error) {
 		return s.marketData(r.Context(), r.URL.Query().Get("indicator"), queryInt(r, "days", 30, 365))
 	})
+	// Веб-поиск и загрузка страниц: свои статусы ответа (лимит, сбой провайдера), журнал запросов в web_requests.
+	s.registerWebTools(mux)
 
 	mux.HandleFunc("POST /internal/tools/log_step", func(w http.ResponseWriter, r *http.Request) {
 		rn, err := s.toolRun(r)
@@ -111,6 +113,8 @@ func checkStep(st mlapi.LogStep) string {
 		return "tokens_in, tokens_out: от 0 до 2^31-1"
 	case st.CostRub < 0 || st.CostRub >= maxStepCost:
 		return "cost_rub: от 0 до 999999"
+	case st.DurationMs < 0 || st.DurationMs > 3_600_000: // дольше часа не живёт токен запуска
+		return "duration_ms: от 0 до 3600000"
 	}
 	return ""
 }
@@ -134,7 +138,7 @@ func (s *Server) toolRun(r *http.Request) (run, error) {
 	}
 	var rn run
 	err = s.db.QueryRow(r.Context(), `
-		SELECT ar.id, ar.company_id, coalesce(u.role, 'cfo'), coalesce(ar.story_id, 0), coalesce(ar.news_id, 0)
+		SELECT ar.id, ar.company_id, coalesce(ar.user_role, u.role, 'cfo'), coalesce(ar.story_id, 0), coalesce(ar.news_id, 0)
 		FROM agent_runs ar LEFT JOIN users u ON u.id = ar.user_id
 		WHERE ar.id = $1 AND ar.started_at > now() - interval '1 hour'`, id).
 		Scan(&rn.ID, &rn.CompanyID, &rn.Role, &rn.StoryID, &rn.NewsID)
@@ -173,7 +177,11 @@ func (s *Server) logToolCall(ctx context.Context, runID int64, name string, args
 // Ошибка журнала только логируется (как у вызовов инструментов), иначе повтор шага ML учёл бы расход дважды.
 func (s *Server) logStep(ctx context.Context, runID int64, st mlapi.LogStep) error {
 	detail, _ := json.Marshal(map[string]any{"title": st.Title, "detail": st.Detail, "model": st.Model})
-	if _, err := s.db.Exec(ctx, insertStep, runID, st.Kind, nil, nil, detail, nil, st.TokensIn, st.TokensOut, st.CostRub, nil); err != nil {
+	var duration *int // ML не прислал длительность — NULL, а не ноль: в процентили не попадает
+	if st.DurationMs > 0 {
+		duration = &st.DurationMs
+	}
+	if _, err := s.db.Exec(ctx, insertStep, runID, st.Kind, nil, nil, detail, nil, st.TokensIn, st.TokensOut, st.CostRub, duration); err != nil {
 		s.log.Warn("log step", "run", runID, "kind", st.Kind, "err", err)
 	}
 	if st.TokensIn+st.TokensOut == 0 && st.CostRub == 0 {

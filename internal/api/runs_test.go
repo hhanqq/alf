@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -186,5 +187,40 @@ func TestInsightRunCancelledOnShutdown(t *testing.T) {
 	var failed int
 	if err := f.srv.db.QueryRow(t.Context(), `SELECT count(*) FROM agent_runs WHERE status = 'failed'`).Scan(&failed); err != nil || failed != 0 {
 		t.Errorf("failed runs = %d, err %v", failed, err)
+	}
+}
+
+// Задачи пользователя видны индикатору; после аварийного перезапуска «идущие» закрываются, а не висят вечно.
+func TestListAndRecoverRuns(t *testing.T) {
+	f := newFixture(t)
+	h := f.srv.Handler()
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	list := func(query string) []runView {
+		t.Helper()
+		code, body := call(t, h, "GET", "/api/runs"+query, "", "", cookie)
+		var runs []runView
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &runs) != nil {
+			t.Fatalf("runs: status %d, body %s", code, body)
+		}
+		return runs
+	}
+	if _, err := f.pool.Exec(t.Context(), `INSERT INTO agent_steps (run_id, seq, kind, result) VALUES ($1, 1, 'plan', '{"title": "План"}')`, f.run); err != nil {
+		t.Fatal(err)
+	}
+	active := list("?active=1")
+	if len(active) != 2 || active[1].ID != f.run || active[1].Stage != "План" || active[0].CompanyID != "C1" {
+		t.Fatalf("active runs = %+v", active) // запуск компании C2 сюда не попадает
+	}
+
+	n, err := f.srv.RecoverRuns(t.Context())
+	if err != nil || n != 3 {
+		t.Fatalf("recover: %d, %v", n, err)
+	}
+	if runs := list("?active=1"); len(runs) != 0 {
+		t.Errorf("active after recovery = %+v", runs)
+	}
+	all := list("")
+	if len(all) != 2 || all[0].Status != "cancelled" || all[0].Message == "" || all[0].Stage != "" || all[0].FinishedAt == nil {
+		t.Errorf("runs after recovery = %+v", all)
 	}
 }

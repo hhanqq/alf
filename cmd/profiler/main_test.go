@@ -14,8 +14,8 @@ func TestSetPasswords(t *testing.T) {
 	for _, u := range demoUsers {
 		_, err := pool.Exec(ctx, `INSERT INTO companies (id) VALUES ($1) ON CONFLICT DO NOTHING`, u.company)
 		if err == nil {
-			_, err = pool.Exec(ctx, `INSERT INTO users (login, display_name, role, company_id) VALUES ($1, $2, $3, $4)`,
-				u.login, u.name, u.role, u.company)
+			_, err = pool.Exec(ctx, `INSERT INTO users (login, display_name, role, roles, company_id) VALUES ($1, $2, $3, $4, $5)`,
+				u.login, u.name, u.roles[0], u.roles, u.company)
 		}
 		if err != nil {
 			t.Fatal(err)
