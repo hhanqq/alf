@@ -11,7 +11,7 @@ import logging
 import re
 
 from . import rules
-from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable
+from .llm import LLM, Budget, BudgetExceeded, BudgetStorageError, LLMError, LLMUnavailable
 from .markets import MARKET_LINES, MARKETS, market_okved
 from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES
 
@@ -221,6 +221,8 @@ class Classifier:
             except LLMError as err:
                 self._spend(err)
                 log.warning("news %s with %s: %s", news.get("id"), model, err)
+            except BudgetStorageError:
+                raise  # ошибки учёта нельзя превращать в платный повтор запасной моделью
             except Exception:  # неожиданный ответ шлюза не должен ронять всю пачку
                 log.exception("news %s with %s", news.get("id"), model)
             unavailable = None  # модель ответила, но ответ не разобрать — дело в новости, а не в шлюзе

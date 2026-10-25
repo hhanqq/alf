@@ -13,10 +13,11 @@ import { api, type Claim, type FeedItem, type Source } from '../api';
 import { EventAnalysis } from './InsightPanel';
 import { useEventAnalysis } from './useEventAnalysis';
 import { ResponseSources, sourcePanelId } from './ResponseSources';
+import { CitedAnswer, getAnswerSourceOrder } from './CitedAnswer';
 import '../assistant.css';
 import '../decision-scanability.css';
 
-export const conversationScope = (me: { id: number; company_id: string }) => `${encodeURIComponent(String(me.id))}:${encodeURIComponent(me.company_id)}`;
+export const conversationScope = (me: { id: number; company_id: string; role:string }) => `${encodeURIComponent(String(me.id))}:${encodeURIComponent(me.company_id)}:${encodeURIComponent(me.role)}`;
 
 type Turn = {
     id: string;
@@ -54,6 +55,7 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
     const [storageFailed, setStorageFailed] = useState(false);
     const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
     const analysis = useEventAnalysis(story);
+    const analysisView=analysis.view??analysis.partial;
     const input = useRef<HTMLInputElement>(null);
     const dialogue = useRef<HTMLDivElement>(null);
     const scrollArea = useRef<HTMLDivElement>(null);
@@ -114,8 +116,8 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
             setStage('Открываем материалы события…');
             const view = await analysis.prepare();
             if (!isCurrent()) return;
-            setStage('Готовим ответ по выбранному событию…');
-            const response = await api.chat(view.id, value, conversationHistory);
+            setStage('Модель готовит ответ по материалам события…');
+            const response = await api.chat(view.id, value, conversationHistory, controller.current.signal);
             if (!isCurrent()) return;
             const complete = [...base, { id, question: value, answer: response.response.answer, claims: response.response.claims, sources: response.sources, suggestions: response.response.suggested_questions, model: view.insight.model }];
             setTurns(complete); persist(complete);
@@ -141,19 +143,24 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
     return <div ref={dialogue} className='assistant-dialogue'>
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
         {context}
-        {analysis.error && <div className='assistant-response-error' role='alert'><h2>Не удалось открыть разбор</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
-        {analysis.preparing && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
-        {analysis.view && <EventAnalysis key={analysis.view.id} view={analysis.view} item={story} busy={busy || analysis.preparing} onRegenerate={()=>{if(!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
+        {analysis.error && <div className='assistant-response-error' role='alert'><h2>{analysis.partial?'Не удалось завершить разбор':'Не удалось открыть разбор'}</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
+        {analysis.preparing && !analysisView && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
+        {analysisView && <EventAnalysis key={story.story_id} view={analysisView} item={story} partial={!analysis.view} pending={analysis.preparing} stage={analysis.stage} busy={busy || analysis.preparing} onRegenerate={()=>{if(!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
         {turns.length > 0 && <div className='assistant-conversation' aria-label='Диалог по выбранному событию'>
             <h2 className='sr-only'>Обсуждение события</h2>
             {turns.map((turn, index) => <article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question}</p></div><div className='assistant-answer'>
                 {turn.error ? <div className='assistant-response-error' role='alert'><p>{turn.error}</p><Button view='secondary' size={40} disabled={busy} onClick={() => void ask(turn.question, turn.id)}>Повторить вопрос</Button></div> : turn.answer === undefined ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Готовим ответ…'}</span><button type='button' onClick={stop}>Остановить</button></div> : <>
                     <span className='assistant-answer-label'>Помощник · {turn.model?.includes('rules-stub') ? 'ответ по шаблону · требует проверки' : 'ответ по материалам разбора'}</span>
-                    {turn.claims?.length ? <AnswerClaimGroups claims={turn.claims} sources={turn.sources ?? {}} panelId={sourcePanelId(story.story_id, index)} onSource={ref => {
+                    {<CitedAnswer text={turn.answer} claims={turn.claims} sources={turn.sources ?? {}} panelId={sourcePanelId(story.story_id, index)} onSource={ref => {
+                        followLatest.current=false;
                         setOpenSources(current => ({...current, [turn.id]: ref}));
-                        requestAnimationFrame(() => document.getElementById(sourcePanelId(story.story_id, index))?.scrollIntoView({block:'nearest'}));
-                    }} /> : <AnswerText text={turn.answer} />}
-                    {!!Object.keys(turn.sources ?? {}).length && <ResponseSources sources={turn.sources!} activeRef={openSources[turn.id] ?? null} panelId={sourcePanelId(story.story_id, index)} onSelect={ref => setOpenSources(current => ({...current, [turn.id]: ref}))} />}
+                        requestAnimationFrame(() => {
+                            const panel=document.getElementById(sourcePanelId(story.story_id,index));
+                            panel?.scrollIntoView({block:'nearest'});
+                            panel?.focus({preventScroll:true});
+                        });
+                    }} />}
+                    {!!Object.keys(turn.sources ?? {}).length && <ResponseSources sources={turn.sources!} order={getAnswerSourceOrder(turn.answer,turn.claims)} activeRef={openSources[turn.id] ?? null} panelId={sourcePanelId(story.story_id, index)} onSelect={ref => setOpenSources(current => ({...current, [turn.id]: ref}))} />}
                 </>}
             </div></article>)}
             {!!suggested.length && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
@@ -168,40 +175,4 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
 
 
     </div>;
-}
-
-/** Group existing claims without rewriting them or mixing their provenance. */
-function AnswerClaimGroups({claims, sources, panelId, onSource}: {claims: Claim[]; sources: Record<string, Source>; panelId: string; onSource: (ref: string) => void}) {
-    const groups = new Map<Claim['kind'], Claim[]>();
-    for (const claim of claims) groups.set(claim.kind, [...(groups.get(claim.kind) ?? []), claim]);
-    const labels = {fact: 'Факты из источников', alfa_analytics: 'Оценка Альфа-Банка', model: 'Выводы сервиса'};
-    const render = (items: Claim[]) => <ul className='assistant-claims'>{items.map((claim, index) => {
-        const unique = new Set<string>();
-        const refs = claim.sources.filter(ref => {
-            const source = sources[ref];
-            if (!source) return false;
-            const key = JSON.stringify([source.title, source.date, source.url]);
-            if (unique.has(key)) return false;
-            unique.add(key); return true;
-        });
-        const material = refs.map(ref => sources[ref]).find(source => ['analytics', 'forecast'].includes(source.kind));
-        const body = <><p>{claim.text}</p>{refs.map(ref => <a className='assistant-citation' title={sources[ref].title} href={`#${panelId}`} key={ref} onClick={event => {event.preventDefault(); onSource(ref);}}>{sources[ref].title}</a>)}</>;
-        // Long bank excerpts support the answer; retain their full text under the dated material.
-        // Facts and model conclusions are not arbitrarily trimmed or hidden by character count.
-        return <li key={index}>{claim.kind === 'alfa_analytics' && material && claim.text.length > 360
-            ? <details className='assistant-bank-material'><summary><span>{material.title}</span><small>{material.date ? new Date(material.date).toLocaleDateString('ru-RU', {day:'numeric',month:'long',year:'numeric'}) : 'Дата не передана'} · полный текст оценки</small></summary>{material.stale && <p>Материал может быть устаревшим.</p>}{body}</details>
-            : body}</li>;
-    })}</ul>;
-    return <div className='assistant-claim-groups'>{[...groups].map(([kind,items]) => <section className={`assistant-claim-group assistant-claim-group--${kind}`} key={kind}>
-        <h3>{labels[kind] ?? 'Утверждения ответа'}</h3>
-        {kind === 'alfa_analytics' && <p className='assistant-bank-date-note'>На дату материала · не отдельная оценка вашей компании</p>}
-        {render(kind === 'alfa_analytics' ? [...items.filter(item => item.text.length <= 360), ...items.filter(item => item.text.length > 360)] : items)}
-    </section>)}</div>;
-}
-
-/** Preserve every paragraph: the API does not identify disposable or secondary text. */
-function AnswerText({text}: {text: string}) {
-    const paragraphs = text.split(/\n\s*\n/).filter(paragraph => paragraph.trim());
-    const render = (items: string[]) => items.map((paragraph, index) => <p className='assistant-answer-text' key={index}>{paragraph}</p>);
-    return <div className='assistant-plain-answer'>{render(paragraphs)}</div>;
 }

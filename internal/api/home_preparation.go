@@ -1,0 +1,237 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"sync"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Home preparation batches preliminary impacts; opening a story still runs the complete agent.
+// It is scoped to the visiting company/role/profile, never all companies in the database.
+type preparationView struct {
+	Status         string  `json:"status"`
+	Total          int     `json:"total"`
+	Completed      int     `json:"completed"`
+	Failed         int     `json:"failed"`
+	Pending        int     `json:"pending"`
+	StoryIDs       []int64 `json:"story_ids"`
+	FailedStoryIDs []int64 `json:"failed_story_ids"`
+}
+type preparationKey struct{ company, role, hash string }
+type preparationCandidate struct {
+	storyID, newsID int64
+	cached          bool
+}
+type preparationJob struct{ view preparationView }
+type homePreparation struct {
+	mu    sync.Mutex
+	jobs  map[preparationKey]*preparationJob
+	slots chan struct{}
+}
+
+func idlePreparation() preparationView {
+	return preparationView{Status: "idle", StoryIDs: []int64{}, FailedStoryIDs: []int64{}}
+}
+func copyPreparation(v preparationView) preparationView {
+	v.StoryIDs = slices.Clone(v.StoryIDs)
+	v.FailedStoryIDs = slices.Clone(v.FailedStoryIDs)
+	return v
+}
+func (s *Server) preparationContext(ctx context.Context, u User) (preparationKey, error) {
+	key := preparationKey{company: u.CompanyID, role: u.Role}
+	err := s.db.QueryRow(ctx, `SELECT profile_hash FROM company_profiles WHERE company_id=$1`, u.CompanyID).Scan(&key.hash)
+	return key, err
+}
+func (s *Server) homePreparationStatus(w http.ResponseWriter, r *http.Request, u User) {
+	key, err := s.preparationContext(r.Context(), u)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.home.mu.Lock()
+	v := idlePreparation()
+	if job := s.home.jobs[key]; job != nil {
+		v = copyPreparation(job.view)
+	}
+	s.home.mu.Unlock()
+	writeJSON(w, v)
+}
+func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
+	var req struct {
+		StoryID int64 `json:"story_id"`
+		Retry   bool  `json:"retry"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&req) != nil || req.StoryID < 0 {
+		httpError(w, 400, "неверный запрос подготовки")
+		return
+	}
+	key, err := s.preparationContext(r.Context(), u)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if req.StoryID > 0 {
+		var allowed bool
+		err = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM feed_items WHERE company_id=$1 AND user_role=$2 AND story_id=$3)`, u.CompanyID, u.Role, req.StoryID).Scan(&allowed)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		if !allowed {
+			httpError(w, 404, "событие не найдено")
+			return
+		}
+	}
+	// The full personal 24h corpus is selected on the server, independently of feed pagination.
+	rows, err := s.db.Query(r.Context(), `
+  SELECT f.story_id,f.news_id,EXISTS(SELECT 1 FROM insights i
+   WHERE i.story_id=f.story_id AND i.company_id=f.company_id AND i.user_role=f.user_role
+    AND i.profile_hash=$4 AND i.model !~* 'stub|mock|demo|fallback')
+  FROM feed_items f JOIN news n ON n.id=f.news_id
+  WHERE f.company_id=$1 AND f.user_role=$2 AND n.published_at<=now()
+   AND (f.story_id=$3 OR n.published_at>now()-interval '24 hours')
+   AND n.source_id<>'demo' AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)
+  ORDER BY (f.story_id=$3) DESC,n.published_at DESC`, u.CompanyID, u.Role, req.StoryID, key.hash)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	candidates, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (preparationCandidate, error) {
+		var c preparationCandidate
+		err := row.Scan(&c.storyID, &c.newsID, &c.cached)
+		return c, err
+	})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	ids := make([]int64, 0, len(candidates))
+	for _, c := range candidates {
+		ids = append(ids, c.storyID)
+	}
+	quick, err := s.assessmentViews(r.Context(), u, ids)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	for i := range candidates {
+		if quick[candidates[i].storyID] != nil {
+			candidates[i].cached = true
+		}
+	}
+	s.home.mu.Lock()
+	if s.home.jobs == nil {
+		s.home.jobs = map[preparationKey]*preparationJob{}
+		s.home.slots = make(chan struct{}, 2)
+	}
+	previous := s.home.jobs[key]
+	// A refresh/second tab joins a live preparation; it never starts duplicate paid runs.
+	if previous != nil && previous.view.Status == "preparing" {
+		added := []preparationCandidate{}
+		for _, c := range candidates {
+			if slices.Contains(previous.view.StoryIDs, c.storyID) {
+				continue
+			}
+			previous.view.StoryIDs = append(previous.view.StoryIDs, c.storyID)
+			previous.view.Total++
+			if c.cached {
+				previous.view.Completed++
+			} else {
+				previous.view.Pending++
+				added = append(added, c)
+			}
+		}
+		if len(added) > 0 {
+			s.runs.wg.Go(func() { s.prepareHomeStories(key, u, previous, added) })
+		}
+		v := copyPreparation(previous.view)
+		s.home.mu.Unlock()
+		writeJSON(w, v)
+		return
+	}
+	job := &preparationJob{view: idlePreparation()}
+	job.view.Status = "done"
+	todo := []preparationCandidate{}
+	for _, c := range candidates {
+		job.view.StoryIDs = append(job.view.StoryIDs, c.storyID)
+		if c.cached {
+			job.view.Completed++
+			continue
+		}
+		// Failed automatic tasks need an explicit user retry, not an endless paid polling loop.
+		if !req.Retry && previous != nil && slices.Contains(previous.view.FailedStoryIDs, c.storyID) {
+			job.view.Failed++
+			job.view.FailedStoryIDs = append(job.view.FailedStoryIDs, c.storyID)
+			continue
+		}
+		todo = append(todo, c)
+	}
+	job.view.Total = len(candidates)
+	job.view.Pending = len(todo)
+	if len(todo) > 0 {
+		job.view.Status = "preparing"
+	} else if job.view.Failed > 0 {
+		job.view.Status = "failed"
+	}
+	s.home.jobs[key] = job
+	v := copyPreparation(job.view)
+	if len(todo) > 0 {
+		s.runs.wg.Go(func() { s.prepareHomeStories(key, u, job, todo) })
+	}
+	s.home.mu.Unlock()
+	writeJSON(w, v)
+}
+func (s *Server) prepareHomeStories(key preparationKey, u User, job *preparationJob, todo []preparationCandidate) {
+	// A normal personal window is one request; larger windows use bounded batches of twelve.
+	batches := make(chan []preparationCandidate)
+	var workers sync.WaitGroup
+	for range 2 {
+		workers.Go(func() {
+			for items := range batches {
+				s.prepareHomeBatchJob(key, u, job, items)
+			}
+		})
+	}
+	for start := 0; start < len(todo); start += 12 {
+		batches <- todo[start:min(start+12, len(todo))]
+	}
+	close(batches)
+	workers.Wait()
+}
+func (s *Server) prepareHomeBatchJob(key preparationKey, u User, job *preparationJob, items []preparationCandidate) {
+	acquired := false
+	select {
+	case s.home.slots <- struct{}{}:
+		acquired = true
+	case <-s.bg.Done():
+	}
+	ready := map[int64]bool{}
+	var err error
+	if acquired {
+		ready, err = s.prepareAssessmentBatch(s.bg, key, u, items)
+		<-s.home.slots
+	}
+	s.home.mu.Lock()
+	defer s.home.mu.Unlock()
+	for _, item := range items {
+		if err == nil && ready[item.storyID] {
+			job.view.Completed++
+		} else {
+			job.view.Failed++
+			job.view.FailedStoryIDs = append(job.view.FailedStoryIDs, item.storyID)
+		}
+		job.view.Pending--
+	}
+	if job.view.Pending == 0 {
+		job.view.Status = "done"
+		if job.view.Failed > 0 {
+			job.view.Status = "failed"
+		}
+	}
+}

@@ -1,0 +1,73 @@
+export type CitedClaim = {text: string; kind: 'fact' | 'alfa_analytics' | 'model'; sources: string[]};
+export type AnswerSegment = {text: string} | {refs: string[]};
+const REFERENCE = /\[([a-z][a-z0-9_-]*:[^\]\r\n]+)\]/gi;
+
+/** Preserve the model's answer; never compose prose from its audit claims. */
+export function getCitedAnswerSegments(text: string, claims: CitedClaim[] = []): AnswerSegment[] {
+    if(!Array.isArray(claims))claims=[];
+    const explicit = [...text.matchAll(REFERENCE)];
+    if (explicit.length) {
+        const segments: AnswerSegment[]=[];
+        let cursor=0;
+        for (const match of explicit) {
+            const between=text.slice(cursor,match.index);
+            const last=segments[segments.length-1];
+            // Whitespace between citation tokens is presentation, not model prose.
+            if(between&&!(last&&'refs' in last&&/^\s+$/.test(between)))segments.push({text:between});
+            const refs=match[1].split(/[,;\s]+/).filter(Boolean);
+            const previous=segments[segments.length-1];
+            if(previous&&'refs' in previous)previous.refs=[...new Set([...previous.refs,...refs])];
+            else segments.push({refs:[...new Set(refs)]});
+            cursor=match.index!+match[0].length;
+        }
+        if(cursor<text.length)segments.push({text:text.slice(cursor)});
+        return segments;
+    }
+    // Legacy answers: annotate only literally matching claims. A paraphrase is not evidence alignment.
+    const matches:{start:number;end:number;refs:string[]}[]=[];
+    for(const claim of claims) {
+        const exact=claim.text.trim();
+        if(!exact||!claim.sources.length)continue;
+        const start=text.indexOf(exact);
+        if(start>=0){
+            const end=start+exact.length;
+            const same=matches.find(match=>match.start===start&&match.end===end);
+            if(same)same.refs=[...new Set([...same.refs,...claim.sources])];
+            else matches.push({start,end,refs:claim.sources});
+        }
+    }
+    matches.sort((a,b)=>a.start-b.start||b.end-a.end);
+    const segments:AnswerSegment[]=[];
+    let cursor=0;
+    for(const match of matches) {
+        if(match.start<cursor)continue;
+        segments.push({text:text.slice(cursor,match.end)},{refs:[...new Set(match.refs)]});
+        cursor=match.end;
+    }
+    if(cursor<text.length)segments.push({text:text.slice(cursor)});
+    return segments.length?segments:[{text}];
+}
+
+export const getAnswerSourceOrder = (text:string,claims:CitedClaim[]=[]) =>
+    getCitedAnswerSegments(text,claims).flatMap(segment=>'refs' in segment?segment.refs:[]);
+
+/** Presentation boundaries only: preserve every word, separator and citation. */
+export function getCitedAnswerBlocks(text:string,claims:CitedClaim[]=[]):AnswerSegment[][] {
+    if(!text.trim())return [];
+    const blocks:AnswerSegment[][]=[];
+    let current:AnswerSegment[]=[],length=0;
+    const flush=()=>{if(current.length)blocks.push(current);current=[];length=0;};
+    for(const segment of getCitedAnswerSegments(text,claims)) {
+        if('refs' in segment){current.push(segment);continue;}
+        for(const part of segment.text.split(/(\n[\t ]*\n+|(?<=[.!?…])[\t ]+(?=[А-ЯЁA-Z«„]))/u)) {
+            if(!part)continue;
+            if(/\n[\t ]*\n/u.test(part)||(/^[\t ]+$/u.test(part)&&length>=280))flush();
+            const last=current.at(-1);
+            if(last&&'text' in last)last.text+=part;
+            else current.push({text:part});
+            length+=part.length;
+        }
+    }
+    flush();
+    return blocks;
+}

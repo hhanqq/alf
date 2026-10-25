@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, runInsight, type FeedItem, type InsightView } from '../api';
 import { useSession } from '../App';
+import {partialInsight} from './analysis-progress-model';
 
 /** One preparation owner for the initial report and every question in this workspace. */
 export function useEventAnalysis(story: FeedItem) {
     const { reloadFeed } = useSession();
     const [view, setView] = useState<InsightView | null>(null);
+    const [partial,setPartial]=useState<InsightView|null>(null);
     const [preparing, setPreparing] = useState(true);
     const [error, setError] = useState('');
     const [stage, setStage] = useState('Открываем разбор…');
@@ -26,20 +28,24 @@ export function useEventAnalysis(story: FeedItem) {
         const ctl = new AbortController();
         controller.current = ctl;
         const current = () => active.current && !ctl.signal.aborted;
-        setPreparing(true); setError('');
+        setPreparing(true); setError(''); setPartial(null);
         setStage(insightId.current && !regenerate ? 'Открываем готовый разбор…' : 'Готовим разбор события…');
         const operation = (async () => {
             try {
                 const generate = !insightId.current || regenerate;
                 const id = generate
-                    ? await runInsight(story.story_id, regenerate, step => { if (current()) setStage(step.title || 'Готовим разбор…'); }, ctl.signal)
+                    ? await runInsight(story.story_id, regenerate, step => { if (current()) setStage(step.title || 'Готовим разбор…'); }, ctl.signal, section=>{
+                        if(!current())return;
+                        const ready=partialInsight(story,section);
+                        if(ready)setPartial(ready);
+                    })
                     : insightId.current!;
                 // A failed GET can retry the prepared report without generating it again.
                 if (current()) { insightId.current = id; retryRefresh.current = false; }
-                const result = await api.insight(id);
+                const result = await api.insight(id,ctl.signal);
                 if (!current()) throw new DOMException('Aborted', 'AbortError');
                 if (result.story_id !== story.story_id) throw new Error('Разбор относится к другому событию. Выберите событие заново.');
-                cached.current = result; setView(result);
+                cached.current = result; setView(result); setPartial(null);
                 if (generate) void reloadFeed().catch(() => undefined);
                 return result;
             } catch (reason) {
@@ -62,5 +68,5 @@ export function useEventAnalysis(story: FeedItem) {
         // The conversation is keyed by company/user/story, not by mutable feed metadata.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    return { view, preparing, error, stage, prepare };
+    return { view, partial, preparing, error, stage, prepare };
 }

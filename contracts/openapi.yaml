@@ -23,6 +23,49 @@ paths:
       summary: Проверка доступности
       responses:
         "200": {description: OK}
+  /api/companies:
+    get:
+      tags: [session]
+      summary: Доступные входы пяти компаний без списка пользователей
+      responses:
+        "200":
+          description: Компании с настроенными учётными записями
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, login, title]
+                  properties:
+                    id: {type: string}
+                    login: {type: string}
+                    title: {type: string}
+                    region: {type: string}
+  /api/session/roles:
+    get:
+      tags: [session]
+      summary: Роли выбранной компании и контекст текущей сессии
+      responses:
+        "200":
+          description: Разрешённые ролевые контексты, не банковские полномочия
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roles]
+                properties:
+                  selected: {type: string}
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, description]
+                      properties:
+                        id: {type: string}
+                        title: {type: string}
+                        description: {type: string}
+        "401": {description: Сессия отсутствует}
   /api/users:
     get:
       tags: [session]
@@ -56,6 +99,23 @@ paths:
       responses:
         "204": {description: Сессия закрыта}
   /api/session/role:
+    post:
+      tags: [session]
+      summary: Выбрать ролевой контекст без смены личности или компании
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: {type: string}
+      responses:
+        "200": {description: Та же учётная запись с выбранной ролью, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "400": {description: Роль недоступна компании или лишние поля запроса}
+        "401": {description: Сессия отсутствует}
     put:
       tags: [session]
       summary: Сменить активную роль без повторного входа. Компания и пользователь не меняются
@@ -87,6 +147,7 @@ paths:
       tags: [feed]
       summary: Персональная лента для компании и роли
       parameters:
+        - {name: story_id, in: query, schema: {type: integer, minimum: 1}, description: Одно событие из ленты текущей компании и роли; чужое событие не возвращается}
         - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
       responses:
         "200":
@@ -94,6 +155,35 @@ paths:
           content:
             application/json:
               schema: {type: array, items: {$ref: "#/components/schemas/FeedItem"}}
+  /api/home/prepare:
+    post:
+      tags: [feed]
+      summary: Подготовить предварительные оценки событий за 24 часа для текущей компании, роли и профиля
+      description: Готовые полные разборы сохраняются; новые полные разборы выполняются при открытии события. До выбора роли возвращается 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                story_id: {type: integer, minimum: 0, description: Приоритетное событие из ленты; 0 — обычная подготовка}
+                retry: {type: boolean}
+      responses:
+        "200": {description: Состояние подготовки, content: {application/json: {schema: {$ref: "#/components/schemas/HomePreparation"}}}}
+        "400": {description: Неверный запрос}
+        "401": {description: Нет сессии}
+        "404": {description: События нет в ленте компании и роли или нет профиля}
+        "409": {description: Роль ещё не выбрана}
+  /api/home/preparation:
+    get:
+      tags: [feed]
+      summary: Состояние подготовки текущей компании, роли и профиля
+      responses:
+        "200": {description: Состояние подготовки, content: {application/json: {schema: {$ref: "#/components/schemas/HomePreparation"}}}}
+        "401": {description: Нет сессии}
+        "409": {description: Роль ещё не выбрана}
   /api/runs:
     get:
       tags: [feed]
@@ -116,7 +206,7 @@ paths:
       tags: [feed]
       summary: Новостной фон — направление возможного влияния событий ленты компании и роли за период
       description: |
-        Считается по готовым разборам: тон заголовка и балл релевантности направление не задают. Входят события ленты
+        Считается по готовым полным или предварительным оценкам с источниками: тон заголовка и балл релевантности направление не задают. Входят события ленты
         с датой публикации в периоде, ручные события не входят. Один сюжет учитывается один раз; смешанный — и в рисках,
         и в возможностях. Шаблонный разбор и выводы без источников оценки не дают; общий tone — только когда оценены все сюжеты.
       parameters:
@@ -268,7 +358,8 @@ paths:
       tags: [insights]
       summary: Получить разбор сюжета (агент ML), поток SSE
       description: |
-        События: `run` {run_id}, `step` (Step — ход работы агента), `done` {insight_id, cached}, `error` {message}.
+        События: `run` {run_id}, `step` (Step — ход работы агента), `section` {story_id, section, claims, sources}, `done` {insight_id, cached}, `error` {message}.
+        section содержит проверенные факты текущей опубликованной новости (what_happened); запуск ещё продолжается. Частичный блок не сохраняется как готовый insight.
         Готовый разбор кэшируется по (сюжет, хэш профиля, роль). `?refresh=1` — пересобрать.
       parameters:
         - {$ref: "#/components/parameters/id"}
@@ -429,7 +520,7 @@ components:
   parameters:
     id: {name: id, in: path, required: true, schema: {type: integer}}
   schemas:
-    Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial, procurement, logistics_head, foreign_trade, hr, c_level, other]}
+    Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial, procurement, logistics_head, foreign_trade, hr, c_level, other, commercial_director, procurement_head, foreign_trade_head, hr_director]}
     User:
       type: object
       properties:
@@ -437,6 +528,7 @@ components:
         login: {type: string}
         display_name: {type: string}
         role: {$ref: "#/components/schemas/Role"}
+        role_selected: {type: boolean, description: Выбрана роль в текущей подписанной сессии}
         role_title: {type: string}
         roles:
           type: array
@@ -515,6 +607,7 @@ components:
                 не попадают). Нет поля — разметка до его появления.
             link_basis: {type: array, items: {type: string}, description: На каких признаках компании держится связь}
             unknowns: {type: array, items: {type: string}, description: Условия, от которых зависит вывод}
+        assessment: {$ref: "#/components/schemas/QuickAssessment"}
         factors: {type: array, items: {type: string}}
         sources: {type: integer, description: Публикаций в сюжете}
         insight_id: {type: [integer, "null"]}
@@ -526,7 +619,7 @@ components:
       type: object
       properties:
         run_id: {type: integer}
-        kind: {type: string, enum: [insight, chat, research]}
+        kind: {type: string, enum: [insight, chat, research, assessment]}
         status: {type: string, enum: [running, done, failed, cancelled]}
         story_id: {type: [integer, "null"]}
         title: {type: string, description: Заголовок сюжета; нет поля — без сюжета}
@@ -593,8 +686,38 @@ components:
         title: {type: string}
         published_at: {type: string, format: date-time}
         insight_id: {type: [integer, "null"]}
-        state: {type: string, enum: [ready, preparing, missing, failed, template]}
+        state: {type: string, enum: [ready, insufficient, preparing, missing, failed, template]}
         tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
         reason: {type: string, description: Почему направление не оценено}
         risks: {type: array, items: {type: string}}
         opportunities: {type: array, items: {type: string}}
+        assessment_kind: {type: string, enum: [full, quick]}
+        evidence_sources: {type: array, items: {type: object}}
+    HomePreparation:
+      type: object
+      properties:
+        status: {type: string, enum: [idle, preparing, done, failed]}
+        total: {type: integer}
+        completed: {type: integer}
+        failed: {type: integer}
+        pending: {type: integer}
+        story_ids: {type: array, items: {type: integer}}
+        failed_story_ids: {type: array, items: {type: integer}}
+    QuickAssessment:
+      type: object
+      description: Предварительная оценка, проверенная по текущей публикации и признакам компании; отдельна от полного разбора.
+      properties:
+        tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
+        reason: {type: string}
+        risks: {type: array, items: {$ref: "#/components/schemas/QuickClaim"}}
+        opportunities: {type: array, items: {$ref: "#/components/schemas/QuickClaim"}}
+        sources: {type: object, additionalProperties: {type: object}, description: Карта ref → Source}
+        model: {type: string}
+        prompt_version: {type: string}
+    QuickClaim:
+      type: object
+      properties:
+        text: {type: string}
+        kind: {type: string, enum: [model]}
+        sources: {type: array, items: {type: string}}
+        news_quote: {type: string, description: Проверенная цитата текущей публикации}

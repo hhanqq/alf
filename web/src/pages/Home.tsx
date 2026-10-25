@@ -14,6 +14,7 @@ import {NewsImpact,getNewsImpact} from '../components/NewsImpact';
 import {HomeGreeting,personalGreetingName} from '../components/HomeGreeting';
 import {useHomeBriefing} from '../components/useHomeBriefing';
 import {useHomeInsights} from '../components/useHomeInsights';
+import {useHomePreparation} from '../components/useHomePreparation';
 import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {NewsBackdrop,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
 import { UpcomingCalendarEntry } from './Calendar';
@@ -46,19 +47,34 @@ function shortExcerpt(text:string|undefined){
     return text.split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/).map(x=>x.trim()).find(x=>x.length>=45&&x.length<=200&&!x.includes('\n'));
 }
 export function Home() {
-    const {me,feed,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+    const {me,profile,feed,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
+    const [readAttempt,setReadAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
     const backdropOpener=useRef<HTMLElement|null>(null);
     const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
     const top=feed[0];
     const {now,briefing}=useHomeBriefing(me.id,me.company_id,feed);
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
-    const scope=`${me.id}:${me.company_id}:${me.role}`;
-    const {insights,loading,failedIds}=useHomeInsights(feed,now,attempt,scope);
+    const scope=`${me.id}:${me.company_id}:${me.role}:${JSON.stringify(profile)}`;
+    const {insights,loading,failedIds}=useHomeInsights(feed,now,attempt+readAttempt,scope);
     const failed=failedIds.length>0&&Object.keys(insights).length===0;
     const backdropRevision=`${attempt}:${feed.map(item=>`${item.story_id}:${item.insight_id??''}`).join(',')}`;
-    const {value:backdrop,refresh:refreshBackdrop}=useNewsBackdrop(scope,backdropRevision);
+    const {value:backdropSnapshot,refresh:refreshBackdrop}=useNewsBackdrop(scope,backdropRevision);
+    const preparation=useHomePreparation(scope,feed,attempt,async()=>{
+        refreshBackdrop();
+        await reloadFeed();
+    });
+    const preparationFailed=!!preparation.error||preparation.value?.status==='failed'||!!preparation.value?.failed;
+    const preparationError=preparation.error
+        ?'Не удалось проверить подготовку оценок. Нажмите «Обновить».'
+        :preparation.value?.status==='failed'||preparation.value?.failed?'Часть оценок не подготовлена. Нажмите «Обновить», чтобы повторить.':undefined;
+    const backdrop={...backdropSnapshot,
+        ...(preparation.preparing?{tone:'unknown' as const,preparing:true,label:'Проверяем новости'}:{}),
+        ...(preparationFailed?{tone:'unknown' as const}:{}),
+        failed:Math.max(backdropSnapshot.failed,preparation.value?.failed??0),
+        error:backdropSnapshot.error??preparationError,
+    };
     useEffect(()=>{setBackdropFilter(null);backdropOpener.current=null;},[scope]);
     const selectBackdrop=(filter:BackdropFilter)=>{
         if(!backdropFilter)backdropOpener.current=document.activeElement as HTMLElement;
@@ -72,10 +88,21 @@ export function Home() {
     const first=materials[0];
     const material=first?{id:first.source.ref,title:first.source.title,date:first.source.date?new Date(first.source.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Дата не указана',excerpt:shortExcerpt(first.source.text),fragments:[...new Set(materials.filter(({source})=>source.title===first.source.title&&source.date===first.source.date).map(({source})=>source.text).filter((text):text is string=>!!text))],discussionHref:`#/assistant/${first.storyId}`,stale:first.source.stale}:undefined;
 
-    const refresh=async()=>{setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);notify('Подборка обновлена');}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
+    const refresh=async()=>{if(busy)return;setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
     const preview=top?.summary?.trim();
     const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
-    const impact=getNewsImpact(topView,top?.insight_id?(loading?'loading':'error'):'missing');
+    const quick=top?.assessment;
+    const quickImpact=quick?getNewsImpact({insight:quick,sources:quick.sources}):undefined;
+    const initialImpact=topView?getNewsImpact(topView):quick&&quickImpact
+        ?{...quickImpact,label:quick.tone==='unknown'?'Недостаточно данных':quickImpact.label,explanation:`Предварительная оценка по новости и профилю компании. ${quick.reason}`}
+        :getNewsImpact(undefined,top?.insight_id?(loading?'loading':'error'):'missing');
+    const topFailed=top&&preparation.value?.failed_story_ids.includes(top.story_id);
+    const topPreparing=top&&!top.insight_id&&!top.assessment&&preparation.preparing&&!topFailed;
+    const impact=topPreparing
+        ?{...initialImpact,label:'Готовим оценку',explanation:'Готовим предварительную оценку по новости и профилю компании. Она появится автоматически.'}
+        :top&&!top.insight_id&&!top.assessment&&(topFailed||preparationFailed)
+            ?{...initialImpact,label:'Оценка не готова',explanation:'Не удалось подготовить или проверить оценку. Нажмите «Обновить», чтобы повторить.'}
+            :initialImpact;
     return <div className='u5-home home-widgets-page'>
         <HomeGreeting name={personalGreetingName(me.display_name,me.role_title)} now={now} briefing={briefing} updating={busy} onRefresh={refresh}/>
         <nav className='u5-quick-actions home-widgets-tools' aria-label='Быстрые действия'>
@@ -94,11 +121,11 @@ export function Home() {
                     <a className='home-priority-title' href={`#/assistant/${top.story_id}`}>{top.title}</a>
                     {preview&&preview!==top.title&&<p className='home-priority-preview'>{preview}</p>}
                     </div>
-                    <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
+                    <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
                 </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
             </section>
             <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop}/>
-            {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={refreshBackdrop}/>}
+            {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>{void refresh();}}/>}
             </div>
             <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
                 {([['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']] as const).map(([id,title])=><button type='button' key={id} id={`overview-tab-${id}`} role='tab' aria-controls='overview-panel' tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{
@@ -109,7 +136,7 @@ export function Home() {
             </div>
             <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
             {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
-            {tab!=='payments'&&<BankResearchWidget artSrc='/assets/ui5/research-report-object.png' key={material?.id??'empty'} material={material} loading={loading} failed={failed} onRetry={()=>setAttempt(x=>x+1)}/>}
+            {tab!=='payments'&&<BankResearchWidget artSrc='/assets/ui5/research-report-object.png' key={material?.id??'empty'} material={material} loading={loading} failed={failed} onRetry={()=>setReadAttempt(x=>x+1)}/>}
             {tab==='payments'&&<Payments/>}
             </div>
         </div>

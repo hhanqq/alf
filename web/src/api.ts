@@ -32,7 +32,10 @@ export interface User {
     company_id: string;
     company: string;
     region: string;
+    role_selected: boolean;
 }
+export interface CompanyLogin {id:string;login:string;title:string;region?:string}
+export interface SessionRoles {roles:{id:string;title:string;description:string}[];selected?:string}
 
 export interface MatchedFactor {
     factor: string;
@@ -47,6 +50,16 @@ export interface Relevance {
     components: Record<string, number>;
     matched: MatchedFactor[];
     reasons: string[];
+}
+
+export interface QuickAssessment {
+ tone:'risk'|'opportunity'|'mixed'|'unknown';
+ reason:string;
+ risks:(Claim & {news_quote:string})[];
+ opportunities:(Claim & {news_quote:string})[];
+ sources:Record<string,Source>;
+ model:string;
+ prompt_version:string;
 }
 
 export interface FeedItem {
@@ -65,6 +78,7 @@ export interface FeedItem {
     event_type: string;
     sources: number;
     insight_id: number | null;
+    assessment?:QuickAssessment;
 }
 
 export interface BackdropEntry {
@@ -73,7 +87,9 @@ export interface BackdropEntry {
     title: string;
     published_at: string;
     insight_id: number | null;
-    state: 'ready' | 'preparing' | 'missing' | 'failed' | 'template';
+    state: 'ready' | 'preparing' | 'missing' | 'failed' | 'template' | 'insufficient';
+    assessment_kind?:'quick'|'full';
+    evidence_sources?:Source[];
     tone: 'risk' | 'opportunity' | 'mixed' | 'unknown';
     reason?: string;
     risks: string[];
@@ -97,11 +113,22 @@ export interface BackdropView {
     entries: BackdropEntry[];
 }
 
+export interface PreparationView {
+    status: 'preparing' | 'done' | 'failed' | 'idle';
+    total: number;
+    completed: number;
+    failed: number;
+    pending: number;
+    story_ids: number[];
+    failed_story_ids: number[];
+}
+
+
 export interface NewsResearchResult {
     research_id: number;
     query: string;
     question: string;
-    search_scope: 'corpus' | 'web';
+    search_scope: 'connected_sources';
     ambiguous: boolean;
     matches: {item: FeedItem; score: number}[];
 }
@@ -191,6 +218,14 @@ export interface InsightView {
     feedback: number | null;
 }
 
+/** A source-checked section that is ready while the agent continues its work. */
+export interface InsightSectionEvent {
+    story_id:number;
+    section:'what_happened';
+    claims:Claim[];
+    sources:Record<string,Source>;
+}
+
 export interface ChatResult {
     response: { answer: string; claims: Claim[]; suggested_questions: string[] };
     sources: Record<string, Source>;
@@ -267,6 +302,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+    companies: () => request<CompanyLogin[]>('/api/companies'),
+    sessionRoles: () => request<SessionRoles>('/api/session/roles'),
+    selectRole: (role:string) => request<User>('/api/session/role',{method:'POST',body:JSON.stringify({role})}),
     users: () => request<User[]>('/api/users'),
     login: (login: string, password: string) =>
         request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password }) }),
@@ -274,7 +312,10 @@ export const api = {
     me: () => request<User>('/api/me'),
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
+    feedItem: (id:number, signal?:AbortSignal) => request<FeedItem[]>(`/api/feed?story_id=${id}&limit=1`, {signal}).then(items=>items[0]??null),
     backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
+    prepareHome: (draft: {story_id?: number; retry?: boolean}, signal?: AbortSignal) => request<PreparationView>('/api/home/prepare', {method:'POST',body:JSON.stringify(draft),signal}),
+    homePreparation: (signal?: AbortSignal) => request<PreparationView>('/api/home/preparation', {signal}),
     researchNews: (draft: {query: string; question?: string; request_id: string}) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft)}),
     selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
     manualEvents: () => request<FeedItem[]>('/api/manual-events'),
@@ -282,9 +323,10 @@ export const api = {
     story: (id: number) =>
         request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
     insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),
-    chat: (id: number, question: string, history: { role: string; content: string }[]) =>
+    chat: (id: number, question: string, history: { role: string; content: string }[], signal?: AbortSignal) =>
         request<ChatResult>(`/api/insights/${id}/chat`, {
             method: 'POST',
+            signal,
             body: JSON.stringify({ question, history }),
         }),
     feedback: (id: number, rating: 1 | -1, reason: string) =>
@@ -306,6 +348,7 @@ export async function runInsight(
     refresh: boolean,
     onStep: (step: AgentStep) => void,
     signal?: AbortSignal,
+    onSection?: (section:InsightSectionEvent)=>void,
 ): Promise<number> {
     const r = await fetch(`/api/stories/${storyId}/insight${refresh ? '?refresh=1' : ''}`, {
         method: 'POST',
@@ -338,6 +381,10 @@ export async function runInsight(
             }
             const payload = data ? JSON.parse(data) : {};
             if (event === 'step') onStep(payload as AgentStep);
+            if (event === 'section') {
+                if(payload.story_id!==storyId)throw new Error('Раздел относится к другому событию. Выберите событие заново.');
+                onSection?.(payload as InsightSectionEvent);
+            }
             if (event === 'done') insightId = payload.insight_id;
             if (event === 'error') failure = payload.message;
         }

@@ -24,6 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"alf/internal/demo"
 	"alf/internal/mlapi"
 	"alf/internal/taxonomy"
 )
@@ -46,6 +47,7 @@ type Server struct {
 	bg     context.Context
 	stopBg context.CancelFunc
 	runs   runRegistry
+	home   homePreparation
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
@@ -80,10 +82,11 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("GET /api/users", s.listUsers)
+	mux.HandleFunc("GET /api/companies", s.listCompanies)
 	mux.HandleFunc("POST /api/session", s.login)
 	mux.HandleFunc("DELETE /api/session", s.logout)
 
-	user := func(h func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
+	session := func(h func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			u, err := s.currentUser(r)
 			if err != nil {
@@ -93,12 +96,25 @@ func (s *Server) Handler() http.Handler {
 			h(w, r, u)
 		}
 	}
-	mux.HandleFunc("GET /api/me", user(s.me))
-	mux.HandleFunc("PUT /api/session/role", user(s.switchRole))
+	user := func(h func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
+		return session(func(w http.ResponseWriter, r *http.Request, u User) {
+			if !u.RoleSelected {
+				httpError(w, http.StatusConflict, "Выберите роль для работы с компанией")
+				return
+			}
+			h(w, r, u)
+		})
+	}
+	mux.HandleFunc("GET /api/me", session(s.me))
+	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))
+	mux.HandleFunc("POST /api/session/role", session(s.selectSessionRole))
+	mux.HandleFunc("PUT /api/session/role", session(s.switchRole))
 	mux.HandleFunc("GET /api/profile", user(s.profile))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
 	mux.HandleFunc("GET /api/runs", user(s.listRuns))
 	mux.HandleFunc("GET /api/backdrop", user(s.backdrop))
+	mux.HandleFunc("POST /api/home/prepare", user(s.prepareHome))
+	mux.HandleFunc("GET /api/home/preparation", user(s.homePreparationStatus))
 	mux.HandleFunc("GET /api/conversations", user(s.listConversations))
 	mux.HandleFunc("POST /api/conversations", user(s.createConversation))
 	mux.HandleFunc("GET /api/conversations/{id}/messages", user(s.conversationMessages))
@@ -133,15 +149,16 @@ func (s *Server) ToolsHandler() http.Handler {
 
 // User — демо-пользователь: человек в компании. Role — активная роль сессии, Roles — роли, которые он может выбрать.
 type User struct {
-	ID          int64        `json:"id"`
-	Login       string       `json:"login"`
-	DisplayName string       `json:"display_name"`
-	Role        string       `json:"role"`
-	RoleTitle   string       `json:"role_title"`
-	Roles       []RoleOption `json:"roles"`
-	CompanyID   string       `json:"company_id"`
-	Company     string       `json:"company"` // вид деятельности: компании в данных обезличены
-	Region      string       `json:"region"`
+	ID           int64        `json:"id"`
+	Login        string       `json:"login"`
+	DisplayName  string       `json:"display_name"`
+	Role         string       `json:"role"`
+	RoleTitle    string       `json:"role_title"`
+	Roles        []RoleOption `json:"roles"`
+	RoleSelected bool         `json:"role_selected"`
+	CompanyID    string       `json:"company_id"`
+	Company      string       `json:"company"` // вид деятельности: компании в данных обезличены
+	Region       string       `json:"region"`
 }
 
 // RoleOption — вариант роли на экране выбора.
@@ -152,7 +169,9 @@ type RoleOption struct {
 }
 
 func (u User) allows(role string) bool {
-	return slices.ContainsFunc(u.Roles, func(o RoleOption) bool { return o.Code == role })
+	return slices.ContainsFunc(u.Roles, func(o RoleOption) bool {
+		return taxonomy.CanonicalRole(o.Code) == taxonomy.CanonicalRole(role)
+	})
 }
 
 // sessionValue — «логин:роль» в cookie. Cookie без роли (старый формат) — роль по умолчанию.
@@ -198,13 +217,38 @@ func (s *Server) currentUser(r *http.Request) (User, error) {
 	if !ok {
 		return User{}, errors.New("bad session")
 	}
+	if strings.HasPrefix(value, "v1:") {
+		state, _, err := decodeSession(value)
+		if err != nil {
+			return User{}, err
+		}
+		u, err := s.userByLogin(r.Context(), state.Login)
+		if err != nil {
+			return User{}, err
+		}
+		if state.CompanyID != u.CompanyID {
+			return User{}, errors.New("session company changed")
+		}
+		u.RoleSelected = state.Selected
+		if state.Selected {
+			if !sessionRoleAllowed(u, state.Role) {
+				return User{}, errors.New("session role unavailable")
+			}
+			u.Role, u.RoleTitle = state.Role, roleTitle(state.Role)
+		}
+		return u, nil
+	}
 	login, role, _ := strings.Cut(value, ":")
 	return s.userByLogin(r.Context(), login, role)
 }
 
 // userByLogin загружает пользователя с активной ролью role. Роль вне разрешённых (или пустая) —
 // роль пользователя по умолчанию: отозванная роль не даёт доступа к её ленте.
-func (s *Server) userByLogin(ctx context.Context, login, role string) (User, error) {
+func (s *Server) userByLogin(ctx context.Context, login string, selectedRole ...string) (User, error) {
+	role := ""
+	if len(selectedRole) > 0 {
+		role = selectedRole[0]
+	}
 	var (
 		u     User
 		roles []string
@@ -213,11 +257,20 @@ func (s *Server) userByLogin(ctx context.Context, login, role string) (User, err
 		SELECT u.id, u.login, u.display_name, u.role, u.roles, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
 		FROM users u JOIN companies c ON c.id = u.company_id WHERE u.login = $1 AND u.disabled_at IS NULL`, login).
 		Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &roles, &u.CompanyID, &u.Company, &u.Region)
+	if len(roles) == 0 {
+		if c, ok := demo.CompanyByID(u.CompanyID); ok {
+			roles = c.Roles
+		}
+	}
 	u.Roles = roleOptions(u.Role, roles)
 	if role != "" && u.allows(role) {
 		u.Role = role
 	}
 	u.RoleTitle = roleTitle(u.Role)
+	u.RoleSelected = true
+	if c, ok := demo.CompanyByID(u.CompanyID); ok {
+		u.Company = c.Title
+	}
 	return u, err
 }
 

@@ -7,6 +7,8 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"flag"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -17,24 +19,43 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"alf/internal/db"
+	"alf/internal/demo"
 	"alf/internal/importer"
 	"alf/internal/profile"
 )
 
-// demoUsers — синтетические учётки для сквозного сценария: пять компаний разных отраслей (все CLIENT),
-// у каждой четыре роли на выбор. Первая роль — роль по умолчанию при входе.
-var demoUsers = []struct {
-	login, name, company string
-	roles                []string
-}{
-	{"infra", "Инфраструктурное строительство", "U_9250", []string{"ceo", "cfo", "chief_accountant", "procurement"}},
-	{"autoparts", "Оптовая торговля автозапчастями", "U_2222", []string{"owner", "commercial", "procurement", "foreign_trade"}},
-	{"food", "Оптовая торговля продуктами", "U_102920", []string{"ceo", "commercial", "logistics_head", "hr"}},
-	{"fuel", "Оптовая торговля топливом", "U_26030", []string{"cfo", "treasurer", "procurement", "foreign_trade"}},
-	{"freight", "Грузоперевозки", "U_3263", []string{"owner", "cfo", "logistics_head", "hr"}},
+// demoUsers — синтетические учётки для сквозного сценария: разные отрасли, продукты и роли.
+// У топливного трейдера три роли, чтобы показать, как лента меняется от роли.
+type demoUser struct {
+	login, name, role, company string
+}
+
+var demoUsers = []demoUser{
+	{"fuel-cfo", "Финансовый директор", "cfo", "U_26030"},
+	{"fuel-treasurer", "Руководитель казначейства", "treasurer", "U_26030"},
+	{"fuel-accountant", "Главный бухгалтер", "chief_accountant", "U_26030"},
+	{"infra-ceo", "Генеральный директор", "ceo", "U_9250"},
+	{"infra-cfo", "Финансовый директор", "cfo", "U_9250"},
+	{"import-treasurer", "Руководитель казначейства", "treasurer", "U_1941"},
+	{"import-owner", "Собственник", "owner", "U_1941"},
+	{"grain-ceo", "Генеральный директор", "ceo", "U_34911"},
+	{"logistics-cfo", "Финансовый директор", "cfo", "U_3263"},
+	{"fashion-owner", "Собственник", "owner", "U_1595"},
+	{"horeca-ceo", "Генеральный директор", "ceo", "U_212593"},
+	{"realty-cfo", "Финансовый директор", "cfo", "U_99802"},
+}
+
+func companyUsers() []demoUser {
+	users := make([]demoUser, 0, len(demo.Companies))
+	for _, c := range demo.Companies {
+		users = append(users, demoUser{login: c.Login, name: "", role: c.Roles[0], company: c.ID})
+	}
+	return users
 }
 
 func main() {
+	companyOnly := flag.Bool("company-users-only", false, "создать только пять входов компаний и их профили без изменения старых учёток")
+	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	log := slog.Default()
@@ -46,8 +67,14 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := run(ctx, pool, log); err != nil {
-		log.Error("profiler failed", "err", err)
+	var runErr error
+	if *companyOnly {
+		runErr = runCompanyUsers(ctx, pool, log)
+	} else {
+		runErr = run(ctx, pool, log)
+	}
+	if runErr != nil {
+		log.Error("profiler failed", "err", runErr)
 		os.Exit(1)
 	}
 }
@@ -56,25 +83,18 @@ func main() {
 const defaultDemoPassword = "alfa-demo-2026"
 
 func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
-	for _, u := range demoUsers {
-		_, err := pool.Exec(ctx, `
-			INSERT INTO users (login, display_name, role, roles, company_id) VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT (login) DO UPDATE SET display_name = EXCLUDED.display_name, role = EXCLUDED.role,
-				roles = EXCLUDED.roles, company_id = EXCLUDED.company_id, disabled_at = NULL`,
-			u.login, u.name, u.roles[0], u.roles, u.company)
-		if err != nil {
-			return err
-		}
+	users := append(append([]demoUser{}, demoUsers...), companyUsers()...)
+	if err := seedUsers(ctx, pool, users); err != nil {
+		return err
 	}
-	updated, err := setPasswords(ctx, pool, cmp.Or(os.Getenv("DEMO_PASSWORD"), defaultDemoPassword))
+	if err := clearCompanyPlaceholders(ctx, pool); err != nil {
+		return err
+	}
+	updated, err := setUserPasswords(ctx, pool, cmp.Or(os.Getenv("DEMO_PASSWORD"), defaultDemoPassword), users)
 	if err != nil {
 		return err
 	}
-	disabled, err := disableOthers(ctx, pool)
-	if err != nil {
-		return err
-	}
-	log.Info("demo users ready", "users", len(demoUsers), "passwords_updated", updated, "disabled", disabled)
+	log.Info("demo users ready", "users", len(users), "passwords_updated", updated)
 
 	minRevenue, err := strconv.ParseFloat(cmp.Or(os.Getenv("PROFILE_MIN_REVENUE"), "0"), 64)
 	if err != nil || minRevenue <= 0 {
@@ -97,7 +117,61 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	rows.Close()
+	return buildProfiles(ctx, pool, log, ids)
+}
 
+// runCompanyUsers is the narrow deployment path: no legacy password reset, news
+// classification, rescoring or paid ML call. Only these five profiles are built.
+func runCompanyUsers(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
+	users := companyUsers()
+	if err := seedUsers(ctx, pool, users); err != nil {
+		return err
+	}
+	if err := clearCompanyPlaceholders(ctx, pool); err != nil {
+		return err
+	}
+	updated, err := setUserPasswords(ctx, pool, cmp.Or(os.Getenv("DEMO_PASSWORD"), defaultDemoPassword), users)
+	if err != nil {
+		return err
+	}
+	log.Info("company users ready", "users", len(users), "passwords_updated", updated)
+	ids := make([]string, 0, len(users))
+	for _, u := range users {
+		ids = append(ids, u.company)
+	}
+	return buildProfiles(ctx, pool, log, ids)
+}
+
+// Only remove the synthetic label used by the first company-login implementation.
+// Existing personal names, legacy aliases and all identity fields stay intact.
+func clearCompanyPlaceholders(ctx context.Context, pool *pgxpool.Pool) error {
+	for _, c := range demo.Companies {
+		if _, err := pool.Exec(ctx, `UPDATE users SET display_name='' WHERE login=$1 AND company_id=$2 AND display_name='Представитель компании'`, c.Login, c.ID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func seedUsers(ctx context.Context, pool *pgxpool.Pool, users []demoUser) error {
+	for _, u := range users {
+		_, err := pool.Exec(ctx, `INSERT INTO users (login, display_name, role, company_id) VALUES ($1, $2, $3, $4) ON CONFLICT (login) DO NOTHING`, u.login, u.name, u.role, u.company)
+		if err != nil {
+			return err
+		}
+		var company string
+		if err := pool.QueryRow(ctx, `SELECT company_id FROM users WHERE login=$1`, u.login).Scan(&company); err != nil {
+			return err
+		}
+		if company != u.company {
+			return fmt.Errorf("login %s already belongs to another company", u.login)
+		}
+	}
+	return nil
+}
+
+func buildProfiles(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, ids []string) error {
 	builder := profile.NewBuilder(pool)
 	type changed struct {
 		f    profile.Features
@@ -146,22 +220,15 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	return nil
 }
 
-// disableOthers отключает прежние демо-учётки, которых нет в demoUsers: войти под ними нельзя, выданные cookie
-// перестают действовать, а их запуски, разборы и отзывы остаются в базе.
-func disableOthers(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
-	logins := make([]string, len(demoUsers))
-	for i, u := range demoUsers {
-		logins[i] = u.login
-	}
-	tag, err := pool.Exec(ctx, `UPDATE users SET password_hash = NULL, disabled_at = now() WHERE disabled_at IS NULL AND NOT login = ANY ($1)`, logins)
-	return tag.RowsAffected(), err
-}
-
 // setPasswords ставит демо-пользователям хэш пароля, если его нет или он не подходит к password.
 // Возвращает число обновлённых пользователей.
 func setPasswords(ctx context.Context, pool *pgxpool.Pool, password string) (int, error) {
+	return setUserPasswords(ctx, pool, password, demoUsers)
+}
+
+func setUserPasswords(ctx context.Context, pool *pgxpool.Pool, password string, users []demoUser) (int, error) {
 	updated := 0
-	for _, u := range demoUsers {
+	for _, u := range users {
 		var hash *string
 		if err := pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE login = $1`, u.login).Scan(&hash); err != nil {
 			return updated, err

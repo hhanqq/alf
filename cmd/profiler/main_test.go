@@ -1,11 +1,13 @@
 package main
 
 import (
+	"log/slog"
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"
 
 	"alf/internal/dbtest"
+	"alf/internal/demo"
 )
 
 func TestSetPasswords(t *testing.T) {
@@ -14,8 +16,8 @@ func TestSetPasswords(t *testing.T) {
 	for _, u := range demoUsers {
 		_, err := pool.Exec(ctx, `INSERT INTO companies (id) VALUES ($1) ON CONFLICT DO NOTHING`, u.company)
 		if err == nil {
-			_, err = pool.Exec(ctx, `INSERT INTO users (login, display_name, role, roles, company_id) VALUES ($1, $2, $3, $4, $5)`,
-				u.login, u.name, u.roles[0], u.roles, u.company)
+			_, err = pool.Exec(ctx, `INSERT INTO users (login, display_name, role, company_id) VALUES ($1, $2, $3, $4)`,
+				u.login, u.name, u.role, u.company)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -47,5 +49,93 @@ func TestSetPasswords(t *testing.T) {
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hashOf()), []byte("second")) != nil {
 		t.Error("hash not updated to the new password")
+	}
+}
+
+func TestCompanyUsersOnlyPreservesLegacyAccounts(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	t.Setenv("DEMO_PASSWORD", "company-password")
+	for _, u := range append(append([]demoUser{}, demoUsers...), companyUsers()...) {
+		if _, err := pool.Exec(ctx, `INSERT INTO companies(id) VALUES($1) ON CONFLICT DO NOTHING`, u.company); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, u := range demoUsers {
+		_, err := pool.Exec(ctx, `INSERT INTO users(login,display_name,role,company_id,password_hash) VALUES($1,$2,$3,$4,'legacy-hash')`, u.login, u.name, u.role, u.company)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var legacyIDs []int64
+	rows, err := pool.Query(ctx, `SELECT id FROM users ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		legacyIDs = append(legacyIDs, id)
+	}
+	rows.Close()
+	for pass := range 2 {
+		if err := runCompanyUsers(ctx, pool, slog.New(slog.DiscardHandler)); err != nil {
+			t.Fatal(err)
+		}
+		if pass == 0 {
+			if _, err := pool.Exec(ctx, `UPDATE users SET display_name='Представитель компании' WHERE login='infra'`); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for i, u := range demoUsers {
+		var id int64
+		var name, role, company, hash string
+		err := pool.QueryRow(ctx, `SELECT id,display_name,role,company_id,password_hash FROM users WHERE login=$1`, u.login).Scan(&id, &name, &role, &company, &hash)
+		if err != nil || id != legacyIDs[i] || name != u.name || role != u.role || company != u.company || hash != "legacy-hash" {
+			t.Fatalf("legacy %s changed: %v", u.login, err)
+		}
+	}
+	var users, profiles, runs int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 17 || profiles != 5 || runs != 0 {
+		t.Fatalf("users=%d profiles=%d runs=%d err=%v", users, profiles, runs, err)
+	}
+	for _, u := range companyUsers() {
+		var hash, name string
+		if err := pool.QueryRow(ctx, `SELECT password_hash,display_name FROM users WHERE login=$1 AND company_id=$2`, u.login, u.company).Scan(&hash, &name); err != nil || name != "" || bcrypt.CompareHashAndPassword([]byte(hash), []byte("company-password")) != nil {
+			t.Fatalf("company login %s not ready: %v", u.login, err)
+		}
+	}
+}
+
+func TestCompanyUsersPreservesMainCompanyAliases(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	for _, c := range demo.Companies {
+		if _, err := pool.Exec(ctx, `INSERT INTO companies(id) VALUES($1)`, c.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, alias := range []struct{ login, company, role string }{
+		{"autoparts", "U_2222", "commercial"},
+		{"freight", "U_3263", "logistics_head"},
+	} {
+		_, err := pool.Exec(ctx, `INSERT INTO users(login,display_name,role,roles,company_id,password_hash)
+			VALUES($1,'Existing user',$2,ARRAY[$2],$3,'unchanged-main-hash')`, alias.login, alias.role, alias.company)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := runCompanyUsers(ctx, pool, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+	var preserved, total int
+	err := pool.QueryRow(ctx, `SELECT count(*), (SELECT count(*) FROM users) FROM users
+		WHERE login IN ('autoparts','freight') AND display_name='Existing user'
+		AND password_hash='unchanged-main-hash' AND disabled_at IS NULL AND roles=ARRAY[role]`).Scan(&preserved, &total)
+	if err != nil || preserved != 2 || total != 7 {
+		t.Fatalf("main aliases preserved=%d users=%d err=%v", preserved, total, err)
 	}
 }

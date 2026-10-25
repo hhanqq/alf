@@ -16,6 +16,7 @@ export * from './components/Welcome';
 export * from './components/greeting';
 
 export * from './components/ResponseSources';
+export * from './components/CitedAnswer';
 
 export { MonthCalendar, CalendarDateBadge } from './components/MonthCalendar';
 
@@ -25,6 +26,8 @@ export { KeyFacts, type KeyFact } from './components/KeyFacts';
 export { NewsResearchForm, type NewsResearchDraft } from './components/NewsResearchForm';
 export {UpcomingEventsWidget,UpcomingCalendarCard,BankResearchWidget,type UpcomingWidgetEvent,type BankWidgetMaterial} from './components/OverviewWidgets';
 export {MarketIndicators,MarketDataNote} from './components/MarketIndicators';
+export {RoleSelection,RoleSwitcher,OnboardingProgress} from './components/RoleSelection';
+export type {RoleChoice} from './components/RoleSelection';
 export {NewsBackdrop,NewsBackdropDetails,getNewsBackdrop,type NewsBackdropValue,type BackdropItem,type BackdropFilter} from './components/NewsBackdrop';
 export {HomeGreeting,getHomeBriefing,personalGreetingName,briefingHref,parseBriefingRange,inBriefingRange,type HomeBriefing,type BriefingItem,type BriefingRange} from './components/HomeGreeting';
 export {NewsSectionNav,type NewsSection} from './components/NewsSectionNav';

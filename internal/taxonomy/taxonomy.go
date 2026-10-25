@@ -185,3 +185,28 @@ var IndicatorTitle = map[string]string{
 	"nominal_wages_yoy": "рост номинальных зарплат",
 	"retail_yoy":        "рост розничного оборота",
 }
+
+// CanonicalRole accepts the role codes already used by the deployed interface.
+func CanonicalRole(role string) string {
+	switch role {
+	case "commercial_director":
+		return "commercial"
+	case "procurement_head":
+		return "procurement"
+	case "foreign_trade_head":
+		return "foreign_trade"
+	case "hr_director":
+		return "hr"
+	default:
+		return role
+	}
+}
+
+func init() {
+	for _, role := range []string{"commercial_director", "procurement_head", "foreign_trade_head", "hr_director"} {
+		canonical := CanonicalRole(role)
+		Roles = append(Roles, role)
+		RoleTitle[role], RoleSummary[role] = RoleTitle[canonical], RoleSummary[canonical]
+		RoleFactorWeight[role] = RoleFactorWeight[canonical]
+	}
+}

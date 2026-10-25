@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-10-25",
+  "updatedAt": "2026-10-26",
   "language": "ru",
   "name": "Дизайн-система персональной новостной аналитики",
   "purpose": "Помочь ИИ и разработчику создавать интерфейсы нашего модуля: событие → связь с компанией → влияние и условия → основания → уместный следующий шаг.",
@@ -18,7 +18,7 @@
     "referenceOnly": "Экраны Альфа-Бизнес 5.0 из видео задают визуальный ориентир, не функции нашей аналитики.",
     "notApprovedAsWhole": "Окончательный MVP и сроки поставки всех BR не утверждены.",
     "validationStatus": "Фактические результаты запусков здесь не заявлены.",
-    "storyCount": 106,
+    "storyCount": 164,
     "currentPrototypeIteration": 2,
     "fixtureStatus": "Прежние Project* stories — отдельные фикстуры UI-контракта, не текущие подключённые экраны прототипа."
   },
@@ -118,7 +118,7 @@
     },
     {
       "path": "src/stories/BusinessRefinement.stories.tsx",
-      "purpose": "Пять общих примеров: издатели, счётчики, приветствие, время суток и источники ответа"
+      "purpose": "Общие примеры: издатели, новые26логотипов, счётчики, приветствие, время суток и источники ответа"
     },
     {
       "path": "public/assets/sources/provenance.json",
@@ -378,7 +378,7 @@
       "path": "src/components/SourceLogo.tsx",
       "when": "Постоянно показывать настоящего издателя, не отраслевую иконку",
       "states": [
-        "11 local publisher assets",
+        "37 local publisher assets covering all 44 RSS source IDs",
         "Alfa package mark",
         "demo",
         "unknown initials",
@@ -495,18 +495,41 @@
     {
       "name": "NewsResearchForm",
       "path": "src/components/NewsResearchForm.tsx",
-      "purpose": "Одно поле описания новости и вопроса; поиск и уточнение идут в переписке, описание не становится фактом.",
+      "purpose": "Одно поле описания новости и вопроса фиксированной высоты с внутренней прокруткой; поиск и уточнение идут в переписке, описание не становится фактом.",
       "states": [
         "empty",
         "validation",
         "saving",
         "error-preserves-draft",
         "retry-idempotency",
-        "cancel",
-        "mobile"
+        "mobile",
+        "multiline-fixed-height",
+        "keyboard-scroll",
+        "disabled"
       ],
       "stories": [
-        "Проектные компоненты/Своё событие"
+        "Проектные компоненты/Разбор по описанию"
+      ]
+    },
+    {
+      "name": "CitedAnswer",
+      "path": "src/components/CitedAnswer.tsx",
+      "when": "Показать связный текст модели с числовыми ссылками на материалы",
+      "states": [
+        "model answer primary",
+        "first-mention document numbering",
+        "duplicate excerpts",
+        "missing source",
+        "legacy exact match only",
+        "long answer",
+        "empty answer",
+        "keyboard source opening",
+        "complete answer immediate"
+      ],
+      "notImplemented": [
+        "automatic prose composition from claims",
+        "guessed semantic evidence alignment",
+        "token streaming from LLM: current chat API returns complete JSON"
       ]
     }
   ],
@@ -729,7 +752,7 @@
   ],
   "maintenance": "Обновлять этот manifest и существующие docs при изменении типов/экспортов/статусов/layout; не дублировать правила в новых файлах.",
   "prototypeIntegration": {
-    "path": "../web",
+    "path": "../prototype/alf-2026-10-24/web",
     "designContract": "../web/DESIGN.md",
     "sharedComponents": [
       "src/components/business-widgets.tsx",
@@ -824,7 +847,8 @@
   "newsResearch": {
     "component": "src/components/NewsResearchForm.tsx",
     "story": "src/stories/NewsResearch.stories.tsx",
-    "semantics": "Сначала найти реальную публикацию, затем ответить на полный исходный запрос. До3 вариантов при неоднозначности. Веб-поиск пока заглушка по решению пользователя; демо ищет RSS-корпус."
+    "semantics": "Сначала найти реальную публикацию, затем ответить на полный исходный запрос. До3 вариантов при неоднозначности. Веб-поиск пока заглушка по решению пользователя; демо ищет RSS-корпус.",
+    "input": "Что будем искать?; autosize=false, textarea48px, surface72px desktop/120px до760px; длинный текст прокручивается, высота не растёт. Ошибка отдельно над полем."
   },
   "overviewWidgets": {
     "components": [
@@ -868,9 +892,10 @@
       "paletteRevision": "25.10.2026 22:36: по просьбе пользователя смягчены насыщенные фоны; тематический тёмный текст и тонкий контур выбора. Иконки сохранены.",
       "tileLayout": "25.10.2026 23:00: изменение в светлой вложенной плашке внизу; На… и короткий диапазон удалены из плитки. MarketDataNote под рядом: фактические даты валют и ставки раздельно, без Рыночных ориентиров/Банка России в шапке. Период в title/доступном описании и раскрытом графике.",
       "sourceComponent": "src/components/MarketIndicators.tsx#MarketDataNote",
-      "objectLayout": "26.10.2026 01:26: прямой img160px в основной цветной плитке, без вложенных блоков/подложек; absolute right:-20px bottom:-24px, overflow:hidden только основной плитки. Высота216/200px. Сетка4/2/1 по ширине контейнера>1060/≤1060/≤360px.",
+      "objectLayout": "26.10.2026 02:37: прямой img144px (уменьшен с160px на10%) в основной цветной плитке без подложек; right:-20px bottom:-24px, overflow:hidden. Остальная композиция сохранена.",
       "movementChip": "width:fit-content; padding6×10, font14/20 (узкий13/18), margin-top:auto: внизу слева,3Dвнизу справа. Значение и заголовок сверху.",
-      "valueTypography": "26.10.2026 01:29: основные значения36px/44px, единицы22px. При контейнере≤320pxчисла34px/42px. Четыре показателя, без изменения расположения3D/изменений."
+      "valueTypography": "26.10.2026 01:29: основные значения36px/44px, единицы22px. При контейнере≤320pxчисла34px/42px. Четыре показателя, без изменения расположения3D/изменений.",
+      "sourceLayout": "26.10.2026 02:41: обе подписи слева рядом через /, flex-start/gap8px; на узком размере естественный перенос. Фактические даты валют/ставки раздельно."
     },
     "upcomingCard": {
       "component": "src/components/OverviewWidgets.tsx#UpcomingCalendarCard",
@@ -893,7 +918,7 @@
   "newsImpact": {
     "component": "src/components/NewsImpact.tsx",
     "story": "src/stories/NewsImpact.stories.tsx",
-    "scope": "Главная карточка события; запрос пользователя25.10.2026 20:56",
+    "scope": "Главная карточка события; короткая подсказка по правке пользователя26.10.2026",
     "semantics": "Сводка рисков и возможностей готового разбора компании, не оценка тональности заголовка и не вероятность",
     "states": {
       "opportunity": "Есть возможности · зелёный",
@@ -902,10 +927,11 @@
       "unknown": "Без оценки · нейтральный"
     },
     "rules": [
-      "Обоснование раскрывается по нажатию на текстовый индикатор",
+      "Короткая подсказка справа по наведению; уход указателя, Esc или blur закрывают; на телефоне касание и закрытие вне",
       "Нет данных, ошибка, нет источников или демо-разбор — нет цветовой оценки",
       "Автоматическая генерация на главной не запускается",
-      "Цвет всегда сопровождается текстом"
+      "Цвет всегда сопровождается текстом",
+      "Только краткое описание в1–2предложения без заголовка/счётчиков; окно240px, anchor=button, отступ6px; карточка не сдвигается, fallback и сдвиг в границы экрана"
     ]
   },
   "homeGreeting": {
@@ -938,12 +964,18 @@
       "Нет числовой вероятности, величины ущерба или усреднения силы последствий",
       "Риски и возможности могут включать один смешанный сюжет; охват уникален",
       "Счётчики раскрывают все выводы и переход в единый разбор",
-      "Фон читается GET при смене роли/готовых разборов и каждые45с; старые запросы отменяются; автоматической генерации нет",
+      "Фон читается GET; отдельный useHomePreparation запускает недостающие оценки через POST, читает прогресс каждые4с; кэш не перегенерируется, после ошибки нужен явный повтор",
       "Проверяются все ссылки каждого вывода; выдуманные/недоступные основания оставляют влияние неизвестным",
-      "Ошибка загрузки сохраняет предыдущий срез с серым статусом, пояснением и повтором"
+      "Ошибка загрузки сохраняет предыдущий срез с серым статусом, пояснением и повтором",
+      "Предварительная пакетная оценка использует существующий ML; полный агент запускается отдельно при открытии. Готовое unknown показывает checked/недостаточно данных, источники и причину; цвет не принуждается."
     ],
     "verification": "../research/prototype-ui5-2026-10-25/news-backdrop/",
-    "equalHeight": "26.10.2026: соседние Главное сегодня/Новостной фон растягиваются по высоте grid-строки, нижние края совпадают. В одной колонке высота естественная; фиксированного height нет."
+    "equalHeight": "26.10.2026: соседние Главное сегодня/Новостной фон растягиваются по высоте grid-строки, нижние края совпадают. В одной колонке высота естественная; фиксированного height нет.",
+    "preparationAdapter": "../web/src/components/useHomePreparation.ts",
+    "preparationVerification": "../research/quick-assessment-2026-10-26/",
+    "preparationVersion": "impact-v2",
+    "gaugeTextLayout": "Текст индикатора ограничен внутренней областью полукруга: горизонтальные отступы16%, верх26%/низ12%; шрифт и значок зависят от ширины самой дуги, длинная подпись переносится без обрезки. Проверены6состояний×3шириныкарточки288/320/368px; все18комбинаций внутри геометриидуги.",
+    "layoutVerification": "../research/backdrop-layout-2026-10-26/"
   },
   "newsNavigation": {
     "component": "src/components/NewsSectionNav.tsx",
@@ -968,5 +1000,77 @@
     "updated": "26.10.2026 01:14",
     "visibleLabels": "Без демо-подписей в действующем продукте; нейтральный publisher «Публикация» и значок документа для источника без реальной идентичности.",
     "truthfulness": "Сохранены исходные данные/модели/URL, требования проверки шаблонных выводов, отсутствие цветовой оценки без оснований и фактическая область поиска. Исторические документы и фикстуры сохраняют provenance."
+  },
+  "roleOnboarding": {
+    "source": "../research/role-personalization-spec.md#5-вход-и-переключение-роли",
+    "component": "src/components/RoleSelection.tsx",
+    "css": "src/components/role-selection.css",
+    "exports": [
+      "RoleSelection",
+      "RoleSwitcher",
+      "OnboardingProgress",
+      "RoleChoice"
+    ],
+    "companyLogins": {
+      "infra": "U_9250",
+      "parts": "U_2222",
+      "food": "U_102920",
+      "fuel": "U_26030",
+      "logistics": "U_3263"
+    },
+    "contexts": 20,
+    "concreteRoles": 10,
+    "flow": "Login/password+company cards → session role selection → ready workspace. Compact role menu inside. Identity/company remain the same.",
+    "states": [
+      "ready",
+      "pending",
+      "loading",
+      "error",
+      "empty",
+      "compact-menu"
+    ],
+    "portraitAssets": "public/assets/roles/*.webp",
+    "portraitProvenance": "../research/role-onboarding-2026-10-26/portraits/prompts-and-assets.json",
+    "roleContext": "Server signed cookie; role_selected; role-scoped feed/cache/Tool API/history/navigation.",
+    "limitation": "Five new roles have neutral base ranking weights until validated; new labels/focus are connected, not the entire ML spec0.5.",
+    "verification": "../research/role-onboarding-2026-10-26/verification.json",
+    "spacing": "Портрет → название26px desktop/18px до760px (+4px); название → описание4px, без min-height для резервирования второй строки."
+  },
+  "citedAnswer": {
+    "component": "src/components/CitedAnswer.tsx",
+    "model": "src/components/cited-answer-model.ts",
+    "sources": "src/components/source-documents.ts",
+    "story": "src/stories/CitedAnswer.stories.tsx",
+    "rules": [
+      "Основной текст — answer модели, claims не склеиваются в прозу",
+      "Числовые ссылки по первому упоминанию; единый номер документа во всём ответе",
+      "Неизвестные ссылки не подтверждаются; наследуемые ответы аннотируются только при точном совпадении",
+      "Текст и естественные абзацы не обрезаются; полный источник открывается по номеру",
+      "Готовый текст API показывается сразу; таймеров, индикатора искусственного вывода и кнопки показать целиком нет"
+    ]
+  },
+  "mainAnalysisReadiness": {
+    "css": "src/components/analysis-progress.css",
+    "story": "src/stories/EventAnalysisProgress.stories.tsx",
+    "host": "../web/src/components/InsightPanel.tsx",
+    "controller": "../web/src/components/useEventAnalysis.ts",
+    "adapter": "../web/src/components/analysis-progress-model.ts",
+    "serverEvent": {
+      "name": "section",
+      "section": "what_happened",
+      "fields": [
+        "story_id",
+        "section",
+        "claims",
+        "sources"
+      ]
+    },
+    "rules": [
+      "Факты опубликованной новости готовы раньше и приходят через SSE; аналитика —после проверки модели",
+      "Готовый кэш показывается сразу; нет artificial delay/show-all button",
+      "Частичный факт не является сохранённым итоговым insight; ошибка сохраняет факты и останавливает индикатор",
+      "Сервер проверяет role/company/story и primary news; manual/foreign refs не допускаются"
+    ],
+    "verification": "../research/prototype-ui5-2026-10-26/real-readiness/verification.json"
   }
 }

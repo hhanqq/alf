@@ -14,20 +14,23 @@ import (
 )
 
 // Новостной фон — сводка направления возможного влияния событий подборки компании и роли за период.
-// Считается по готовым разборам: тон заголовка и балл релевантности направление влияния не задают.
+// Считается по готовым полным или предварительным оценкам с источниками:
+// тон заголовка и балл релевантности направление влияния не задают.
 // Один сюжет учитывается один раз; смешанный входит и в риски, и в возможности. Неполная оценка не даёт цвета.
 
 type backdropEntry struct {
-	StoryID       int64     `json:"story_id"`
-	NewsID        int64     `json:"news_id"`
-	Title         string    `json:"title"`
-	PublishedAt   time.Time `json:"published_at"`
-	InsightID     *int64    `json:"insight_id"`
-	State         string    `json:"state"` // ready, preparing, missing, failed, template
-	Tone          string    `json:"tone"`  // risk, opportunity, mixed, unknown
-	Reason        string    `json:"reason,omitzero"`
-	Risks         []string  `json:"risks"`
-	Opportunities []string  `json:"opportunities"`
+	StoryID         int64     `json:"story_id"`
+	NewsID          int64     `json:"news_id"`
+	Title           string    `json:"title"`
+	PublishedAt     time.Time `json:"published_at"`
+	InsightID       *int64    `json:"insight_id"`
+	State           string    `json:"state"` // ready, insufficient, preparing, missing, failed, template
+	Tone            string    `json:"tone"`  // risk, opportunity, mixed, unknown
+	Reason          string    `json:"reason,omitzero"`
+	Risks           []string  `json:"risks"`
+	Opportunities   []string  `json:"opportunities"`
+	AssessmentKind  string    `json:"assessment_kind,omitempty"`
+	EvidenceSources []Source  `json:"evidence_sources"`
 }
 
 type backdropView struct {
@@ -118,13 +121,70 @@ func (s *Server) backdrop(w http.ResponseWriter, r *http.Request, u User) {
 			return
 		}
 	}
+	ids := make([]int64, 0, len(candidates))
+	for _, c := range candidates {
+		ids = append(ids, c.entry.StoryID)
+	}
+	quick, err := s.assessmentViews(r.Context(), u, ids)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	for _, c := range candidates {
 		e := c.entry
 		assessImpact(&e, c.model, c.payload, c.runStatus, known)
+		e.EvidenceSources = []Source{}
+		var full mlapi.Insight
+		fullReal := e.InsightID != nil && e.State == "ready" && c.model != nil &&
+			strings.TrimSpace(*c.model) != "" && !templateModel.MatchString(*c.model) && json.Unmarshal(c.payload, &full) == nil
+		if fullReal {
+			e.AssessmentKind = "full"
+			refs := []string{}
+			for _, claim := range slices.Concat(full.Risks, full.Opportunities) {
+				refs = append(refs, claim.Sources...)
+			}
+			e.EvidenceSources = orderedEvidenceSources(refs, known)
+		} else if a := quick[e.StoryID]; a != nil {
+			applyQuickImpact(&e, a)
+		}
 		v.Entries = append(v.Entries, e)
 	}
 	summarizeBackdrop(&v)
 	writeJSON(w, v)
+}
+
+func orderedEvidenceSources(refs []string, known map[string]Source) []Source {
+	refs = slices.Clone(refs)
+	slices.Sort(refs)
+	out := []Source{}
+	for _, ref := range slices.Compact(refs) {
+		if source, ok := known[ref]; ok {
+			out = append(out, source)
+		}
+	}
+	return out
+}
+
+// Preliminary impact has its own evidence and never masquerades as a full insight.
+func applyQuickImpact(e *backdropEntry, a *assessmentView) {
+	e.AssessmentKind, e.State, e.Tone, e.Reason = "quick", "ready", a.Tone, a.Reason
+	e.Risks, e.Opportunities = []string{}, []string{}
+	refs := []string{}
+	for ref := range a.Sources {
+		refs = append(refs, ref)
+	}
+	for _, claim := range a.Risks {
+		e.Risks = append(e.Risks, claim.Text)
+		refs = append(refs, claim.Sources...)
+	}
+	for _, claim := range a.Opportunities {
+		e.Opportunities = append(e.Opportunities, claim.Text)
+		refs = append(refs, claim.Sources...)
+	}
+	e.EvidenceSources = orderedEvidenceSources(refs, a.Sources)
+	if a.Tone == "unknown" {
+		e.State = "insufficient"
+	}
 }
 
 // assessImpact — направление влияния одного сюжета по его разбору. Нет разбора, шаблонный разбор, пустые риски
@@ -236,4 +296,8 @@ func summarizeBackdrop(v *backdropView) {
 	default:
 		v.Tone, v.Label = "opportunity", "Есть возможности"
 	}
+	if v.Unknown > 0 && !slices.ContainsFunc(v.Entries, func(e backdropEntry) bool { return e.State != "ready" && e.State != "insufficient" }) {
+		v.Label = "Недостаточно данных"
+	}
+
 }

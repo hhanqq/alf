@@ -34,14 +34,14 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     const [filtersOpen,setFiltersOpen]=useState(false);
     const briefingRange=useMemo(()=>parseBriefingRange(briefingQuery),[briefingQuery]);
     const briefingTitle=briefingRange?.kind==='overnight'?'Новости за ночь':briefingRange?.kind==='returning'?'Новое с прошлого визита':'Новости за сегодня';
-    const scope=`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${savedOnly?'saved':'news'}:${new URLSearchParams(briefingQuery).toString()||'all'}`;
+    const scope=`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${me.role}:${savedOnly?'saved':'news'}:${new URLSearchParams(briefingQuery).toString()||'all'}`;
     const {navigation,change}=useNewsNavigation(scope,initialFilter,initialTopic);
     const [filter,setFilter]=useState(navigation.filter),[query,setQuery]=useState(navigation.query),[period,setPeriod]=useState(navigation.period),[topic,setTopic]=useState(navigation.topic);
     const {grouping,limit}=navigation;
     useEffect(()=>{if(navigation.filter!==filter||navigation.query!==query||navigation.period!==period||navigation.topic!==topic)change({filter,query,period,topic});},[filter,query,period,topic,navigation.scope]);
     const filtersId=useId();
     const activeFilters=Number(filter!=='all')+Number(period!=='all')+Number(topic!=='all')+Number(Boolean(briefingRange));
-    const clearFullSelection=()=>{try{sessionStorage.removeItem(`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:news:all`);}catch{/* Optional memory. */}};
+    const clearFullSelection=()=>{try{sessionStorage.removeItem(`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${me.role}:news:all`);}catch{/* Optional memory. */}};
     const resetFilters=()=>{setQuery('');setTopic('all');setPeriod('all');setFilter('all');change({section:'all',limit:8});if(briefingRange){clearFullSelection();window.location.hash='#/news';}};
     const topics=Array.from(new Set(feed.map(item=>item.event_type)));
     const savedEmpty=savedOnly&&!feed.some(item=>savedIds.includes(item.story_id));

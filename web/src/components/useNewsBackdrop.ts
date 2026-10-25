@@ -16,12 +16,12 @@ export function backdropValue(snapshot:BackdropView|undefined,loading:boolean,er
             risks:entry.tone==='unknown'?[]:entry.risks,
             opportunities:entry.tone==='unknown'?[]:entry.opportunities,
         };
-        return {id:entry.story_id,title:entry.title,publishedAt:entry.published_at,href:`#/assistant/${entry.story_id}`,impact};
+        return {id:entry.story_id,title:entry.title,assessmentKind:entry.assessment_kind,evidenceSources:entry.evidence_sources,publishedAt:entry.published_at,href:`#/assistant/${entry.story_id}`,impact};
     });
     const total=snapshot?.total??0,assessed=snapshot?.assessed??0,unknown=snapshot?.unknown??0;
     const tone=loading||error||unknown>0||assessed<total||!total?'unknown':snapshot!.tone;
     const label=error?(snapshot?'Фон не обновлён':'Фон недоступен'):loading?'Проверяем разборы':snapshot?.label??'Пока нет событий';
-    return {entries,total,assessed,risks:snapshot?.risks??0,opportunities:snapshot?.opportunities??0,unknown,tone,label,loading,failed:snapshot?.failed??0,error,scope:'personal'};
+    return {entries,total,assessed,checked:(snapshot?.entries??[]).filter(entry=>entry.state==='ready'||entry.state==='insufficient').length,risks:snapshot?.risks??0,opportunities:snapshot?.opportunities??0,unknown,tone,label,loading,failed:snapshot?.failed??0,error,scope:'personal'};
 }
 
 type State={scope:string;snapshot?:BackdropView;loading:boolean;error?:string};

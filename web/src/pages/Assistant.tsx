@@ -13,6 +13,7 @@ import { greeting } from '../components/greeting';
 import { fmtDateTime } from '../format';
 import { AssistantConversation, conversationScope, readConversation } from '../components/AssistantConversation';
 import {assistantHref,newsReturnTo} from '../news-navigation';
+import {useAssistantEvent} from '../components/useAssistantEvent';
 import '../assistant.css';
 
 /** A company/user key remounts the entire workspace before a different context is displayed. */
@@ -39,7 +40,7 @@ function AssistantWorkspace({ scope, requestedStoryId,returnTo }: { scope: strin
     const [manualError, setManualError] = useState('');
     const [manualLoading, setManualLoading] = useState(true);
     const [manualRevision, setManualRevision] = useState(0);
-    const events = [...new Map([...researchItems, ...manualEvents, ...feed].map(item => [item.story_id, item])).values()];
+    const localEvents = [...new Map([...researchItems, ...manualEvents, ...feed].map(item => [item.story_id, item])).values()];
     useEffect(() => {
         let current = true; setManualLoading(true);
         api.manualEvents().then(items => {if(current){setManualEvents(items);setManualError('');}}).catch(error => {if(current)setManualError(error instanceof Error ? error.message : 'Не удалось загрузить добавленные события.');}).finally(() => {if(current)setManualLoading(false);});
@@ -48,7 +49,8 @@ function AssistantWorkspace({ scope, requestedStoryId,returnTo }: { scope: strin
     const [selectedId, setSelectedId] = useState<number | null | undefined>(() => requestedStoryId ?? null);
     const [historyRevision, setHistoryRevision] = useState(0);
     const eventSelect = useRef<HTMLDivElement>(null);
-    const selected = events.find(item => item.story_id === selectedId);
+    const {selected,remoteItems,status:eventStatus,retry:retryEvent}=useAssistantEvent(scope,selectedId,localEvents,manualLoading);
+    const events=[...new Map([...remoteItems,...localEvents].map(item=>[item.story_id,item])).values()];
     useEffect(() => {
         editorSession.current++;
         setSelectedId(requestedStoryId ?? null); setAdding(false); setChoosingEvent(false); setSearching(false); setChoosing(null);
@@ -59,7 +61,7 @@ function AssistantWorkspace({ scope, requestedStoryId,returnTo }: { scope: strin
         // Core 50 labels the focusable field, but its outer combobox omits that name.
         eventSelect.current?.querySelector('[role=combobox]')?.setAttribute('aria-label', 'Событие для разбора');
     }, [selected?.story_id, adding, choosingEvent]);
-    // Only conversations whose events belong to the current company feed can be opened here.
+    // History includes resolved links, all validated in the current company and role scope.
     const history = events.map(item => readConversation(scope, item.story_id)).filter((item): item is NonNullable<typeof item> => item !== null && item.turns.length > 0).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     void historyRevision;
     const hasDialogue = !!selected;
@@ -128,7 +130,7 @@ function AssistantWorkspace({ scope, requestedStoryId,returnTo }: { scope: strin
                         {selected ? <>
                             {selected.is_manual&&<details className='assistant-manual-context'><summary><strong>Добавлено вами</strong><span>Без внешней проверки</span></summary><p>{selected.summary}</p>{/^https?:\/\//.test(selected.url)&&<a href={selected.url} target='_blank' rel='noopener noreferrer'>Указанный источник</a>}</details>}
                             <AssistantConversation key={`${scope}:${selected.story_id}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={<EventContext item={selected} onChange={()=>setChoosingEvent(true)}/>}  onSaved={()=>setHistoryRevision(value=>value+1)}/>
-                        </> : <div className='assistant-no-events'><h2>{selectedId===null?'Выберите событие':manualLoading?'Загружаем события…':selectedId===undefined?'Выберите событие':'Событие недоступно'}</h2><p>{selectedId==null?'Выберите событие выше или опишите новость своими словами.':'Этого события нет в текущей подборке. Выберите другое.'}</p><Button view='secondary' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div>}
+                        </> : eventStatus==='loading' ? <div className='assistant-no-events'><div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Открываем новость…</span></div></div> : eventStatus==='error' ? <div className='assistant-no-events' role='alert'><h2>Не удалось загрузить новость</h2><p>Повторите загрузку или выберите другое событие.</p><Button view='secondary' size={40} onClick={retryEvent}>Повторить</Button></div> : eventStatus==='notFound' ? <div className='assistant-no-events'><h2>Новость недоступна для выбранной компании и роли</h2><p>Выберите другое событие в подборке или найдите новость.</p><Button view='secondary' size={40} onClick={()=>{window.location.hash=returnTo??'#/news';}}>К подборке</Button> <Button view='text' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div> : <div className='assistant-no-events'><h2>Выберите событие</h2><p>Выберите событие выше или опишите новость своими словами.</p><Button view='secondary' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div>}
                     </>}
                 </div>
             </div>

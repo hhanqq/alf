@@ -41,6 +41,8 @@ class Settings:
     llm_timeout_s: float = field(default_factory=lambda: _float("LLM_TIMEOUT_S", 60))
     # Дневной лимит на разметку внутри общих 500 ₽; сброс — 00:00 UTC, как у ключа.
     rank_daily_budget_rub: float = field(default_factory=lambda: _float("RANK_DAILY_BUDGET_RUB", 100))
+    # Пусто — прежний учёт в памяти; задано — атомарные rank.json и insight.json.
+    ml_budget_dir: str = field(default_factory=lambda: os.environ.get("ML_BUDGET_DIR", ""))
 
     # Агент разбора и чат. Список моделей через запятую: первая основная, дальше запасные.
     plan_models: str = field(default_factory=lambda: _env("PLAN_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))

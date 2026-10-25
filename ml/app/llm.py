@@ -7,9 +7,12 @@
 import asyncio
 import json
 import logging
+import os
 import re
+import tempfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 import httpx
 
@@ -26,6 +29,10 @@ class LLMUnavailable(LLMError):
 
 class BudgetExceeded(LLMError):
     pass
+
+
+class BudgetStorageError(RuntimeError):
+    """Учёт расхода недоступен: дальнейшие платные обращения запрещены."""
 
 
 @dataclass
@@ -46,12 +53,87 @@ class Budget:
     tokens_in: int = 0
     tokens_out: int = 0
     by_model: dict = field(default_factory=dict)
+    storage_path: Path | str | None = None
+    _storage_error: str = field(default="", init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if self.storage_path is None:
+            return
+        self.storage_path = Path(self.storage_path)
+        try:
+            try:
+                data = json.loads(self.storage_path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                pass
+            else:
+                self._load(data)
+            self._roll()
+            self._persist()  # confirm writable storage before the first paid call
+        except (OSError, ValueError, TypeError, KeyError) as e:
+            self._fail_storage(e)
+
+    def _fail_storage(self, error: Exception) -> None:
+        self.spent_rub = max(self.spent_rub, self.limit_rub)
+        self._storage_error = f"Budget storage unavailable ({self.storage_path}): {error}"
+        raise BudgetStorageError(self._storage_error) from error
+
+    def _load(self, data: dict) -> None:
+        def amount(value):
+            return type(value) in (int, float) and 0 <= value < float("inf")
+
+        if not isinstance(data, dict):
+            raise ValueError("snapshot must be an object")
+        day = data["day"]
+        if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
+            raise ValueError("invalid snapshot day")
+        if day > datetime.now(timezone.utc).date().isoformat():
+            raise ValueError("snapshot day is in the future")
+        if not amount(data["spent_rub"]):
+            raise ValueError("invalid spent_rub")
+        for key in ("calls", "tokens_in", "tokens_out"):
+            if type(data[key]) is not int or data[key] < 0:
+                raise ValueError(f"invalid {key}")
+        by_model = data["by_model"]
+        if (not isinstance(by_model, dict)
+                or any(not isinstance(k, str) or not amount(v) for k, v in by_model.items())):
+            raise ValueError("invalid by_model")
+        self.day, self.spent_rub = day, data["spent_rub"]
+        self.calls, self.tokens_in, self.tokens_out = data["calls"], data["tokens_in"], data["tokens_out"]
+        self.by_model = dict(by_model)
+
+    def _persist(self) -> None:
+        if self.storage_path is None:
+            return
+        temporary = None
+        try:
+            self.storage_path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.storage_path.parent,
+                                             prefix=f".{self.storage_path.name}.", delete=False) as handle:
+                temporary = handle.name
+                # Keep full precision on disk; the public snapshot retains its existing rounding.
+                json.dump({"day": self.day, "limit_rub": self.limit_rub, "spent_rub": self.spent_rub,
+                           "calls": self.calls, "tokens_in": self.tokens_in, "tokens_out": self.tokens_out,
+                           "by_model": self.by_model}, handle, allow_nan=False)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, self.storage_path)
+        except (OSError, ValueError, TypeError) as e:
+            self._fail_storage(e)
+        finally:
+            if temporary is not None:
+                try:
+                    os.unlink(temporary)
+                except OSError:
+                    pass
 
     def _roll(self) -> None:
+        if self._storage_error:
+            raise BudgetStorageError(self._storage_error)
         today = datetime.now(timezone.utc).date().isoformat()
         if today != self.day:
             self.day, self.spent_rub, self.calls, self.tokens_in, self.tokens_out = today, 0.0, 0, 0, 0
             self.by_model = {}
+            self._persist()
 
     def exhausted(self) -> bool:
         self._roll()
@@ -60,6 +142,7 @@ class Budget:
     def exhaust(self) -> None:
         self._roll()
         self.spent_rub = max(self.spent_rub, self.limit_rub)
+        self._persist()
 
     def add(self, u: Usage) -> None:
         self._roll()
@@ -68,6 +151,7 @@ class Budget:
         self.tokens_in += u.tokens_in
         self.tokens_out += u.tokens_out
         self.by_model[u.model] = self.by_model.get(u.model, 0.0) + u.cost_rub
+        self._persist()
 
     def snapshot(self) -> dict:
         self._roll()

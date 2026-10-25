@@ -124,6 +124,7 @@ type InsightRequest struct {
 
 // InsightEvent — событие SSE-потока /v1/insight.
 // event: step    data: Step
+// event: section data: InsightSection (готовый проверяемый блок; запуск ещё продолжается)
 // event: insight data: Insight (последнее событие)
 // event: error   data: {"message": "..."}
 type Step struct {
@@ -131,6 +132,14 @@ type Step struct {
 	Kind   string `json:"kind"` // plan, tool, search, llm, check, final
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitzero"`
+}
+
+// InsightSection — готовая часть разбора до итогового Insight. Пока ML присылает только
+// what_happened: буквальные факты основной опубликованной новости, до поиска и вызова LLM.
+// Источники backend проверяет и расшифровывает самостоятельно; частичный блок не сохраняется как разбор.
+type InsightSection struct {
+	Section string  `json:"section"`
+	Claims  []Claim `json:"claims"`
 }
 
 // Claim — утверждение разбора. Каждое утверждение обязано ссылаться на источники.

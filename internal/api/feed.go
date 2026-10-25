@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 
+	"alf/internal/demo"
 	"alf/internal/mlapi"
 	"alf/internal/profile"
 	"alf/internal/taxonomy"
@@ -82,15 +83,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	if c, ok := demo.CompanyByID(u.CompanyID); ok && c.Login == u.Login {
+		u.RoleSelected = false
+	}
 	s.setSession(w, u)
 	writeJSON(w, u)
-}
-
-func (s *Server) setSession(w http.ResponseWriter, u User) {
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: s.seal(purposeSession, sessionValue(u.Login, u.Role)), Path: "/",
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600,
-	})
 }
 
 // switchRole меняет активную роль сессии без повторного входа. Компания и пользователь не меняются.
@@ -106,7 +103,7 @@ func (s *Server) switchRole(w http.ResponseWriter, r *http.Request, u User) {
 		httpError(w, http.StatusForbidden, "эта роль недоступна пользователю")
 		return
 	}
-	u.Role, u.RoleTitle = req.Role, roleTitle(req.Role)
+	u.Role, u.RoleTitle, u.RoleSelected = req.Role, roleTitle(req.Role), true
 	s.setSession(w, u)
 	writeJSON(w, u)
 }
@@ -166,12 +163,22 @@ type feedItem struct {
 	EventType   string              `json:"event_type"`
 	Sources     int                 `json:"sources"` // сколько публикаций в сюжете
 	InsightID   *int64              `json:"insight_id"`
+	Assessment  *assessmentView     `json:"assessment,omitempty"`
 	// RunStatus — последний запуск разбора сюжета в этом контексте (компания и роль): running, done, failed,
 	// cancelled; null — разбор не запускали. Вместе с insight_id даёт состояние «готовим / готов / ошибка».
 	RunStatus *string `json:"run_status"`
 }
 
 func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
+	var storyID int64
+	if raw := r.URL.Query().Get("story_id"); raw != "" {
+		var ok bool
+		storyID, ok = parseID(raw)
+		if !ok {
+			httpError(w, 400, "неверный идентификатор события")
+			return
+		}
+	}
 	limit := queryInt(r, "limit", 20, 100)
 	rows, err := s.db.Query(r.Context(), `
 		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
@@ -179,7 +186,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			e.factors, coalesce(e.event_type, ''),
 			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id), m.story_id IS NOT NULL,
 			(SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = f.company_id
-			 WHERE i.story_id = f.story_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
+			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
 			 AND (NOT $4::boolean OR i.model <> 'rules-stub')
 			 ORDER BY i.id DESC LIMIT 1),
 			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
@@ -191,6 +198,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
 			AND n.source_id <> 'demo' AND coalesce(n.published_at, n.fetched_at) <= now()
+ AND ($5::bigint=0 OR f.story_id=$5)
 		ORDER BY CASE
 			WHEN $2='chief_accountant' AND (e.factors[1]='tax_regulation' OR e.event_type IN ('tax','regulation')) THEN 0
 			WHEN $2='treasurer' AND (e.factors[1] IN ('key_rate','fx','finance') OR e.event_type IN ('monetary_policy','fx','markets')) THEN 0
@@ -200,7 +208,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			WHEN $2 IN ('foreign_trade_head','foreign_trade') AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0
 			WHEN $2 IN ('commercial_director','commercial') AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0
 			WHEN $2 IN ('procurement_head','procurement') AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0
-			ELSE 1 END, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache)
+			ELSE 1 END, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -218,6 +226,10 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 		return it, err
 	})
 	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if err := s.hydrateFeedAssessments(r.Context(), u, items); err != nil {
 		s.serverError(w, r, err)
 		return
 	}

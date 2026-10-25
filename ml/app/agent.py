@@ -17,7 +17,7 @@ from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
-                     check_insight, num, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
+                     check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, canonical_role
 from .tools import ToolError, Tools
@@ -25,7 +25,7 @@ from .tools import ToolError, Tools
 log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "insight-v2"
-CHAT_PROMPT_VERSION = "chat-v1"
+CHAT_PROMPT_VERSION = "chat-v2-inline-sources"
 
 FORECAST_INDICATORS = ["key_rate_eop", "key_rate_avg", "cpi_dec_dec", "usd_rub_eop", "cny_rub_eop", "gdp_yoy",
                        "investment_yoy", "consumption_yoy", "imports_yoy", "unemployment_eop", "nominal_wages_yoy",
@@ -194,6 +194,24 @@ class AgentModels:
 Emit = Callable[[dict], Awaitable[None]]
 
 
+def published_news_section(news: dict, sources: Sources) -> dict | None:
+    """Готовая выдержка публикации без генерации, сокращения и интерпретации.
+
+    Берём целиком короткий лид, иначе заголовок. Даже буквальная подстрока из key_facts
+    может потерять оговорку соседнего предложения, поэтому разметку здесь не используем.
+    """
+    news_id, ref = news.get("id"), news.get("ref")
+    if (type(news_id) is not int or news_id <= 0 or ref != f"news:{news_id}"
+            or ref not in sources.text or ref in sources.unverified or unverified_news(news)):
+        return None
+    for field in ("summary", "title"):
+        text = news.get(field)
+        if isinstance(text, str) and 0 < len(text.strip()) <= 800:
+            return {"section": "what_happened", "claims": [
+                {"text": text.strip(), "kind": "fact", "sources": [ref]}]}
+    return None
+
+
 @dataclass
 class Run:
     """Один запуск: инструменты, источники, журнал шагов и расход."""
@@ -278,14 +296,14 @@ class Agent:
 
     # ---------- /v1/insight ----------
 
-    async def insight(self, req: dict, emit: Emit) -> dict:
+    async def insight(self, req: dict, emit: Emit, on_section: Emit | None = None) -> dict:
         run = Run(Tools(req["tools"]), emit)
         try:
-            return await self._insight(req, run)
+            return await self._insight(req, run, on_section)
         except ToolError as e:
             raise AgentError(str(e)) from e
 
-    async def _insight(self, req: dict, run: Run) -> dict:
+    async def _insight(self, req: dict, run: Run, on_section: Emit | None = None) -> dict:
         role = req.get("user_role") or "other"
         news, profile, relevance = await asyncio.gather(
             run.tools.get("news"), run.tools.get("company_profile"), run.tools.get("relevance"))
@@ -294,6 +312,10 @@ class Agent:
         relevance = relevance or {"score": 0, "components": {}, "matched": [], "reasons": []}
         run.sources.news(news)
         run.sources.profile(profile)
+        if on_section:
+            section = published_news_section(news, run.sources)
+            if section:
+                await on_section(section)
         await self._related_news(run, news["ref"])
         await run.say("tool", "Прочитал новость",
                       "" if (news.get("body") or "").strip() else "в ленте только заголовок и лид, полного текста нет")
@@ -841,7 +863,15 @@ CHAT_SYSTEM = """Ты — аналитик корпоративного банк
 {"answer": "ответ по существу, 2–5 предложений",
  "claims": [{"text": "...", "kind": "fact|alfa_analytics|model", "sources": ["ref", ...]}],
  "suggested_questions": [2–3 следующих вопроса]}
-Правила: каждое утверждение ответа вынеси в claims со ссылками ТОЛЬКО из списка ИСТОЧНИКИ.
+Поле answer — основной готовый ответ для пользователя. Сформулируй его самостоятельно связным текстом
+на основе вопроса, новостей, профиля и материалов. Без списков фактов, таблиц и заголовков.
+Внутри текста словами различай сообщение источника, датированную позицию Альфа-Банка и свою интерпретацию.
+Сразу после подтверждаемого фрагмента в answer ставь ссылку в квадратных скобках: [ref],
+где ref дословно взят из текущего списка ИСТОЧНИКИ. Несколько ссылок ставь отдельно подряд.
+Не придумывай ref и не назначай цифровые номера [1], [2]: номера назначит интерфейс.
+Если оснований нет, прямо обозначь недостаток данных. Даты и условия банка сохраняй рядом с его оценкой.
+Правила: каждое утверждение ответа также вынеси в claims со ссылками ТОЛЬКО из списка ИСТОЧНИКИ.
+claims нужны для проверки оснований и не заменяют связный текст answer.
 fact — ссылки news:, market:, counterparty:; alfa_analytics — только пересказ позиции банка, ссылки chunk:, forecast:;
 твои выводы для компании — model (любой существующий ref).
 Цифры — только из источников. Если данных для ответа нет — так и скажи. Платёж не говорит о типе отношений
@@ -849,6 +879,6 @@ fact — ссылки news:, market:, counterparty:; alfa_analytics — толь
 Если вопрос задаёт условие («допустим, курс будет 100») — это допущение пользователя, а не факт: выводы из него
 помечай «Если исходить из вашего допущения…», kind=model. Прогноз ключевой ставки — не ставка по кредитам компании;
 ущерб или выгоду в рублях не считай. Обращайся на «вы», без вступлений. Даты — как «11 сентября 2026» (число
-и год цифрами). Без служебных слов (названий полей, ref, JSON) и внутренних весов и скоров."""
+и год цифрами). В прозе не показывай названия полей, JSON, внутренние веса и скоры. Технический ref допускается только внутри ссылки [ref], которую оформит интерфейс."""
 
 assert set(FACTOR_FORECASTS) <= set(FACTORS)
