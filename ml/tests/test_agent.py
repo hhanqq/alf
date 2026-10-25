@@ -11,7 +11,7 @@ from app import agent as agent_mod
 from app.agent import Agent, AgentError, AgentModels
 from app.analytics import AnalyticsIndex
 from app.claims import MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE, Sources, check_claim
-from app.llm import Budget, Usage
+from app.llm import Budget, LLMError, LLMUnavailable, Usage
 from app.tools import Tools
 
 NEWS = {"ref": "news:7", "id": 7, "title": "Банк России сохранил ключевую ставку 14%", "summary": "Решение ожидаемое.",
@@ -33,19 +33,22 @@ FORECASTS = [{"ref": "forecast:1", "indicator": "key_rate_eop", "period": "2026"
               "doc_id": "keyrate", "doc_title": "Обзор ставки", "page": 3}]
 MARKET = {"ref": "market:key_rate", "indicator": "key_rate",
           "points": [{"date": "2026-09-24", "value": 14}, {"date": "2026-10-24", "value": 14}]}
+COUNTERPARTIES = [{"ref": "counterparty:R1", "id": "R1", "okved_name": "Торговля топливом", "share": 0.35}]
 
 
-def tool_api(log_steps: list, *, related=None, news=None):
+def tool_api(log_steps: list, tool_calls: list | None = None, *, related=None, news=None):
     def handler(req: httpx.Request) -> httpx.Response:
         name = req.url.path.rsplit("/", 1)[-1]
         assert req.headers["Authorization"] == "Bearer tok"
         if name == "log_step":
             log_steps.append(json.loads(req.content))
             return httpx.Response(204)
+        if tool_calls is not None:
+            tool_calls.append((name, dict(req.url.params)))
         if name == "related_news":
             return httpx.Response(404) if related is None else httpx.Response(200, json=related)
         data = {"news": news or NEWS, "company_profile": PROFILE, "relevance": RELEVANCE, "analytics_corpus": CORPUS,
-                "bank_forecasts": FORECASTS, "market_data": MARKET, "counterparties": []}[name]
+                "bank_forecasts": FORECASTS, "market_data": MARKET, "counterparties": COUNTERPARTIES}[name]
         return httpx.Response(200, json=data)
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
@@ -56,15 +59,41 @@ class FakeEmbedder:
                           dtype=np.float32)
 
 
+def claim_ids(user: str, text: str) -> list[int]:
+    """Номера утверждений в промпте проверки, в тексте которых есть text."""
+    return [int(line[1:line.index(" ")]) for line in user.splitlines() if line.startswith("#") and text in line]
+
+
+def call_name(system: str, user: str) -> str:
+    if system is agent_mod.DRAFT_SYSTEM:
+        return "fill" if "ДОПИШИ РАЗБОР" in user else "draft"
+    return {agent_mod.PLAN_SYSTEM: "plan", agent_mod.SELECT_SYSTEM: "select", agent_mod.VERIFY_SYSTEM: "verify",
+            agent_mod.CHAT_PLAN_SYSTEM: "chat_plan", agent_mod.CHAT_SYSTEM: "chat"}[system]
+
+
 class FakeLLM:
     configured = True
 
     def __init__(self):
         self.prompts = []
+        self.calls = []  # (имя вызова, модель, user)
+        # Подмена ответа вызова: имя → f(model, user) → dict ответа или исключение.
+        self.hooks = {}
+
+    def users(self, name: str) -> list[str]:
+        return [u for n, _, u in self.calls if n == name]
 
     async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
         self.prompts.append((system[:30], user))
+        name = call_name(system, user)
+        self.calls.append((name, model, user))
         u = Usage(model, 1000, 200, 0.05)
+        if name in self.hooks:
+            out = self.hooks[name](model, user)
+            if isinstance(out, Exception):
+                out.usage = None
+                raise out
+            return out, u
         if system is agent_mod.PLAN_SYSTEM:
             return {"mechanism": "Ставка определяет стоимость кредитов компании.",
                     "steps": ["прочитать", "найти позицию банка"], "analytics_queries": ["прогноз ключевой ставки"],
@@ -94,13 +123,12 @@ class FakeLLM:
             assert "1. «Сталь 2021»" in user
             return {"keep": [], "decision": "none", "reason": "о стали 2021 года, не о ставке"}, u
         if system is agent_mod.VERIFY_SYSTEM:
-            n = next(int(line[1:line.index(" ")]) for line in user.splitlines() if "Банк ждёт 10%" in line)
-            return {"issues": [{"id": n, "problem": "в источнике 14%", "action": "remove"}]}, u
+            return {"issues": [{"id": n, "problem": "в источнике 14%", "action": "remove"}
+                               for n in claim_ids(user, "Банк ждёт 10%")]}, u
         if system is agent_mod.CHAT_PLAN_SYSTEM:
             return {"forecast_indicators": ["key_rate_eop"], "market_indicators": ["key_rate"], "analytics_query": ""}, u
         if system is agent_mod.CHAT_SYSTEM:
-            return {"answer": "Ставка 14%, банк ждёт 14% на конец года.",
-                    "claims": [{"text": "Ставка 14%.", "kind": "fact", "sources": ["market:key_rate"]},
+            return {"claims": [{"text": "Ставка 14%.", "kind": "fact", "sources": ["market:key_rate"]},
                                {"text": "Прогноз 14%.", "kind": "alfa_analytics", "sources": ["forecast:1"]},
                                {"text": "Без ссылки.", "kind": "fact", "sources": ["news:1"]}],
                     "suggested_questions": ["Что с курсом?"]}, u
@@ -109,13 +137,21 @@ class FakeLLM:
 
 @pytest.fixture
 def setup(monkeypatch):
-    log_steps = []
-    client = tool_api(log_steps)
+    log_steps, tool_calls = [], []
+    client = tool_api(log_steps, tool_calls)
     monkeypatch.setattr(agent_mod, "Tools", lambda access: Tools(access, client))
+    monkeypatch.setattr(agent_mod, "SEARCH_CANDIDATES", 1)  # по одному кандидату на раунд — виден цикл
     llm = FakeLLM()
     budget = Budget(100)
     a = Agent(llm, budget, AnalyticsIndex(FakeEmbedder()), AgentModels(["p"], ["d"], ["v"], ["c"]))
-    return a, llm, budget, log_steps
+    return a, llm, budget, log_steps, tool_calls
+
+
+def run_insight(a, steps=None):
+    async def emit(s):
+        if steps is not None:
+            steps.append(s)
+    return asyncio.run(a.insight(REQ, emit))
 
 
 REQ = {"run_id": 1, "company_id": "C1", "user_role": "cfo", "story_id": 1, "news_id": 7,
@@ -125,7 +161,7 @@ REQ = {"run_id": 1, "company_id": "C1", "user_role": "cfo", "story_id": 1, "news
 def test_index_keywords_until_built(setup, monkeypatch):
     from app import analytics
     monkeypatch.setattr(analytics, "WAIT_FOR_INDEX_S", 0.01)
-    a, _, _, _ = setup
+    a, _, _, _, _ = setup
 
     class Slow(FakeEmbedder):
         async def embed(self, texts):
@@ -145,15 +181,10 @@ def test_index_keywords_until_built(setup, monkeypatch):
     assert mode2 == "vector" and second[0]["ref"] == "chunk:1"
 
 
-def test_insight(setup, monkeypatch):
-    monkeypatch.setattr(agent_mod, "SEARCH_CANDIDATES", 1)  # по одному кандидату на раунд — виден цикл
-    a, llm, budget, log_steps = setup
+def test_insight(setup):
+    a, llm, budget, log_steps, _ = setup
     steps = []
-
-    async def emit(s):
-        steps.append(s)
-
-    ins = asyncio.run(a.insight(REQ, emit))
+    ins = run_insight(a, steps)
     assert [c["text"] for c in ins["what_happened"]] == ["ЦБ сохранил ставку 14%."]  # news:999 отброшен
     # fact только со ссылкой на профиль — по сути вывод о компании: становится model, а не теряется.
     assert [(c["text"], c["kind"]) for c in ins["why_it_matters"]] == [("У компании кредиты.", "model"),
@@ -211,6 +242,83 @@ def test_insight(setup, monkeypatch):
     assert "товары и сырьё: —" in plan_user and "- Ставка 14%." in plan_user
     plan_log = next(s for s in log_steps if s["kind"] == "plan")
     assert plan_log["detail"].startswith("механизм: Ставка определяет стоимость кредитов компании.")
+    # Проверка видит каждый источник один раз и целиком; у утверждения — его ссылки.
+    verify_user = llm.users("verify")[0]
+    assert verify_user.count("[chunk:1] ") == 1 and verify_user.count("[news:7] ") == 1
+    assert "(bank_view, alfa_analytics; источники: chunk:1): Банк ждёт 10%." in verify_user
+    assert agent_mod.UNVERIFIED not in ins["limitations"]
+
+
+def test_verify_sees_whole_source(setup, monkeypatch):
+    """Факт из конца длинного фрагмента проверяющий видит, как и автор черновика (раньше — первые 1500 символов)."""
+    a, llm, _, _, _ = setup
+    tail = "Во втором полугодии 2027 года ожидаем 12,5%."
+    long = "Ожидаем ставку 14% до конца года. " + "Подробности. " * 300 + tail
+    monkeypatch.setitem(CORPUS["chunks"][0], "content", long)
+    run_insight(a)
+    assert tail in llm.users("verify")[0]
+
+
+def _remove(user: str, *texts: str) -> dict:
+    return {"issues": [{"id": n, "problem": "нет в источнике", "action": "remove"} for t in texts
+                       for n in claim_ids(user, t)]}
+
+
+def test_fill_empty_blocks(setup):
+    """Проверка опустошила «что произошло»: модель дописывает только этот блок, дописанное проходит LLM-проверку,
+    проверенные блоки не заменяются; модель дописывания — в model."""
+    a, llm, budget, log_steps, _ = setup
+    a.models.draft = ["d", "d2"]
+    llm.hooks["verify"] = lambda m, u: _remove(u, "ЦБ сохранил ставку 14%.", "Банк ждёт 10%", "ставку 15%")
+    llm.hooks["fill"] = lambda m, u: LLMError("битый JSON") if m == "d" else {
+        "what_happened": [{"text": "ЦБ сохранил ставку 15%.", "kind": "fact", "sources": ["news:7"]},
+                          {"text": "Решение ожидаемое.", "kind": "fact", "sources": ["news:7"]}],
+        "why_it_matters": [{"text": "Лишнее.", "kind": "model", "sources": ["news:7"]}]}
+    steps = []
+    ins = run_insight(a, steps)
+    assert ins["what_happened"] == [{"text": "Решение ожидаемое.", "kind": "fact", "sources": ["news:7"]}]
+    assert [c["text"] for c in ins["why_it_matters"]] == ["У компании кредиты.", "Факт только с профилем."]
+    assert ins["model"] == "d, d2"
+    fill_user = llm.users("fill")[-1]
+    assert "Отброшено проверкой — не повторяй:\n" in fill_user
+    assert "- ЦБ сохранил ставку 14%. — нет в источнике" in fill_user
+    assert "- what_happened: Выдуманный факт. — нет существующих ссылок (news:999)" in fill_user
+    assert "Уже принятые утверждения — не дублируй:\n- У компании кредиты." in fill_user
+    assert "Верни JSON только с полями: what_happened." in fill_user
+    # Вторая проверка — только по дописанному.
+    second = llm.users("verify")[1]
+    assert "ставку 15%" in second and "Решение ожидаемое." in second and "У компании кредиты." not in second
+    assert budget.calls == 7  # план, отбор ×2, черновик, проверка, дописывание (запасная модель), проверка
+    progress = "\n".join(f"{s['title']}: {s['detail']}" for s in steps)
+    assert "Сверил дописанные утверждения с источником: убрал 1" in progress
+    assert "Дописал пустые разделы: что произошло" in progress
+    assert any(s["title"] == "Самопроверка дописанных утверждений" for s in log_steps if s["kind"] == "llm")
+
+
+def test_empty_actions_no_fill(setup):
+    """Пустые «что делать» допустимы: промпт не требует шагов без основания, дописывания нет."""
+    a, llm, budget, _, _ = setup
+    llm.hooks["verify"] = lambda m, u: _remove(u, "Проверить долг с плавающей ставкой.")
+    ins = run_insight(a)
+    assert ins["actions"] == [] and not llm.users("fill") and budget.calls == 5
+
+
+def test_fill_failure_keeps_verified(setup):
+    a, llm, _, _, _ = setup
+    llm.hooks["verify"] = lambda m, u: _remove(u, "ЦБ сохранил ставку 14%.")
+    llm.hooks["fill"] = lambda m, u: LLMError("битый JSON")
+    steps = []
+    ins = run_insight(a, steps)
+    assert ins["what_happened"] == [] and len(ins["why_it_matters"]) == 2 and ins["model"] == "d"
+    assert any(s["title"] == "Не удалось дописать пустые разделы" for s in steps)
+
+
+def test_verify_skipped_noted(setup):
+    a, llm, _, _, _ = setup
+    llm.hooks["verify"] = lambda m, u: LLMError("битый JSON")
+    ins = run_insight(a)
+    assert agent_mod.UNVERIFIED in ins["limitations"]
+    assert any(c["text"] == "Банк ждёт 14% на конец года." for c in ins["bank_view"])
 
 
 def test_progress_texts():
@@ -232,25 +340,135 @@ def test_progress_texts():
 
 
 def test_insight_budget_exhausted(setup):
-    a, _, budget, _ = setup
+    """Лимит исчерпан — разбор по шаблонам из тех же данных, без единого вызова LLM."""
+    a, llm, budget, _, _ = setup
     budget.exhaust()
+    steps = []
+    ins = run_insight(a, steps)
+    assert llm.calls == []
+    assert ins["model"] == agent_mod.TEMPLATE_MODEL and ins["prompt_version"] == agent_mod.TEMPLATE_VERSION
+    assert ins["headline"] == "Что это значит для вас: ключевая ставка и стоимость долга"
+    assert ins["what_happened"] == [
+        {"text": "Ставка 14%.", "kind": "fact", "sources": ["news:7"]},
+        {"text": "Ключевая ставка Банка России на 24 октября 2026 — 14%; на 24 сентября 2026 — 14% "
+                 "(данные Банка России).", "kind": "fact", "sources": ["market:key_rate"]}]
+    assert ins["why_it_matters"] == [{"text": "Ключевая ставка: есть кредиты.", "kind": "model",
+                                      "sources": ["feature:exposure.key_rate", "news:7"]}]
+    assert ins["actions"][0]["product"] == "loan" and ins["risks"] and ins["opportunities"]
+    # Позиция банка — только прогноз по показателю события, один раз, с датой документа из корпуса.
+    assert ins["bank_view"] == [{"text": "Прогноз Альфа-Банка в обзоре «Обзор ставки» от 11 сентября 2026: "
+                                         "ключевая ставка на конец года, 2026 — 14%.",
+                                 "kind": "alfa_analytics", "sources": ["forecast:1"]}]
+    assert any("без языковой модели (исчерпан дневной лимит на разборы)" in x for x in ins["limitations"])
+    assert ins["confidence"] <= agent_mod.TEMPLATE_CONFIDENCE
+    progress = "\n".join(f"{s['title']}: {s['detail']}" for s in steps)
+    assert "Составил план по факторам события" in progress
+    assert "Без языковой модели фрагменты аналитики не подбираю" in progress and "Отобрал" not in progress
+    assert "Собрал разбор по шаблонам: Исчерпан дневной лимит на разборы; 7 утверждений" in progress
 
-    async def emit(s):
-        pass
 
-    with pytest.raises(AgentError):
-        asyncio.run(a.insight(REQ, emit))
+def test_insight_without_key(setup):
+    a, llm, _, _, _ = setup
+    llm.configured = False
+    ins = run_insight(a)
+    assert llm.calls == [] and ins["model"] == agent_mod.TEMPLATE_MODEL
+    assert any("(не задан ключ LLM)" in x for x in ins["limitations"])
+
+
+def test_insight_llm_down(setup):
+    """Шлюз не отвечает на плане — следующие шаги не ждут таймаутов: сразу разбор по шаблонам."""
+    a, llm, _, _, _ = setup
+    llm.hooks["plan"] = lambda m, u: LLMUnavailable("p: ReadTimeout")
+    ins = run_insight(a)
+    assert [n for n, _, _ in llm.calls] == ["plan"]
+    assert ins["model"] == agent_mod.TEMPLATE_MODEL
+    assert any("(языковая модель не отвечает)" in x for x in ins["limitations"])
+
+
+def test_insight_draft_unparsable(setup):
+    """Модели ответили, но черновик не разобрать — тоже шаблон, а не ошибка."""
+    a, llm, _, _, _ = setup
+    llm.hooks["draft"] = lambda m, u: LLMError("в ответе нет JSON-объекта")
+    ins = run_insight(a)
+    assert ins["model"] == agent_mod.TEMPLATE_MODEL
+    assert any("(модель не вернула ответ)" in x for x in ins["limitations"])
+
+
+CHAT_REQ = {**REQ, "question": "Какой прогноз ставки?", "history": []}
 
 
 def test_chat(setup):
-    a, _, _, _ = setup
-    req = {**REQ, "question": "Какой прогноз ставки?", "history": [],
-           "insight": {"headline": "x", "what_happened": [{"text": "ЦБ сохранил ставку.", "kind": "fact",
-                                                           "sources": ["news:7"]}]}}
+    a, llm, _, log_steps, _ = setup
+    req = {**CHAT_REQ, "insight": {
+        "headline": "x", "what_happened": [{"text": "ЦБ сохранил ставку.", "kind": "fact", "sources": ["news:7"]}],
+        "bank_view": [{"text": "Банк ждёт 12%.", "kind": "alfa_analytics", "sources": ["chunk:1"]}]}}
+
     resp = asyncio.run(a.chat(req))
-    assert resp["answer"].startswith("Ставка 14%")
+    # Ответ собран из прошедших проверку утверждений, по порядку.
+    assert resp["answer"] == "Ставка 14%. Прогноз 14%."
     assert [c["sources"] for c in resp["claims"]] == [["market:key_rate"], ["forecast:1"]]
     assert resp["suggested_questions"] == ["Что с курсом?"]
+    # «12%» — прежний вывод разбора, а не текст фрагмента: под ссылкой chunk:1 теперь настоящий текст.
+    chat_user = llm.users("chat")[0]
+    assert "[chunk:1] «Обзор ставки», 2026-09-11, с. 2: Ожидаем ставку 14% до конца года." in chat_user
+    assert "[chunk:1] Банк ждёт 12%" not in chat_user
+    check = next(s for s in log_steps if s["title"] == "Проверка источников ответа")["detail"]
+    assert "Без ссылки. — нет подходящего источника" in check
+
+
+def test_chat_insight_sources(setup):
+    """Ссылки разбора загружаются заново, даже если планировщик чата инструменты не выбрал;
+    ненайденные — не источник."""
+    a, llm, _, log_steps, tool_calls = setup
+    claim = lambda ref: {"text": "Вывод разбора.", "kind": "model", "sources": [ref]}  # noqa: E731
+    req = {**CHAT_REQ, "insight": {"headline": "x", "why_it_matters": [
+        claim("forecast:1"), claim("market:key_rate"), claim("counterparty:R1"), claim("chunk:1"), claim("chunk:404")]}}
+    llm.hooks["chat_plan"] = lambda m, u: {"analytics_query": ""}
+    # Свободный текст модели (старый формат) не показывается: все утверждения отброшены — честный отказ.
+    llm.hooks["chat"] = lambda m, u: {"answer": "Банк гарантирует снижение ставки.", "claims": [
+        {"text": "Фрагмент удалён.", "kind": "alfa_analytics", "sources": ["chunk:404"]}]}
+    resp = asyncio.run(a.chat(req))
+    chat_user = llm.users("chat")[0]
+    assert "[forecast:1] Прогноз Альфа-Банка: ключевая ставка на конец года, 2026 — 14% («Обзор ставки», 2026-09-11" \
+        in chat_user
+    assert "[market:key_rate] Ключевая ставка Банка России на 2026-10-24 — 14%" in chat_user
+    assert "[counterparty:R1] R1 — " in chat_user and "[chunk:1] «Обзор ставки»" in chat_user
+    assert "chunk:404" not in chat_user and "Вывод разбора." not in chat_user.split("<sources>")[1]
+    assert resp["claims"] == [] and resp["answer"] == agent_mod.NO_ANSWER
+    assert ("bank_forecasts", {}) in tool_calls  # все прогнозы одним вызовом
+    loaded = next(s for s in log_steps if s["title"] == "Источники разбора для ответа")["detail"]
+    assert loaded == "загружено 4 из 5; не найдены: chunk:404"
+
+
+def test_chat_verify(setup):
+    a, llm, _, _, _ = setup
+    a.chat_verify = True
+    llm.hooks["verify"] = lambda m, u: _remove(u, "Прогноз 14%.")
+    resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
+    assert [c["sources"] for c in resp["claims"]] == [["market:key_rate"]] and resp["answer"] == "Ставка 14%."
+    assert "Прогноз 14%." in llm.users("verify")[0]
+
+
+def test_chat_without_llm(setup):
+    a, llm, budget, _, _ = setup
+    llm.configured = False
+    resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
+    assert resp == {"answer": "Ответить на вопрос сейчас не получится: не задан ключ LLM. "
+                              "Разбор сюжета с источниками по-прежнему доступен.",
+                    "claims": [], "suggested_questions": []}
+    llm.configured = True
+    budget.exhaust()
+    resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
+    assert "исчерпан дневной лимит на разборы" in resp["answer"] and llm.calls == []
+
+
+def test_chat_llm_down(setup):
+    """Шлюз не отвечает — ошибка (backend покажет «Повторить вопрос»), без ожидания второго вызова."""
+    a, llm, _, _, _ = setup
+    llm.hooks["chat_plan"] = lambda m, u: LLMUnavailable("p: ReadTimeout")
+    with pytest.raises(AgentError):
+        asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
+    assert [n for n, _, _ in llm.calls] == ["chat_plan"]
 
 
 RELATED = {"ref": "news:8", "id": 8, "title": "Компании обсуждают кредиты", "summary": "Условия обсуждаются.",
@@ -277,7 +495,7 @@ class ContextLLM(FakeLLM):
 
 
 def test_related_context_insight_and_chat(setup, monkeypatch):
-    a, _, _, log_steps = setup
+    a, _, _, log_steps, _ = setup
     llm = ContextLLM()
     a.llm = llm
     client = tool_api(log_steps, related=[RELATED, RELATED, {**RELATED, "ref": "news:999"}, NEWS])
@@ -316,7 +534,7 @@ def test_manual_warning_without_flag_is_unverified(field):
 
 
 def test_manual_context_reaches_llm(setup, monkeypatch):
-    a, llm, _, log_steps = setup
+    a, llm, _, log_steps, _ = setup
     manual = {**NEWS, "body": MANUAL_NEWS_NOTE + " " + NEWS["body"]}
     client = tool_api(log_steps, news=manual)
     monkeypatch.setattr(agent_mod, "Tools", lambda access: Tools(access, client))
@@ -340,7 +558,7 @@ def test_manual_context_reaches_llm(setup, monkeypatch):
 
 
 def test_related_tool_failure_is_not_silenced(setup, monkeypatch):
-    a, _, _, _ = setup
+    a, _, _, _, _ = setup
 
     async def get(self, name, **params):
         if name == "related_news":

@@ -132,7 +132,9 @@ class LLM:
                 continue
             if r.status_code != 200:
                 text = r.text[:300]
-                if "budget" in text.lower():
+                # LiteLLM: «Budget has been exceeded…», «ExceededTokenBudget…». Одного слова budget мало: исчерпание
+                # блокирует разборы до конца дня, а слово бывает и в других ошибках.
+                if "budget" in text.lower() and "exceed" in text.lower():
                     last = BudgetExceeded(f"{model}: {text}")
                     break
                 if r.status_code in (429, 500, 502, 503, 504):

@@ -54,7 +54,7 @@ def build(s: Settings) -> dict:
     ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles)
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
-                              _models(s.chat_models)))
+                              _models(s.chat_models)), chat_verify=s.chat_verify)
     return {"ranker": ranker, "agent": agent, "research": NewsResearch(embedder, stories),
             "rank_budget": rank_budget, "insight_budget": insight_budget,
             "qdrant": qdrant}
@@ -83,7 +83,7 @@ async def lifespan(app: FastAPI):
     if app.state.c["qdrant"]:
         await setup_qdrant(app.state.c)
     if not settings.llm_api_key:
-        log.warning("LLM_API_KEY не задан: разметка правилами, разборы недоступны")
+        log.warning("LLM_API_KEY не задан: разметка правилами, разборы по шаблонам, чат без ответов по существу")
     yield
 
 
