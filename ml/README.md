@@ -89,7 +89,33 @@ python3 scripts/e2e_api.py http://127.0.0.1:8080 fuel-cfo
 
 ## Бенчмарк
 
-`bench/benchmark.json` — 50 примеров на реальных данных стенда 24.10.2026, разметка — черновик эталона, подготовленный ИИ-ассистентом по текстам новостей и профилей, до проверки командой:
+**v2 — `bench/benchmark-v2.json`** (основной): срез стенда 25.10.2026, общий пул 404 новости (396 реальных + 8 синтетических), 12 профилей «компания × роль».
+
+| Раздел | Состав | Метрики |
+|---|---|---|
+| `classify` | 60 новостей (8 синтетических) | доля верных полей, по срезам |
+| `rank` | 12 кейсов × 75–97 новостей = 929 пар, оценки 2/1/0, `pool_source` | nDCG@5/@10, точность и полнота ленты, шум, `holdout_time`, неразмеченные в ленте |
+| `dedup` | 42 пары (4 синтетические), тип пары | ложные склейки, пропуски, точность по типам |
+| `retrieval` | 25 запросов, метки — дословные цитаты | nDCG@6, полнота прямых меток |
+| `insight` | 15 разборов на снимках инструментов | проверки кодом, оценка судьи, ₽, секунды |
+| `chat` | 12 вопросов к готовым разборам | проверки кодом, оценка судьи |
+
+- **Разметка** — два независимых прохода субагентов ИИ-ассистента по рубрикам `bench/labeling/`, κ Коэна, арбитр по расхождениям; спорное и аудит — на проверку людям (`status: pending`, `audit`). Подробно — `bench/labeling/README.md`, сборка — `scripts/bench_build.py`.
+- **Разборы и чат в процессе бенчмарка.** Агент вызывает инструменты у локального сервера со снимком данных кейса (`tool_snapshots`, `scripts/bench_tools.py`): живая лента и пересчёт по свежести на кейсы не влияют. Проверка утверждений — порт `filterClaims` backend.
+- **Проверки кодом** — всё формализуемое: блоки заполнены, у утверждений есть источники, прогноз из самого свежего документа, формат дат («11 сентября 2026»), 0–3 утверждения в позиции банка, нет весов и служебных слов, `must_any`, `must_not`, документы банка.
+- **Судья** — только смысловая часть. По умолчанию офлайн: прогон пишет `bench/judge-queue-<время>.jsonl`, оценки ставит слепой разметчик по `labeling/rubric_judge.md`, `scripts/bench_judge.py` сводит их в отчёт. `--judge kimi` — Kimi K2.6 по API (~0,64 ₽ за кейс).
+- **Стоимость.** Перед запуском — смета по разделам; `--max-rub` (по умолчанию 100) — жёсткий потолок на весь запуск с учётом `--repeat`; расход по разделам — в отчёте. Один прогон v2 на DeepSeek без Kimi — 14,5–14,9 ₽ по факту 25.10.2026 (смета 16,4 ₽), около 17 минут.
+
+```bash
+docker compose run --rm -v ./ml/scripts:/srv/scripts -v ./ml/bench:/srv/bench ml \
+    python -m scripts.bench [--file benchmark-v2.json] [--only rank,classify,dedup,retrieval,insight,chat] \
+    [--repeat N] [--max-rub 100] [--judge offline|kimi|none] [--limit N] [--estimate] [--fresh]
+python -m scripts.bench_judge report-<время>.json judged.jsonl      # оценки офлайн-судьи → отчёт
+python -m scripts.bench_review export > items.json                  # пакет сверки для команды
+python -m scripts.bench_review apply decisions.json                 # решения команды → benchmark-v2.json
+```
+
+**v1 — `bench/benchmark.json`** (для сравнения, `--file benchmark.json`): 50 примеров на реальных данных стенда 24.10.2026, разметка — черновик эталона, подготовленный ИИ-ассистентом по текстам новостей и профилей, до проверки командой:
 
 | Раздел | Примеров | Что проверяется | Метрики |
 |---|---|---|---|
@@ -104,7 +130,7 @@ python3 scripts/e2e_api.py http://127.0.0.1:8080 fuel-cfo
 
 ```bash
 docker compose run --rm -v ./ml/scripts:/srv/scripts -v ./ml/bench:/srv/bench ml \
-    python -m scripts.bench [--only rank,classify,dedup,retrieval,insight,chat] [--no-judge]
+    python -m scripts.bench --file benchmark.json [--only rank,classify,dedup,retrieval,insight,chat] [--no-judge]
 ```
 
 Сводка — в stdout, подробности по каждому примеру — `bench/report-<время>.json`.

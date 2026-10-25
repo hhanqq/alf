@@ -1,0 +1,147 @@
+{
+ "calibration": [
+  {
+   "round": 1,
+   "section": "classify",
+   "rubric": "classify-r1",
+   "n": 12,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_relevant": 1.0,
+   "kappa_main": 1.0,
+   "main_overlap": 1.0,
+   "event_overlap": 1.0,
+   "agree_relevant": 1.0
+  },
+  {
+   "round": 1,
+   "section": "dedup",
+   "rubric": "dedup-r1",
+   "n": 10,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa": 1.0,
+   "agree": 1.0,
+   "type_agree": 1.0
+  },
+  {
+   "round": 1,
+   "section": "retrieval",
+   "rubric": "retrieval-r1",
+   "n": 31,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_w": 0.802,
+   "kappa": 0.694,
+   "agree": 0.806,
+   "dist_a": {
+    "0": 8,
+    "1": 18,
+    "2": 5
+   },
+   "dist_b": {
+    "0": 14,
+    "1": 12,
+    "2": 5
+   }
+  },
+  {
+   "round": 2,
+   "section": "retrieval",
+   "rubric": "retrieval-r2",
+   "n": 31,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_w": 0.97,
+   "kappa": 0.929,
+   "agree": 0.968,
+   "dist_a": {
+    "0": 22,
+    "1": 4,
+    "2": 5
+   },
+   "dist_b": {
+    "0": 22,
+    "1": 5,
+    "2": 4
+   }
+  },
+  {
+   "round": 1,
+   "section": "rank",
+   "rubric": "rank-r1",
+   "n": 40,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_w": 1.0,
+   "kappa": 1.0,
+   "agree": 1.0,
+   "dist_a": {
+    "2": 4,
+    "1": 10,
+    "0": 26
+   },
+   "dist_b": {
+    "2": 4,
+    "1": 10,
+    "0": 26
+   }
+  }
+ ],
+ "full": {
+  "classify": {
+   "n": 60,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_relevant": 0.961,
+   "kappa_main": 0.973,
+   "main_overlap": 1.0,
+   "event_overlap": 1.0,
+   "agree_relevant": 0.983
+  },
+  "dedup": {
+   "n": 42,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa": 1.0,
+   "agree": 1.0,
+   "type_agree": 0.976
+  },
+  "rank": {
+   "n": 929,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_w": 0.947,
+   "kappa": 0.903,
+   "agree": 0.953,
+   "dist_a": {
+    "0": 623,
+    "2": 98,
+    "1": 208
+   },
+   "dist_b": {
+    "0": 617,
+    "2": 88,
+    "1": 224
+   }
+  },
+  "retrieval": {
+   "n": 392,
+   "missing_a": 0,
+   "missing_b": 0,
+   "kappa_w": 0.967,
+   "kappa": 0.933,
+   "agree": 0.957,
+   "dist_a": {
+    "2": 96,
+    "0": 172,
+    "1": 124
+   },
+   "dist_b": {
+    "2": 97,
+    "0": 176,
+    "1": 119
+   }
+  }
+ }
+}

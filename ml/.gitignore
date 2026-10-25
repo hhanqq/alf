@@ -1,3 +1,5 @@
 __pycache__/
 .pytest_cache/
 bench/report-*.json
+bench/judge-queue-*.jsonl
+bench/judged-*.jsonl

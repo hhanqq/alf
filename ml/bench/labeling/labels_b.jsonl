@@ -1,0 +1,1423 @@
+{"section": "classify", "item": "K14", "relevant": true, "main_any": ["labor_market"], "factors_must": ["labor_market"], "event_types": ["labor"], "countries": [], "why": "Прогноз массовых скрытых сокращений в компаниях — рынок труда."}
+{"section": "classify", "item": "K12", "relevant": true, "main_any": ["real_estate", "tax_regulation"], "factors_must": ["real_estate"], "event_types": ["regulation"], "countries": [], "why": "Рекомендация регионам по доле коммерческих помещений для аренды МСП — регулирование рынка коммерческой недвижимости."}
+{"section": "classify", "item": "K19", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Атака БПЛА с жертвами, последствий для производства, поставок или цен в тексте нет."}
+{"section": "classify", "item": "K38", "relevant": true, "main_any": ["logistics", "consumer_demand"], "factors_must": [], "event_types": ["demand", "industry"], "countries": [], "why": "Рост числа поездок на арендных электросамокатах в Москве на 25% — спрос на рынке кикшеринга и перевозок."}
+{"section": "classify", "item": "K59", "relevant": true, "main_any": ["logistics", "trade_sanctions", "labor_market"], "factors_must": ["logistics"], "event_types": ["industry", "labor"], "countries": [], "why": "Забастовка докеров Усть-Луги остановила экспортную отгрузку угля и удобрений — портовая логистика и трудовой конфликт."}
+{"section": "classify", "item": "K35", "relevant": true, "main_any": ["logistics"], "factors_must": ["logistics"], "event_types": ["corporate"], "countries": ["ИНДОНЕЗИЯ"], "why": "Крупная транспортная группа Fesco расширила морские перевозки в Индонезии — событие компании в логистике."}
+{"section": "classify", "item": "K11", "relevant": true, "main_any": ["consumer_demand"], "factors_must": ["consumer_demand"], "event_types": ["demand"], "countries": [], "why": "Прогноз падения продаж одежды и обуви — потребительский спрос."}
+{"section": "classify", "item": "K18", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "ДТП на переезде задержало два поезда, последствий для поставок в тексте не названо."}
+{"section": "classify", "item": "K10", "relevant": true, "main_any": ["agro_food", "logistics", "trade_sanctions"], "factors_must": ["agro_food"], "event_types": ["trade"], "countries": ["КИТАЙ"], "why": "Экспортеры зерна прорабатывают транзит через Китай — экспорт зерна и логистические маршруты."}
+{"section": "classify", "item": "K20", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Удары БПЛА по жилым кварталам Белгорода, последствий для производства или поставок нет."}
+{"section": "classify", "item": "K47", "relevant": true, "main_any": ["labor_market"], "factors_must": ["labor_market"], "event_types": ["labor", "regulation"], "countries": [], "why": "Поручение президента регулярно обновлять атлас новых профессий — госполитика на рынке труда."}
+{"section": "classify", "item": "K48", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Уголовное дело о шпионаже бывшего инженера OpenAI, последствий для рынков и цен нет."}
+{"section": "classify", "item": "K05", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Техническое изменение ценового коридора по бумаге одного эмитента."}
+{"section": "classify", "item": "K07", "relevant": true, "main_any": ["agro_food", "trade_sanctions", "tax_regulation"], "factors_must": [], "event_types": ["prices", "tariffs"], "countries": [], "why": "Планы удорожить импортный алкоголь — цены на алкогольном рынке, механизм в заголовке не указан."}
+{"section": "classify", "item": "K01", "relevant": true, "main_any": ["key_rate"], "factors_must": ["key_rate"], "event_types": ["monetary_policy"], "countries": [], "why": "Банк России сохранил ключевую ставку 14%."}
+{"section": "classify", "item": "K51", "relevant": true, "main_any": ["oil_fuel"], "factors_must": ["oil_fuel"], "event_types": ["corporate", "industry"], "countries": [], "why": "Лукойл получает нефтегазовый участок недр на Балтике — событие крупной нефтяной компании."}
+{"section": "classify", "item": "K06", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Падение обломков ракет в Саудовской Аравии, последствий для нефтедобычи или цен в тексте нет."}
+{"section": "classify", "item": "K37", "relevant": true, "main_any": ["tax_regulation", "budget_gov"], "factors_must": ["tax_regulation"], "event_types": ["regulation", "tax"], "countries": [], "why": "Замена ТОР и Свободного порта единым режимом ЕТОР — изменение инвестиционного и льготного режима."}
+{"section": "classify", "item": "K33", "relevant": true, "main_any": ["key_rate", "fx"], "factors_must": ["key_rate", "fx"], "event_types": ["monetary_policy", "fx"], "countries": [], "why": "Аналитики оценили решение ЦБ по ставке как благоприятное для рубля."}
+{"section": "classify", "item": "K36", "relevant": true, "main_any": ["tax_regulation"], "factors_must": ["tax_regulation"], "event_types": ["tax"], "countries": [], "why": "Прогноз рекордного повышения налогов в постсоветской стране; страна в заголовке не названа."}
+{"section": "classify", "item": "K43", "relevant": true, "main_any": ["logistics"], "factors_must": ["logistics"], "event_types": ["corporate", "industry"], "countries": ["САУДОВСКАЯ АРАВИЯ"], "why": "Война и удары по аэропорту сорвали запуск национальной авиакомпании Riyadh Air — авиаперевозки."}
+{"section": "classify", "item": "K15", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Атака БПЛА на Белгород с жертвами, последствий для производства или поставок не названо."}
+{"section": "classify", "item": "K39", "relevant": true, "main_any": ["finance", "inflation", "key_rate"], "factors_must": ["finance"], "event_types": ["markets", "monetary_policy"], "countries": [], "why": "Слабая реакция рынка ОФЗ (RGBI) на данные по инфляции и ожидания по ставке."}
+{"section": "classify", "item": "K08", "relevant": true, "main_any": ["construction", "logistics", "budget_gov"], "factors_must": ["construction"], "event_types": ["industry", "budget"], "countries": [], "why": "Продление метро до Красногорска и Балашихи — инфраструктурное строительство и госзаказ."}
+{"section": "classify", "item": "K17", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Пожар на подстанции после падения БПЛА, свет поселкам вернули; последствий для производства нет."}
+{"section": "classify", "item": "K02", "relevant": true, "main_any": ["oil_fuel", "trade_sanctions"], "factors_must": ["oil_fuel"], "event_types": ["trade"], "countries": ["США"], "why": "Экспорт российского дизельного топлива в США."}
+{"section": "classify", "item": "K22", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Атака БПЛА на промузел Омска, последствий для производства или поставок в тексте не названо."}
+{"section": "classify", "item": "K58", "relevant": true, "main_any": ["agro_food", "tax_regulation"], "factors_must": ["tax_regulation"], "event_types": ["tax", "prices"], "countries": [], "why": "Повышение НДПИ на калийные соли на 30% — нагрузка на производителей удобрений и риск роста их цен."}
+{"section": "classify", "item": "K56", "relevant": true, "main_any": ["oil_fuel"], "factors_must": ["oil_fuel"], "event_types": ["industry", "commodity_prices"], "countries": [], "why": "Новак признал дефицит бензина на рынке, Минэнерго опровергло рост цен из-за импорта."}
+{"section": "classify", "item": "K23", "relevant": true, "main_any": ["agro_food"], "factors_must": ["agro_food"], "event_types": ["industry"], "countries": ["ВЕЛИКОБРИТАНИЯ"], "why": "Британская рыболовная отрасль на грани разорения — состояние отрасли."}
+{"section": "classify", "item": "K24", "relevant": true, "main_any": ["fx"], "factors_must": ["fx"], "event_types": ["fx"], "countries": [], "why": "Прогнозы и факторы курса доллара к рублю на ноябрь."}
+{"section": "classify", "item": "K30", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Заявление о безопасности водоснабжения ЗАЭС, экономических последствий нет."}
+{"section": "classify", "item": "K50", "relevant": true, "main_any": ["trade_sanctions", "energy", "oil_fuel"], "factors_must": ["trade_sanctions"], "event_types": ["trade"], "countries": ["США"], "why": "Дмитриев о совместных проектах России и США в энергетике, ИИ и удобрениях — внешнеэкономическое сотрудничество."}
+{"section": "classify", "item": "K09", "relevant": true, "main_any": ["logistics"], "factors_must": ["logistics"], "event_types": ["corporate", "industry"], "countries": [], "why": "Атака на логистический центр Ozon в Омске: приемка поставок остановлена, заказы отменяются, маршруты перераспределяются."}
+{"section": "classify", "item": "K57", "relevant": true, "main_any": ["budget_gov", "finance"], "factors_must": ["budget_gov"], "event_types": ["budget"], "countries": [], "why": "Путин о внешнем (2,6% ВВП) и общем госдолге (17,5%) — состояние госфинансов."}
+{"section": "classify", "item": "K45", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Материал о древнеримском стекле — культура и история."}
+{"section": "classify", "item": "K52", "relevant": true, "main_any": ["logistics"], "factors_must": ["logistics"], "event_types": ["industry"], "countries": ["САУДОВСКАЯ АРАВИЯ"], "why": "Аэропорт Эр-Рияда после ударов возобновил международные рейсы — восстановление авиаперевозок."}
+{"section": "classify", "item": "K53", "relevant": true, "main_any": ["logistics", "trade_sanctions"], "factors_must": ["logistics"], "event_types": ["industry", "trade"], "countries": [], "why": "Авария остановила движение по Транссибу и задержала 40 составов с экспортным углем, отгрузки перенесены."}
+{"section": "classify", "item": "K46", "relevant": true, "main_any": ["finance", "oil_fuel"], "factors_must": ["finance"], "event_types": ["markets", "corporate"], "countries": [], "why": "Рост акций Роснефти на новостях о поставках топлива — фондовый рынок."}
+{"section": "classify", "item": "K40", "relevant": true, "main_any": ["metals", "tax_regulation"], "factors_must": ["metals", "tax_regulation"], "event_types": ["tax"], "countries": [], "why": "Комитет Госдумы поддержал налог на сверхдоходы горно-металлургического комплекса."}
+{"section": "classify", "item": "K41", "relevant": true, "main_any": ["fx"], "factors_must": ["fx"], "event_types": ["fx"], "countries": [], "why": "ЦБ установил официальный курс доллара на 24 октября."}
+{"section": "classify", "item": "K32", "relevant": true, "main_any": ["consumer_demand", "agro_food"], "factors_must": ["consumer_demand"], "event_types": ["demand"], "countries": [], "why": "Смена потребительского спроса с цельной рыбы на полуфабрикаты."}
+{"section": "classify", "item": "K16", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Отключение света у жителей после атаки на энергообъект, последствий для производства в тексте нет."}
+{"section": "classify", "item": "K54", "relevant": true, "main_any": ["agro_food", "energy"], "factors_must": ["agro_food"], "event_types": ["industry"], "countries": [], "why": "Атака на энергообъект остановила приемку зерна на двух элеваторах и молокозавод."}
+{"section": "classify", "item": "K21", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Заявление хуситов об ударах по объектам в Саудовской Аравии, последствий для добычи, поставок или цен в тексте нет."}
+{"section": "classify", "item": "K34", "relevant": true, "main_any": ["budget_gov", "finance"], "factors_must": ["budget_gov"], "event_types": ["budget"], "countries": [], "why": "Путин о внешнем (2,6% ВВП) и общем госдолге (17,5%) — состояние госфинансов."}
+{"section": "classify", "item": "K03", "relevant": true, "main_any": ["consumer_demand", "finance", "key_rate"], "factors_must": [], "event_types": ["corporate", "demand"], "countries": [], "why": "АвтоВАЗ субсидирует ставки по автокредитам для поддержки продаж — событие крупной компании."}
+{"section": "classify", "item": "K60", "relevant": true, "main_any": ["agro_food", "trade_sanctions"], "factors_must": ["agro_food"], "event_types": ["trade", "regulation"], "countries": ["НОРВЕГИЯ"], "why": "Норвегия закрыла свою зону для вылова трески российскими судами; ожидается рост цен на треску."}
+{"section": "classify", "item": "K29", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Спортивный инцидент на турнире ММА."}
+{"section": "classify", "item": "K28", "relevant": true, "main_any": ["energy"], "factors_must": ["energy"], "event_types": ["industry"], "countries": [], "why": "Графики отключений в Севастополе с ограничением электроснабжения промышленных объектов и ТЦ."}
+{"section": "classify", "item": "K04", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Спортивная трансляция турнира UFC."}
+{"section": "classify", "item": "K26", "relevant": true, "main_any": ["budget_gov", "construction"], "factors_must": ["budget_gov"], "event_types": ["budget"], "countries": [], "why": "Правительство выделило более 2 млрд руб. на строительство очистных сооружений — госрасходы."}
+{"section": "classify", "item": "K44", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Израиль закрыл Западный берег перед выборами — политика и безопасность без экономических последствий."}
+{"section": "classify", "item": "K55", "relevant": true, "main_any": ["logistics"], "factors_must": ["logistics"], "event_types": ["corporate", "industry"], "countries": [], "why": "Ozon перенес сортировку в Новосибирск, доставка по Сибири задерживается на 3–5 дней."}
+{"section": "classify", "item": "K13", "relevant": true, "main_any": ["oil_fuel"], "factors_must": ["oil_fuel"], "event_types": ["industry", "commodity_prices"], "countries": [], "why": "Новак признал дефицит бензина на рынке, Минэнерго опровергло рост цен из-за импорта."}
+{"section": "classify", "item": "K27", "relevant": true, "main_any": ["finance"], "factors_must": ["finance"], "event_types": ["markets"], "countries": [], "why": "Обзор открытия воскресных торгов на СПБ Бирже."}
+{"section": "classify", "item": "K31", "relevant": true, "main_any": ["finance", "tax_regulation"], "factors_must": ["finance"], "event_types": ["regulation", "markets"], "countries": [], "why": "Колонка о мерах против инсайдерской торговли на фондовом рынке и практике ЦБ."}
+{"section": "classify", "item": "K42", "relevant": true, "main_any": ["oil_fuel"], "factors_must": ["oil_fuel"], "event_types": ["commodity_prices"], "countries": [], "why": "Цены на нефть идут к недельному росту."}
+{"section": "classify", "item": "K25", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Временное перекрытие Крымского моста, последствий для поставок или цен не названо."}
+{"section": "classify", "item": "K49", "relevant": false, "main_any": [], "factors_must": [], "event_types": [], "countries": [], "why": "Технический дискретный аукцион по акциям одного эмитента."}
+{"section": "dedup", "item": "D10", "same": true, "type": "reprint", "why": "Одно заявление Набиуллиной об отсутствии рисков финансовой стабильности в двух изданиях."}
+{"section": "dedup", "item": "D06", "same": false, "type": "different_day", "why": "Официальные курсы ЦБ на разные даты: 23 и 24 октября."}
+{"section": "dedup", "item": "D02", "same": true, "type": "reprint", "why": "Одни операционные данные ММК: рост выплавки стали за 9 месяцев на 7,4%."}
+{"section": "dedup", "item": "D22", "same": true, "type": "reprint", "why": "Одно событие: продление IKEA товарного знака IKEA Family в России до 2036 года."}
+{"section": "dedup", "item": "D15", "same": true, "type": "reprint", "why": "Одно заявление Пескова о ритмичном продолжении поставок дизеля в США."}
+{"section": "dedup", "item": "D32", "same": false, "type": "different_subject", "why": "Шаблонные дискретные аукционы по разным бумагам: обыкновенным DZRD и привилегированным DZRDP."}
+{"section": "dedup", "item": "D23", "same": true, "type": "reprint", "why": "Сообщение Мосбиржи о несоответствии Самолета требованиям листинга и его пересказ."}
+{"section": "dedup", "item": "D36", "same": false, "type": "reaction", "why": "Решение ЦБ по ставке и реакция индекса Мосбиржи на него."}
+{"section": "dedup", "item": "D09", "same": true, "type": "reprint", "why": "Одно выступление Путина о внешнем долге 2,6% ВВП и общем госдолге."}
+{"section": "dedup", "item": "D01", "same": true, "type": "reprint", "why": "Пресс-релиз ЦБ о сохранении ставки 14% и новость об этом же решении."}
+{"section": "dedup", "item": "D19", "same": true, "type": "reprint", "why": "Одно распоряжение о предоставлении Лукойлу участка недр Надежда на Балтике."}
+{"section": "dedup", "item": "D24", "same": true, "type": "reprint", "why": "Одно событие: продление IKEA прав на товарный знак IKEA Family в России."}
+{"section": "dedup", "item": "D18", "same": true, "type": "reprint", "why": "Один запрос ФАС производителям коксующегося угля о причинах роста цен."}
+{"section": "dedup", "item": "D12", "same": true, "type": "reprint", "why": "Одно событие: продление товарного знака Lego в России."}
+{"section": "dedup", "item": "SD2", "same": false, "type": "different_subject", "why": "Похожие сообщения о производстве стали, но разные компании: ММК и НЛМК."}
+{"section": "dedup", "item": "D14", "same": true, "type": "reprint", "why": "Одно решение ЦБ Турции о снижении ставки до 36%."}
+{"section": "dedup", "item": "D05", "same": true, "type": "reprint", "why": "Одно заявление Новака о возможности экспорта 500 тыс. т дизеля в октябре."}
+{"section": "dedup", "item": "D37", "same": false, "type": "different_decision", "why": "Разные комментарии к решению ЦБ: объяснение реакции рынка и оценка аналитиков влияния на рубль."}
+{"section": "dedup", "item": "SD3", "same": false, "type": "different_subject", "why": "Отсрочка утильсбора для разных получателей: автопроизводителей и импортеров сельхозтехники."}
+{"section": "dedup", "item": "D38", "same": false, "type": "different_decision", "why": "Разные заявления Новака: об объеме экспорта в октябре (23.10) и о готовности поставить США любой объем (интервью 25.10)."}
+{"section": "dedup", "item": "D35", "same": false, "type": "different_decision", "why": "Разные темы выступления Набиуллиной: объяснение решения по ставке и ограничение льготной ипотеки."}
+{"section": "dedup", "item": "D30", "same": false, "type": "different_subject", "why": "Шаблонный допуск к РЕПО разных облигаций: Сбербанк КИБ и Альфа-Банка."}
+{"section": "dedup", "item": "SD4", "same": true, "type": "reprint", "why": "Один запрос ФАС угольщикам объяснить рост цен на коксующийся уголь."}
+{"section": "dedup", "item": "D20", "same": true, "type": "reprint", "why": "Одно заявление Минфина о готовности обсудить налог на сверхдоходы."}
+{"section": "dedup", "item": "D21", "same": true, "type": "reprint", "why": "Одно интервью Новака о том, сколько дизеля Россия готова поставить партнерам."}
+{"section": "dedup", "item": "D16", "same": true, "type": "reprint", "why": "Одно предложение Минпромторга об отсрочке утильсбора для автопроизводителей."}
+{"section": "dedup", "item": "D08", "same": false, "type": "different_subject", "why": "Аукционы Роснедр по разным месторождениям: Зергунскому и Белухинскому."}
+{"section": "dedup", "item": "D07", "same": false, "type": "different_decision", "why": "Разные решения биржи: исключение облигаций Нэппи Клаб и начало торгов облигациями Альфа-Банка."}
+{"section": "dedup", "item": "D11", "same": true, "type": "reprint", "why": "Один запрос NIS в Минфин США о продлении лицензии после 30 октября."}
+{"section": "dedup", "item": "D17", "same": true, "type": "reprint", "why": "Одно совещание Новака по топливному рынку и его итоги."}
+{"section": "dedup", "item": "D33", "same": false, "type": "different_day", "why": "Сводки цен на нефть за разные дни: 22 и 23 октября."}
+{"section": "dedup", "item": "D03", "same": true, "type": "reprint", "why": "Один запрос NIS в Минфин США о продлении лицензии."}
+{"section": "dedup", "item": "D34", "same": false, "type": "different_day", "why": "Разные сводки движения нефтяных цен за разные периоды дня 23 октября."}
+{"section": "dedup", "item": "D29", "same": false, "type": "different_subject", "why": "Разные депозитные аукционы казначейства: 22026511 и 22026513 с разными параметрами."}
+{"section": "dedup", "item": "D28", "same": false, "type": "different_subject", "why": "Регистрация выпусков облигаций разных эмитентов: Ростелеком и Совкомбанк."}
+{"section": "dedup", "item": "D04", "same": true, "type": "reprint", "why": "Одно решение Мосбиржи о выявленном у Самолета несоответствии правилам листинга."}
+{"section": "dedup", "item": "D26", "same": false, "type": "different_day", "why": "Значения индексов Мосбиржи по итогам разных сессий: 22 и 23 октября."}
+{"section": "dedup", "item": "SD1", "same": false, "type": "different_decision", "why": "Разные решения ЦБ Турции: октябрьское снижение до 36% и внеочередное снижение до 34%."}
+{"section": "dedup", "item": "D13", "same": true, "type": "reprint", "why": "Одно высказывание Набиуллиной о дизельной сделке и экспорте дизеля."}
+{"section": "dedup", "item": "D27", "same": false, "type": "different_subject", "why": "Начало торгов разными облигациями (Сбербанк КИБ и Альфа-Банк) в разные даты."}
+{"section": "dedup", "item": "D31", "same": false, "type": "different_subject", "why": "Приостановка торгов разными выпусками структурных облигаций Сбербанк КИБ с разных дат."}
+{"section": "dedup", "item": "D25", "same": false, "type": "different_day", "why": "Официальные курсы доллара ЦБ, установленные в разные дни."}
+{"section": "rank", "item": "R01:482", "grade": 0, "why": "Биржевое сообщение о размещении облигаций ВТБ, к рознице одежды отношения не имеет"}
+{"section": "rank", "item": "R01:188", "grade": 1, "why": "Снижение покупательной способности — общий фон потребительского спроса"}
+{"section": "rank", "item": "R01:519", "grade": 0, "why": "Техническое сообщение биржи о РЕПО"}
+{"section": "rank", "item": "R01:511", "grade": 0, "why": "Выкуп облигаций чужого эмитента"}
+{"section": "rank", "item": "R01:458", "grade": 1, "why": "Рынок труда и сокращения — общий фон для работодателя и спроса"}
+{"section": "rank", "item": "R01:183", "grade": 1, "why": "Налоговый режим самозанятых — общее регулирование, к крупному ритейлеру относится слабо"}
+{"section": "rank", "item": "R01:39", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R01:27286", "grade": 1, "why": "Риски судоходства в Черном море косвенно влияют на логистику импорта из Турции"}
+{"section": "rank", "item": "R01:448", "grade": 1, "why": "Экономия потребителей — общий фон спроса"}
+{"section": "rank", "item": "R01:304", "grade": 0, "why": "Продажи товаров для ремонта — другой сегмент, не одежда"}
+{"section": "rank", "item": "R01:213", "grade": 0, "why": "Отчетность порта НМТП, не связан с компанией"}
+{"section": "rank", "item": "R01:50", "grade": 2, "why": "Ключевая ставка определяет стоимость кредитов и лизинга компании"}
+{"section": "rank", "item": "R01:265", "grade": 1, "why": "Замедление роста зарплат — общий фон спроса и рынка труда"}
+{"section": "rank", "item": "R01:64", "grade": 2, "why": "Сигналы ЦБ по ставке влияют на стоимость долга компании"}
+{"section": "rank", "item": "R01:87", "grade": 1, "why": "Обсуждение налога на сверхдоходы — общее налоговое регулирование"}
+{"section": "rank", "item": "R01:204", "grade": 0, "why": "Поддержка автопроизводителей — другая отрасль"}
+{"section": "rank", "item": "R01:382", "grade": 1, "why": "Переходный налоговый режим для самозанятых — общее налоговое регулирование"}
+{"section": "rank", "item": "R01:158", "grade": 1, "why": "Инфляционные ожидания — общий макрофон"}
+{"section": "rank", "item": "R01:62", "grade": 0, "why": "Экспорт дизеля — другая отрасль"}
+{"section": "rank", "item": "R01:437", "grade": 0, "why": "Аукцион месторождения — другая отрасль"}
+{"section": "rank", "item": "R01:356", "grade": 0, "why": "Рейтинг чужой компании"}
+{"section": "rank", "item": "R01:427", "grade": 1, "why": "Курс рубля важен для импорта, но для собственника это фон"}
+{"section": "rank", "item": "R01:270", "grade": 0, "why": "Происшествие без экономических последствий"}
+{"section": "rank", "item": "R01:37984", "grade": 0, "why": "Поставки дизеля партнерам — другая отрасль"}
+{"section": "rank", "item": "R01:269", "grade": 1, "why": "Прогноз инфляции — общий макрофон"}
+{"section": "rank", "item": "R01:401", "grade": 1, "why": "Турция — страна ВЭД, но решение ЦБ Турции не про товары компании"}
+{"section": "rank", "item": "R01:379", "grade": 0, "why": "Финансирование проекта девелопера — другая отрасль"}
+{"section": "rank", "item": "R01:30586", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R01:521", "grade": 0, "why": "Технический параметр бумаги чужого эмитента"}
+{"section": "rank", "item": "R01:36925", "grade": 0, "why": "Судебное дело Ирана, связи нет"}
+{"section": "rank", "item": "R01:362", "grade": 1, "why": "Изменения в НК без деталей — общий налоговый фон"}
+{"section": "rank", "item": "R01:210", "grade": 0, "why": "Премиальное банковское обслуживание физлиц"}
+{"section": "rank", "item": "R01:191", "grade": 2, "why": "Траектория ключевой ставки определяет стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R01:487", "grade": 0, "why": "Технический параметр бумаги чужого эмитента"}
+{"section": "rank", "item": "R01:483", "grade": 0, "why": "Технический параметр бумаги чужого эмитента"}
+{"section": "rank", "item": "R01:280", "grade": 1, "why": "Оценка влияния решения ЦБ на рубль — фон для собственника"}
+{"section": "rank", "item": "R01:175", "grade": 1, "why": "Прогноз курса рубля — фон для импортера, для собственника косвенно"}
+{"section": "rank", "item": "R01:479", "grade": 0, "why": "Технические работы биржи"}
+{"section": "rank", "item": "R01:9304", "grade": 1, "why": "Оплата по QR касается приема платежей в рознице, но косвенно"}
+{"section": "rank", "item": "R01:298", "grade": 0, "why": "Онлайн-казино — другая отрасль"}
+{"section": "rank", "item": "R01:236", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R01:48", "grade": 2, "why": "Заявление ЦБ по ставке влияет на стоимость долга компании"}
+{"section": "rank", "item": "R01:30163", "grade": 0, "why": "Рынок СПГ — другая отрасль"}
+{"section": "rank", "item": "R01:34", "grade": 0, "why": "Происшествие на объекте Ozon без отраслевых последствий"}
+{"section": "rank", "item": "R01:385", "grade": 0, "why": "Контейнерные перевозки с Китаем, Китай не страна ВЭД компании"}
+{"section": "rank", "item": "R01:29859", "grade": 0, "why": "Происшествие"}
+{"section": "rank", "item": "R01:33241", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R01:98", "grade": 0, "why": "Акции Роснефти — другая отрасль"}
+{"section": "rank", "item": "R01:29264", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R01:314", "grade": 0, "why": "Трудоустройство ветеранов — нет связи с компанией"}
+{"section": "rank", "item": "R01:143", "grade": 1, "why": "Турция — страна ВЭД, рост переводов физлиц косвенно про платежные каналы"}
+{"section": "rank", "item": "R01:51", "grade": 0, "why": "Льготная ипотека не связана с розницей одежды"}
+{"section": "rank", "item": "R01:176", "grade": 1, "why": "Турция — страна ВЭД, но ставка ЦБ Турции не про товары компании"}
+{"section": "rank", "item": "R01:36134", "grade": 0, "why": "Госдолг — нет связи"}
+{"section": "rank", "item": "R01:101", "grade": 0, "why": "Недропользование ЛУКОЙЛа — другая отрасль"}
+{"section": "rank", "item": "R01:416", "grade": 0, "why": "Политическое заявление без отраслевых последствий"}
+{"section": "rank", "item": "R01:132", "grade": 1, "why": "Официальный курс доллара и евро — фон для импортера, для собственника косвенно"}
+{"section": "rank", "item": "R01:135", "grade": 1, "why": "Налог на имущество по кадастру для торговых объектов — смежное регулирование"}
+{"section": "rank", "item": "R01:31011", "grade": 0, "why": "Госдолг — нет связи"}
+{"section": "rank", "item": "R01:44", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R01:278", "grade": 0, "why": "Экспорт дизеля — другая отрасль"}
+{"section": "rank", "item": "R01:35471", "grade": 0, "why": "Политика и бюджет Украины"}
+{"section": "rank", "item": "R01:21276", "grade": 1, "why": "Прогноз курса доллара — фон для импортера, для собственника косвенно"}
+{"section": "rank", "item": "R01:167", "grade": 1, "why": "Рост ставок по потребкредитам косвенно давит на спрос"}
+{"section": "rank", "item": "R01:32125", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R01:27276", "grade": 0, "why": "Политика вокруг ИИ в США"}
+{"section": "rank", "item": "R01:4738", "grade": 0, "why": "Спутниковая связь ЕС — нет связи"}
+{"section": "rank", "item": "R01:307", "grade": 0, "why": "Отчетность золотодобытчика"}
+{"section": "rank", "item": "R01:23086", "grade": 0, "why": "Инсайдерская торговля на бирже — нет связи"}
+{"section": "rank", "item": "R01:37778", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R01:338", "grade": 0, "why": "Утильсбор для автопроизводителей — другая отрасль"}
+{"section": "rank", "item": "R01:23", "grade": 0, "why": "Спорт и официальные заявления"}
+{"section": "rank", "item": "R01:495", "grade": 0, "why": "Депозитный аукцион казначейства для банков"}
+{"section": "rank", "item": "R01:383", "grade": 2, "why": "Прогноз падения продаж одежды и обуви — прямо рынок компании"}
+{"section": "rank", "item": "R01:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО"}
+{"section": "rank", "item": "R02:482", "grade": 0, "why": "Биржевое сообщение о размещении облигаций ВТБ"}
+{"section": "rank", "item": "R02:191", "grade": 2, "why": "Траектория ключевой ставки определяет стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R02:175", "grade": 2, "why": "Прогноз курса рубля важен казначею импортера"}
+{"section": "rank", "item": "R02:519", "grade": 0, "why": "Техническое сообщение биржи о РЕПО"}
+{"section": "rank", "item": "R02:27501", "grade": 1, "why": "Упомянуты Египет и Китай, но речь о пассажирских рейсах"}
+{"section": "rank", "item": "R02:30598", "grade": 0, "why": "Политика Австралии"}
+{"section": "rank", "item": "R02:243", "grade": 0, "why": "Протесты в Италии"}
+{"section": "rank", "item": "R02:401", "grade": 1, "why": "Турция — страна ВЭД, ставка ЦБ Турции косвенно влияет на лиру"}
+{"section": "rank", "item": "R02:163", "grade": 0, "why": "Утильсбор автопроизводителей — другая отрасль"}
+{"section": "rank", "item": "R02:43", "grade": 2, "why": "Официальный курс доллара — расчеты по импорту"}
+{"section": "rank", "item": "R02:279", "grade": 2, "why": "Ключевая ставка определяет стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R02:64", "grade": 2, "why": "Сигналы ЦБ по ставке влияют на стоимость долга"}
+{"section": "rank", "item": "R02:24293", "grade": 0, "why": "Саудовская авиакомпания — нет связи"}
+{"section": "rank", "item": "R02:162", "grade": 2, "why": "Официальный курс доллара — расчеты по импорту"}
+{"section": "rank", "item": "R02:50", "grade": 2, "why": "Ключевая ставка определяет стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R02:362", "grade": 1, "why": "Изменения в НК без деталей — вне зоны казначея"}
+{"section": "rank", "item": "R02:48", "grade": 2, "why": "Заявление ЦБ по ставке влияет на стоимость долга"}
+{"section": "rank", "item": "R02:76", "grade": 2, "why": "Ключевая ставка определяет стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R02:304", "grade": 0, "why": "Продажи товаров для ремонта — смежный сегмент, вне зоны казначея"}
+{"section": "rank", "item": "R02:182", "grade": 1, "why": "Финансовая устойчивость банковской системы — общий фон"}
+{"section": "rank", "item": "R02:125", "grade": 1, "why": "Кредитные каникулы селлерам маркетплейса косвенно касаются покупателей-онлайн-ритейлеров"}
+{"section": "rank", "item": "R02:25425", "grade": 0, "why": "Политика Великобритании"}
+{"section": "rank", "item": "R02:385", "grade": 1, "why": "Рост импортных перевозок из Китая — логистика ВЭД, вне зоны казначея"}
+{"section": "rank", "item": "R02:24292", "grade": 0, "why": "Правила стажировок — вне зоны казначея"}
+{"section": "rank", "item": "R02:280", "grade": 2, "why": "Влияние решения по ставке на курс рубля — валютные расчеты и долг"}
+{"section": "rank", "item": "R02:36925", "grade": 0, "why": "Судебное дело Ирана"}
+{"section": "rank", "item": "R02:39320", "grade": 0, "why": "Городская новость"}
+{"section": "rank", "item": "R02:89", "grade": 1, "why": "Дискуссия о жесткой политике ЦБ — фон по ставке"}
+{"section": "rank", "item": "R02:340", "grade": 2, "why": "Официальный курс доллара — расчеты по импорту"}
+{"section": "rank", "item": "R02:37778", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R02:93", "grade": 1, "why": "Ускорение инфляции — макрофон для ставки"}
+{"section": "rank", "item": "R02:457", "grade": 0, "why": "Отзыв лицензии у мелкой НКО"}
+{"section": "rank", "item": "R02:449", "grade": 2, "why": "Курс юаня — валюта расчетов по импорту из Китая"}
+{"section": "rank", "item": "R02:87", "grade": 0, "why": "Налог на сверхдоходы — вне зоны казначея и не про компанию"}
+{"section": "rank", "item": "R02:22709", "grade": 0, "why": "Политика КНДР и Китая"}
+{"section": "rank", "item": "R02:174", "grade": 0, "why": "Производительность труда — общие рассуждения"}
+{"section": "rank", "item": "R02:328", "grade": 1, "why": "Ожидания рынка по политике ЦБ — фон по ставке"}
+{"section": "rank", "item": "R02:16090", "grade": 0, "why": "Завод Audi в США"}
+{"section": "rank", "item": "R02:269", "grade": 1, "why": "Прогноз инфляции — общий макрофон"}
+{"section": "rank", "item": "R02:26562", "grade": 0, "why": "Продление брендов IKEA — вне зоны казначея"}
+{"section": "rank", "item": "R02:213", "grade": 0, "why": "Отчетность порта НМТП"}
+{"section": "rank", "item": "R02:143", "grade": 1, "why": "Турция — страна ВЭД, расширение банков-корреспондентов косвенно про платежи"}
+{"section": "rank", "item": "R02:521", "grade": 0, "why": "Технический параметр бумаги чужого эмитента"}
+{"section": "rank", "item": "R02:31011", "grade": 0, "why": "Госдолг — нет связи"}
+{"section": "rank", "item": "R02:219", "grade": 1, "why": "Реакция рынка на решение по ставке — фон"}
+{"section": "rank", "item": "R02:183", "grade": 0, "why": "Режим самозанятости — вне зоны казначея"}
+{"section": "rank", "item": "R02:359", "grade": 0, "why": "ИИ в найме — нет связи"}
+{"section": "rank", "item": "R02:495", "grade": 0, "why": "Депозитный аукцион казначейства для банков"}
+{"section": "rank", "item": "R02:487", "grade": 0, "why": "Технический параметр бумаги чужого эмитента"}
+{"section": "rank", "item": "R02:49", "grade": 1, "why": "Прогноз ЦБ по мощностям — макрофон для инфляции и ставки"}
+{"section": "rank", "item": "R02:36134", "grade": 0, "why": "Госдолг — нет связи"}
+{"section": "rank", "item": "R02:21276", "grade": 2, "why": "Прогноз курса доллара — расчеты по импорту"}
+{"section": "rank", "item": "R02:345", "grade": 0, "why": "Проблемы Роснефти — другая отрасль"}
+{"section": "rank", "item": "R02:321", "grade": 1, "why": "Китай упомянут, но речь о транзите зерна"}
+{"section": "rank", "item": "R02:203", "grade": 0, "why": "Происшествие на складе Ozon — вне зоны казначея"}
+{"section": "rank", "item": "R02:369", "grade": 0, "why": "Роботизация промышленности — нет связи"}
+{"section": "rank", "item": "R02:35097", "grade": 0, "why": "Поставки дизеля — другая отрасль"}
+{"section": "rank", "item": "R02:82", "grade": 1, "why": "Прогноз инфляции — общий макрофон"}
+{"section": "rank", "item": "R02:27286", "grade": 1, "why": "Риски Черноморского маршрута косвенно влияют на поставки из Турции и Египта"}
+{"section": "rank", "item": "R02:252", "grade": 0, "why": "Происшествие"}
+{"section": "rank", "item": "R02:103", "grade": 1, "why": "Денежная база — общий фон ликвидности"}
+{"section": "rank", "item": "R02:55", "grade": 1, "why": "Финансовая стабильность — общий фон"}
+{"section": "rank", "item": "R02:158", "grade": 1, "why": "Инфляционные ожидания — макрофон для ставки"}
+{"section": "rank", "item": "R02:35", "grade": 0, "why": "Экономика Германии — нет связи"}
+{"section": "rank", "item": "R02:176", "grade": 1, "why": "Турция — страна ВЭД, ставка ЦБ Турции косвенно влияет на лиру"}
+{"section": "rank", "item": "R02:187", "grade": 0, "why": "Судебный спор Euroclear"}
+{"section": "rank", "item": "R02:197", "grade": 2, "why": "Динамика курса рубля — расчеты по импорту"}
+{"section": "rank", "item": "R02:62", "grade": 0, "why": "Экспорт дизеля — другая отрасль"}
+{"section": "rank", "item": "R02:30163", "grade": 0, "why": "Рынок СПГ — другая отрасль"}
+{"section": "rank", "item": "R02:132", "grade": 2, "why": "Официальный курс доллара — расчеты по импорту"}
+{"section": "rank", "item": "R02:31932", "grade": 0, "why": "Иск к Балтийской бирже по фрахту в Ормузе — нет связи"}
+{"section": "rank", "item": "R02:30133", "grade": 0, "why": "Товарный знак IKEA — вне зоны казначея"}
+{"section": "rank", "item": "R02:6712", "grade": 0, "why": "Политика Ирана"}
+{"section": "rank", "item": "R02:511", "grade": 0, "why": "Выкуп облигаций чужого эмитента"}
+{"section": "rank", "item": "R02:247", "grade": 2, "why": "Ключевая ставка определяет стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R02:4738", "grade": 0, "why": "Спутниковая связь ЕС — нет связи"}
+{"section": "rank", "item": "R02:38777", "grade": 0, "why": "Ограничения в аэропорту без экономических последствий"}
+{"section": "rank", "item": "R02:258", "grade": 1, "why": "Препятствия для снижения инфляции — макрофон для ставки"}
+{"section": "rank", "item": "R02:31", "grade": 0, "why": "Повестка заседания правительства без конкретики"}
+{"section": "rank", "item": "R02:476", "grade": 0, "why": "Техническое сообщение биржи о фьючерсе"}
+{"section": "rank", "item": "R02:307", "grade": 0, "why": "Отчетность золотодобытчика"}
+{"section": "rank", "item": "R02:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО"}
+{"section": "rank", "item": "R03:362", "grade": 1, "why": "Изменения Налогового кодекса в общем виде; для гендиректора налоги — косвенно"}
+{"section": "rank", "item": "R03:188", "grade": 1, "why": "Падение внутреннего туризма из-за покупательной способности — фон потребительского спроса для общепита"}
+{"section": "rank", "item": "R03:45", "grade": 0, "why": "Отчётность чужой компании из другой отрасли (удобрения)"}
+{"section": "rank", "item": "R03:329", "grade": 1, "why": "Урожай картофеля — сырьё для ресторанов, смежный рынок без прямых цен компании"}
+{"section": "rank", "item": "R03:344", "grade": 2, "why": "Рост цен на бизнес-ланчи и сокращение числа заведений — прямо рынок ресторанов компании"}
+{"section": "rank", "item": "R03:521", "grade": 0, "why": "Биржевое техническое сообщение о чужой бумаге"}
+{"section": "rank", "item": "R03:511", "grade": 0, "why": "Биржевое техническое сообщение о чужих облигациях"}
+{"section": "rank", "item": "R03:87", "grade": 0, "why": "Налог на сверхдоходы крупных компаний — не про общепит и не про операции гендиректора"}
+{"section": "rank", "item": "R03:449", "grade": 0, "why": "Курс юаня; у ресторанов нет ВЭД и импортной торговли"}
+{"section": "rank", "item": "R03:482", "grade": 0, "why": "Итоги размещения облигаций ВТБ — техническое биржевое сообщение"}
+{"section": "rank", "item": "R03:30162", "grade": 0, "why": "Политика, связи с компанией нет"}
+{"section": "rank", "item": "R03:187", "grade": 0, "why": "Судебный спор Euroclear, не касается общепита"}
+{"section": "rank", "item": "R03:519", "grade": 0, "why": "Биржевое техническое сообщение о РЕПО"}
+{"section": "rank", "item": "R03:121", "grade": 0, "why": "Электротранспорт — другая отрасль"}
+{"section": "rank", "item": "R03:242", "grade": 0, "why": "Экспорт комбикормов чужой компании, к ресторанам отношения нет"}
+{"section": "rank", "item": "R03:210", "grade": 0, "why": "Премиальные банковские программы для физлиц, связи нет"}
+{"section": "rank", "item": "R03:356", "grade": 0, "why": "Рейтинг чужой компании"}
+{"section": "rank", "item": "R03:84", "grade": 1, "why": "Рост поставок фруктов из Китая — смежный рынок продуктов-сырья"}
+{"section": "rank", "item": "R03:213", "grade": 0, "why": "Отчётность порта, другая отрасль"}
+{"section": "rank", "item": "R03:110", "grade": 1, "why": "Урожай картофеля и его цена — сырьё для кухни, смежный рынок"}
+{"section": "rank", "item": "R03:265", "grade": 1, "why": "Замедление роста зарплат — фон потребительского спроса"}
+{"section": "rank", "item": "R03:466", "grade": 0, "why": "Листинговое замечание по чужому эмитенту"}
+{"section": "rank", "item": "R03:26562", "grade": 0, "why": "Новость об отдельной чужой компании другой отрасли"}
+{"section": "rank", "item": "R03:15016", "grade": 0, "why": "Политика и дизельная сделка, не касается общепита"}
+{"section": "rank", "item": "R03:340", "grade": 0, "why": "Официальный курс доллара; у компании нет ВЭД и импортной торговли"}
+{"section": "rank", "item": "R03:50", "grade": 2, "why": "Решение по ключевой ставке — у компании лизинг, стоимость долга"}
+{"section": "rank", "item": "R03:17017", "grade": 0, "why": "Соцгарантии учителям, связи нет"}
+{"section": "rank", "item": "R03:402", "grade": 0, "why": "Политика/военные события без экономических последствий для компании"}
+{"section": "rank", "item": "R03:56", "grade": 0, "why": "Советы по сбережениям, связи нет"}
+{"section": "rank", "item": "R03:26", "grade": 0, "why": "Дорожное строительство в регионе без отраслевой связи"}
+{"section": "rank", "item": "R03:37984", "grade": 0, "why": "Экспорт дизеля, не рынок компании"}
+{"section": "rank", "item": "R03:252", "grade": 0, "why": "Происшествие без экономических последствий для компании"}
+{"section": "rank", "item": "R03:343", "grade": 0, "why": "Расходы на медицину — другая отрасль"}
+{"section": "rank", "item": "R03:60", "grade": 0, "why": "Экспорт дизеля, не рынок компании"}
+{"section": "rank", "item": "R03:93", "grade": 1, "why": "Ускорение инфляции — общий макрофон"}
+{"section": "rank", "item": "R03:387", "grade": 0, "why": "Динамика фондового рынка, связи нет"}
+{"section": "rank", "item": "R03:182", "grade": 0, "why": "Общая оценка финустойчивости без последствий для компании"}
+{"section": "rank", "item": "R03:31019", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R03:26821", "grade": 0, "why": "Происшествие без экономических последствий"}
+{"section": "rank", "item": "R03:307", "grade": 0, "why": "Отчётность золотодобытчика"}
+{"section": "rank", "item": "R03:158", "grade": 1, "why": "Инфляционные ожидания ЦБ — общий макрофон"}
+{"section": "rank", "item": "R03:6270", "grade": 0, "why": "IT-безопасность в мире, связи нет"}
+{"section": "rank", "item": "R03:23396", "grade": 0, "why": "Криминальная новость о чужой компании"}
+{"section": "rank", "item": "R03:48", "grade": 2, "why": "Заявление по итогам заседания по ключевой ставке — лизинг компании"}
+{"section": "rank", "item": "R03:385", "grade": 0, "why": "Контейнерные перевозки чужой компании"}
+{"section": "rank", "item": "R03:448", "grade": 1, "why": "Экономия потребителей на продуктах — фон потребительского спроса"}
+{"section": "rank", "item": "R03:426", "grade": 0, "why": "Автокредиты автопроизводителя, другая отрасль"}
+{"section": "rank", "item": "R03:320", "grade": 0, "why": "Происшествие без последствий для компании"}
+{"section": "rank", "item": "R03:269", "grade": 1, "why": "Повышение прогноза инфляции — общий макрофон"}
+{"section": "rank", "item": "R03:63", "grade": 0, "why": "Отзыв лицензии малой НКО, не контрагент"}
+{"section": "rank", "item": "R03:323", "grade": 2, "why": "Удорожание импортного алкоголя — закупочные цены и меню ресторанов"}
+{"section": "rank", "item": "R03:191", "grade": 2, "why": "Сигнал по траектории ключевой ставки — стоимость лизинга компании"}
+{"section": "rank", "item": "R03:27286", "grade": 0, "why": "Морское судоходство, не касается ресторанов"}
+{"section": "rank", "item": "R03:9304", "grade": 0, "why": "Потребительский совет о QR-оплате без последствий для компании"}
+{"section": "rank", "item": "R03:338", "grade": 0, "why": "Утильсбор автопроизводителей, другая отрасль"}
+{"section": "rank", "item": "R03:14329", "grade": 0, "why": "Происшествие без экономических последствий"}
+{"section": "rank", "item": "R03:25510", "grade": 0, "why": "Военные события"}
+{"section": "rank", "item": "R03:452", "grade": 0, "why": "Розничные предпочтения по рыбе, слабая связь с ресторанами"}
+{"section": "rank", "item": "R03:379", "grade": 0, "why": "Финансирование чужого девелопера"}
+{"section": "rank", "item": "R03:381", "grade": 1, "why": "Изменение больничного по уходу за ребёнком — общий фон для работодателя"}
+{"section": "rank", "item": "R03:325", "grade": 0, "why": "Производство стали, другая отрасль"}
+{"section": "rank", "item": "R03:132", "grade": 0, "why": "Официальный курс доллара; у компании нет ВЭД"}
+{"section": "rank", "item": "R03:103", "grade": 0, "why": "Денежная база — макростатистика без связи с компанией"}
+{"section": "rank", "item": "R03:382", "grade": 0, "why": "Налоговый режим самозанятых, не касается крупной сети"}
+{"section": "rank", "item": "R03:54", "grade": 0, "why": "Санкции на энергетику, не рынок компании"}
+{"section": "rank", "item": "R03:518", "grade": 0, "why": "Депозитный аукцион чужой организации"}
+{"section": "rank", "item": "R03:512", "grade": 0, "why": "Размещение чужих облигаций"}
+{"section": "rank", "item": "R03:487", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R03:62", "grade": 0, "why": "Экспорт дизеля, не рынок компании"}
+{"section": "rank", "item": "R03:463", "grade": 0, "why": "Аренда для МСП в Арктике и ДФО, не регион и не отрасль компании"}
+{"section": "rank", "item": "R03:27501", "grade": 0, "why": "Авиасообщение, без прямой связи с ресторанами"}
+{"section": "rank", "item": "R03:259", "grade": 0, "why": "Военные события на Ближнем Востоке"}
+{"section": "rank", "item": "R03:470", "grade": 0, "why": "Начало торгов облигациями банка — техническое сообщение"}
+{"section": "rank", "item": "R03:5325", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R03:458", "grade": 1, "why": "Тихие сокращения в компаниях — общий фон рынка труда и спроса"}
+{"section": "rank", "item": "R04:213", "grade": 0, "why": "Отчётность порта, не топливный рынок"}
+{"section": "rank", "item": "R04:109", "grade": 0, "why": "Цены на коксующийся уголь — другая отрасль"}
+{"section": "rank", "item": "R04:35097", "grade": 1, "why": "Экспорт дизеля и снижение мировых цен на нефть — смежный фон для оптовика топлива"}
+{"section": "rank", "item": "R04:63", "grade": 0, "why": "Отзыв лицензии малой НКО, не контрагент"}
+{"section": "rank", "item": "R04:385", "grade": 0, "why": "Контейнерные перевозки чужой компании"}
+{"section": "rank", "item": "R04:258", "grade": 1, "why": "Препятствия снижению инфляции — общий макрофон"}
+{"section": "rank", "item": "R04:211", "grade": 2, "why": "Ситуация на внутреннем топливном рынке — товар компании, цены закупки и продажи"}
+{"section": "rank", "item": "R04:394", "grade": 0, "why": "Производство стали, другая отрасль"}
+{"section": "rank", "item": "R04:191", "grade": 2, "why": "Сигнал по траектории ключевой ставки — у компании кредиты и лизинг"}
+{"section": "rank", "item": "R04:62", "grade": 1, "why": "Объёмы экспорта дизеля — смежный фон для внутреннего рынка топлива"}
+{"section": "rank", "item": "R04:41", "grade": 0, "why": "Лицензия сербской NIS, Сербия не страна ВЭД компании"}
+{"section": "rank", "item": "R04:143", "grade": 0, "why": "Переводы физлиц в Турцию, не страна ВЭД"}
+{"section": "rank", "item": "R04:337", "grade": 1, "why": "Высвобождение нефти из резервов Германии — фон мировых цен на нефть"}
+{"section": "rank", "item": "R04:379", "grade": 0, "why": "Финансирование чужого девелопера"}
+{"section": "rank", "item": "R04:259", "grade": 1, "why": "Удары по объектам Saudi Aramco — риск для мировых цен на нефть"}
+{"section": "rank", "item": "R04:20006", "grade": 1, "why": "Грузия — страна ВЭД компании, но товар не назван"}
+{"section": "rank", "item": "R04:50", "grade": 2, "why": "Решение по ключевой ставке — стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R04:281", "grade": 0, "why": "Политика/военные события"}
+{"section": "rank", "item": "R04:15016", "grade": 0, "why": "Политическая реакция на дизельную сделку без последствий для компании"}
+{"section": "rank", "item": "R04:158", "grade": 1, "why": "Инфляционные ожидания — общий макрофон"}
+{"section": "rank", "item": "R04:177", "grade": 0, "why": "Военные приготовления без названных экономических последствий"}
+{"section": "rank", "item": "R04:30133", "grade": 0, "why": "Товарный знак чужой компании"}
+{"section": "rank", "item": "R04:131", "grade": 0, "why": "Лицензия сербской NIS, не рынок и не страна компании"}
+{"section": "rank", "item": "R04:187", "grade": 0, "why": "Судебный спор Euroclear"}
+{"section": "rank", "item": "R04:306", "grade": 2, "why": "Рост мировых цен на нефть — цены закупки и продажи моторного топлива"}
+{"section": "rank", "item": "R04:182", "grade": 0, "why": "Общая оценка финустойчивости без последствий для компании"}
+{"section": "rank", "item": "R04:25", "grade": 2, "why": "Совещание по ситуации на топливном рынке — рынок компании"}
+{"section": "rank", "item": "R04:14638", "grade": 0, "why": "Ограничения в аэропортах, связи нет"}
+{"section": "rank", "item": "R04:282", "grade": 1, "why": "Прогноз топливного кризиса в Европе — фон для рынка топлива и европейских стран ВЭД"}
+{"section": "rank", "item": "R04:278", "grade": 1, "why": "Отдельная экспортная поставка дизеля — смежный фон"}
+{"section": "rank", "item": "R04:482", "grade": 0, "why": "Биржевое сообщение о чужих облигациях"}
+{"section": "rank", "item": "R04:162", "grade": 2, "why": "Официальный курс доллара — у компании ВЭД, валютные расчёты"}
+{"section": "rank", "item": "R04:110", "grade": 0, "why": "Урожай картофеля, другая отрасль"}
+{"section": "rank", "item": "R04:101", "grade": 0, "why": "Геологоразведка ЛУКОЙЛа на шельфе, не оптовый рынок топлива"}
+{"section": "rank", "item": "R04:197", "grade": 2, "why": "Динамика курса рубля — валютные расчёты по ВЭД"}
+{"section": "rank", "item": "R04:30163", "grade": 0, "why": "Рынок СПГ в Европе, не товар компании"}
+{"section": "rank", "item": "R04:275", "grade": 0, "why": "Газовое оборудование, другая отрасль"}
+{"section": "rank", "item": "R04:103", "grade": 0, "why": "Денежная база — макростатистика без связи с компанией"}
+{"section": "rank", "item": "R04:89", "grade": 1, "why": "Оценка жёсткой политики ЦБ — фон для стоимости долга, не решение"}
+{"section": "rank", "item": "R04:156", "grade": 1, "why": "Дефицит дизеля в Европе — фон мирового рынка топлива"}
+{"section": "rank", "item": "R04:280", "grade": 2, "why": "Оценка решения по ключевой ставке и влияния на рубль — долг и курс компании"}
+{"section": "rank", "item": "R04:466", "grade": 0, "why": "Листинговое замечание по чужому эмитенту"}
+{"section": "rank", "item": "R04:87", "grade": 1, "why": "Обсуждение налога на сверхдоходы — общий налоговый фон"}
+{"section": "rank", "item": "R04:60", "grade": 1, "why": "Экспорт дизеля — смежный фон для топливного рынка"}
+{"section": "rank", "item": "R04:120", "grade": 1, "why": "Экспорт дизеля — смежный фон для топливного рынка"}
+{"section": "rank", "item": "R04:29238", "grade": 1, "why": "Поставки дизеля в США — смежный фон для топливного рынка"}
+{"section": "rank", "item": "R04:76", "grade": 2, "why": "Сохранение ключевой ставки — стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R04:82", "grade": 1, "why": "Прогноз инфляции — общий макрофон"}
+{"section": "rank", "item": "R04:327", "grade": 0, "why": "Участок недр ЛУКОЙЛа, не оптовый рынок топлива"}
+{"section": "rank", "item": "R04:17", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R04:436", "grade": 2, "why": "Официальный курс валют — расчёты по ВЭД"}
+{"section": "rank", "item": "R04:518", "grade": 0, "why": "Депозитный аукцион чужой организации"}
+{"section": "rank", "item": "R04:352", "grade": 0, "why": "Цены на газ в Молдавии, не страна и не товар компании"}
+{"section": "rank", "item": "R04:51", "grade": 0, "why": "Льготная ипотека, не касается компании"}
+{"section": "rank", "item": "R04:37984", "grade": 1, "why": "Экспорт дизеля партнёрам — смежный фон"}
+{"section": "rank", "item": "R04:247", "grade": 2, "why": "Сохранение ключевой ставки — стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R04:313", "grade": 0, "why": "Добыча золота чужой компании"}
+{"section": "rank", "item": "R04:64", "grade": 2, "why": "Обоснование решения по ставке и прогноз средней ставки — стоимость долга"}
+{"section": "rank", "item": "R04:353", "grade": 2, "why": "Резкий рост цен на нефть — цены закупки и продажи топлива"}
+{"section": "rank", "item": "R04:392", "grade": 1, "why": "Экстренные меры крупнейшей нефтекомпании — фон мирового рынка нефти"}
+{"section": "rank", "item": "R04:30", "grade": 0, "why": "Геополитика без названных экономических последствий"}
+{"section": "rank", "item": "R04:336", "grade": 0, "why": "Лицензия сербской NIS"}
+{"section": "rank", "item": "R04:98", "grade": 0, "why": "Динамика акций чужой компании"}
+{"section": "rank", "item": "R04:6712", "grade": 1, "why": "Возможное открытие Ормузского пролива — фон мировых поставок нефти"}
+{"section": "rank", "item": "R04:457", "grade": 0, "why": "Отзыв лицензии малой НКО"}
+{"section": "rank", "item": "R04:24691", "grade": 0, "why": "Торги на бирже, связи нет"}
+{"section": "rank", "item": "R04:176", "grade": 0, "why": "Ставка ЦБ Турции, не страна ВЭД"}
+{"section": "rank", "item": "R04:173", "grade": 1, "why": "Экспортная поставка дизеля — смежный фон"}
+{"section": "rank", "item": "R04:521", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R04:21276", "grade": 2, "why": "Прогноз курса доллара — валютные расчёты по ВЭД"}
+{"section": "rank", "item": "R04:328", "grade": 1, "why": "Ожидания рынка по политике ЦБ — фон для ставки"}
+{"section": "rank", "item": "R04:27501", "grade": 0, "why": "Авиасообщение, связи нет"}
+{"section": "rank", "item": "R04:93", "grade": 1, "why": "Ускорение инфляции — общий макрофон"}
+{"section": "rank", "item": "R04:36925", "grade": 0, "why": "Судебное дело в Иране, связи нет"}
+{"section": "rank", "item": "R04:37778", "grade": 0, "why": "Политика вокруг Ирана без названных последствий"}
+{"section": "rank", "item": "R04:301", "grade": 2, "why": "Рост цен на нефть — цены закупки и продажи топлива"}
+{"section": "rank", "item": "R04:132", "grade": 2, "why": "Официальный курс доллара и евро — расчёты по ВЭД"}
+{"section": "rank", "item": "R04:362", "grade": 1, "why": "Изменения Налогового кодекса без конкретики — налоговый фон"}
+{"section": "rank", "item": "R04:597", "grade": 1, "why": "Возможная война с Ираном с ростом цен на энергоносители — фон нефтяного рынка"}
+{"section": "rank", "item": "R04:345", "grade": 1, "why": "Проблемы и простой НПЗ Роснефти — крупный игрок топливного рынка"}
+{"section": "rank", "item": "R04:170", "grade": 0, "why": "Общие заявления о сотрудничестве с США"}
+{"section": "rank", "item": "R04:30598", "grade": 0, "why": "Политика Австралии"}
+{"section": "rank", "item": "R04:250", "grade": 0, "why": "Настроения фондового рынка, связи нет"}
+{"section": "rank", "item": "R04:364", "grade": 0, "why": "Санкции против сербской NIS"}
+{"section": "rank", "item": "R04:48", "grade": 2, "why": "Заявление по итогам заседания по ключевой ставке — стоимость долга"}
+{"section": "rank", "item": "R04:326", "grade": 1, "why": "Снятие ограничений на отпуск топлива в другом регионе — фон рынка топлива"}
+{"section": "rank", "item": "R04:324", "grade": 2, "why": "Дефицит бензина на рынке — товар компании, цены и поставки"}
+{"section": "rank", "item": "R04:307", "grade": 0, "why": "Отчётность золотодобытчика"}
+{"section": "rank", "item": "R04:54", "grade": 1, "why": "Санкционный законопроект против дизельной сделки — фон экспорта топлива"}
+{"section": "rank", "item": "R04:293", "grade": 1, "why": "Экспорт дизеля в США — смежный фон"}
+{"section": "rank", "item": "R04:27286", "grade": 1, "why": "Риски черноморского судоходства для нефтепродуктов — фон логистики экспорта"}
+{"section": "rank", "item": "R04:31932", "grade": 0, "why": "Иск о фрахтовом индексе, связи нет"}
+{"section": "rank", "item": "R04:142", "grade": 0, "why": "Газопровод, не товар компании"}
+{"section": "rank", "item": "R04:302", "grade": 0, "why": "Газопроводы, не товар компании"}
+{"section": "rank", "item": "R04:332", "grade": 0, "why": "Атлас профессий, связи нет"}
+{"section": "rank", "item": "R04:16090", "grade": 0, "why": "Завод Audi в штате Джорджия (США), не страна ВЭД"}
+{"section": "rank", "item": "R04:292", "grade": 0, "why": "СПГ-проект Новатэка во Вьетнаме"}
+{"section": "rank", "item": "R05:6712", "grade": 0, "why": "Геополитика вокруг Ормуза, прямой связи с автоперевозками в Татарстане и Азербайджаном нет"}
+{"section": "rank", "item": "R05:411", "grade": 0, "why": "Мировые расходы на дата-центры не касаются грузоперевозок"}
+{"section": "rank", "item": "R05:458", "grade": 1, "why": "Общий фон рынка труда, к которому компания чувствительна"}
+{"section": "rank", "item": "R05:459", "grade": 1, "why": "Долги дорожных строителей — смежная строительная отрасль и состояние дорог, косвенно"}
+{"section": "rank", "item": "R05:36900", "grade": 0, "why": "Отмена авиарейсов в Амстердаме не касается компании"}
+{"section": "rank", "item": "R05:135", "grade": 0, "why": "Налог на имущество ПВЗ — другая отрасль"}
+{"section": "rank", "item": "R05:16090", "grade": 0, "why": "Завод Audi в США не связан с компанией"}
+{"section": "rank", "item": "R05:17", "grade": 0, "why": "Спорт и международное сотрудничество, связи нет"}
+{"section": "rank", "item": "R05:203", "grade": 0, "why": "Происшествие на складе Ozon в Омске, не контрагент и не рынок компании"}
+{"section": "rank", "item": "R05:24293", "grade": 0, "why": "Саудовская авиакомпания не связана с компанией"}
+{"section": "rank", "item": "R05:27107", "grade": 0, "why": "Товарный знак IKEA — чужая компания другой отрасли"}
+{"section": "rank", "item": "R05:143", "grade": 0, "why": "Переводы физлиц в Турцию, Турция не страна ВЭД компании"}
+{"section": "rank", "item": "R05:22709", "grade": 0, "why": "Политика КНДР и Китая"}
+{"section": "rank", "item": "R05:11660", "grade": 0, "why": "Политика США и Украины"}
+{"section": "rank", "item": "R05:36223", "grade": 0, "why": "Удары по Белгороду без экономических последствий для компании"}
+{"section": "rank", "item": "R05:21276", "grade": 2, "why": "Прогноз курса рубля для компании с ВЭД (Азербайджан), роль cfo"}
+{"section": "rank", "item": "R05:156", "grade": 0, "why": "Закупки топлива Францией не касаются компании"}
+{"section": "rank", "item": "R05:158", "grade": 1, "why": "Инфляционные ожидания — общий макрофон без прямого решения по ставке"}
+{"section": "rank", "item": "R05:31932", "grade": 0, "why": "Спор о морском фрахтовом индексе, к автоперевозкам отношения нет"}
+{"section": "rank", "item": "R05:362", "grade": 1, "why": "Изменения в НК без указания, касаются ли они компании, общий налоговый фон"}
+{"section": "rank", "item": "R05:32083", "grade": 0, "why": "Протесты в Европе — политика"}
+{"section": "rank", "item": "R05:37984", "grade": 1, "why": "Экспорт дизтоплива влияет на внутренний рынок топлива — сырьё перевозчика, косвенно"}
+{"section": "rank", "item": "R05:432", "grade": 0, "why": "Авиабилеты в США не касаются компании"}
+{"section": "rank", "item": "R05:30598", "grade": 0, "why": "Заявления Австралии — политика"}
+{"section": "rank", "item": "R05:211", "grade": 1, "why": "Ситуация на топливном рынке — затраты перевозчика, без прямого изменения цен"}
+{"section": "rank", "item": "R05:166", "grade": 0, "why": "Морские перевозки Fesco в Индонезии — другой рынок"}
+{"section": "rank", "item": "R05:87", "grade": 1, "why": "Обсуждение налога на сверхдоходы — общий налоговый фон без указания на отрасль"}
+{"section": "rank", "item": "R05:24203", "grade": 0, "why": "Авиарейс Минск–Бангкок не касается компании"}
+{"section": "rank", "item": "R05:132", "grade": 2, "why": "Официальный курс доллара для компании с ВЭД, роль cfo"}
+{"section": "rank", "item": "R05:176", "grade": 0, "why": "Ставка ЦБ Турции, Турция не страна ВЭД компании"}
+{"section": "rank", "item": "R05:64", "grade": 2, "why": "Решение по ключевой ставке — стоимость лизинга, роль cfo"}
+{"section": "rank", "item": "R05:27286", "grade": 0, "why": "Морские риски в Черном море не касаются автоперевозок в Азербайджан"}
+{"section": "rank", "item": "R05:4007", "grade": 0, "why": "Военная политика Японии и Китая"}
+{"section": "rank", "item": "R05:191", "grade": 2, "why": "Сигнал по траектории ключевой ставки — стоимость лизинга, роль cfo"}
+{"section": "rank", "item": "R05:324", "grade": 1, "why": "Дефицит бензина — топливный рынок, косвенно для перевозчика"}
+{"section": "rank", "item": "R05:32079", "grade": 0, "why": "Аэропорт Эр-Рияда не связан с компанией"}
+{"section": "rank", "item": "R05:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, не банк компании"}
+{"section": "rank", "item": "R05:23086", "grade": 0, "why": "Инсайдерская торговля на бирже не касается компании"}
+{"section": "rank", "item": "R05:25", "grade": 1, "why": "Совещание по топливному рынку — затраты на топливо, косвенно"}
+{"section": "rank", "item": "R05:37778", "grade": 0, "why": "Политика США и Ирана"}
+{"section": "rank", "item": "R05:38777", "grade": 0, "why": "Ограничения во Внуково — авиация, не автоперевозки"}
+{"section": "rank", "item": "R05:390", "grade": 1, "why": "Назначение министра транспорта — регулятор отрасли, без конкретных решений"}
+{"section": "rank", "item": "R05:24292", "grade": 1, "why": "Новые правила стажировок — фон рынка труда и затрат на персонал"}
+{"section": "rank", "item": "R05:518", "grade": 0, "why": "Депозитный аукцион чужой организации — биржевое техническое сообщение"}
+{"section": "rank", "item": "R05:385", "grade": 0, "why": "Морские контейнерные перевозки FESCO — не рынок автоперевозок компании"}
+{"section": "rank", "item": "R05:265", "grade": 1, "why": "Замедление роста зарплат — фон рынка труда и фонда оплаты"}
+{"section": "rank", "item": "R05:35", "grade": 0, "why": "Экономика Германии не связана с профилем"}
+{"section": "rank", "item": "R05:163", "grade": 1, "why": "Отсрочка утильсбора для автопроизводителей — косвенно на стоимость грузовиков в лизинг"}
+{"section": "rank", "item": "R05:27501", "grade": 0, "why": "Авиасообщение не касается автоперевозок"}
+{"section": "rank", "item": "R05:27276", "grade": 0, "why": "Политика вокруг ИИ в США"}
+{"section": "rank", "item": "R05:31278", "grade": 0, "why": "Условия для европейских компаний — без связи с профилем"}
+{"section": "rank", "item": "R05:30163", "grade": 0, "why": "Российский СПГ в Европе — другая отрасль"}
+{"section": "rank", "item": "R05:219", "grade": 1, "why": "Реакция рынка на решение по ставке — вторичный эффект, не само решение"}
+{"section": "rank", "item": "R05:192", "grade": 0, "why": "Атака на склад в Омске без последствий для компании"}
+{"section": "rank", "item": "R05:382", "grade": 0, "why": "Налоговый режим самозанятых не касается крупной компании"}
+{"section": "rank", "item": "R05:28417", "grade": 0, "why": "Электросамокаты в Москве не касаются грузоперевозок"}
+{"section": "rank", "item": "R05:379", "grade": 0, "why": "Финансирование проекта одного застройщика, не названный контрагент"}
+{"section": "rank", "item": "R05:183", "grade": 0, "why": "Режим самозанятости не касается компании"}
+{"section": "rank", "item": "R05:26562", "grade": 0, "why": "Бренды IKEA — чужая компания"}
+{"section": "rank", "item": "R05:6270", "grade": 0, "why": "Уязвимости ПО — не связано с компанией"}
+{"section": "rank", "item": "R05:369", "grade": 0, "why": "Роботизация промышленности — не отрасль компании"}
+{"section": "rank", "item": "R05:50", "grade": 2, "why": "Решение ЦБ по ключевой ставке — стоимость лизинга, роль cfo"}
+{"section": "rank", "item": "R05:62", "grade": 1, "why": "Экспорт дизеля при обеспечении внутреннего рынка — топливо перевозчика, косвенно"}
+{"section": "rank", "item": "R05:151", "grade": 0, "why": "Морской рейс Fesco на Чукотку — другой рынок"}
+{"section": "rank", "item": "R05:104", "grade": 0, "why": "Потери портов Украины не касаются компании"}
+{"section": "rank", "item": "R05:482", "grade": 0, "why": "Итоги размещения облигаций ВТБ — биржевое сообщение"}
+{"section": "rank", "item": "R05:321", "grade": 0, "why": "Транзит зерна через Китай — не рынок компании"}
+{"section": "rank", "item": "R05:30", "grade": 0, "why": "Политика вокруг Ирана"}
+{"section": "rank", "item": "R05:307", "grade": 0, "why": "Выручка золотодобытчика — чужая компания"}
+{"section": "rank", "item": "R05:353", "grade": 1, "why": "Рост цен на нефть — косвенно на стоимость топлива"}
+{"section": "rank", "item": "R05:34", "grade": 0, "why": "Происшествие на складе Ozon, не контрагент компании"}
+{"section": "rank", "item": "R05:213", "grade": 0, "why": "Отчётность морского порта — чужая компания другого рынка"}
+{"section": "rank", "item": "R05:28340", "grade": 0, "why": "Историческая новость без экономической связи"}
+{"section": "rank", "item": "R05:43", "grade": 2, "why": "Курс доллара для компании с ВЭД, роль cfo"}
+{"section": "rank", "item": "R05:101", "grade": 0, "why": "Участок недр ЛУКОЙЛа не касается компании"}
+{"section": "rank", "item": "R06:511", "grade": 0, "why": "Выкуп облигаций чужого эмитента — биржевое сообщение"}
+{"section": "rank", "item": "R06:385", "grade": 0, "why": "Контейнерные перевозки с Китаем — не направления ВЭД компании"}
+{"section": "rank", "item": "R06:455", "grade": 0, "why": "Общие заявления об инвестициях в регионах без связи с зерном"}
+{"section": "rank", "item": "R06:482", "grade": 0, "why": "Итоги размещения облигаций ВТБ — биржевое сообщение"}
+{"section": "rank", "item": "R06:31932", "grade": 0, "why": "Судебный спор о фрахтовом индексе, без прямых последствий для экспорта компании"}
+{"section": "rank", "item": "R06:143", "grade": 0, "why": "Переводы физлиц в Турцию, Турция не страна ВЭД компании"}
+{"section": "rank", "item": "R06:518", "grade": 0, "why": "Депозитный аукцион чужой организации — биржевое сообщение"}
+{"section": "rank", "item": "R06:16", "grade": 0, "why": "Инфраструктурные инвестиции в ЮФО — регион без отраслевой связи"}
+{"section": "rank", "item": "R06:240", "grade": 0, "why": "Ограничения в аэропорту Геленджика не касаются компании"}
+{"section": "rank", "item": "R06:2814", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R06:6712", "grade": 1, "why": "Ормузский пролив — морской путь в ОАЭ, страну ВЭД, но не про зерно"}
+{"section": "rank", "item": "R06:149", "grade": 0, "why": "Криптобиржа не касается компании"}
+{"section": "rank", "item": "R06:521", "grade": 0, "why": "Технический параметр чужой облигации"}
+{"section": "rank", "item": "R06:512", "grade": 0, "why": "Размещение облигаций чужого эмитента"}
+{"section": "rank", "item": "R06:31011", "grade": 0, "why": "Госдолг РФ — без связи с операциями компании"}
+{"section": "rank", "item": "R06:519", "grade": 0, "why": "Допуск бумаг к РЕПО — биржевое сообщение"}
+{"section": "rank", "item": "R06:158", "grade": 1, "why": "Инфляционные ожидания — общий макрофон"}
+{"section": "rank", "item": "R06:160", "grade": 0, "why": "Обмен пленными — политика"}
+{"section": "rank", "item": "R06:26821", "grade": 0, "why": "Происшествие без экономических последствий"}
+{"section": "rank", "item": "R06:329", "grade": 1, "why": "Урожай картофеля — смежный агрорынок, не товар компании"}
+{"section": "rank", "item": "R06:30598", "grade": 0, "why": "Заявления Австралии — политика"}
+{"section": "rank", "item": "R06:37328", "grade": 0, "why": "Политические заявления о санкциях Европы без связи с товарами компании"}
+{"section": "rank", "item": "R06:428", "grade": 0, "why": "Продажи Lada — другая отрасль"}
+{"section": "rank", "item": "R06:26387", "grade": 0, "why": "Военные действия без названных последствий для компании"}
+{"section": "rank", "item": "R06:242", "grade": 1, "why": "Крупный игрок рынка кормов получил новый экспортный рынок"}
+{"section": "rank", "item": "R06:191", "grade": 2, "why": "Траектория ключевой ставки — стоимость кредитов компании"}
+{"section": "rank", "item": "R06:87", "grade": 1, "why": "Налог на сверхдоходы — налоговый фон для ceo"}
+{"section": "rank", "item": "R06:2249", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R06:132", "grade": 1, "why": "Курс доллара для компании с ВЭД, роль ceo"}
+{"section": "rank", "item": "R06:197", "grade": 1, "why": "Динамика рубля для компании с ВЭД, роль ceo"}
+{"section": "rank", "item": "R06:67", "grade": 0, "why": "Виноделие — другой рынок"}
+{"section": "rank", "item": "R06:21276", "grade": 1, "why": "Прогноз курса для компании с ВЭД, роль ceo"}
+{"section": "rank", "item": "R06:502", "grade": 0, "why": "Риск-параметры бумаг чужих эмитентов"}
+{"section": "rank", "item": "R06:224", "grade": 1, "why": "Проинфляционные риски — общий макрофон"}
+{"section": "rank", "item": "R06:317", "grade": 2, "why": "Рост мировых цен на пшеницу — товар компании"}
+{"section": "rank", "item": "R06:27286", "grade": 2, "why": "Рост рисков и страховки в Черном море — экспортный коридор зерна компании"}
+{"section": "rank", "item": "R06:64", "grade": 2, "why": "Решение по ключевой ставке — стоимость кредитов компании"}
+{"section": "rank", "item": "R06:523", "grade": 0, "why": "Дискретный аукцион по чужой акции — биржевое сообщение"}
+{"section": "rank", "item": "R06:30", "grade": 1, "why": "Угроза ударов по ОАЭ — страна ВЭД, но не про товары компании"}
+{"section": "rank", "item": "R06:35058", "grade": 2, "why": "Рост закупок российской сельхозпродукции Индией — страна экспорта и товар компании"}
+{"section": "rank", "item": "R06:37778", "grade": 0, "why": "Политические заявления Трампа об Иране"}
+{"section": "rank", "item": "R06:382", "grade": 0, "why": "Режим самозанятых не касается компании"}
+{"section": "rank", "item": "R06:2506", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R06:487", "grade": 0, "why": "Технический параметр чужой облигации"}
+{"section": "rank", "item": "R06:379", "grade": 0, "why": "Финансирование чужого застройщика"}
+{"section": "rank", "item": "R06:258", "grade": 1, "why": "Препятствия снижению инфляции — общий макрофон"}
+{"section": "rank", "item": "R06:45", "grade": 0, "why": "Прибыль производителя удобрений — чужая компания вне рынка зерна"}
+{"section": "rank", "item": "R06:176", "grade": 0, "why": "Ставка ЦБ Турции, Турция не страна ВЭД"}
+{"section": "rank", "item": "R06:23086", "grade": 0, "why": "Инсайдерская торговля не касается компании"}
+{"section": "rank", "item": "R06:20426", "grade": 0, "why": "Военный инцидент с судном без названных экономических последствий"}
+{"section": "rank", "item": "R06:26819", "grade": 0, "why": "Политика"}
+{"section": "rank", "item": "R06:26014", "grade": 1, "why": "Рост товарооборота с Индией — страна ВЭД, без указания на зерно"}
+{"section": "rank", "item": "R06:250", "grade": 0, "why": "Настроения фондового рынка не касаются операций компании"}
+{"section": "rank", "item": "R06:225", "grade": 0, "why": "Благотворительность миллиардеров США"}
+{"section": "rank", "item": "R06:364", "grade": 0, "why": "Санкции против NIS — другая отрасль"}
+{"section": "rank", "item": "R06:24526", "grade": 0, "why": "Оборонная политика Британии"}
+{"section": "rank", "item": "R06:362", "grade": 1, "why": "Изменения в НК — налоговый фон для ceo"}
+{"section": "rank", "item": "R06:213", "grade": 0, "why": "Отчётность одного портового оператора без отраслевых последствий"}
+{"section": "rank", "item": "R06:5445", "grade": 0, "why": "Военная тема"}
+{"section": "rank", "item": "R06:509", "grade": 0, "why": "Изменения в списке бумаг — биржевое сообщение"}
+{"section": "rank", "item": "R06:356", "grade": 0, "why": "Рейтинг чужой компании"}
+{"section": "rank", "item": "R06:62", "grade": 0, "why": "Экспорт дизеля не касается зернового рынка"}
+{"section": "rank", "item": "R06:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО"}
+{"section": "rank", "item": "R06:154", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R06:104", "grade": 1, "why": "Простой украинских портов — конкурент по зерновому экспорту, косвенно"}
+{"section": "rank", "item": "R06:483", "grade": 0, "why": "Технический параметр чужой облигации"}
+{"section": "rank", "item": "R06:307", "grade": 0, "why": "Выручка золотодобытчика"}
+{"section": "rank", "item": "R06:43", "grade": 1, "why": "Курс доллара для компании с ВЭД, роль ceo"}
+{"section": "rank", "item": "R06:289", "grade": 0, "why": "Выработка РусГидро — другая отрасль"}
+{"section": "rank", "item": "R06:321", "grade": 1, "why": "Транзит зерна через Китай — рынок компании, но не её направления экспорта"}
+{"section": "rank", "item": "R06:44", "grade": 0, "why": "Спорт"}
+{"section": "rank", "item": "R06:243", "grade": 0, "why": "Протесты в Италии"}
+{"section": "rank", "item": "R06:24293", "grade": 0, "why": "Саудовская авиакомпания не связана с компанией"}
+{"section": "rank", "item": "R06:50", "grade": 2, "why": "Решение ЦБ по ключевой ставке — стоимость кредитов компании"}
+{"section": "rank", "item": "R06:101", "grade": 0, "why": "Участок недр ЛУКОЙЛа — другая отрасль"}
+{"section": "rank", "item": "R07:64", "grade": 2, "why": "Объяснение решения по ключевой ставке — стоимость кредитов и лизинга компании, зона cfo"}
+{"section": "rank", "item": "R07:260", "grade": 1, "why": "Инфраструктурная стройка в другом регионе — смежный рынок без прямого влияния на заказы компании"}
+{"section": "rank", "item": "R07:247", "grade": 2, "why": "Решение по ключевой ставке — стоимость кредитов и лизинга компании"}
+{"section": "rank", "item": "R07:50", "grade": 2, "why": "Официальное решение ЦБ по ключевой ставке — стоимость долга компании с кредитами и лизингом"}
+{"section": "rank", "item": "R07:280", "grade": 2, "why": "Решение по ставке и курс рубля — стоимость долга и расчёты по ВЭД с Китаем, зона cfo"}
+{"section": "rank", "item": "R07:21", "grade": 1, "why": "Госфинансирование инженерных сооружений в другом регионе — отраслевой фон без прямой связи с компанией"}
+{"section": "rank", "item": "R07:521", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента"}
+{"section": "rank", "item": "R07:26", "grade": 1, "why": "Транспортное строительство в Подмосковье — отраслевой фон, другой регион"}
+{"section": "rank", "item": "R07:449", "grade": 2, "why": "Курс юаня — валюта расчётов с Китаем, страной ВЭД компании, зона cfo"}
+{"section": "rank", "item": "R07:139", "grade": 1, "why": "Показатели крупного игрока строительного рынка"}
+{"section": "rank", "item": "R07:362", "grade": 2, "why": "Изменения в Налоговый кодекс — налоги компании, зона cfo"}
+{"section": "rank", "item": "R07:2939", "grade": 0, "why": "Спорт, связи с компанией нет"}
+{"section": "rank", "item": "R07:27107", "grade": 0, "why": "Новость об отдельной чужой компании из другой отрасли"}
+{"section": "rank", "item": "R07:439", "grade": 1, "why": "Бюджет — общий макрофон, косвенно влияет на госзаказ в инфраструктуре"}
+{"section": "rank", "item": "R07:48", "grade": 2, "why": "Заявление главы ЦБ по итогам заседания о ставке — стоимость долга компании"}
+{"section": "rank", "item": "R07:459", "grade": 2, "why": "Долговые проблемы инфраструктурных строителей — отраслевой риск рынка компании"}
+{"section": "rank", "item": "R07:394", "grade": 1, "why": "Производство стали — сырьё для стройки, без прямого изменения цен закупки"}
+{"section": "rank", "item": "R07:24292", "grade": 1, "why": "Правила оплаты стажировок — рынок труда, косвенно затраты на персонал"}
+{"section": "rank", "item": "R07:27501", "grade": 0, "why": "Авиасообщение, связи с инженерным строительством нет"}
+{"section": "rank", "item": "R07:4738", "grade": 0, "why": "Зарубежная космическая отрасль, связи нет"}
+{"section": "rank", "item": "R07:248", "grade": 1, "why": "Инфраструктурный проект в другом регионе — отраслевой фон"}
+{"section": "rank", "item": "R07:16", "grade": 1, "why": "Инфраструктурные кредиты в другом округе — отраслевой фон финансирования строек"}
+{"section": "rank", "item": "R07:482", "grade": 0, "why": "Биржевое сообщение о размещении облигаций другого эмитента"}
+{"section": "rank", "item": "R07:31932", "grade": 0, "why": "Судебный спор на рынке морского фрахта, связи нет"}
+{"section": "rank", "item": "R07:43", "grade": 2, "why": "Официальный курс рубля — расчёты по ВЭД с Китаем, зона cfo"}
+{"section": "rank", "item": "R07:401", "grade": 0, "why": "Ставка ЦБ Турции, Турция не страна ВЭД компании"}
+{"section": "rank", "item": "R07:197", "grade": 2, "why": "Курс рубля — расчёты по ВЭД с Китаем, зона cfo"}
+{"section": "rank", "item": "R07:36903", "grade": 0, "why": "Происшествие без экономических последствий"}
+{"section": "rank", "item": "R07:289", "grade": 0, "why": "Отчёт отдельной энергокомпании, не связан с компанией"}
+{"section": "rank", "item": "R07:31278", "grade": 0, "why": "Политическое заявление о европейских компаниях, связи нет"}
+{"section": "rank", "item": "R07:307", "grade": 0, "why": "Отчёт золотодобытчика, другая отрасль"}
+{"section": "rank", "item": "R07:158", "grade": 2, "why": "Сигнал ЦБ о жёсткой политике по ставке — стоимость долга компании"}
+{"section": "rank", "item": "R07:328", "grade": 1, "why": "Рыночные ожидания по ставке через рынок ОФЗ — косвенный сигнал"}
+{"section": "rank", "item": "R07:279", "grade": 2, "why": "Решение по ключевой ставке — стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R07:385", "grade": 1, "why": "Рост перевозок с Китаем — логистика страны ВЭД, без прямого изменения поставок"}
+{"section": "rank", "item": "R07:356", "grade": 0, "why": "Рейтинг отдельного жилищного девелопера, не контрагент"}
+{"section": "rank", "item": "R07:24", "grade": 1, "why": "Комиссия по региональному развитию у вице-премьера по строительству — общий отраслевой фон"}
+{"section": "rank", "item": "R07:509", "grade": 0, "why": "Биржевое техническое сообщение о бумагах другого эмитента"}
+{"section": "rank", "item": "R07:183", "grade": 1, "why": "Режим самозанятых — косвенно касается привлечения подрядчиков-самозанятых"}
+{"section": "rank", "item": "R07:51", "grade": 1, "why": "Льготная ипотека — жилищная стройка, смежный рынок для инженерного строительства"}
+{"section": "rank", "item": "R07:111", "grade": 0, "why": "Корпоративное управление отдельного жилищного девелопера"}
+{"section": "rank", "item": "R07:25425", "grade": 0, "why": "Политика Великобритании, связи нет"}
+{"section": "rank", "item": "R07:412", "grade": 0, "why": "Торговля Армении с Европой, связи нет"}
+{"section": "rank", "item": "R07:176", "grade": 0, "why": "Ставка ЦБ Турции, не страна ВЭД компании"}
+{"section": "rank", "item": "R07:16090", "grade": 0, "why": "Автозавод в США, связи нет"}
+{"section": "rank", "item": "R07:121", "grade": 0, "why": "Электротранспорт, связи с компанией нет"}
+{"section": "rank", "item": "R07:34359", "grade": 1, "why": "Строительство метро в Москве — отраслевой фон, другой регион"}
+{"section": "rank", "item": "R07:25510", "grade": 0, "why": "Военная сводка без названных экономических последствий"}
+{"section": "rank", "item": "R07:101", "grade": 0, "why": "Участок недр нефтяной компании, связи нет"}
+{"section": "rank", "item": "R07:119", "grade": 1, "why": "Рост частных инвестиций в ГЧП и концессии — отраслевой фон финансирования инфраструктуры"}
+{"section": "rank", "item": "R07:89", "grade": 1, "why": "Оценка бизнесом жёсткой политики ЦБ — общий фон по ставке"}
+{"section": "rank", "item": "R07:76", "grade": 2, "why": "Решение по ключевой ставке — стоимость кредитов и лизинга"}
+{"section": "rank", "item": "R07:21276", "grade": 2, "why": "Прогноз курса рубля — расчёты по ВЭД с Китаем, зона cfo"}
+{"section": "rank", "item": "R07:476", "grade": 0, "why": "Биржевое техническое сообщение по фьючерсу"}
+{"section": "rank", "item": "R07:22709", "grade": 0, "why": "Политика, связи нет"}
+{"section": "rank", "item": "R07:142", "grade": 1, "why": "Перспективы газопровода у Байкала — возможный рынок инженерных сооружений в регионе, без конкретики"}
+{"section": "rank", "item": "R07:483", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента"}
+{"section": "rank", "item": "R07:265", "grade": 1, "why": "Замедление роста зарплат — рынок труда, общий фон затрат"}
+{"section": "rank", "item": "R07:487", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента"}
+{"section": "rank", "item": "R07:379", "grade": 0, "why": "Финансирование проекта отдельного жилищного девелопера"}
+{"section": "rank", "item": "R07:219", "grade": 2, "why": "Реакция рынка на решение по ключевой ставке — стоимость долга и курс"}
+{"section": "rank", "item": "R07:35", "grade": 0, "why": "Экономика Германии, не страна ВЭД компании"}
+{"section": "rank", "item": "R07:213", "grade": 0, "why": "Отчёт отдельной портовой компании"}
+{"section": "rank", "item": "R07:62", "grade": 1, "why": "Экспорт дизеля при обеспечении внутреннего рынка — косвенно топливо для техники"}
+{"section": "rank", "item": "R07:30598", "grade": 0, "why": "Политика Австралии, связи нет"}
+{"section": "rank", "item": "R07:364", "grade": 0, "why": "Санкции против отдельной сербской нефтекомпании"}
+{"section": "rank", "item": "R07:131", "grade": 0, "why": "Лицензия отдельной сербской нефтекомпании"}
+{"section": "rank", "item": "R07:87", "grade": 1, "why": "Обсуждение налога на сверхдоходы — возможный налоговый фон, применимость к компании неясна"}
+{"section": "rank", "item": "R07:369", "grade": 0, "why": "Роботизация промышленности, связи со строительством нет"}
+{"section": "rank", "item": "R07:14246", "grade": 0, "why": "Ограничения в аэропортах, связи нет"}
+{"section": "rank", "item": "R07:471", "grade": 0, "why": "Биржевое сообщение о выпуске облигаций другого эмитента"}
+{"section": "rank", "item": "R07:109", "grade": 0, "why": "Цены коксующегося угля — далёкое сырьё, связи с компанией нет"}
+{"section": "rank", "item": "R07:191", "grade": 2, "why": "Сигнал ЦБ о траектории ставки на 2027 год — стоимость долга компании"}
+{"section": "rank", "item": "R07:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, связи нет"}
+{"section": "rank", "item": "R07:455", "grade": 1, "why": "Инвестиции через регионы — общий фон для инфраструктурного строительства"}
+{"section": "rank", "item": "R08:87", "grade": 1, "why": "Обсуждение налога на сверхдоходы — налоговый фон, применимость к компании неясна"}
+{"section": "rank", "item": "R08:269", "grade": 1, "why": "Прогноз инфляции — общий макрофон"}
+{"section": "rank", "item": "R08:247", "grade": 1, "why": "Ключевая ставка для компании без кредитов, только депозиты"}
+{"section": "rank", "item": "R08:62", "grade": 0, "why": "Экспорт дизеля, связи с арендой недвижимости нет"}
+{"section": "rank", "item": "R08:285", "grade": 0, "why": "Происшествие в другом регионе без последствий для компании"}
+{"section": "rank", "item": "R08:39", "grade": 0, "why": "Спорт, связи нет"}
+{"section": "rank", "item": "R08:498", "grade": 0, "why": "Биржевое сообщение о бумагах другого эмитента"}
+{"section": "rank", "item": "R08:48", "grade": 1, "why": "Заявление ЦБ по ставке — компания без кредитов, только депозиты"}
+{"section": "rank", "item": "R08:436", "grade": 0, "why": "Официальный курс валют — у компании нет ВЭД и импорта"}
+{"section": "rank", "item": "R08:182", "grade": 1, "why": "Финансовая стабильность — общий макрофон"}
+{"section": "rank", "item": "R08:344", "grade": 1, "why": "Сокращение числа заведений общепита — косвенно ресторанный сегмент контрагентов и арендаторов"}
+{"section": "rank", "item": "R08:499", "grade": 0, "why": "Биржевое сообщение о бумагах другого эмитента"}
+{"section": "rank", "item": "R08:14329", "grade": 0, "why": "Происшествие в другом регионе"}
+{"section": "rank", "item": "R08:426", "grade": 0, "why": "Автопроизводитель, другая отрасль"}
+{"section": "rank", "item": "R08:55", "grade": 1, "why": "Финансовая стабильность — общий макрофон"}
+{"section": "rank", "item": "R08:460", "grade": 0, "why": "Цена золота, связи нет"}
+{"section": "rank", "item": "R08:394", "grade": 0, "why": "Металлургия, связи с арендой нет"}
+{"section": "rank", "item": "R08:519", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:25719", "grade": 0, "why": "Отключения электричества в другом регионе"}
+{"section": "rank", "item": "R08:502", "grade": 0, "why": "Биржевое техническое сообщение о бумагах других эмитентов"}
+{"section": "rank", "item": "R08:248", "grade": 1, "why": "Метро в Подмосковье — регион компании, косвенно стоимость недвижимости"}
+{"section": "rank", "item": "R08:26", "grade": 1, "why": "Транспортная развязка в Подмосковье — регион компании, косвенный фон"}
+{"section": "rank", "item": "R08:470", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:27501", "grade": 0, "why": "Авиасообщение, связи нет"}
+{"section": "rank", "item": "R08:51", "grade": 1, "why": "Льготная ипотека — смежный рынок недвижимости и плательщиков-строителей"}
+{"section": "rank", "item": "R08:401", "grade": 0, "why": "Ставка ЦБ Турции, связи нет"}
+{"section": "rank", "item": "R08:213", "grade": 0, "why": "Отчёт отдельной портовой компании"}
+{"section": "rank", "item": "R08:38777", "grade": 0, "why": "Работа аэропорта, связи нет"}
+{"section": "rank", "item": "R08:307", "grade": 0, "why": "Золотодобытчик, другая отрасль"}
+{"section": "rank", "item": "R08:26376", "grade": 0, "why": "Транспортное происшествие без последствий"}
+{"section": "rank", "item": "R08:323", "grade": 0, "why": "Цены на импортный алкоголь, связи с арендой нет"}
+{"section": "rank", "item": "R08:191", "grade": 1, "why": "Траектория ставки — компания без кредитов, только депозиты"}
+{"section": "rank", "item": "R08:328", "grade": 1, "why": "Ожидания по ставке — общий фон для компании без долга"}
+{"section": "rank", "item": "R08:280", "grade": 1, "why": "Решение по ставке — компания без кредитов, только депозиты"}
+{"section": "rank", "item": "R08:390", "grade": 0, "why": "Кадровые назначения в правительстве, связи нет"}
+{"section": "rank", "item": "R08:341", "grade": 0, "why": "Работа аэропорта, связи нет"}
+{"section": "rank", "item": "R08:44", "grade": 0, "why": "Спорт, связи нет"}
+{"section": "rank", "item": "R08:495", "grade": 0, "why": "Биржевое техническое сообщение о депозитном аукционе казначейства"}
+{"section": "rank", "item": "R08:208", "grade": 0, "why": "Политика, связи нет"}
+{"section": "rank", "item": "R08:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, связи нет"}
+{"section": "rank", "item": "R08:139", "grade": 0, "why": "Показатели отдельного девелопера, не рынок аренды коммерческой недвижимости"}
+{"section": "rank", "item": "R08:521", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:411", "grade": 0, "why": "Мировые расходы на дата-центры, связи нет"}
+{"section": "rank", "item": "R08:197", "grade": 0, "why": "Курс рубля — у компании нет ВЭД и импорта"}
+{"section": "rank", "item": "R08:511", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:158", "grade": 1, "why": "Инфляционные ожидания и сигнал по ставке — общий фон для компании без долга"}
+{"section": "rank", "item": "R08:31011", "grade": 0, "why": "Госдолг страны, связи с компанией нет"}
+{"section": "rank", "item": "R08:10298", "grade": 0, "why": "Поддержка учителей, связи нет"}
+{"section": "rank", "item": "R08:129", "grade": 0, "why": "Листинг отдельного девелопера"}
+{"section": "rank", "item": "R08:142", "grade": 0, "why": "Газопровод, связи нет"}
+{"section": "rank", "item": "R08:103", "grade": 0, "why": "Денежная база — статистика без связи с компанией"}
+{"section": "rank", "item": "R08:89", "grade": 1, "why": "Оценка политики ЦБ — общий фон"}
+{"section": "rank", "item": "R08:512", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:466", "grade": 0, "why": "Листинг отдельного девелопера"}
+{"section": "rank", "item": "R08:518", "grade": 0, "why": "Биржевое техническое сообщение о депозитном аукционе"}
+{"section": "rank", "item": "R08:183", "grade": 0, "why": "Режим самозанятых, связи с арендой недвижимости нет"}
+{"section": "rank", "item": "R08:482", "grade": 0, "why": "Биржевое сообщение об облигациях другого эмитента"}
+{"section": "rank", "item": "R08:271", "grade": 0, "why": "Заявление об интересе американских компаний, без конкретики для компании"}
+{"section": "rank", "item": "R08:487", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:379", "grade": 0, "why": "Финансирование проекта отдельного девелопера"}
+{"section": "rank", "item": "R08:240", "grade": 0, "why": "Ограничения в аэропорту, связи нет"}
+{"section": "rank", "item": "R08:50", "grade": 1, "why": "Решение по ставке — компания без кредитов, только депозиты"}
+{"section": "rank", "item": "R08:219", "grade": 1, "why": "Реакция рынка на ставку — общий фон"}
+{"section": "rank", "item": "R08:64", "grade": 1, "why": "Объяснение решения по ставке — компания без кредитов"}
+{"section": "rank", "item": "R08:25909", "grade": 0, "why": "Политика Бразилии, связи нет"}
+{"section": "rank", "item": "R08:356", "grade": 0, "why": "Рейтинг отдельного девелопера"}
+{"section": "rank", "item": "R08:176", "grade": 0, "why": "Ставка ЦБ Турции, связи нет"}
+{"section": "rank", "item": "R08:101", "grade": 0, "why": "Нефтяная отрасль, связи нет"}
+{"section": "rank", "item": "R08:362", "grade": 2, "why": "Изменения в Налоговый кодекс — налоги компании, зона cfo"}
+{"section": "rank", "item": "R08:506", "grade": 0, "why": "Биржевое техническое сообщение"}
+{"section": "rank", "item": "R08:463", "grade": 1, "why": "Коммерческие помещения под аренду МСП — рынок компании, но в других регионах"}
+{"section": "rank", "item": "R08:135", "grade": 2, "why": "Налог на имущество по кадастровой стоимости коммерческих помещений — налог отрасли компании"}
+{"section": "rank", "item": "R08:210", "grade": 0, "why": "Премиальное банковское обслуживание, связи нет"}
+{"section": "rank", "item": "R08:76", "grade": 1, "why": "Решение по ставке — компания без кредитов, только депозиты"}
+{"section": "rank", "item": "R08:449", "grade": 0, "why": "Курс юаня — у компании нет ВЭД"}
+{"section": "rank", "item": "R09:21276", "grade": 2, "why": "Прогноз курса доллара — валютный риск по расчётам ВЭД с Ираком, Ливаном, Грузией, зона казначея."}
+{"section": "rank", "item": "R09:142", "grade": 0, "why": "Газопровод в Китай не связан с оптовой торговлей металлами и её ВЭД."}
+{"section": "rank", "item": "R09:483", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента."}
+{"section": "rank", "item": "R09:31932", "grade": 0, "why": "Судебный спор трейдера с Балтийской биржей об индексе фрахта не затрагивает расчёты компании."}
+{"section": "rank", "item": "R09:31011", "grade": 0, "why": "Заявление об уровне госдолга без последствий для ликвидности и расчётов компании."}
+{"section": "rank", "item": "R09:101", "grade": 0, "why": "Новость об участке недр нефтяной компании, другая отрасль."}
+{"section": "rank", "item": "R09:325", "grade": 1, "why": "ММК — крупный игрок рынка металлов, но производственные данные вне зоны казначея."}
+{"section": "rank", "item": "R09:424", "grade": 0, "why": "Аукцион на месторождение не меняет ликвидность и расчёты компании."}
+{"section": "rank", "item": "R09:340", "grade": 2, "why": "Официальный курс доллара — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:495", "grade": 0, "why": "Технический депозитный аукцион казначейства, компания не участник."}
+{"section": "rank", "item": "R09:213", "grade": 0, "why": "Отчётность отдельной портовой компании без последствий для компании."}
+{"section": "rank", "item": "R09:439", "grade": 1, "why": "Бюджет — общий макрофон без особой связи с казначейскими операциями."}
+{"section": "rank", "item": "R09:401", "grade": 0, "why": "Ставка ЦБ Турции, Турция не страна ВЭД компании."}
+{"section": "rank", "item": "R09:523", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента."}
+{"section": "rank", "item": "R09:30598", "grade": 0, "why": "Политическое заявление Австралии без связи с компанией."}
+{"section": "rank", "item": "R09:512", "grade": 0, "why": "Размещение облигаций другого эмитента."}
+{"section": "rank", "item": "R09:427", "grade": 2, "why": "Снижение курса доллара — валютный риск по расчётам ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:511", "grade": 0, "why": "Выкуп облигаций другого эмитента."}
+{"section": "rank", "item": "R09:138", "grade": 0, "why": "Мнение об ИИ, не связано с компанией."}
+{"section": "rank", "item": "R09:109", "grade": 0, "why": "Цены на коксующийся уголь — смежное сырьё через два шага, вне зоны казначея."}
+{"section": "rank", "item": "R09:143", "grade": 0, "why": "Переводы физлиц в Турцию, Турция не страна ВЭД компании."}
+{"section": "rank", "item": "R09:43", "grade": 2, "why": "Официальный курс доллара — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:321", "grade": 0, "why": "Транзит зерна через Китай не касается торговли металлами."}
+{"section": "rank", "item": "R09:460", "grade": 1, "why": "Цена золота — рынок металлов компании, но вне зоны казначея."}
+{"section": "rank", "item": "R09:236", "grade": 0, "why": "Политика, без экономических последствий для компании."}
+{"section": "rank", "item": "R09:446", "grade": 0, "why": "Инвестиция иностранной компании в Узбекистане, не связана с компанией."}
+{"section": "rank", "item": "R09:39", "grade": 0, "why": "Спорт."}
+{"section": "rank", "item": "R09:41", "grade": 0, "why": "Лицензия сербской нефтяной компании, не связана с компанией."}
+{"section": "rank", "item": "R09:221", "grade": 0, "why": "Происшествие на АЭС без названных последствий для компании."}
+{"section": "rank", "item": "R09:87", "grade": 0, "why": "Обсуждение налога на сверхдоходы без указания отрасли, нет связи с казначейскими операциями."}
+{"section": "rank", "item": "R09:197", "grade": 2, "why": "Динамика курса рубля — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:362", "grade": 1, "why": "Изменения Налогового кодекса — общий фон, вне зоны казначея."}
+{"section": "rank", "item": "R09:320", "grade": 0, "why": "Происшествие в Омске без последствий для компании."}
+{"section": "rank", "item": "R09:62", "grade": 0, "why": "Экспорт дизеля — другая отрасль."}
+{"section": "rank", "item": "R09:25719", "grade": 0, "why": "Отключения света в Севастополе, не регион компании."}
+{"section": "rank", "item": "R09:1981", "grade": 0, "why": "Происшествие с аэропортом без последствий для компании."}
+{"section": "rank", "item": "R09:487", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента."}
+{"section": "rank", "item": "R09:16090", "grade": 0, "why": "Завод Audi в США, США не страна ВЭД компании."}
+{"section": "rank", "item": "R09:338", "grade": 0, "why": "Утильсбор автопроизводителей — другая отрасль."}
+{"section": "rank", "item": "R09:35", "grade": 0, "why": "Экономика Германии, не страна ВЭД компании."}
+{"section": "rank", "item": "R09:502", "grade": 0, "why": "Биржевые риск-параметры по бумагам других эмитентов."}
+{"section": "rank", "item": "R09:139", "grade": 0, "why": "Отчётность отдельного девелопера, не контрагент компании."}
+{"section": "rank", "item": "R09:162", "grade": 2, "why": "Официальный курс доллара — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:394", "grade": 1, "why": "ММК — крупный игрок рынка металлов, производственные данные вне зоны казначея."}
+{"section": "rank", "item": "R09:36925", "grade": 0, "why": "Судебное дело Ирана против США, не связано с компанией."}
+{"section": "rank", "item": "R09:51", "grade": 0, "why": "Льготная ипотека не влияет на ликвидность и расчёты металлотрейдера."}
+{"section": "rank", "item": "R09:50", "grade": 1, "why": "Ключевая ставка — у компании нет кредитов и депозитов, общий фон."}
+{"section": "rank", "item": "R09:176", "grade": 0, "why": "Ставка ЦБ Турции, Турция не страна ВЭД компании."}
+{"section": "rank", "item": "R09:158", "grade": 1, "why": "Сигнал ЦБ по инфляции и ставке — общий фон для компании без кредитов."}
+{"section": "rank", "item": "R09:482", "grade": 0, "why": "Итоги размещения облигаций другого эмитента."}
+{"section": "rank", "item": "R09:35932", "grade": 0, "why": "Политика, не связана с компанией."}
+{"section": "rank", "item": "R09:519", "grade": 0, "why": "Биржевое техническое сообщение о РЕПО."}
+{"section": "rank", "item": "R09:163", "grade": 0, "why": "Утильсбор автопроизводителей — другая отрасль."}
+{"section": "rank", "item": "R09:322", "grade": 1, "why": "Налог на сверхдоходы ГМК бьёт по поставщикам металла — смежный рынок, вне зоны казначея."}
+{"section": "rank", "item": "R09:30", "grade": 0, "why": "Военная угроза вокруг Ирана, страны ВЭД компании не затронуты прямо."}
+{"section": "rank", "item": "R09:521", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента."}
+{"section": "rank", "item": "R09:175", "grade": 2, "why": "Прогноз курса рубля — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:449", "grade": 1, "why": "Курс юаня — не валюта расчётов с Ираком, Ливаном и Грузией, общий валютный фон."}
+{"section": "rank", "item": "R09:385", "grade": 0, "why": "Контейнерные перевозки с Китаем, Китай не страна ВЭД компании."}
+{"section": "rank", "item": "R09:22709", "grade": 0, "why": "Политика."}
+{"section": "rank", "item": "R09:436", "grade": 2, "why": "Официальный курс валют — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:411", "grade": 0, "why": "Расходы на дата-центры — другая отрасль."}
+{"section": "rank", "item": "R09:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, не банк компании."}
+{"section": "rank", "item": "R09:313", "grade": 0, "why": "Производство отдельной золотодобывающей компании, вне зоны казначея."}
+{"section": "rank", "item": "R09:215", "grade": 0, "why": "Прогноз фондового рынка, компания не инвестирует."}
+{"section": "rank", "item": "R09:33372", "grade": 0, "why": "Происшествие без экономических последствий для компании."}
+{"section": "rank", "item": "R09:203", "grade": 0, "why": "Атака на склад маркетплейса, не связана с компанией."}
+{"section": "rank", "item": "R09:24293", "grade": 0, "why": "Саудовская авиакомпания, не связана с компанией."}
+{"section": "rank", "item": "R09:307", "grade": 0, "why": "Выручка отдельной золотодобывающей компании."}
+{"section": "rank", "item": "R09:597", "grade": 0, "why": "Военные планы США против Ирана, страны ВЭД компании прямо не затронуты."}
+{"section": "rank", "item": "R09:20006", "grade": 1, "why": "Грузия — страна ВЭД, но новость не про металлы и не про валюту расчётов."}
+{"section": "rank", "item": "R09:27286", "grade": 1, "why": "Риски судоходства в Черном море касаются логистики в Грузию и Ливан, но вне зоны казначея."}
+{"section": "rank", "item": "R09:132", "grade": 2, "why": "Официальный курс доллара — валютный риск по ВЭД, зона казначея."}
+{"section": "rank", "item": "R09:6712", "grade": 0, "why": "Переговоры по Ормузскому проливу, прямого влияния на компанию нет."}
+{"section": "rank", "item": "R09:518", "grade": 0, "why": "Технический депозитный аукцион другой организации."}
+{"section": "rank", "item": "R10:24593", "grade": 0, "why": "Отключения света в Севастополе — происшествие в другом регионе без последствий для учёта компании."}
+{"section": "rank", "item": "R10:163", "grade": 0, "why": "Утильсбор автопроизводителей — другая отрасль."}
+{"section": "rank", "item": "R10:482", "grade": 0, "why": "Итоги размещения облигаций другого эмитента."}
+{"section": "rank", "item": "R10:30482", "grade": 0, "why": "Ретроспективная статистика промпроизводства без последствий для налогов и учёта компании."}
+{"section": "rank", "item": "R10:30133", "grade": 0, "why": "Товарный знак ушедшего ритейлера, не связан с компанией."}
+{"section": "rank", "item": "R10:87", "grade": 1, "why": "Обсуждение налога на сверхдоходы — общий налоговый фон, отрасль компании не названа."}
+{"section": "rank", "item": "R10:330", "grade": 0, "why": "Отключения в Севастополе — происшествие в другом регионе."}
+{"section": "rank", "item": "R10:394", "grade": 0, "why": "Производство стали — другая отрасль."}
+{"section": "rank", "item": "R10:356", "grade": 0, "why": "Кредитный рейтинг отдельной чужой компании."}
+{"section": "rank", "item": "R10:498", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента."}
+{"section": "rank", "item": "R10:265", "grade": 1, "why": "Замедление роста зарплат — фон рынка труда, без изменения зарплатных налогов."}
+{"section": "rank", "item": "R10:439", "grade": 1, "why": "Однолетний бюджет — общий макрофон, конкретных налоговых изменений не названо."}
+{"section": "rank", "item": "R10:381", "grade": 1, "why": "Больничный по уходу за ребёнком оформляет бухгалтерия, но оплата идёт из Соцфонда — косвенно."}
+{"section": "rank", "item": "R10:10298", "grade": 0, "why": "Поддержка учителей — другая отрасль."}
+{"section": "rank", "item": "R10:27276", "grade": 0, "why": "Политика вокруг ИИ-разработчиков, не связана с компанией."}
+{"section": "rank", "item": "R10:4007", "grade": 0, "why": "Геополитика Японии и Китая."}
+{"section": "rank", "item": "R10:420", "grade": 0, "why": "Сокращения на иностранном автозаводе."}
+{"section": "rank", "item": "R10:519", "grade": 0, "why": "Биржевое техническое сообщение о РЕПО."}
+{"section": "rank", "item": "R10:138", "grade": 0, "why": "Мнение об ИИ, не связано с компанией."}
+{"section": "rank", "item": "R10:101", "grade": 0, "why": "Участок недр нефтяной компании."}
+{"section": "rank", "item": "R10:170", "grade": 0, "why": "Общие заявления о сотрудничестве с США без последствий для компании."}
+{"section": "rank", "item": "R10:48", "grade": 1, "why": "Решение по ключевой ставке — у компании нет кредитов, общий фон."}
+{"section": "rank", "item": "R10:314", "grade": 0, "why": "Поручение о трудоустройстве ветеранов без учётных последствий для компании."}
+{"section": "rank", "item": "R10:466", "grade": 0, "why": "Листинговое несоответствие отдельного девелопера, не контрагент компании."}
+{"section": "rank", "item": "R10:289", "grade": 1, "why": "РусГидро — крупный игрок рынка электроэнергии, производственные данные вне зоны бухгалтера."}
+{"section": "rank", "item": "R10:453", "grade": 0, "why": "Wi-Fi на вокзалах, не связано с компанией."}
+{"section": "rank", "item": "R10:35", "grade": 0, "why": "Экономика Германии."}
+{"section": "rank", "item": "R10:45", "grade": 0, "why": "Отчётность производителя удобрений, другая отрасль."}
+{"section": "rank", "item": "R10:275", "grade": 0, "why": "Доступность бытового газового оборудования не касается учёта компании."}
+{"section": "rank", "item": "R10:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, не банк компании."}
+{"section": "rank", "item": "R10:225", "grade": 0, "why": "Благотворительность американских миллиардеров."}
+{"section": "rank", "item": "R10:362", "grade": 2, "why": "Изменения в Налоговый кодекс — налоги компании, прямая зона главного бухгалтера."}
+{"section": "rank", "item": "R10:307", "grade": 0, "why": "Выручка золотодобытчика, другая отрасль."}
+{"section": "rank", "item": "R10:54", "grade": 0, "why": "Американский законопроект о дизеле, не связан с компанией."}
+{"section": "rank", "item": "R10:25719", "grade": 0, "why": "Отключения в Севастополе — происшествие в другом регионе."}
+{"section": "rank", "item": "R10:15046", "grade": 0, "why": "Работа аэропорта, не связана с компанией."}
+{"section": "rank", "item": "R10:487", "grade": 0, "why": "Биржевое техническое сообщение о бумаге другого эмитента."}
+{"section": "rank", "item": "R10:23249", "grade": 0, "why": "Атака на энергообъект в Курской области без последствий для компании."}
+{"section": "rank", "item": "R10:338", "grade": 0, "why": "Утильсбор автопроизводителей — другая отрасль."}
+{"section": "rank", "item": "R10:31", "grade": 0, "why": "Повестка заседания правительства без конкретики для компании."}
+{"section": "rank", "item": "R10:511", "grade": 0, "why": "Выкуп облигаций другого эмитента."}
+{"section": "rank", "item": "R10:158", "grade": 1, "why": "Сигнал ЦБ по инфляции и ставке — общий макрофон."}
+{"section": "rank", "item": "R10:186", "grade": 0, "why": "Спорт."}
+{"section": "rank", "item": "R10:379", "grade": 0, "why": "Финансирование проекта отдельного девелопера, не контрагент компании."}
+{"section": "rank", "item": "R10:37984", "grade": 0, "why": "Экспорт дизеля — другая отрасль."}
+{"section": "rank", "item": "R10:52", "grade": 0, "why": "Геополитика вокруг Ирана."}
+{"section": "rank", "item": "R10:50", "grade": 1, "why": "Ключевая ставка — у компании нет кредитов, общий фон."}
+{"section": "rank", "item": "R10:224", "grade": 1, "why": "Инфляционные риски — общий макрофон."}
+{"section": "rank", "item": "R10:183", "grade": 1, "why": "Режим самозанятости касается расчётов с подрядчиками лишь косвенно."}
+{"section": "rank", "item": "R10:479", "grade": 0, "why": "Технические работы биржи."}
+{"section": "rank", "item": "R10:36903", "grade": 0, "why": "Происшествие без экономических последствий."}
+{"section": "rank", "item": "R10:5437", "grade": 0, "why": "Спорт."}
+{"section": "rank", "item": "R10:206", "grade": 2, "why": "ТЭС — опасный объект, изменение тарифов обязательного страхования ответственности меняет обязательные платежи компании."}
+{"section": "rank", "item": "R10:324", "grade": 0, "why": "Дефицит бензина не касается учёта тепловой генерации."}
+{"section": "rank", "item": "R10:16", "grade": 0, "why": "Инфраструктурные кредиты в ЮФО, не регион и не отрасль компании."}
+{"section": "rank", "item": "R10:6712", "grade": 0, "why": "Геополитика вокруг Ормузского пролива."}
+{"section": "rank", "item": "R10:213", "grade": 0, "why": "Отчётность портовой компании."}
+{"section": "rank", "item": "R10:458", "grade": 1, "why": "Тренд сокращений — фон рынка труда, без зарплатно-налоговых изменений."}
+{"section": "rank", "item": "R10:369", "grade": 0, "why": "Призыв к роботизации без последствий для учёта."}
+{"section": "rank", "item": "R10:25159", "grade": 0, "why": "Происшествие с Крымским мостом."}
+{"section": "rank", "item": "R10:422", "grade": 1, "why": "Рост налоговых сборов с крупного бизнеса — общий налоговый фон без изменения правил."}
+{"section": "rank", "item": "R10:382", "grade": 1, "why": "Переходный режим для самозанятых касается компании лишь через подрядчиков."}
+{"section": "rank", "item": "R10:62", "grade": 0, "why": "Экспорт дизеля — другая отрасль."}
+{"section": "rank", "item": "R10:301", "grade": 0, "why": "Цены на нефть не касаются учёта газовой тепловой генерации."}
+{"section": "rank", "item": "R10:269", "grade": 1, "why": "Прогноз инфляции — общий макрофон."}
+{"section": "rank", "item": "R10:35058", "grade": 0, "why": "Экспорт сельхозпродукции в Индию."}
+{"section": "rank", "item": "R10:252", "grade": 0, "why": "Происшествие без экономических последствий."}
+{"section": "rank", "item": "R10:25425", "grade": 0, "why": "Политика Великобритании."}
+{"section": "rank", "item": "R10:299", "grade": 0, "why": "Восстановление света на Кубани — происшествие в другом регионе."}
+{"section": "rank", "item": "R10:11660", "grade": 0, "why": "Политика."}
+{"section": "rank", "item": "R10:24292", "grade": 1, "why": "Обязательная оплата стажировок может затронуть расходы на персонал — косвенно."}
+{"section": "rank", "item": "R10:26572", "grade": 0, "why": "Культура."}
+{"section": "rank", "item": "R10:135", "grade": 0, "why": "Налог на имущество ПВЗ — другая отрасль."}
+{"section": "rank", "item": "R10:23086", "grade": 0, "why": "Инсайдерская торговля на фондовом рынке, не связана с компанией."}
+{"section": "rank", "item": "R10:4518", "grade": 0, "why": "Ограничения в аэропорту без последствий для компании."}
+{"section": "rank", "item": "R11:265", "grade": 1, "why": "Общий фон рынка труда и зарплатного фонда, без особой связи с фармоптом"}
+{"section": "rank", "item": "R11:3557", "grade": 0, "why": "Спорт, связи с компанией нет"}
+{"section": "rank", "item": "R11:87", "grade": 1, "why": "Налоговое регулирование в целом, налог на сверхдоходы не адресован фармопту напрямую"}
+{"section": "rank", "item": "R11:170", "grade": 0, "why": "Сотрудничество РФ и США в энергетике и удобрениях не касается фармопта"}
+{"section": "rank", "item": "R11:502", "grade": 0, "why": "Биржевые риск-параметры по бумагам других эмитентов"}
+{"section": "rank", "item": "R11:362", "grade": 1, "why": "Изменения в НК без раскрытого содержания, для собственника налоговый фон"}
+{"section": "rank", "item": "R11:23483", "grade": 0, "why": "Политический протокол, связи нет"}
+{"section": "rank", "item": "R11:521", "grade": 0, "why": "Биржевое техническое сообщение по чужой бумаге"}
+{"section": "rank", "item": "R11:35932", "grade": 0, "why": "Политика и Starlink, связи с компанией нет"}
+{"section": "rank", "item": "R11:16090", "grade": 0, "why": "Завод Audi в США не касается фармопта"}
+{"section": "rank", "item": "R11:356", "grade": 0, "why": "Рейтинг отдельного девелопера, не контрагент и не игрок рынка"}
+{"section": "rank", "item": "R11:458", "grade": 1, "why": "Общий фон рынка труда"}
+{"section": "rank", "item": "R11:37778", "grade": 0, "why": "Геополитика без названных последствий для компании"}
+{"section": "rank", "item": "R11:511", "grade": 0, "why": "Выкуп облигаций чужого эмитента"}
+{"section": "rank", "item": "R11:143", "grade": 1, "why": "Турция — страна ВЭД, но новость о переводах физлиц, лишь косвенно о платёжной инфраструктуре"}
+{"section": "rank", "item": "R11:21276", "grade": 1, "why": "Курс рубля для компании с ВЭД, для собственника косвенно"}
+{"section": "rank", "item": "R11:43", "grade": 1, "why": "Курс рубля для компании с ВЭД, для собственника косвенно"}
+{"section": "rank", "item": "R11:487", "grade": 0, "why": "Биржевое техническое сообщение по чужой бумаге"}
+{"section": "rank", "item": "R11:36925", "grade": 0, "why": "Судебное дело в Иране, не касается компании"}
+{"section": "rank", "item": "R11:45", "grade": 0, "why": "Отчётность производителя удобрений, другая отрасль"}
+{"section": "rank", "item": "R11:261", "grade": 0, "why": "Проекты РФ и США без связи с фармоптом"}
+{"section": "rank", "item": "R11:50", "grade": 2, "why": "Ключевая ставка определяет стоимость кредитов и лизинга компании"}
+{"section": "rank", "item": "R11:382", "grade": 0, "why": "Налоговый режим для самозанятых не касается крупного оптовика"}
+{"section": "rank", "item": "R11:422", "grade": 1, "why": "Налоговый фон по крупному бизнесу без конкретного изменения для компании"}
+{"section": "rank", "item": "R11:499", "grade": 0, "why": "Регистрация облигаций чужого эмитента"}
+{"section": "rank", "item": "R11:205", "grade": 0, "why": "Пенсии на Кубе, связи нет"}
+{"section": "rank", "item": "R11:35058", "grade": 0, "why": "Экспорт сельхозпродукции в Индию, другая отрасль"}
+{"section": "rank", "item": "R11:24203", "grade": 0, "why": "Авиарейс Минск-Бангкок, связи нет"}
+{"section": "rank", "item": "R11:101", "grade": 0, "why": "Участок недр ЛУКОЙЛа, другая отрасль"}
+{"section": "rank", "item": "R11:512", "grade": 0, "why": "Размещение облигаций чужого эмитента"}
+{"section": "rank", "item": "R11:37984", "grade": 0, "why": "Экспорт дизтоплива, другая отрасль"}
+{"section": "rank", "item": "R11:385", "grade": 0, "why": "Перевозки Владивосток-Китай не касаются торговли с Турцией"}
+{"section": "rank", "item": "R11:482", "grade": 0, "why": "Итоги размещения облигаций чужого эмитента"}
+{"section": "rank", "item": "R11:369", "grade": 0, "why": "Роботизация промышленности, не касается фармопта"}
+{"section": "rank", "item": "R11:27286", "grade": 1, "why": "Риски судоходства в Черном море — косвенный логистический фон для торговли с Турцией"}
+{"section": "rank", "item": "R11:315", "grade": 0, "why": "Локальное происшествие без последствий для компании"}
+{"section": "rank", "item": "R11:30", "grade": 0, "why": "Геополитика без названных последствий для компании"}
+{"section": "rank", "item": "R11:495", "grade": 0, "why": "Депозитный аукцион Казначейства, техническое сообщение"}
+{"section": "rank", "item": "R11:131", "grade": 0, "why": "Лицензия сербской нефтекомпании, другая отрасль"}
+{"section": "rank", "item": "R11:307", "grade": 0, "why": "Отчётность золотодобытчика, другая отрасль"}
+{"section": "rank", "item": "R11:338", "grade": 0, "why": "Утильсбор автопроизводителей, другая отрасль"}
+{"section": "rank", "item": "R11:132", "grade": 1, "why": "Курс рубля для компании с ВЭД, для собственника косвенно"}
+{"section": "rank", "item": "R11:62", "grade": 0, "why": "Экспорт дизеля, другая отрасль"}
+{"section": "rank", "item": "R11:191", "grade": 2, "why": "Сигнал по траектории ключевой ставки — стоимость кредитов и лизинга компании"}
+{"section": "rank", "item": "R11:30598", "grade": 0, "why": "Позиция Австралии, связи нет"}
+{"section": "rank", "item": "R11:210", "grade": 0, "why": "Премиальное банковское обслуживание физлиц, не касается компании"}
+{"section": "rank", "item": "R11:49", "grade": 1, "why": "Общий макрофон по экономике и инфляции"}
+{"section": "rank", "item": "R11:518", "grade": 0, "why": "Депозитный аукцион чужой организации"}
+{"section": "rank", "item": "R11:357", "grade": 0, "why": "Работа аэропорта, связи нет"}
+{"section": "rank", "item": "R11:519", "grade": 0, "why": "Биржевое техническое сообщение о РЕПО"}
+{"section": "rank", "item": "R11:1582", "grade": 0, "why": "Американская политика, связи нет"}
+{"section": "rank", "item": "R11:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, не контрагент"}
+{"section": "rank", "item": "R11:597", "grade": 0, "why": "Геополитика без названных последствий для компании"}
+{"section": "rank", "item": "R11:31932", "grade": 0, "why": "Спор о фрахтовом индексе Ормуза, не касается компании"}
+{"section": "rank", "item": "R11:176", "grade": 1, "why": "Ставка ЦБ Турции — страна ВЭД, косвенно через курс лиры"}
+{"section": "rank", "item": "R11:29238", "grade": 0, "why": "Поставки дизеля в США, другая отрасль"}
+{"section": "rank", "item": "R11:390", "grade": 0, "why": "Кадровые назначения в правительстве без отраслевых последствий"}
+{"section": "rank", "item": "R11:269", "grade": 1, "why": "Общий инфляционный фон"}
+{"section": "rank", "item": "R11:420", "grade": 0, "why": "Сокращения в иностранном автоконцерне, другая отрасль"}
+{"section": "rank", "item": "R11:26376", "grade": 0, "why": "Транспортное происшествие без последствий для компании"}
+{"section": "rank", "item": "R11:158", "grade": 1, "why": "Инфляционные ожидания — общий макрофон и косвенный сигнал по ставке"}
+{"section": "rank", "item": "R11:483", "grade": 0, "why": "Биржевое техническое сообщение по чужой бумаге"}
+{"section": "rank", "item": "R11:64", "grade": 2, "why": "Решение и прогноз по ключевой ставке — стоимость кредитов и лизинга компании"}
+{"section": "rank", "item": "R11:234", "grade": 0, "why": "Поддержка семейного бизнеса без связи с профилем компании"}
+{"section": "rank", "item": "R11:163", "grade": 0, "why": "Утильсбор автопроизводителей, другая отрасль"}
+{"section": "rank", "item": "R11:343", "grade": 1, "why": "Рост расходов на медуслуги — смежный рынок здравоохранения"}
+{"section": "rank", "item": "R11:401", "grade": 1, "why": "Ставка ЦБ Турции — страна ВЭД, косвенно через курс лиры"}
+{"section": "rank", "item": "R11:213", "grade": 0, "why": "Отчётность порта, не контрагент"}
+{"section": "rank", "item": "R11:322", "grade": 0, "why": "Налог на сверхдоходы ГМК, другая отрасль"}
+{"section": "rank", "item": "R11:36134", "grade": 0, "why": "Статистика госдолга без изменения для компании"}
+{"section": "rank", "item": "R11:160", "grade": 0, "why": "Политика, связи нет"}
+{"section": "rank", "item": "R11:294", "grade": 0, "why": "Происшествие в другом регионе без экономических последствий"}
+{"section": "rank", "item": "R11:383", "grade": 0, "why": "Продажи одежды и обуви, другая отрасль"}
+{"section": "rank", "item": "R11:89", "grade": 1, "why": "Оценка жесткой денежной политики — косвенный фон для стоимости долга"}
+{"section": "rank", "item": "R11:41", "grade": 0, "why": "Лицензия сербской нефтекомпании, другая отрасль"}
+{"section": "rank", "item": "R12:249", "grade": 0, "why": "Происшествие на курорте, связи нет"}
+{"section": "rank", "item": "R12:20426", "grade": 0, "why": "Военная сводка без последствий для компании"}
+{"section": "rank", "item": "R12:121", "grade": 1, "why": "Статистика электротранспорта — фон авторынка без прямого изменения для компании"}
+{"section": "rank", "item": "R12:175", "grade": 1, "why": "Курс рубля для компании с ВЭД, для топ-менеджера косвенно"}
+{"section": "rank", "item": "R12:507", "grade": 0, "why": "Регистрация облигаций чужого эмитента"}
+{"section": "rank", "item": "R12:372", "grade": 0, "why": "Корпоративные планы Маска, не касается российского авторитейла"}
+{"section": "rank", "item": "R12:23396", "grade": 0, "why": "Уголовное дело в США, связи нет"}
+{"section": "rank", "item": "R12:4738", "grade": 0, "why": "Спутниковая связь ЕС, связи нет"}
+{"section": "rank", "item": "R12:33241", "grade": 0, "why": "Спорт, связи нет"}
+{"section": "rank", "item": "R12:21276", "grade": 1, "why": "Курс рубля для компании с ВЭД, для топ-менеджера косвенно"}
+{"section": "rank", "item": "R12:352", "grade": 0, "why": "Газ в Молдавии, связи нет"}
+{"section": "rank", "item": "R12:446", "grade": 0, "why": "Золотодобыча в Узбекистане, другая отрасль"}
+{"section": "rank", "item": "R12:37984", "grade": 0, "why": "Экспорт дизтоплива, другая отрасль"}
+{"section": "rank", "item": "R12:511", "grade": 0, "why": "Выкуп облигаций чужого эмитента"}
+{"section": "rank", "item": "R12:154", "grade": 0, "why": "Спорт, связи нет"}
+{"section": "rank", "item": "R12:23099", "grade": 0, "why": "Политика на Ближнем Востоке, связи нет"}
+{"section": "rank", "item": "R12:50", "grade": 1, "why": "Ключевая ставка — стоимость лизинга, для топ-менеджера общий контекст"}
+{"section": "rank", "item": "R12:475", "grade": 0, "why": "Делистинг облигаций чужого эмитента"}
+{"section": "rank", "item": "R12:36134", "grade": 0, "why": "Статистика госдолга без изменения для компании"}
+{"section": "rank", "item": "R12:62", "grade": 0, "why": "Экспорт дизеля, другая отрасль"}
+{"section": "rank", "item": "R12:247", "grade": 1, "why": "Ключевая ставка — стоимость лизинга, для топ-менеджера общий контекст"}
+{"section": "rank", "item": "R12:72", "grade": 0, "why": "Личное интервью банкира, связи нет"}
+{"section": "rank", "item": "R12:381", "grade": 1, "why": "Изменение больничных по уходу за ребенком — общий фон для персонала"}
+{"section": "rank", "item": "R12:432", "grade": 0, "why": "Авиабилеты в США, связи нет"}
+{"section": "rank", "item": "R12:495", "grade": 0, "why": "Депозитный аукцион Казначейства, техническое сообщение"}
+{"section": "rank", "item": "R12:204", "grade": 1, "why": "Бюджетная поддержка автопроизводителей — смежный рынок поставщиков без прямого изменения для дилера"}
+{"section": "rank", "item": "R12:31011", "grade": 0, "why": "Статистика госдолга без изменения для компании"}
+{"section": "rank", "item": "R12:23483", "grade": 0, "why": "Политический протокол, связи нет"}
+{"section": "rank", "item": "R12:132", "grade": 1, "why": "Курс доллара и евро для компании с ВЭД, для топ-менеджера косвенно"}
+{"section": "rank", "item": "R12:512", "grade": 0, "why": "Размещение облигаций чужого эмитента"}
+{"section": "rank", "item": "R12:38790", "grade": 0, "why": "Военная сводка без последствий для компании"}
+{"section": "rank", "item": "R12:385", "grade": 0, "why": "Перевозки Владивосток-Китай не касаются торговли с Польшей"}
+{"section": "rank", "item": "R12:449", "grade": 1, "why": "Курс рубля к юаню — валютный фон для компании с ВЭД"}
+{"section": "rank", "item": "R12:379", "grade": 0, "why": "Финансирование проекта девелопера, другая отрасль"}
+{"section": "rank", "item": "R12:24293", "grade": 0, "why": "Саудовская авиакомпания, связи нет"}
+{"section": "rank", "item": "R12:307", "grade": 0, "why": "Отчётность золотодобытчика, другая отрасль"}
+{"section": "rank", "item": "R12:17", "grade": 0, "why": "Спорт и международное сотрудничество, связи нет"}
+{"section": "rank", "item": "R12:482", "grade": 0, "why": "Итоги размещения облигаций чужого эмитента"}
+{"section": "rank", "item": "R12:139", "grade": 0, "why": "Отчётность девелопера, другая отрасль"}
+{"section": "rank", "item": "R12:294", "grade": 0, "why": "Происшествие в другом регионе без экономических последствий"}
+{"section": "rank", "item": "R12:324", "grade": 1, "why": "Дефицит бензина — смежный рынок для автовладельцев, без прямого влияния на продажи"}
+{"section": "rank", "item": "R12:143", "grade": 0, "why": "Переводы физлиц в Турцию, компания торгует с Польшей"}
+{"section": "rank", "item": "R12:87", "grade": 1, "why": "Налоговое регулирование в целом, налог на сверхдоходы не адресован авторитейлу"}
+{"section": "rank", "item": "R12:191", "grade": 1, "why": "Сигнал по ставке — стоимость лизинга, для топ-менеджера общий контекст"}
+{"section": "rank", "item": "R12:28417", "grade": 0, "why": "Поездки на электросамокатах, не касается продаж автомобилей"}
+{"section": "rank", "item": "R12:210", "grade": 0, "why": "Премиальное банковское обслуживание физлиц, не касается компании"}
+{"section": "rank", "item": "R12:63", "grade": 0, "why": "Отзыв лицензии у мелкой НКО, не контрагент"}
+{"section": "rank", "item": "R12:519", "grade": 0, "why": "Биржевое техническое сообщение о РЕПО"}
+{"section": "rank", "item": "R12:362", "grade": 1, "why": "Изменения в НК без раскрытого содержания, общий налоговый фон"}
+{"section": "rank", "item": "R12:521", "grade": 0, "why": "Биржевое техническое сообщение по чужой бумаге"}
+{"section": "rank", "item": "R12:16090", "grade": 0, "why": "Завод Audi в США не влияет на российский авторитейл"}
+{"section": "rank", "item": "R12:101", "grade": 0, "why": "Участок недр ЛУКОЙЛа, другая отрасль"}
+{"section": "rank", "item": "R12:10339", "grade": 0, "why": "Военная подготовка США, без названных последствий"}
+{"section": "rank", "item": "R12:30133", "grade": 0, "why": "Товарный знак IKEA, другая отрасль"}
+{"section": "rank", "item": "R12:187", "grade": 0, "why": "Судебный спор Euroclear, не касается компании"}
+{"section": "rank", "item": "R12:25425", "grade": 0, "why": "Миграционная политика Британии, связи нет"}
+{"section": "rank", "item": "R12:420", "grade": 0, "why": "Сокращения в иностранном автоконцерне без последствий для российского рынка"}
+{"section": "rank", "item": "R12:265", "grade": 1, "why": "Замедление роста зарплат — фон потребительского спроса и рынка труда"}
+{"section": "rank", "item": "R12:428", "grade": 1, "why": "Продажи Lada — крупный игрок авторынка, косвенный сигнал спроса"}
+{"section": "rank", "item": "R12:24292", "grade": 1, "why": "Новые правила стажировок — общий фон рынка труда"}
+{"section": "rank", "item": "R12:158", "grade": 1, "why": "Инфляционные ожидания — общий макрофон"}
+{"section": "rank", "item": "R12:458", "grade": 1, "why": "Общий фон рынка труда"}
+{"section": "rank", "item": "R12:110", "grade": 0, "why": "Урожай картофеля, другая отрасль"}
+{"section": "rank", "item": "R12:234", "grade": 0, "why": "Поддержка семейного бизнеса без связи с профилем компании"}
+{"section": "rank", "item": "R12:167", "grade": 1, "why": "Рост ставок по потребкредитам — косвенный фон потребительского спроса"}
+{"section": "rank", "item": "R12:338", "grade": 1, "why": "Отсрочка утильсбора для автопроизводителей — смежный рынок поставщиков без прямого изменения цен"}
+{"section": "rank", "item": "R12:426", "grade": 1, "why": "Субсидирование автокредитов крупным игроком авторынка — косвенно о спросе"}
+{"section": "rank", "item": "R12:213", "grade": 0, "why": "Отчётность порта, не контрагент"}
+{"section": "rank", "item": "R12:321", "grade": 0, "why": "Экспорт зерна, другая отрасль"}
+{"section": "rank", "item": "R12:35471", "grade": 0, "why": "Бюджет Украины, связи нет"}
+{"section": "rank", "item": "R12:163", "grade": 1, "why": "Отсрочка утильсбора для автопроизводителей — смежный рынок поставщиков"}
+{"section": "rank", "item": "R12:269", "grade": 1, "why": "Общий инфляционный фон"}
+{"section": "rank", "item": "R12:382", "grade": 0, "why": "Налоговый режим для самозанятых не касается автодилера"}
+{"section": "rank", "item": "R12:123", "grade": 0, "why": "Сбой облачного сервиса, связи нет"}
+{"section": "rank", "item": "R12:45", "grade": 0, "why": "Отчётность производителя удобрений, другая отрасль"}
+{"section": "retrieval", "item": "R264", "grade": 0, "quote": "", "why": "Фрагмент о промпроизводстве, рознице и ВВП, о курсе рубля и импорте ничего нет."}
+{"section": "retrieval", "item": "R318", "grade": 1, "quote": "График: Динамика бюджетных расходов помесячно г/г и динамика инфляции.", "why": "График бюджетных расходов и инфляции — смежный контекст, но не о проекте бюджета на 2027 год."}
+{"section": "retrieval", "item": "R265", "grade": 0, "quote": "", "why": "Таблица инфляции и ставки, о курсе рубля и импорте нет."}
+{"section": "retrieval", "item": "R072", "grade": 0, "quote": "", "why": "Данные о рынке труда США, а не о российских зарплатах, безработице и HeadHunter."}
+{"section": "retrieval", "item": "R313", "grade": 1, "quote": "мы также повысили прогноз по инфляции до 5,5% г/г на конец 2027 года", "why": "Есть прогноз инфляции на 2027 год и упоминание бюджетных расходов, но не о проекте бюджета 2027."}
+{"section": "retrieval", "item": "R008", "grade": 0, "quote": "", "why": "Подпись графика баланса бюджета без прогноза ключевой ставки."}
+{"section": "retrieval", "item": "R199", "grade": 0, "quote": "", "why": "Фрагмент о золоте и юане в Китае, не о влиянии нефти на рубль и бюджет."}
+{"section": "retrieval", "item": "R257", "grade": 1, "quote": "что находит отражение в росте импорта и ослаблении курса рубля", "why": "Связь импорта и курса упомянута мимоходом (в контексте ослабления), прямого вывода о влиянии укрепления нет."}
+{"section": "retrieval", "item": "R390", "grade": 0, "quote": "", "why": "Недельная инфляция, прогноза курса юаня нет."}
+{"section": "retrieval", "item": "R135", "grade": 1, "quote": "Сравнительные мультипликаторы глобальных производителей стали", "why": "Мультипликаторы сталелитейщиков — смежный контекст, без цен на сталь и результатов."}
+{"section": "retrieval", "item": "R070", "grade": 2, "quote": "рост числа вакансий за лето 2026 г., по данным HeadHunter, составил 12%", "why": "Прямые данные и оценка банка по зарплатам и вакансиям HeadHunter."}
+{"section": "retrieval", "item": "R068", "grade": 2, "quote": "Номин. зарплаты, % г/г | 14,3% | 12,7% | 15,1% | 15,0%", "why": "Таблица с зарплатами и безработицей по месяцам и прогнозом банка на август."}
+{"section": "retrieval", "item": "R379", "grade": 2, "quote": "Курс, конец года, руб./юань | 10,1 | 11,3 | 11,7 | 10,1 | 12,6 | 13,4 | 11,2 | 13,0 | 13,8", "why": "Прогноз курса юаня на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R378", "grade": 1, "quote": "Наш прогноз по курсу рубля остается на уровне 87 руб./$ на конец года", "why": "Прогноз курса рубля к доллару — смежный показатель, юаня нет."}
+{"section": "retrieval", "item": "R009", "grade": 0, "quote": "", "why": "График наличных денег, прогноза ставки нет."}
+{"section": "retrieval", "item": "R261", "grade": 0, "quote": "", "why": "Таблица прогнозов инфляции, ставки и курса без импорта и механизма влияния курса."}
+{"section": "retrieval", "item": "R200", "grade": 1, "quote": "Доходы бюджета, трлн руб. | 20,2 | 18,7 | 25,3 | 27,8", "why": "Есть строка доходов бюджета, но без связи с ценами на нефть и курсом."}
+{"section": "retrieval", "item": "R074", "grade": 0, "quote": "", "why": "График розницы и промпроизводства, не о рынке труда."}
+{"section": "retrieval", "item": "R317", "grade": 1, "quote": "Минфин увеличил план по расходам на 1 трлн руб. до 45,11 трлн руб.", "why": "О бюджетных расходах 2026 года, не о проекте бюджета 2027 и инфляции."}
+{"section": "retrieval", "item": "R015", "grade": 0, "quote": "", "why": "График зарплат, прогноза ключевой ставки нет."}
+{"section": "retrieval", "item": "R071", "grade": 1, "quote": "Рис. 8: Уровень безработицы, % и динамика номинальных зарплат, % г/г.", "why": "Подпись графика безработицы и зарплат без значений."}
+{"section": "retrieval", "item": "R137", "grade": 0, "quote": "", "why": "Фрагмент о золоте, не о стали."}
+{"section": "retrieval", "item": "R258", "grade": 0, "quote": "", "why": "Недельная инфляция; о влиянии курса на импорт нет."}
+{"section": "retrieval", "item": "R315", "grade": 1, "quote": "Рынок все еще ожидает от Минфина уточнения параметров бюджетной политики на 2026-2029 гг.", "why": "Ожидание новых бюджетных параметров и их вклада в спрос — контекст, без оценки влияния на инфляцию."}
+{"section": "retrieval", "item": "R077", "grade": 1, "quote": "Рис. 3: Динамика номинальных и реальных зарплат, % г/г.", "why": "Подпись графика зарплат без значений."}
+{"section": "retrieval", "item": "R006", "grade": 1, "quote": "Ключевая ставка: 7,5% в начале 2023 г., пик 21,0% (конец 2024 – середина 2025 г.)", "why": "История ключевой ставки без прогноза."}
+{"section": "retrieval", "item": "R383", "grade": 1, "quote": "Прогноз по курсу рубля остается без изменений на уровне 87 руб./$ на конец 2026 года.", "why": "Прогноз курса к доллару — смежный показатель, юаня нет."}
+{"section": "retrieval", "item": "R005", "grade": 1, "quote": "Рис. 9: Изменение ожидаемой средней ключевой ставки на 2027 г., %.", "why": "Консенсус и диапазон ЦБ по ставке 2027, но не прогноз банка."}
+{"section": "retrieval", "item": "R386", "grade": 0, "quote": "", "why": "График цен на нефть, о юане нет."}
+{"section": "retrieval", "item": "R202", "grade": 0, "quote": "", "why": "График жесткости ДКП, не о нефти, курсе и бюджете."}
+{"section": "retrieval", "item": "R314", "grade": 0, "quote": "", "why": "Рынок труда и инфляционные риски без упоминания бюджета."}
+{"section": "retrieval", "item": "R062", "grade": 2, "quote": "Данные HeadHunter показали рост числа вакансий на 12% за июнь-август 2026 г.", "why": "Прямые данные и выводы банка по зарплатам, безработице и вакансиям HH."}
+{"section": "retrieval", "item": "R251", "grade": 1, "quote": "За 5М26 стоимостные объемы товарного импорта уже выросли на 11% г/г", "why": "Прогноз импорта и курса, но без вывода о влиянии укрепления рубля."}
+{"section": "retrieval", "item": "R136", "grade": 1, "quote": "Сравнительные мультипликаторы глобальных производителей стали", "why": "Мультипликаторы сталелитейщиков — смежный контекст."}
+{"section": "retrieval", "item": "R194", "grade": 1, "quote": "Курс, конец года, руб./$ | 62 | 74 | 74 | 70 | 90 | 102 | 78,2 | 87,2 | 95,0", "why": "Таблица курса, баланса бюджета и экспорта без связи с ценами нефти."}
+{"section": "retrieval", "item": "R064", "grade": 1, "quote": "Рис. 6: Число вакансий, Дек Т-1=100. Линии: 2022, 2023, 2024, 2025, 2026", "why": "Подпись графика вакансий HeadHunter без значений."}
+{"section": "retrieval", "item": "R012", "grade": 2, "quote": "теперь мы ожидаем ее сохранения на текущем значении 14,0% до конца года", "why": "Прогноз банка по ставке на конец 2026 (14,0%) и 2027 (12,0%)."}
+{"section": "retrieval", "item": "R382", "grade": 0, "quote": "", "why": "Подписи графиков нефти, курса доллара и доходностей без прогноза юаня."}
+{"section": "retrieval", "item": "R001", "grade": 2, "quote": "дек.26 – 14,0% (прогноз); дек.27 – 12,0% (прогноз)", "why": "Прогноз банка по ставке на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R259", "grade": 0, "quote": "", "why": "Сталь 2021 года, совпадает только слово «импорт»."}
+{"section": "retrieval", "item": "R073", "grade": 0, "quote": "", "why": "О потреблении, финрезультате и кредитах, не о рынке труда."}
+{"section": "retrieval", "item": "R131", "grade": 2, "quote": "Прогноз ключевых показателей за 1К21 НЛМК", "why": "Прогноз банка по результатам металлурга НЛМК."}
+{"section": "retrieval", "item": "R004", "grade": 2, "quote": "На конец года мы ожидаем ключевую ставку на уровне 13,5%", "why": "Прогноз банка по ставке на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R388", "grade": 0, "quote": "", "why": "Дисконт Urals, о юане нет."}
+{"section": "retrieval", "item": "R138", "grade": 0, "quote": "", "why": "Металлургия лишь подпись точки на графике выпуска отраслей."}
+{"section": "retrieval", "item": "R377", "grade": 2, "quote": "Курс, конец года, руб./юань | 10,1 | 11,3 | 11,7 | 10,1 | 12,6 | 13,4 | 11,2 | 13,0 | 13,8", "why": "Прогноз курса юаня на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R316", "grade": 1, "quote": "Расходы бюджета, трлн руб. | 18,2 | 22,8 | 24,8 | 31,1", "why": "Прогнозы доходов и расходов бюджета на 2027 год без связи с инфляцией."}
+{"section": "retrieval", "item": "R197", "grade": 0, "quote": "", "why": "Графики доходностей и ставок, не о нефти и курсе."}
+{"section": "retrieval", "item": "R076", "grade": 1, "quote": "Рис. 4: Динамика номинальных зарплат по сегментам, % г/г.", "why": "Статистика зарплат по отраслям без вывода банка."}
+{"section": "retrieval", "item": "R323", "grade": 0, "quote": "", "why": "График месячной инфляции, о бюджете нет."}
+{"section": "retrieval", "item": "R188", "grade": 1, "quote": "График: Динамика цен на нефть, помесячно Легенда: Юралс, USD/барр; Brent, USD/барр", "why": "Подписи графиков нефти и курса рубля без значений и вывода о связи."}
+{"section": "retrieval", "item": "R126", "grade": 2, "quote": "мы ожидаем, что производители плоского проката представят сильные финансовые результаты", "why": "Оценка банка о ценах на сталь и результатах металлургов."}
+{"section": "retrieval", "item": "R195", "grade": 1, "quote": "График: Динамика среднемесячной цены нефти Юралс и Brent.", "why": "Динамика цен на нефть без связи с курсом и бюджетом."}
+{"section": "retrieval", "item": "R253", "grade": 1, "quote": "За 5М26 импорт товаров вырос на 11% г/г в номинальном выражении", "why": "Данные о росте импорта, но без связи с курсом рубля."}
+{"section": "retrieval", "item": "R063", "grade": 1, "quote": "Рис. 5: Динамика числа вакансий и резюме, янв.2022=100.", "why": "Подпись графика вакансий и резюме HH без значений."}
+{"section": "retrieval", "item": "R260", "grade": 0, "quote": "", "why": "Об автомобилях, инвестициях и зарплатах, не о курсе и импорте."}
+{"section": "retrieval", "item": "R328", "grade": 0, "quote": "", "why": "Вводный перечень индикаторов ДКП, бюджет упомянут лишь словом."}
+{"section": "retrieval", "item": "R263", "grade": 0, "quote": "", "why": "О зарплатах и инфляции, не о курсе и импорте."}
+{"section": "retrieval", "item": "R190", "grade": 1, "quote": "более слабый показатель профицита счета текущих операций может быть компенсирован", "why": "Прогноз курса рубля с объяснением через счет текущих операций, без нефти и доходов бюджета."}
+{"section": "retrieval", "item": "R007", "grade": 1, "quote": "Мы ожидаем, что 24 июля регулятор сохранит ставку неизменной на уровне 14,25%", "why": "Ожидание по ближайшему заседанию, без прогноза ставки на конец 2026 и 2027."}
+{"section": "retrieval", "item": "R380", "grade": 0, "quote": "", "why": "График импорта и курса доллара без значений курса, юаня нет."}
+{"section": "retrieval", "item": "R011", "grade": 0, "quote": "", "why": "График инфляционных ожиданий, прогноза ставки нет."}
+{"section": "retrieval", "item": "R254", "grade": 1, "quote": "Импорт, $ млрд | 353 | 303 | 377 | 347 | 380 | 383 | 400 | 410 | 420", "why": "Таблица курса и импорта без вывода о влиянии укрепления рубля."}
+{"section": "retrieval", "item": "R189", "grade": 0, "quote": "", "why": "График импорта и курса, о нефти и бюджете нет."}
+{"section": "retrieval", "item": "R065", "grade": 1, "quote": "Рис. 5: Индекс HH и уровень безработицы, %.", "why": "Подпись графика индекса HH и безработицы без значений."}
+{"section": "retrieval", "item": "R384", "grade": 1, "quote": "Наш прогноз по курсу рубля остается на уровне 87 руб./$ на конец года", "why": "Прогноз курса к доллару — смежный показатель, юаня нет."}
+{"section": "retrieval", "item": "R003", "grade": 2, "quote": "Прогноз: сен.26 – 14,0%; окт.26 – 13,75%; дек.26 – 13,5%; дек.27 – 12,0%.", "why": "Прогноз банка по ставке на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R128", "grade": 1, "quote": "Рекомендации и целевые цены (Рынок акций, Металлы и горная добыча, 15 апреля 2021)", "why": "Рекомендации по акциям металлургов, без цен на сталь и результатов."}
+{"section": "retrieval", "item": "R191", "grade": 0, "quote": "", "why": "Недельная инфляция, о нефти и бюджете нет."}
+{"section": "retrieval", "item": "R187", "grade": 2, "quote": "улучшению ситуации с доходной частью бюджета благодаря резкому росту цен на нефть", "why": "Прямо о влиянии цен на нефть на доходы бюджета и бюджетное правило."}
+{"section": "retrieval", "item": "R201", "grade": 0, "quote": "", "why": "Об инфляции и услугах, не о нефти, курсе и бюджете."}
+{"section": "retrieval", "item": "R067", "grade": 2, "quote": "в июле индекс HH, отражающий отношение числа резюме к числу вакансий, вырос до 8,7 с 8,3 в июне", "why": "Данные и оценка банка по рынку труда и вакансиям HeadHunter."}
+{"section": "retrieval", "item": "R193", "grade": 1, "quote": "бюджетный дефицит в связи с этим расширился до 4,83 трлн руб.", "why": "О расходах и дефиците бюджета, без связи с нефтью и курсом."}
+{"section": "retrieval", "item": "R320", "grade": 0, "quote": "", "why": "Об инфляции без упоминания бюджета."}
+{"section": "retrieval", "item": "R075", "grade": 0, "quote": "", "why": "Таблица инфляции, ставки и курса, показателей рынка труда нет."}
+{"section": "retrieval", "item": "R255", "grade": 0, "quote": "", "why": "Макропрогнозы без импорта и влияния курса."}
+{"section": "retrieval", "item": "R130", "grade": 1, "quote": "Мы полагаем, что производители стали направят на дивидендные выплаты 100% СДП на квартальной основе.", "why": "Дивиденды и СДП металлургов — смежный контекст к результатам."}
+{"section": "retrieval", "item": "R066", "grade": 1, "quote": "Рис. 5: Динамика зарплат в номинальном выражении, % г/г и уровень безработицы, %.", "why": "Подпись графика зарплат и безработицы без значений."}
+{"section": "retrieval", "item": "R391", "grade": 0, "quote": "", "why": "График промпроизводства и розницы, о юане нет."}
+{"section": "retrieval", "item": "R325", "grade": 0, "quote": "", "why": "Прогноз инфляции без упоминания бюджета."}
+{"section": "retrieval", "item": "R132", "grade": 2, "quote": "Прогноз ключевых показателей за 1К21 ММК", "why": "Прогноз банка по результатам металлурга ММК."}
+{"section": "retrieval", "item": "R324", "grade": 0, "quote": "", "why": "График недельной инфляции, о бюджете нет."}
+{"section": "retrieval", "item": "R392", "grade": 0, "quote": "", "why": "О зарплатах и инфляции, о юане нет."}
+{"section": "retrieval", "item": "R002", "grade": 2, "quote": "Прогноз: сен.26 – 14,0%; окт.26 – 13,75%; дек.26 – 13,5%; дек.27 – 12,0%.", "why": "Прогноз банка по ставке на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R256", "grade": 0, "quote": "", "why": "Об экспортёрах стали; укрепление рубля упомянуто мимоходом, об импорте нет."}
+{"section": "retrieval", "item": "R014", "grade": 0, "quote": "", "why": "График зарплат, прогноза ставки нет."}
+{"section": "retrieval", "item": "R326", "grade": 1, "quote": "если правительство предложит более быстрый выход на нулевой первичный дефицит бюджета", "why": "О бюджетных параметрах и их связи с ДКП, без оценки влияния бюджета 2027 на инфляцию."}
+{"section": "retrieval", "item": "R127", "grade": 2, "quote": "что указывает на то, что средние цены на сталь в 2К21 могут превзойти ценовые уровни 1К21", "why": "Оценка банка по ценам на сталь и объёмам продаж металлургов."}
+{"section": "retrieval", "item": "R010", "grade": 0, "quote": "", "why": "График недельной инфляции, прогноза ставки нет."}
+{"section": "retrieval", "item": "R319", "grade": 0, "quote": "", "why": "Таблица инфляции, ставки и курса без бюджета."}
+{"section": "retrieval", "item": "R322", "grade": 1, "quote": "в конце этого месяца Минфин должен представить параметры нового трехлетнего бюджета", "why": "Бюджет как фактор ДКП и ожидание нового трехлетнего бюджета, без оценки влияния на инфляцию."}
+{"section": "retrieval", "item": "R327", "grade": 0, "quote": "", "why": "О промышленности, импорте и курсе; бюджет лишь как источник роста производства, без проекта 2027 и инфляции."}
+{"section": "retrieval", "item": "R016", "grade": 0, "quote": "", "why": "График наличных денег, прогноза ставки нет."}
+{"section": "retrieval", "item": "R381", "grade": 0, "quote": "", "why": "О золотом обеспечении юаня в Китае, прогноза курса юаня к рублю нет."}
+{"section": "retrieval", "item": "R198", "grade": 1, "quote": "дополнительные доходы от высоких цен на экспортные товары могут не реализоваться", "why": "Экспортные цены и прогноз курса рубля, но без прямой связи нефти с курсом и бюджетом."}
+{"section": "retrieval", "item": "R321", "grade": 0, "quote": "", "why": "Таблица инфляции и ставки без бюджета."}
+{"section": "retrieval", "item": "R133", "grade": 2, "quote": "Прогноз финансовых результатов за 1К21", "why": "Прогноз банка по выручке, EBITDA и FCF металлургов."}
+{"section": "retrieval", "item": "R069", "grade": 2, "quote": "мы переставляем прогноз роста номинальных зарплат на 10% г/г с 11% г/г на 2026 г.", "why": "Данные и прогнозы банка по зарплатам и безработице."}
+{"section": "retrieval", "item": "R134", "grade": 2, "quote": "Прогноз ключевых показателей за 1К21 Северсталь", "why": "Прогноз банка по результатам Северстали."}
+{"section": "retrieval", "item": "R250", "grade": 1, "quote": "Рис.6: Импорт товаров, $млрд и % г/г и курс рубля на конец года, руб./$.", "why": "График импорта и курса рубля без вывода о влиянии укрепления."}
+{"section": "retrieval", "item": "R192", "grade": 1, "quote": "Цена нефти Urals, $/барр. | 64 | 42 | 69 | 78 | 63 | 68 | 56 | 63 | 60", "why": "Прогноз цены Urals и счета текущих операций без связи с курсом и доходами бюджета."}
+{"section": "retrieval", "item": "R387", "grade": 0, "quote": "", "why": "Таблица корпоративных облигаций, о юане нет."}
+{"section": "retrieval", "item": "R262", "grade": 0, "quote": "", "why": "О золоте и юане в Китае, не о курсе рубля и импорте."}
+{"section": "retrieval", "item": "R385", "grade": 0, "quote": "", "why": "Таблица макроиндикаторов без курса юаня."}
+{"section": "retrieval", "item": "R129", "grade": 2, "quote": "Мы ожидаем, что компании продемонстрируют рекордно высокий квартальный показатель EBITDA", "why": "Оценка банка по ценам на сталь и EBITDA металлургов."}
+{"section": "retrieval", "item": "R389", "grade": 2, "quote": "Курс, конец года, руб./юань | 10,1 | 11,3 | 11,7 | 10,1 | 12,6 | 13,4 | 11,2 | 13,0 | 13,8", "why": "Прогноз курса юаня на конец 2026 и 2027 годов."}
+{"section": "retrieval", "item": "R196", "grade": 0, "quote": "", "why": "Сводка макропрогнозов, о нефти и доходах бюджета нет."}
+{"section": "retrieval", "item": "R013", "grade": 2, "quote": "Мы смещаем наши ожидания по ставке на конец 2026 г. на уровень 13,5%.", "why": "Прогноз банка по ставке на конец 2026 года."}
+{"section": "retrieval", "item": "R252", "grade": 1, "quote": "более быстрого роста импорта товаров (+11% г/г)", "why": "Прогноз импорта и курса рубля без вывода о влиянии укрепления."}
+{"section": "retrieval", "item": "R088", "grade": 1, "quote": "Корпоративные флоутеры эмитентов высокого кредитного качества со сроком погашения не более 18 месяцев", "why": "Таблица-перечень флоутеров без вывода банка о защитном портфеле."}
+{"section": "retrieval", "item": "R080", "grade": 2, "quote": "сформировал защитный портфель (корпоративные флоутеры, ОФЗ-ПК, короткие ОФЗ-ПД", "why": "Банк описывает состав и доходность защитного портфеля и спрос на защитные активы."}
+{"section": "retrieval", "item": "R139", "grade": 2, "quote": "2024 -1%, 2025 2%, 2026П 11%, 2027П 3%.", "why": "График содержит прогноз роста импорта товаров на 2026П и 2027П."}
+{"section": "retrieval", "item": "R214", "grade": 0, "quote": "", "why": "Фрагмент о рынке труда и инфляции, прогноза ВВП нет."}
+{"section": "retrieval", "item": "R341", "grade": 1, "quote": "ограничивает пространство для снижения ключевой ставки на заседании ЦБ 24 июля", "why": "Говорит об ограничениях снижения ставки в июле, без траектории на 2027."}
+{"section": "retrieval", "item": "R270", "grade": 2, "quote": "Мы повышаем прогноз по безработице до 2,3% на конец текущего года", "why": "Прямые оценки и прогнозы банка по безработице и зарплатам."}
+{"section": "retrieval", "item": "R273", "grade": 2, "quote": "Уровень безработицы, %, конец года | 4,7% | 5,8% | 4,3% | 3,9% | 3,0%", "why": "Таблица с подписанными строками зарплат и безработицы, включая прогнозы."}
+{"section": "retrieval", "item": "R081", "grade": 2, "quote": "Защитный портфель облигаций остается актуальной идеей.", "why": "Прямая рекомендация банка сохранять защитный портфель облигаций."}
+{"section": "retrieval", "item": "R149", "grade": 0, "quote": "", "why": "График бюджетных расходов и инфляции, импорт не затронут."}
+{"section": "retrieval", "item": "R090", "grade": 1, "quote": "Корпоративные флоутеры эмитентов высокого кредитного качества со сроком погашения не более 18 месяцев", "why": "Таблица-перечень флоутеров без вывода банка."}
+{"section": "retrieval", "item": "R274", "grade": 1, "quote": "Рис. 8: Уровень безработицы, % и динамика номинальных зарплат, % г/г.", "why": "Подпись графика по безработице и зарплатам без значений и выводов."}
+{"section": "retrieval", "item": "R028", "grade": 0, "quote": "", "why": "Фрагмент о производстве и потреблении, курса рубля нет."}
+{"section": "retrieval", "item": "R280", "grade": 0, "quote": "", "why": "Таблица по инфляции, ставке и курсу, без безработицы и зарплат."}
+{"section": "retrieval", "item": "R079", "grade": 2, "quote": "можно рассматривать как защитный инструмент в условиях неопределенности", "why": "Вывод банка о флоутерах как защитном инструменте."}
+{"section": "retrieval", "item": "R025", "grade": 0, "quote": "", "why": "Таблица зарплат, безработицы и бюджета, курса рубля нет."}
+{"section": "retrieval", "item": "R089", "grade": 1, "quote": "В структуре размещений в 1П26 г. преобладали выпуски с плавающим купоном", "why": "Статистика рынка флоутеров без рекомендации по защитному портфелю."}
+{"section": "retrieval", "item": "R023", "grade": 2, "quote": "Прогноз по курсу рубля остается без изменений на уровне 87 руб./$ на конец 2026 года.", "why": "Прямой прогноз курса рубля к доллару на конец года."}
+{"section": "retrieval", "item": "R019", "grade": 2, "quote": "Наш прогноз по курсу рубля остается на уровне 87 руб./$ на конец года", "why": "Прямой прогноз курса рубля на конец года."}
+{"section": "retrieval", "item": "R092", "grade": 0, "quote": "", "why": "Макротаблица по кредитам и депозитам, флоутеров нет."}
+{"section": "retrieval", "item": "R140", "grade": 2, "quote": "по итогам года наш новый прогноз составляет $340 млрд против предыдущей оценки в $320 млрд", "why": "Прямой прогноз банка по росту товарного импорта."}
+{"section": "retrieval", "item": "R022", "grade": 2, "quote": "Наш прогноз по курсу рубля остается на уровне 87 руб./$ на конец года", "why": "Содержит прогноз курса рубля на конец года."}
+{"section": "retrieval", "item": "R333", "grade": 2, "quote": "Прогноз: сен.26 – 14,0%; окт.26 – 13,75%; дек.26 – 13,5%; дек.27 – 12,0%.", "why": "Прогнозная траектория ключевой ставки до конца 2027 года."}
+{"section": "retrieval", "item": "R206", "grade": 2, "quote": "Понижаем прогноз роста ВВП до 0,1% на 2026 год", "why": "Прямой прогноз роста ВВП на 2026 год."}
+{"section": "retrieval", "item": "R153", "grade": 0, "quote": "", "why": "Отчет о стали 2021 г., совпадает лишь слово импорт."}
+{"section": "retrieval", "item": "R279", "grade": 0, "quote": "", "why": "График розницы и промпроизводства, рынка труда нет."}
+{"section": "retrieval", "item": "R276", "grade": 2, "quote": "Оперативные данные показывают охлаждение рынка труда в сегменте рабочих специальностей", "why": "Вывод банка о состоянии рынка труда, вакансиях и резюме."}
+{"section": "retrieval", "item": "R342", "grade": 1, "quote": "ЦБ при принятии решений по ДКП ориентируется на 4 основных категории", "why": "Общие факторы ДКП без прогноза ставки на 2027."}
+{"section": "retrieval", "item": "R141", "grade": 2, "quote": "Импорт, $ млрд | 353 | 303 | 377 | 347 | 380 | 383 | 400 | 410 | 420", "why": "Таблица с подписанной строкой импорта и прогнозами на 2026П-2027П."}
+{"section": "retrieval", "item": "R211", "grade": 0, "quote": "", "why": "Таблица зарплат и бюджета, строки ВВП нет."}
+{"section": "retrieval", "item": "R021", "grade": 2, "quote": "Курс, конец года, руб./юань | 10,1 | 11,3 | 11,7 | 10,1 | 12,6 | 13,4 | 11,2 | 13,0 | 13,8", "why": "Таблица с прогнозами курса рубля к доллару и юаню на конец года."}
+{"section": "retrieval", "item": "R216", "grade": 0, "quote": "", "why": "Таблица инфляции и ставки, строки ВВП нет."}
+{"section": "retrieval", "item": "R020", "grade": 2, "quote": "Курс, конец года, руб./юань | 10,1 | 11,3 | 11,7 | 10,1 | 12,6 | 13,4 | 11,2 | 13,0 | 13,8", "why": "Таблица с прогнозами курса рубля к доллару и юаню на конец года."}
+{"section": "retrieval", "item": "R207", "grade": 0, "quote": "", "why": "Помесячная таблица индикаторов без ВВП."}
+{"section": "retrieval", "item": "R154", "grade": 0, "quote": "", "why": "Отчет о стали 2021 г., к прогнозу импорта не относится."}
+{"section": "retrieval", "item": "R329", "grade": 1, "quote": "прогноз по среднему уровню ключевой ставки в 2026 и 2027 гг. будет пересмотрен вверх", "why": "Рассуждения о рисках снижения ставки без значения на 2027."}
+{"section": "retrieval", "item": "R093", "grade": 0, "quote": "", "why": "График кредитного портфеля, флоутеров нет."}
+{"section": "retrieval", "item": "R026", "grade": 0, "quote": "", "why": "График доходности активов, курса рубля нет."}
+{"section": "retrieval", "item": "R205", "grade": 2, "quote": "Темпы роста ВВП, % г/г | 2,2% | -2,7% | 5,9% | -1,4% | 4,1% | 4,9% | 1,0% | 0,1% | 0,3%", "why": "Таблица с прогнозом роста ВВП на 2026П."}
+{"section": "retrieval", "item": "R203", "grade": 2, "quote": "прогноз роста ВВП по итогам текущего года мы понижаем до 0,1% г/г", "why": "Прямой прогноз роста ВВП на 2026 год."}
+{"section": "retrieval", "item": "R335", "grade": 1, "quote": "прогноз по среднему уровню ключевой ставки в 2026 и 2027 гг. будет пересмотрен вверх", "why": "Обсуждение траектории ставки без конкретного значения на 2027."}
+{"section": "retrieval", "item": "R212", "grade": 0, "quote": "", "why": "График инфляции, прогноза ВВП нет."}
+{"section": "retrieval", "item": "R091", "grade": 1, "quote": "мы ожидаем миграции спроса всех групп инвесторов в сторону эмитентов высокого кредитного качества", "why": "Взгляд банка на качество корпоративных облигаций, без флоутеров и защитного портфеля напрямую."}
+{"section": "retrieval", "item": "R027", "grade": 0, "quote": "", "why": "Фрагмент о рынке труда и инфляции, курса рубля нет."}
+{"section": "retrieval", "item": "R030", "grade": 0, "quote": "", "why": "График промпроизводства и розницы, курса рубля нет."}
+{"section": "retrieval", "item": "R151", "grade": 0, "quote": "", "why": "График потребкредитования и розницы, импорта нет."}
+{"section": "retrieval", "item": "R148", "grade": 0, "quote": "", "why": "График розницы, зарплат и инфляции, импорта нет."}
+{"section": "retrieval", "item": "R150", "grade": 0, "quote": "", "why": "Таблица инфляции, ставки и курса, импорта нет."}
+{"section": "retrieval", "item": "R272", "grade": 2, "quote": "Охлаждение темпов роста номинальных зарплат происходит быстрее, чем мы предполагали", "why": "Оценка банка по безработице и замедлению роста зарплат."}
+{"section": "retrieval", "item": "R078", "grade": 2, "quote": "Флоутеры оправдали свою функцию защитного актива.", "why": "Вывод банка о флоутерах как защитном активе и их доле в портфелях."}
+{"section": "retrieval", "item": "R144", "grade": 0, "quote": "", "why": "Помесячная таблица индикаторов без импорта."}
+{"section": "retrieval", "item": "R087", "grade": 0, "quote": "", "why": "О притоке средств физлиц в облигации, флоутеры и защитный портфель не упомянуты."}
+{"section": "retrieval", "item": "R143", "grade": 0, "quote": "", "why": "Прогнозы по курсу, рознице, ВВП и зарплатам, импорта нет."}
+{"section": "retrieval", "item": "R152", "grade": 0, "quote": "", "why": "Прогноз инфляции, импорта нет."}
+{"section": "retrieval", "item": "R082", "grade": 2, "quote": "рекомендовали придерживаться защитной структуры портфеля с фокусом на корпоративные облигации", "why": "Рекомендация банка по защитному портфелю с флоутерами и фиксированным купоном."}
+{"section": "retrieval", "item": "R084", "grade": 1, "quote": "Диаграмма: Доля флоутеров в структуре размещений, %.", "why": "Данные о доле флоутеров в размещениях без вывода банка."}
+{"section": "retrieval", "item": "R145", "grade": 0, "quote": "", "why": "О пике потребления и рознице, импорта нет."}
+{"section": "retrieval", "item": "R018", "grade": 2, "quote": "Курс, конец года, руб./юань | 10,1 | 11,3 | 11,7 | 10,1 | 12,6 | 13,4 | 11,2 | 13,0 | 13,8", "why": "Таблица с прогнозами курса рубля к доллару и юаню на конец года."}
+{"section": "retrieval", "item": "R268", "grade": 2, "quote": "повышаем прогноз по безработице до 2,3% на конец 2026 года", "why": "Прогнозы банка по зарплатам и безработице."}
+{"section": "retrieval", "item": "R338", "grade": 1, "quote": "что находит отражение в нашем консервативном прогнозе по динамике ключевой ставки на 2027 год", "why": "Упоминает консервативный прогноз ставки на 2027 без значения."}
+{"section": "retrieval", "item": "R024", "grade": 1, "quote": "График: Динамика курса рубля к доллару США Ось Y: от 65 до 115", "why": "Исторический график курса рубля без значений и прогноза."}
+{"section": "retrieval", "item": "R271", "grade": 2, "quote": "уровень безработицы в июне вырос до 2,2%, что является не совсем характерной динамикой для летнего сезона", "why": "Данные и оценки банка по безработице и зарплатам."}
+{"section": "retrieval", "item": "R336", "grade": 1, "quote": "График: Показатели жесткости ДКП. Линии: Ожидаемая инфляция; Ключевая ставка", "why": "Исторический график ставки и инфляции без прогноза на 2027."}
+{"section": "retrieval", "item": "R269", "grade": 2, "quote": "Безработица, %, к.п. | 2,2% | 2,2% | 2,2% | 2,1% | 2,2% | 2,2% | 2,1% | 2,2% | 2,3% | 2,3%", "why": "Таблица с подписанными строками зарплат и безработицы."}
+{"section": "retrieval", "item": "R204", "grade": 2, "quote": "Мы понижаем наш прогноз темпов роста ВВП до 0,1% г/г.", "why": "Прямой прогноз роста ВВП на 2026 год."}
+{"section": "retrieval", "item": "R278", "grade": 0, "quote": "", "why": "Фрагмент о потреблении и финансах компаний, рынок труда только в заголовке."}
+{"section": "retrieval", "item": "R213", "grade": 0, "quote": "", "why": "Таблица бюджета, курса и внешней торговли, строки ВВП нет."}
+{"section": "retrieval", "item": "R146", "grade": 0, "quote": "", "why": "График промпроизводства и розницы, импорта нет."}
+{"section": "retrieval", "item": "R337", "grade": 2, "quote": "При этом наш прогноз по ставке на конец 2027 г. остается на уровне 12,0%.", "why": "Прямой прогноз банка по ставке на конец 2027 года."}
+{"section": "retrieval", "item": "R330", "grade": 1, "quote": "Рис. 9: Изменение ожидаемой средней ключевой ставки на 2027 г., %.", "why": "Ожидания консенсуса и ЦБ по ставке на 2027, не прогноз банка."}
+{"section": "retrieval", "item": "R281", "grade": 0, "quote": "", "why": "График прогноза ключевой ставки, рынка труда нет."}
+{"section": "retrieval", "item": "R083", "grade": 0, "quote": "", "why": "О концентрации и кредитных рисках рынка корпоративных облигаций, флоутеров и защитного портфеля нет."}
+{"section": "retrieval", "item": "R343", "grade": 0, "quote": "", "why": "О корпоративном кредитовании, траектории ключевой ставки нет."}
+{"section": "retrieval", "item": "R344", "grade": 1, "quote": "тем более высокий уровень ставок в рыночном сегменте необходим для достижения цели по инфляции", "why": "Косвенный фактор, ограничивающий снижение ставок, без траектории на 2027."}
+{"section": "retrieval", "item": "R142", "grade": 1, "quote": "За 5М26 импорт товаров вырос на 11% г/г в номинальном выражении, что оказалось выше наших прогнозов", "why": "Фактический рост импорта без прогнозного значения."}
+{"section": "retrieval", "item": "R086", "grade": 0, "quote": "", "why": "О росте рынка корпоративных облигаций, флоутеры и защитный портфель не затронуты."}
+{"section": "retrieval", "item": "R331", "grade": 1, "quote": "Геополитика и бюджетный импульс ограничили смягчение ДКП", "why": "Ретроспектива смягчения ДКП без прогноза ставки на 2027."}
+{"section": "retrieval", "item": "R266", "grade": 1, "quote": "Рис. 5: Динамика зарплат в номинальном выражении, % г/г и уровень безработицы, %.", "why": "Подпись графика по зарплатам и безработице без значений."}
+{"section": "retrieval", "item": "R217", "grade": 0, "quote": "", "why": "График промпроизводства и розницы, строки ВВП нет."}
+{"section": "retrieval", "item": "R017", "grade": 1, "quote": "линия: Курс рубля на конец года, руб./$ (пр.шк, 40–120); годы 2016–2027П", "why": "График содержит курс рубля на конец года, но без значений."}
+{"section": "retrieval", "item": "R085", "grade": 1, "quote": "Корпоративные облигации с переменным купоном. Основной инструмент привлечения компаниями средств", "why": "Описание сегмента флоутеров без рекомендации по защитному портфелю."}
+{"section": "retrieval", "item": "R332", "grade": 2, "quote": "дек.26 – 14,0% (прогноз); дек.27 – 12,0% (прогноз)", "why": "Прогноз банка по ключевой ставке на конец 2027 года."}
+{"section": "retrieval", "item": "R339", "grade": 0, "quote": "", "why": "График недельной инфляции, ставки нет."}
+{"section": "retrieval", "item": "R277", "grade": 2, "quote": "Номин. зарплаты, % г/г | 14,3% | 15,1% | 12,4%* | 15,1% | 15,0% | 14,4% | 11,0% | 10,1%", "why": "Таблица с подписанными строками зарплат и безработицы."}
+{"section": "retrieval", "item": "R209", "grade": 0, "quote": "", "why": "График ключевой ставки, ВВП нет."}
+{"section": "retrieval", "item": "R215", "grade": 1, "quote": "вместо 2,5% г/г за 2К26 ВВП вырос только на 0,9% г/г", "why": "Фактический рост ВВП во 2К26 без прогноза на год."}
+{"section": "retrieval", "item": "R275", "grade": 1, "quote": "Рис. 5: Индекс HH и уровень безработицы, %.", "why": "Подпись графика по индексу HH и безработице без значений."}
+{"section": "retrieval", "item": "R147", "grade": 2, "quote": "более быстрого роста импорта товаров (+11% г/г)", "why": "Прогноз банка по росту импорта товаров на 2026 год."}
+{"section": "retrieval", "item": "R208", "grade": 1, "quote": "Линии: Оборот розничной торговли (пунктир), ВВП (красная линия)", "why": "Исторический график ВВП без прогноза на 2026."}
+{"section": "retrieval", "item": "R210", "grade": 2, "quote": "Слабый рост 1П26 смещает наш прогноз роста ВВП на 0,1% за год", "why": "Прогноз банка по росту ВВП за год и факт 1П26."}
+{"section": "retrieval", "item": "R334", "grade": 2, "quote": "наш прогноз по ставке на конец 2027 г. на уровне 12% остается без изменения", "why": "Прямой прогноз ставки на конец 2027 года."}
+{"section": "retrieval", "item": "R340", "grade": 0, "quote": "", "why": "График баланса бюджета, ставки нет."}
+{"section": "retrieval", "item": "R029", "grade": 0, "quote": "", "why": "Таблица инфляции и ставки, курса рубля нет."}
+{"section": "retrieval", "item": "R267", "grade": 2, "quote": "Номинальные зарплаты в июне выросли на 9,6% г/г, выше ожиданий.", "why": "Данные и выводы банка о зарплатах, безработице и вакансиях."}
+{"section": "retrieval", "item": "R223", "grade": 0, "quote": "", "why": "Розница и автомобили, об ипотеке и жилье ничего нет."}
+{"section": "retrieval", "item": "R348", "grade": 2, "quote": "В июле продажи легковых автомобилей были на уровне локального пика 124 тыс. шт.", "why": "Цифры продаж авто и ожидание банка по эффекту базы."}
+{"section": "retrieval", "item": "R044", "grade": 0, "quote": "", "why": "СЧА фондов, выпуска 26238 нет."}
+{"section": "retrieval", "item": "R220", "grade": 0, "quote": "", "why": "Кредиты наличными и сбережения, ипотеки и жилья нет."}
+{"section": "retrieval", "item": "R295", "grade": 0, "quote": "", "why": "Зарплаты по отраслям, не кредитование."}
+{"section": "retrieval", "item": "R039", "grade": 0, "quote": "", "why": "Графики по другим выпускам ОФЗ, 26238 нет."}
+{"section": "retrieval", "item": "R349", "grade": 1, "quote": "Рис. 1: Продажи новых легковых автомобилей, тыс. шт.", "why": "График продаж авто без значений и вывода банка."}
+{"section": "retrieval", "item": "R218", "grade": 2, "quote": "на фоне скачка спроса населения на «семейную» ипотеку накануне ожидавшегося с 1 июля ужесточения условий", "why": "Рост ипотечного портфеля из-за спроса на семейную ипотеку перед ужесточением."}
+{"section": "retrieval", "item": "R096", "grade": 0, "quote": "", "why": "Макротаблица с курсом юаня, схема расчетов не затронута."}
+{"section": "retrieval", "item": "R292", "grade": 0, "quote": "", "why": "Недельная инфляция, не кредитование."}
+{"section": "retrieval", "item": "R222", "grade": 1, "quote": "по строительной отрасли (спад на 5,0% г/г за 1П26), остается отрицательной", "why": "Только спад строительной отрасли, без жилья и ипотеки."}
+{"section": "retrieval", "item": "R352", "grade": 2, "quote": "В июне население купило 118 тыс. новых легковых машин", "why": "Цифра продаж авто и оценка спроса на машины."}
+{"section": "retrieval", "item": "R233", "grade": 0, "quote": "", "why": "Участники рынка ОФЗ, не ипотека."}
+{"section": "retrieval", "item": "R354", "grade": 0, "quote": "", "why": "Розничные кредиты в целом, об авто и автокредитах ничего."}
+{"section": "retrieval", "item": "R036", "grade": 0, "quote": "", "why": "Рынок ОФЗ в целом, выпуска 26238 нет."}
+{"section": "retrieval", "item": "R163", "grade": 0, "quote": "", "why": "Макротаблица без топлива и дизеля."}
+{"section": "retrieval", "item": "R350", "grade": 2, "quote": "в августе объем их продаж упал на 7% как к июлю 2026 г., так и в годовом выражении", "why": "Данные о падении продаж авто и ожидание замедления."}
+{"section": "retrieval", "item": "R032", "grade": 0, "quote": "", "why": "Длинные ОФЗ на примере других выпусков, 26238 нет."}
+{"section": "retrieval", "item": "R346", "grade": 2, "quote": "в июне было продано 118 тыс. новых легковых автомобилей, что на 30% выше уровня июня 2025 года", "why": "Продажи авто, автокредиты и прогноз динамики."}
+{"section": "retrieval", "item": "R224", "grade": 0, "quote": "", "why": "Промпроизводство и розница, жилья нет."}
+{"section": "retrieval", "item": "R043", "grade": 0, "quote": "", "why": "Покупки ОФЗ по участникам, 26238 нет."}
+{"section": "retrieval", "item": "R360", "grade": 0, "quote": "", "why": "Прогноз ключевой ставки, не авто."}
+{"section": "retrieval", "item": "R288", "grade": 0, "quote": "", "why": "Депозиты, а не кредитование."}
+{"section": "retrieval", "item": "R283", "grade": 0, "quote": "", "why": "Корпоративные кредиты с плавающей ставкой, не розница."}
+{"section": "retrieval", "item": "R095", "grade": 1, "quote": "Китай за июль 2026 г. купил 20 тонн, таким образоим, наблюдается 21-й месяц покупок подряд", "why": "Накопление золота Китаем, сама схема расчетов не описана."}
+{"section": "retrieval", "item": "R282", "grade": 2, "quote": "Население реагирует на ускорение инфляции, предъявляя повышенный спрос на кредиты.", "why": "Динамика розничного кредитования и вывод банка о причинах."}
+{"section": "retrieval", "item": "R285", "grade": 1, "quote": "График: Динамика потребкредитования и оборота розничной торговли.", "why": "График потребкредитования без вывода банка."}
+{"section": "retrieval", "item": "R227", "grade": 1, "quote": "был в основном обеспечен кредитованием госкомпаний и застройщиков", "why": "Кредитование застройщиков и льготное кредитование, без ипотеки напрямую."}
+{"section": "retrieval", "item": "R294", "grade": 0, "quote": "", "why": "Корпоративные облигации, не розница."}
+{"section": "retrieval", "item": "R351", "grade": 1, "quote": "Рис.3: Продажи новых легковых машин, накопленным итогом, тыс. шт.", "why": "График продаж авто с приблизительными значениями."}
+{"section": "retrieval", "item": "R164", "grade": 0, "quote": "", "why": "Золото и ФРС, не топливо."}
+{"section": "retrieval", "item": "R094", "grade": 2, "quote": "Реальная цель расширения золотых запасов Китая и создания локализованных оффшорных клиринговых экосистем", "why": "Прямое описание схемы сырье-юань-золото."}
+{"section": "retrieval", "item": "R169", "grade": 1, "quote": "При этом мы видим перенос повышенных цен на топливо в конечные цены", "why": "Влияние цен на топливо на инфляцию, без экспорта дизеля в США."}
+{"section": "retrieval", "item": "R104", "grade": 0, "quote": "", "why": "Расходы бюджета РФ, не Китай."}
+{"section": "retrieval", "item": "R041", "grade": 0, "quote": "", "why": "Объем ОФЗ-ПД по срокам, 26238 нет."}
+{"section": "retrieval", "item": "R228", "grade": 0, "quote": "", "why": "Зарплаты по отраслям, совпадают только слова."}
+{"section": "retrieval", "item": "R037", "grade": 0, "quote": "", "why": "Структура ОФЗ, выпуска 26238 нет."}
+{"section": "retrieval", "item": "R040", "grade": 0, "quote": "", "why": "Аукционы других выпусков, 26238 нет."}
+{"section": "retrieval", "item": "R357", "grade": 0, "quote": "", "why": "Общие макропрогнозы, автомобилей нет."}
+{"section": "retrieval", "item": "R160", "grade": 0, "quote": "", "why": "Графики нефти, курса и ОФЗ, не топливо в РФ."}
+{"section": "retrieval", "item": "R108", "grade": 0, "quote": "", "why": "Макротаблица, схема расчетов Китая не затронута."}
+{"section": "retrieval", "item": "R042", "grade": 0, "quote": "", "why": "Доходности других выпусков ОФЗ, 26238 нет."}
+{"section": "retrieval", "item": "R109", "grade": 0, "quote": "", "why": "Госдолг США и золото, не Китай."}
+{"section": "retrieval", "item": "R106", "grade": 0, "quote": "", "why": "Розница и зарплаты в РФ, не тема."}
+{"section": "retrieval", "item": "R290", "grade": 0, "quote": "", "why": "Корпоративное кредитование, не розница."}
+{"section": "retrieval", "item": "R159", "grade": 0, "quote": "", "why": "Сталь 2021 года, не топливо."}
+{"section": "retrieval", "item": "R287", "grade": 1, "quote": "снижение ставок, поддержавшее восстановление потребкредитования", "why": "Упоминание связи ставок и потребкредитования без цифр."}
+{"section": "retrieval", "item": "R105", "grade": 0, "quote": "", "why": "Дисконт Urals, не схема расчетов Китая."}
+{"section": "retrieval", "item": "R165", "grade": 0, "quote": "", "why": "Макротаблица, о топливе и дизеле ничего."}
+{"section": "retrieval", "item": "R156", "grade": 1, "quote": "ситуация на рынке топлива не позволяет рассчитывать на то, что новая волна роста цен уже исчерпана", "why": "Топливо как проинфляционный риск, без экспорта дизеля в США."}
+{"section": "retrieval", "item": "R100", "grade": 0, "quote": "", "why": "Общие факторы поддержки золота, схемы нет."}
+{"section": "retrieval", "item": "R038", "grade": 0, "quote": "", "why": "Графики выпусков 26249 и 26254, 26238 нет."}
+{"section": "retrieval", "item": "R358", "grade": 0, "quote": "", "why": "Прогнозы ВВП, ставки, розницы, автомобилей нет."}
+{"section": "retrieval", "item": "R359", "grade": 0, "quote": "", "why": "Промпроизводство и розница, не авто."}
+{"section": "retrieval", "item": "R166", "grade": 1, "quote": "Непрод. сегмент: 0,23%, 0,26%. Бензин: 0,91%, 0,89%.", "why": "Данные по росту цен на бензин в недельной инфляции."}
+{"section": "retrieval", "item": "R161", "grade": 0, "quote": "", "why": "Сталь 2021 года, не топливо."}
+{"section": "retrieval", "item": "R291", "grade": 0, "quote": "", "why": "Оборот розничной торговли, не кредитование."}
+{"section": "retrieval", "item": "R162", "grade": 0, "quote": "", "why": "Дивиденды сталеваров, не тема."}
+{"section": "retrieval", "item": "R102", "grade": 0, "quote": "", "why": "Рейтинг Полюса, схема расчетов не затронута."}
+{"section": "retrieval", "item": "R355", "grade": 0, "quote": "", "why": "Рынок ОФЗ, не авто."}
+{"section": "retrieval", "item": "R101", "grade": 1, "quote": "тонны, чистые покупки / продажи). Китай: +20 Польша: +8", "why": "Покупки золота Китаем, без описания схемы."}
+{"section": "retrieval", "item": "R034", "grade": 0, "quote": "", "why": "Длинные ОФЗ-ПД, рекомендованы другие выпуски, 26238 нет."}
+{"section": "retrieval", "item": "R296", "grade": 0, "quote": "", "why": "Зарплаты, не кредитование."}
+{"section": "retrieval", "item": "R168", "grade": 0, "quote": "", "why": "Золото и Минфин США, не топливо."}
+{"section": "retrieval", "item": "R293", "grade": 0, "quote": "", "why": "Кредиты юрлицам, не розница."}
+{"section": "retrieval", "item": "R031", "grade": 2, "quote": "к которым относятся так активно обсуждаемые в инвестсреде выпуски 26247, 26248, 26254 и 26238", "why": "26238 назван среди длинных ОФЗ, по которым банк советует не спешить."}
+{"section": "retrieval", "item": "R107", "grade": 0, "quote": "", "why": "Цена золота, схемы нет."}
+{"section": "retrieval", "item": "R225", "grade": 0, "quote": "", "why": "Прогноз инфляции, не ипотека."}
+{"section": "retrieval", "item": "R284", "grade": 2, "quote": "за 3 недели июля объем выдач розничных кредитов вырос на 4% м/м, в основном за счет сегмента кредитов наличными", "why": "Выдачи розничных кредитов и вывод банка о спросе."}
+{"section": "retrieval", "item": "R231", "grade": 0, "quote": "", "why": "Ставка и ОФЗ, не ипотека."}
+{"section": "retrieval", "item": "R033", "grade": 0, "quote": "", "why": "Участники рынка ОФЗ, 26238 нет."}
+{"section": "retrieval", "item": "R230", "grade": 0, "quote": "", "why": "РусГидро, не жилье."}
+{"section": "retrieval", "item": "R226", "grade": 1, "quote": "Рис. 9: Прирост розничного кредитного портфеля по сегментам, % м/м.", "why": "График прироста ипотечного сегмента без значений."}
+{"section": "retrieval", "item": "R103", "grade": 0, "quote": "", "why": "Цены нефти, не схема расчетов."}
+{"section": "retrieval", "item": "R356", "grade": 0, "quote": "", "why": "Макроиндикаторы без авто и автокредитов."}
+{"section": "retrieval", "item": "R229", "grade": 1, "quote": "Рост льготных программ кредитования, по мнению ЦБ, снижает чувствительность динамики кредитования", "why": "Общие рассуждения о льготных программах, без ипотеки."}
+{"section": "retrieval", "item": "R297", "grade": 0, "quote": "", "why": "Наличные в обращении, не кредитование."}
+{"section": "retrieval", "item": "R097", "grade": 0, "quote": "", "why": "Макротаблица, не схема расчетов Китая."}
+{"section": "retrieval", "item": "R347", "grade": 1, "quote": "Рис. 2: Продажи новых легковых автомобилей, накопленным итогом с начала года, тыс. шт.", "why": "График продаж авто без значений."}
+{"section": "retrieval", "item": "R157", "grade": 0, "quote": "", "why": "Сталь 2021 года, не топливо."}
+{"section": "retrieval", "item": "R045", "grade": 0, "quote": "", "why": "Притоки физлиц, 26238 нет."}
+{"section": "retrieval", "item": "R353", "grade": 0, "quote": "", "why": "Кредиты наличными и сбережения, не авто."}
+{"section": "retrieval", "item": "R221", "grade": 0, "quote": "", "why": "Рынок труда и авто, жилья нет."}
+{"section": "retrieval", "item": "R170", "grade": 1, "quote": "Основной вклад в темп роста цен внесло топливо", "why": "Вклад топлива в инфляцию, без экспорта дизеля в США."}
+{"section": "retrieval", "item": "R219", "grade": 1, "quote": "придало импульс к росту оборота розничной торговли (см. график справа) и рыночной ипотеки", "why": "Упоминание роста рыночной ипотеки без деталей."}
+{"section": "retrieval", "item": "R289", "grade": 1, "quote": "Рис. 9: Прирост розничного кредитного портфеля по сегментам, % м/м.", "why": "График розничного портфеля без значений."}
+{"section": "retrieval", "item": "R286", "grade": 1, "quote": "Рис. 5: Прирост кредитного портфеля по сегментам, % м/м.", "why": "График прироста розничного портфеля без значений."}
+{"section": "retrieval", "item": "R098", "grade": 0, "quote": "", "why": "Доходность золота и доллара, не схема."}
+{"section": "retrieval", "item": "R232", "grade": 0, "quote": "", "why": "Макроданные США, не ипотека."}
+{"section": "retrieval", "item": "R158", "grade": 1, "quote": "Существенное сокращение нефтепереработки во 2к26 г. привело к росту цен на топливо", "why": "Механизм топливо-инфляция в РФ, без экспорта дизеля в США."}
+{"section": "retrieval", "item": "R099", "grade": 0, "quote": "", "why": "Покупки золота мировыми ЦБ, Китая и схемы нет."}
+{"section": "retrieval", "item": "R035", "grade": 0, "quote": "", "why": "Сегменты рынка ОФЗ, 26238 нет."}
+{"section": "retrieval", "item": "R167", "grade": 0, "quote": "", "why": "Декомпозиция инфляции без топлива."}
+{"section": "retrieval", "item": "R345", "grade": 2, "quote": "мы полагаем, что риски охлаждения спроса на автомобили действительно значимы", "why": "Продажи авто, автокредиты и вывод банка о спросе."}
+{"section": "retrieval", "item": "R155", "grade": 1, "quote": "Цены на дизель остались почти без изменений.", "why": "Цены на дизель и бензин в РФ, без экспорта в США."}
+{"section": "retrieval", "item": "R240", "grade": 0, "quote": "", "why": "Общая инфляция и прогноз м/м без упоминания продовольствия."}
+{"section": "retrieval", "item": "R179", "grade": 1, "quote": "Динамика усредненной недельной инфляции и ее исторический диапазон*, % н/н", "why": "График фактической недельной инфляции, прогноза нет."}
+{"section": "retrieval", "item": "R119", "grade": 1, "quote": "снижение объема предложения от Минфина (что возможно только при условии снижения дефицита бюджета)", "why": "Связь предложения ОФЗ Минфина и дефицита упомянута в контексте длинных ОФЗ, без цифр по дефициту и размещениям."}
+{"section": "retrieval", "item": "R303", "grade": 1, "quote": "Небольшой месячный рост цен поддержал ожидания паузы в ставке ФРС, но не гарантировал ее.", "why": "Макрорелизы США и их значение для золота; нет покупок ЦБ и цены."}
+{"section": "retrieval", "item": "R185", "grade": 1, "quote": "прогноз среднего значения инфляции на 2026 г. в сентябре вырос минимально с 6,0% до 6,1%", "why": "Консенсус-прогноз аналитиков, а не прогноз Альфа-Банка."}
+{"section": "retrieval", "item": "R363", "grade": 1, "quote": "рост доходности ОФЗ не препятствует активному размещению корпоративных облигаций", "why": "Описание сегментов рынка облигаций без связи с решением по ставке."}
+{"section": "retrieval", "item": "R301", "grade": 2, "quote": "продолжающиеся покупки драгметалла мировыми ЦБ и возвращение инвесторов в ETF поддержали спрос", "why": "Вывод банка: покупки ЦБ поддержали спрос, цена золота выросла до ~$4520."}
+{"section": "retrieval", "item": "R309", "grade": 2, "quote": "котировки вернулись в область $4 650-4 700 за унцию с $4 000 за унцию", "why": "Динамика цены золота за август с уровнями."}
+{"section": "retrieval", "item": "R375", "grade": 1, "quote": "Ожидаем сохранения ставки на уровне 14,25%, рынок ОФЗ подавлен.", "why": "Фрагмент в основном о бюджете; о рынке ОФЗ только тезис без доходностей."}
+{"section": "retrieval", "item": "R125", "grade": 0, "quote": "", "why": "Таблица долговой нагрузки Полюса, не о бюджете."}
+{"section": "retrieval", "item": "R115", "grade": 2, "quote": "фактический объем размещений превысит плановый на фоне увеличения дефицита бюджета в 2026 г.", "why": "План размещений ОФЗ 6,5 трлн и ожидание банка превышения из-за дефицита."}
+{"section": "retrieval", "item": "R124", "grade": 0, "quote": "", "why": "Кредитование по плавающей ставке, не о бюджете и ОФЗ."}
+{"section": "retrieval", "item": "R249", "grade": 0, "quote": "", "why": "График ипотечных выдач."}
+{"section": "retrieval", "item": "R239", "grade": 2, "quote": "динамика продовольственных цен также может пойти по более низкой траектории из-за сложностей с экспортом урожая", "why": "Вывод банка о траектории продовольственных цен."}
+{"section": "retrieval", "item": "R368", "grade": 1, "quote": "облигации с плавающим купоном стали самым доходным инструментом на рынке облигаций", "why": "Обзор доходности сегментов рынка облигаций в 1П26, не после сохранения ставки."}
+{"section": "retrieval", "item": "R054", "grade": 2, "quote": "мы ориентируемся на дополнительное замедление роста потребления на фоне более слабых продаж автомобилей", "why": "Ожидание банка о замедлении потребления."}
+{"section": "retrieval", "item": "R244", "grade": 0, "quote": "", "why": "Таблица макропрогнозов без продовольствия."}
+{"section": "retrieval", "item": "R178", "grade": 0, "quote": "", "why": "Таблица макроиндикаторов без строки инфляции."}
+{"section": "retrieval", "item": "R176", "grade": 0, "quote": "", "why": "Прогноз ключевой ставки, не инфляции."}
+{"section": "retrieval", "item": "R299", "grade": 2, "quote": "Диверсификация резервов центральных банков, широкий спрос на золотые ETF", "why": "Вывод банка: покупки ЦБ остаются опорой рынка золота."}
+{"section": "retrieval", "item": "R248", "grade": 0, "quote": "", "why": "Бюджет и ключевая ставка, продовольствия нет."}
+{"section": "retrieval", "item": "R241", "grade": 0, "quote": "", "why": "Декомпозиция на базовые и волатильные компоненты без продовольствия."}
+{"section": "retrieval", "item": "R175", "grade": 0, "quote": "", "why": "Прогноз ключевой ставки, не инфляции."}
+{"section": "retrieval", "item": "R312", "grade": 2, "quote": "$4 650 - 4 700 за унцию; область трехмесячных максимумов", "why": "Ценовые ориентиры золота в августе."}
+{"section": "retrieval", "item": "R060", "grade": 2, "quote": "мы повышаем прогноз роста оборота розничной торговли до 3,3% г/г", "why": "Прогноз банка по розничному обороту с замедлением во 2П26."}
+{"section": "retrieval", "item": "R364", "grade": 2, "quote": "После заседания на дальнем участке кривой ОФЗ доходность выросла, на пике подойдя к уровню 16,3%.", "why": "Прямо о доходностях ОФЗ после сохранения ставки 14%."}
+{"section": "retrieval", "item": "R362", "grade": 1, "quote": "В 1П26 г. длинные ОФЗ показали худший результат среди всех классов облигаций.", "why": "Описание сегментов рынка ОФЗ без связи с решением по ставке."}
+{"section": "retrieval", "item": "R050", "grade": 2, "quote": "темпы роста оборота розничной торговли замедлились до 5,3% г/г после периода быстрого роста на 7,2% г/г", "why": "Цифры и вывод банка о замедлении розничного оборота."}
+{"section": "retrieval", "item": "R184", "grade": 2, "quote": "Инфляция, % дек./дек. | 3,0% | 4,9% | 8,4% | 11,9% | 7,4% | 9,5% | 5,6% | 7,5% | 5,5%", "why": "Прогноз инфляции банка 7,5% на 2026 и 5,5% на 2027."}
+{"section": "retrieval", "item": "R186", "grade": 1, "quote": "на горизонте 2027 г. текущая ситуация приведет к повышению устойчивого инфляционного давления", "why": "Качественная оценка инфляционных рисков без числового прогноза."}
+{"section": "retrieval", "item": "R246", "grade": 2, "quote": "Прод. сегмент: -0,08%, -0,06%. Плодоовощи: -1,72%, -1,89%.", "why": "Недельная динамика цен продовольствия и плодоовощей."}
+{"section": "retrieval", "item": "R113", "grade": 2, "quote": "В 1П26 объем размещения ОФЗ по номиналу составил 3,3 трлн руб.", "why": "Объем размещений ОФЗ и оценка банка предложения Минфина."}
+{"section": "retrieval", "item": "R366", "grade": 1, "quote": "доходность ОФЗ 26249, по нашим оценкам, может снизиться так же до 12% с текущих ~16%", "why": "Оценка банка по доходности ОФЗ, но не в контексте сохранения ставки."}
+{"section": "retrieval", "item": "R361", "grade": 2, "quote": "Мы не исключаем усиления давления на рынок облигаций с фиксированным купоном после июльского заседания.", "why": "Взгляд банка на рынок ОФЗ при ожидаемом сохранении ставки."}
+{"section": "retrieval", "item": "R180", "grade": 0, "quote": "", "why": "Ожидания по средней ключевой ставке, не инфляции."}
+{"section": "retrieval", "item": "R242", "grade": 2, "quote": "в продовольственном сегменте за исключением плодоовощной продукции темпы роста цен постепенно ускоряются", "why": "Вывод банка о динамике продовольственных цен."}
+{"section": "retrieval", "item": "R061", "grade": 0, "quote": "", "why": "Прогноз ключевой ставки, не потребление."}
+{"section": "retrieval", "item": "R123", "grade": 0, "quote": "", "why": "Корпоративное кредитование; дефицит упомянут вскользь."}
+{"section": "retrieval", "item": "R243", "grade": 0, "quote": "", "why": "Инфляция и ВВП США, не продовольствие."}
+{"section": "retrieval", "item": "R306", "grade": 1, "quote": "Реальная цель расширения золотых запасов Китая и создания локализованных оффшорных клиринговых экосистем", "why": "Мотивы накопления золота Китаем без цифр покупок и цены."}
+{"section": "retrieval", "item": "R365", "grade": 1, "quote": "Текущее подавленное состояние рынка ОФЗ отражает опасения участников рынка", "why": "В основном о бюджете и решении ЦБ; о рынке ОФЗ лишь общий тезис."}
+{"section": "retrieval", "item": "R305", "grade": 2, "quote": "Динамика цены золота с начала 2026 года, $ за унцию (линейный график)", "why": "График цены золота с уровнями $4700 и $4400."}
+{"section": "retrieval", "item": "R311", "grade": 0, "quote": "", "why": "Госдолг США, без золота."}
+{"section": "retrieval", "item": "R114", "grade": 2, "quote": "Минфин 20 июля объявил о приостановке аукционов на неопределенный срок", "why": "Оценка банка политики размещений ОФЗ Минфином."}
+{"section": "retrieval", "item": "R172", "grade": 1, "quote": "Линии: Ожидаемая инфляция; Ключевая ставка; Инфляция в годовом выражении, сезонно скорректированная", "why": "Фактическая и ожидаемая населением инфляция, прогноза банка нет."}
+{"section": "retrieval", "item": "R047", "grade": 2, "quote": "ожидаем замедления роста этого показателя до 1,5% г/г на 2П26", "why": "Прогноз банка о замедлении розничного оборота и потребления."}
+{"section": "retrieval", "item": "R307", "grade": 1, "quote": "Переоценка перспектив ставки повысила альтернативную стоимость владения золотом", "why": "Причины коррекции золота через ФРС, без покупок ЦБ и уровней цены."}
+{"section": "retrieval", "item": "R183", "grade": 2, "quote": "2025 – 5,6%; 2026П – 7,5%; 2027П – 5,5%.", "why": "Прогноз инфляции на конец 2026 и 2027 гг."}
+{"section": "retrieval", "item": "R059", "grade": 1, "quote": "Рост частного спроса не в пользу снижения инфляции.", "why": "В основном об инфляции; о частном спросе лишь тезис."}
+{"section": "retrieval", "item": "R235", "grade": 1, "quote": "Легенда: Тарифы, Плодоовощи, Базовые услуги", "why": "Декомпозиция инфляции с продовольственными компонентами, но без значений."}
+{"section": "retrieval", "item": "R171", "grade": 0, "quote": "", "why": "Прогноз ключевой ставки, не инфляции."}
+{"section": "retrieval", "item": "R053", "grade": 1, "quote": "Население реагирует на ускорение инфляции, предъявляя повышенный спрос на кредиты.", "why": "Смежный показатель — спрос на розничные кредиты."}
+{"section": "retrieval", "item": "R370", "grade": 1, "quote": "Доходность ОФЗ срочностью более 8-ми лет превысила 16,3%", "why": "Реакция ОФЗ на июньское снижение ставки, а не сохранение."}
+{"section": "retrieval", "item": "R373", "grade": 1, "quote": "Доходность облигаций с фиксированным купоном следует за ОФЗ.", "why": "Рынок корпоративных облигаций в связи с ОФЗ, без решения по ставке."}
+{"section": "retrieval", "item": "R056", "grade": 1, "quote": "Рис. 1: Динамика оборота розничной торговли по сегментам, % г/г.", "why": "График розничного оборота без значений."}
+{"section": "retrieval", "item": "R304", "grade": 1, "quote": "Госдолг США превысил $40 трлн: фискальный фон поддерживает интерес к золоту", "why": "Фактор спроса на золото, без покупок ЦБ и цены."}
+{"section": "retrieval", "item": "R245", "grade": 1, "quote": "Легенда: Акцизные товары, Плодоовощи, Туристические услуги, Волатильная инфляция.", "why": "Декомпозиция с плодоовощами, без значений."}
+{"section": "retrieval", "item": "R234", "grade": 1, "quote": "Базовая инфляция, % н/н и ее декомпозиция по сегментам, п.п. Легенда: Продовольствие", "why": "Декомпозиция базовой инфляции с продовольствием, без значений."}
+{"section": "retrieval", "item": "R122", "grade": 0, "quote": "", "why": "Перечень индикаторов ДКП, совпадает лишь слово «бюджет»."}
+{"section": "retrieval", "item": "R121", "grade": 2, "quote": "накопленный дефицит бюджета остается 5,8 трлн руб., что существенно выше прогнозов", "why": "Цифра дефицита бюджета и пауза в размещениях ОФЗ."}
+{"section": "retrieval", "item": "R052", "grade": 2, "quote": "Рост оборота розничной торговли составил 7,3% г/г в июне, что близко к росту на 7,8% г/г в мае", "why": "Данные и оценка банка по динамике розничного оборота."}
+{"section": "retrieval", "item": "R367", "grade": 1, "quote": "Это будет ограничивать спрос на рисковые активы (прежде всего, длинные ОФЗ-ПД).", "why": "Инвестрезюме о спросе на ОФЗ, без доходностей после решения."}
+{"section": "retrieval", "item": "R049", "grade": 1, "quote": "Спрос населения вернулся на траекторию активного роста.", "why": "О потребительском спросе, но об ускорении, а не замедлении."}
+{"section": "retrieval", "item": "R055", "grade": 1, "quote": "Рис. 2: Динамика оборота розничной торговли и промпроизводства, % г/г.", "why": "График розничного оборота без значений."}
+{"section": "retrieval", "item": "R120", "grade": 0, "quote": "", "why": "Коррекция рынка облигаций, без дефицита и размещений."}
+{"section": "retrieval", "item": "R182", "grade": 1, "quote": "Подписанные значения 2026: янв 1,62; фев 0,73; мар 0,60; апр 0,14", "why": "Фактическая месячная инфляция без прогноза."}
+{"section": "retrieval", "item": "R174", "grade": 2, "quote": "Наш прогноз по инфляции по итогам 2026 г. повышен до 7,5% г/г", "why": "Прогноз инфляции банка на 2026 и 2027 гг."}
+{"section": "retrieval", "item": "R051", "grade": 1, "quote": "График: Динамика потребкредитования и оборота розничной торговли.", "why": "График розничного оборота без вывода о замедлении."}
+{"section": "retrieval", "item": "R173", "grade": 1, "quote": "Динамика усредненной недельной инфляции и ее исторический диапазон*, % н/н", "why": "График фактической недельной инфляции, прогноза нет."}
+{"section": "retrieval", "item": "R238", "grade": 2, "quote": "сохраняющейся дефляции в плодоовощах (на 1,72% н/н)", "why": "Динамика цен плодоовощей и вклад волатильных компонент."}
+{"section": "retrieval", "item": "R177", "grade": 1, "quote": "График: Динамика бюджетных расходов помесячно г/г и динамика инфляции.", "why": "Фактическая инфляция на графике, прогноза нет."}
+{"section": "retrieval", "item": "R110", "grade": 2, "quote": "бюджетный дефицит в связи с этим расширился до 4,83 трлн руб.", "why": "Цифры дефицита и плана размещений ОФЗ."}
+{"section": "retrieval", "item": "R298", "grade": 2, "quote": "Ежемесячные покупки золота мировыми ЦБ, т (столбчатая диаграмма с линией)", "why": "Помесячные покупки золота ЦБ."}
+{"section": "retrieval", "item": "R112", "grade": 1, "quote": "сделать паузы в размещении ОФЗ Минфину не дает необходимость привлекать средства для финансирования дефицита бюджета", "why": "Связь дефицита и размещений в обзоре сегментов, без цифр."}
+{"section": "retrieval", "item": "R118", "grade": 2, "quote": "Минфин продолжит активно размещать ОФЗ, а инвесторы, наученные опытом 2025-2026 гг.", "why": "Ожидание банка по размещениям ОФЗ Минфином."}
+{"section": "retrieval", "item": "R117", "grade": 1, "quote": "закрытие дефицита бюджета за счет размещения госдолга несет риски снижения котировок ОФЗ", "why": "Бюджетное правило и нефть; связь дефицита с ОФЗ упомянута попутно."}
+{"section": "retrieval", "item": "R308", "grade": 0, "quote": "", "why": "Ставка ФРС, без золота."}
+{"section": "retrieval", "item": "R116", "grade": 1, "quote": "Право увеличить объем размещений в любой момент создает дополнительное давление на рынок ОФЗ", "why": "Бюджетная политика и право Минфина на размещения, без цифр."}
+{"section": "retrieval", "item": "R374", "grade": 0, "quote": "", "why": "Перечень индексов без данных."}
+{"section": "retrieval", "item": "R302", "grade": 2, "quote": "Крупнейшие заявленные операции мировых ЦБ в июле", "why": "Покупки золота ЦБ по странам."}
+{"section": "retrieval", "item": "R372", "grade": 1, "quote": "Навес предложения говорит о том, что с открытием позиций в длинных ОФЗ можно не спешить", "why": "Предложение длинных ОФЗ, не о доходностях после сохранения ставки."}
+{"section": "retrieval", "item": "R247", "grade": 0, "quote": "", "why": "Размещения корпоративных облигаций."}
+{"section": "retrieval", "item": "R048", "grade": 2, "quote": "ожидаем замедления роста этого показателя до 1,5% г/г на 2П26", "why": "Прогноз банка о замедлении розничного оборота."}
+{"section": "retrieval", "item": "R371", "grade": 1, "quote": "в конце периода резкий рост: 26247 и 26244 — свыше 16%", "why": "График доходностей ОФЗ без вывода о решении по ставке."}
+{"section": "retrieval", "item": "R236", "grade": 0, "quote": "", "why": "Инфляция и услуги, продовольствия нет."}
+{"section": "retrieval", "item": "R111", "grade": 2, "quote": "Объем размещения ОФЗ 26218 составил 51,5 млрд руб. по номиналу", "why": "Итоги аукциона ОФЗ и оценка банка."}
+{"section": "retrieval", "item": "R181", "grade": 2, "quote": "Инфляция, % дек./дек. | 3,0% | 4,9% | 8,4% | 11,9% | 7,4% | 9,5% | 5,6% | 7,5% | 5,5%", "why": "Прогноз инфляции банка 7,5% на 2026 и 5,5% на 2027."}
+{"section": "retrieval", "item": "R058", "grade": 0, "quote": "", "why": "Розничный кредитный портфель без данных о потреблении."}
+{"section": "retrieval", "item": "R310", "grade": 0, "quote": "", "why": "Покупки ОФЗ, не золото."}
+{"section": "retrieval", "item": "R369", "grade": 1, "quote": "График: Динамика доходности ОФЗ и Ключевая ставка, %", "why": "График доходностей ОФЗ без значений."}
+{"section": "retrieval", "item": "R376", "grade": 0, "quote": "", "why": "Титульная страница."}
+{"section": "retrieval", "item": "R300", "grade": 2, "quote": "Мировые ЦБ продолжают покупать золото: Китай продолжает ускорять накопления", "why": "Объемы покупок золота ЦБ."}
+{"section": "retrieval", "item": "R046", "grade": 2, "quote": "в ближайшие два квартала темпы роста потребления существенно замедлятся", "why": "Вывод банка о замедлении потребления."}
+{"section": "retrieval", "item": "R237", "grade": 1, "quote": "Рис. 7: Динамика базовой недельной инфляции и ее структура, % н/н. Столбцы: Продовольствие", "why": "Структура инфляции с продовольствием, без значений."}
+{"section": "retrieval", "item": "R057", "grade": 1, "quote": "Оборот розничной торговли: пик около 13% в фев.24, к июн.26 около 7%", "why": "График розничного оборота без вывода банка."}
