@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -47,9 +48,11 @@ func main() {
 	}
 	defer pool.Close()
 
+	ignoreStubCache, _ := strconv.ParseBool(os.Getenv("ML_IGNORE_STUB_CACHE"))
 	srv := api.New(api.Config{
-		Secret:       secret,
-		ToolsBaseURL: cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
+		IgnoreStubCache: ignoreStubCache,
+		Secret:          secret,
+		ToolsBaseURL:    cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
 	}, pool,
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts),
 		webFS(), log)

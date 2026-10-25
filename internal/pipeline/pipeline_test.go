@@ -257,3 +257,60 @@ func TestDuplicateOfValidation(t *testing.T) {
 		t.Errorf("stories = %v, want %v (err %v)", got, want, err)
 	}
 }
+
+// Новая разметка проходит запись в БД и загрузку в ML при пересчёте без потери NULL/пустого списка.
+func TestEnrichmentMarketsRoundtrip(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+		INSERT INTO companies (id) VALUES ('C1');
+		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash)
+			VALUES ('C1', '{"company_id": "C1"}', 'профиль', 'h');
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (10, 'сюжет');
+		INSERT INTO news (id, source_id, url, title, published_at, story_id, status) OVERRIDING SYSTEM VALUE VALUES
+			(1, 'demo', 'demo://markets1', 'рынок', now(), 10, 'matched'),
+			(2, 'demo', 'demo://markets2', 'старый формат', now(), 10, 'matched'),
+			(3, 'demo', 'demo://markets3', 'без рынка', now(), 10, 'matched')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int64]mlapi.Enrichment{
+		1: {Markets: []string{"fuel"}, Impact: "Рост стоимости сырья", Model: "rank-v5"},
+		2: {Markets: nil, Model: "legacy"},
+		3: {Markets: []string{}, Model: "rank-v5"},
+	}
+	got := map[int64]*mlapi.Enrichment{}
+	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			got[n.ID] = n.Enrichment
+			resp.Results = append(resp.Results, mlapi.RankResult{NewsID: n.ID, Status: mlapi.RankRanked})
+		}
+		return resp
+	})
+	p := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler))
+	for id, e := range want {
+		if err := p.saveEnrichment(ctx, id, e, true); err != nil {
+			t.Fatal(err)
+		}
+		var marketsNull, impactNull bool
+		if err := pool.QueryRow(ctx, `SELECT markets IS NULL, impact IS NULL FROM news_enrichment WHERE news_id=$1`, id).Scan(&marketsNull, &impactNull); err != nil {
+			t.Fatal(err)
+		}
+		if marketsNull != (e.Markets == nil) || impactNull != (e.Impact == "") {
+			t.Errorf("news %d: markets NULL=%v, impact NULL=%v", id, marketsNull, impactNull)
+		}
+	}
+	if _, err := p.Rescore(ctx, 24*time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != len(want) {
+		t.Fatalf("sent %d enrichments, want %d", len(got), len(want))
+	}
+	for id, e := range want {
+		actual := got[id]
+		if actual == nil || actual.Impact != e.Impact || !slices.Equal(actual.Markets, e.Markets) || (actual.Markets == nil) != (e.Markets == nil) {
+			t.Errorf("news %d: enrichment=%+v, want markets=%v impact=%q", id, actual, e.Markets, e.Impact)
+		}
+	}
+}

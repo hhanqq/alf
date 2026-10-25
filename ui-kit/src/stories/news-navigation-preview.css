@@ -1,0 +1,2 @@
+.news-navigation-preview{max-width:960px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px;padding:20px;background:#f2f4f5;border-radius:20px}
+@media(max-width:1050px){.news-navigation-preview{grid-template-columns:minmax(0,1fr)}}

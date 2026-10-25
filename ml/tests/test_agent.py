@@ -10,6 +10,7 @@ import pytest
 from app import agent as agent_mod
 from app.agent import Agent, AgentError, AgentModels
 from app.analytics import AnalyticsIndex
+from app.claims import MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE, Sources, check_claim
 from app.llm import Budget, Usage
 from app.tools import Tools
 
@@ -34,14 +35,16 @@ MARKET = {"ref": "market:key_rate", "indicator": "key_rate",
           "points": [{"date": "2026-09-24", "value": 14}, {"date": "2026-10-24", "value": 14}]}
 
 
-def tool_api(log_steps: list):
+def tool_api(log_steps: list, *, related=None, news=None):
     def handler(req: httpx.Request) -> httpx.Response:
         name = req.url.path.rsplit("/", 1)[-1]
         assert req.headers["Authorization"] == "Bearer tok"
         if name == "log_step":
             log_steps.append(json.loads(req.content))
             return httpx.Response(204)
-        data = {"news": NEWS, "company_profile": PROFILE, "relevance": RELEVANCE, "analytics_corpus": CORPUS,
+        if name == "related_news":
+            return httpx.Response(404) if related is None else httpx.Response(200, json=related)
+        data = {"news": news or NEWS, "company_profile": PROFILE, "relevance": RELEVANCE, "analytics_corpus": CORPUS,
                 "bank_forecasts": FORECASTS, "market_data": MARKET, "counterparties": []}[name]
         return httpx.Response(200, json=data)
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -248,3 +251,106 @@ def test_chat(setup):
     assert resp["answer"].startswith("Ставка 14%")
     assert [c["sources"] for c in resp["claims"]] == [["market:key_rate"], ["forecast:1"]]
     assert resp["suggested_questions"] == ["Что с курсом?"]
+
+
+RELATED = {"ref": "news:8", "id": 8, "title": "Компании обсуждают кредиты", "summary": "Условия обсуждаются.",
+           "body": "Компании обсуждают кредиты. Размер ставки в этой публикации не указан.",
+           "source": "Публичное издание"}
+
+
+class ContextLLM(FakeLLM):
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        raw, usage = await super().chat_json(model, system, user, max_tokens, retries, schema)
+        if system is agent_mod.DRAFT_SYSTEM:
+            raw["what_happened"] += [
+                {"text": "Компании обсуждают кредиты.", "kind": "fact", "sources": ["news:8"]},
+                {"text": "Эта публикация подтверждает ставку 14%.", "kind": "fact", "sources": ["news:8"]}]
+        if system is agent_mod.VERIFY_SYSTEM:
+            # Сама тематическая близость не доказательство: проверяющий видит реальный текст каждого источника.
+            assert "Размер ставки в этой публикации не указан." in user
+            n = next(int(line[1:line.index(" ")]) for line in user.splitlines()
+                     if "Эта публикация подтверждает" in line)
+            raw["issues"].append({"id": n, "problem": "в источнике размер ставки не указан", "action": "remove"})
+        if system is agent_mod.CHAT_SYSTEM:
+            raw["claims"] = [{"text": "Компании обсуждают кредиты.", "kind": "fact", "sources": ["news:8"]}]
+        return raw, usage
+
+
+def test_related_context_insight_and_chat(setup, monkeypatch):
+    a, _, _, log_steps = setup
+    llm = ContextLLM()
+    a.llm = llm
+    client = tool_api(log_steps, related=[RELATED, RELATED, {**RELATED, "ref": "news:999"}, NEWS])
+    monkeypatch.setattr(agent_mod, "Tools", lambda access: Tools(access, client))
+
+    async def go():
+        async def emit(_):
+            pass
+        insight = await a.insight(REQ, emit)
+        response = await a.chat({**REQ, "insight": insight, "question": "Что пишут по теме?"})
+        return insight, response
+
+    insight, response = asyncio.run(go())
+    texts = [c["text"] for c in insight["what_happened"]]
+    assert "Компании обсуждают кредиты." in texts
+    assert "Эта публикация подтверждает ставку 14%." not in texts
+    assert RELATED_NEWS_NOTE in insight["limitations"]
+    assert response["claims"][0]["sources"] == ["news:8"]
+    for prompt in (agent_mod.DRAFT_SYSTEM, agent_mod.CHAT_SYSTEM):
+        user = next(u for s, u in llm.prompts if s == prompt[:30])
+        assert "[news:8]" in user and "Размер ставки в этой публикации не указан." in user
+        assert RELATED_NEWS_NOTE in user
+        assert "[news:999]" not in user
+        assert user.count("Дополнительная публикация по теме.") == 1
+
+
+@pytest.mark.parametrize("field", ["title", "summary", "body"])
+def test_manual_warning_without_flag_is_unverified(field):
+    sources = Sources()
+    sources.news({**NEWS, field: MANUAL_NEWS_NOTE + " " + NEWS[field], "url": "https://example.org/statement"})
+    assert sources.unverified == {"news:7"}
+    claim = check_claim({"text": "Ставка 14%.", "kind": "fact", "sources": ["news:7"]}, sources, "what_happened")
+    assert claim["kind"] == "model"
+    assert sources.text["news:7"].startswith(MANUAL_NEWS_NOTE)
+    assert "ссылка не загружалась" in sources.text["news:7"]
+
+
+def test_manual_context_reaches_llm(setup, monkeypatch):
+    a, llm, _, log_steps = setup
+    manual = {**NEWS, "body": MANUAL_NEWS_NOTE + " " + NEWS["body"]}
+    client = tool_api(log_steps, news=manual)
+    monkeypatch.setattr(agent_mod, "Tools", lambda access: Tools(access, client))
+
+    async def go():
+        async def emit(_):
+            pass
+        insight = await a.insight(REQ, emit)
+        await a.chat({**REQ, "insight": insight, "question": "Что следует из моего описания?"})
+        return insight
+
+    insight = asyncio.run(go())
+    assert MANUAL_NEWS_NOTE in insight["limitations"]
+    assert all(c["kind"] == "model" for c in insight["what_happened"])
+    plan = next(u for s, u in llm.prompts if s == agent_mod.PLAN_SYSTEM[:30])
+    draft = next(u for s, u in llm.prompts if s == agent_mod.DRAFT_SYSTEM[:30])
+    assert MANUAL_NEWS_NOTE in plan and MANUAL_NEWS_NOTE in draft
+    assert "Если исходить из вашего описания" in draft
+    chat = next(u for s, u in llm.prompts if s == agent_mod.CHAT_SYSTEM[:30])
+    assert MANUAL_NEWS_NOTE in chat and "Если исходить из вашего описания" in chat
+
+
+def test_related_tool_failure_is_not_silenced(setup, monkeypatch):
+    a, _, _, _ = setup
+
+    async def get(self, name, **params):
+        if name == "related_news":
+            raise agent_mod.ToolError("tool related_news: status 403")
+        return {"news": NEWS, "company_profile": PROFILE, "relevance": RELEVANCE}[name]
+
+    monkeypatch.setattr(Tools, "get", get)
+
+    async def emit(_):
+        pass
+
+    with pytest.raises(AgentError, match="related_news.*403"):
+        asyncio.run(a.insight(REQ, emit))

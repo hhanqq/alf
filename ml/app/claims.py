@@ -30,20 +30,58 @@ def num(v: float) -> str:
     return f"{v:g}".replace(".", ",")
 
 
+MANUAL_NEWS_NOTE = "Сведения введены пользователем; внешняя проверка не выполнена."
+RELATED_NEWS_NOTE = ("Связанные публикации найдены по смысловой близости. "
+                     "Их совпадение по теме не подтверждает каждое утверждение основной новости.")
+
+
+def unverified_news(n: dict) -> bool:
+    """Распознаёт происхождение ввода, включая предупреждение старого ToolNews без отдельного флага."""
+    if n.get("is_manual") is True or n.get("source_id") == "manual":
+        return True
+    if (n.get("enrichment") or {}).get("model") == "manual-input":
+        return True
+    if str(n.get("url") or "").startswith("urn:manual-event:"):
+        return True
+    provenance = n.get("provenance")
+    if isinstance(provenance, dict):
+        provenance = provenance.get("kind") or provenance.get("type")
+    if provenance in ("manual", "manual-input", "user_input", "unverified"):
+        return True
+    text = "\n".join(str(n.get(k) or "") for k in ("title", "summary", "body", "source")).lower()
+    return n.get("source") == "manual" or any(marker in text for marker in (
+        "введены пользователем", "добавлен пользователем", "добавлено пользователем", "добавлено вами",
+        "внешняя проверка не выполнена"))
+
+
 class Sources:
     """Реестр ссылок запуска: ref → текст источника."""
 
     def __init__(self):
         self.text: dict[str, str] = {}
         self.stale: dict[str, str] = {}  # chunk ref → название устаревшего документа
+        self.unverified: set[str] = set()
+        self.related: set[str] = set()
 
     def add(self, ref: str, text: str) -> None:
         if ref:
             self.text[ref] = text
 
-    def news(self, n: dict) -> None:
+    def news(self, n: dict, *, related: bool = False) -> None:
         body = (n.get("body") or "").strip()
-        parts = [n.get("title") or "", n.get("summary") or "", body[:6000]]
+        parts = []
+        if unverified_news(n):
+            self.unverified.add(n["ref"])
+            parts.append(MANUAL_NEWS_NOTE + " Рассматривайте описание как допущение пользователя, а не установленный факт.")
+        if related:
+            self.related.add(n["ref"])
+            parts.append("Дополнительная публикация по теме. " + RELATED_NEWS_NOTE)
+        metadata = "; ".join(str(n[k]) for k in ("source", "published_at") if n.get(k))
+        if metadata:
+            parts.append(metadata)
+        if n["ref"] in self.unverified and (n.get("source_url") or n.get("url")):
+            parts.append("Указанная пользователем ссылка не загружалась и сама по себе не подтверждает описание.")
+        parts.extend([n.get("title") or "", n.get("summary") or "", body[:6000]])
         self.add(n["ref"], "\n".join(p for p in parts if p))
 
     def profile(self, p: dict) -> None:
@@ -129,6 +167,9 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
             kind = "model"  # факт со ссылкой только на профиль — по сути вывод о компании
         else:
             return None, f"{kind} без ссылки " + "/".join(KIND_PREFIXES[kind])
+    if kind == "fact" and not any(r.startswith(KIND_PREFIXES["fact"]) and r not in sources.unverified
+                                  for r in refs):
+        kind = "model"  # непроверенный ввод пользователя не становится фактом из-за наличия news:ref
     out = {"text": c["text"].strip(), "kind": kind, "sources": refs}
     if block == "actions" and c.get("product") in PRODUCTS:
         out["product"] = c["product"]

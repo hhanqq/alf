@@ -26,6 +26,8 @@ func (a Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespo
 	t.logStep(ctx, mlapi.LogStep{Kind: "plan", Title: "Вопрос пользователя", Detail: req.Question, Model: stubModel})
 
 	switch {
+	case reportQuestion(q):
+		return insightReport(ctx, t, req)
 	case containsAny(q, "курс", "валют", "юан", "доллар", "евро"):
 		indicator := "usd_rub"
 		switch {
@@ -113,6 +115,9 @@ func (a Agent) Chat(ctx context.Context, req mlapi.ChatRequest) (mlapi.ChatRespo
 		resp.Answer = "Вывод опирается на новость, признаки вашей компании и материалы Альфа-Банка. Источники: " + strings.Join(parts, "; ") + "."
 
 	default:
+		if len(req.Insight.WhatHappened) > 0 {
+			return insightReport(ctx, t, req)
+		}
 		chunks, err := a.Search.Find(ctx, t, req.Question, "", 2)
 		if err != nil {
 			return resp, err

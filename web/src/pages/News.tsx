@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Input } from '@alfalab/core-components/input';
 import { FilterMIcon } from '@alfalab/icons-glyph/FilterMIcon';
@@ -7,58 +7,93 @@ import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { useSession } from '../App';
 import { SelectField } from '../components/SelectField';
-import { InsightPanel } from '../components/InsightPanel';
-import { SourceLogo } from '../components/SourceLogo';
+import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { EVENT_TYPES, fmtDateTime } from '../format';
 import { FeedItem } from '../api';
+import {parseBriefingRange,inBriefingRange} from '../components/HomeGreeting';
+import {NewsSectionNav} from '../components/NewsSectionNav';
+import {CountBadge} from '../components/CountBadge';
+import {useNewsNavigation} from '../components/useNewsNavigation';
+import {assistantHref} from '../news-navigation';
 
-export function News({storyId,initialFilter='all',initialTopic='all',savedOnly=false}:{storyId?:number;initialFilter?:string;initialTopic?:string;savedOnly?:boolean}) {
-    const {feed,savedIds,toggleSaved}=useSession();
-    const [filter,setFilter]=useState(initialFilter);const [query,setQuery]=useState('');const [period,setPeriod]=useState('all');const [topic,setTopic]=useState(initialTopic);const [grouping,setGrouping]=useState('topic');const [expanded,setExpanded]=useState<Record<string,boolean>>({});const searchId=useId();
-    useEffect(()=>{setFilter(initialFilter);},[initialFilter]);
-    useEffect(()=>{setTopic(initialTopic);},[initialTopic]);
+function sectionFor(item:FeedItem,grouping:'topic'|'date') {
+    if(grouping==='topic'){const type=EVENT_TYPES[item.event_type]?item.event_type:'other';return {id:`topic:${type}`,title:EVENT_TYPES[type]??'Другие события'};}
+    const date=new Date(item.published_at);
+    return Number.isFinite(date.getTime())?{id:`date:${new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'}).format(date)}`,title:date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}:{id:'date:unknown',title:'Дата не указана'};
+}
+function missingSectionTitle(id:string){
+    if(id.startsWith('topic:'))return EVENT_TYPES[id.slice(6)]??'Выбранная тема';
+    const date=id.startsWith('date:')?new Date(`${id.slice(5)}T12:00:00`):undefined;
+    return date&&Number.isFinite(date.getTime())?date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'Выбранный раздел';
+}
+
+export function News({initialFilter='all',initialTopic='all',savedOnly=false,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedOnly?:boolean;briefingQuery?:string}) {
+    const {me,feed,savedIds,toggleSaved}=useSession();
+    const searchId=useId(),resultsTitleId=useId();
+    const resultsTitle=useRef<HTMLHeadingElement>(null),resultsList=useRef<HTMLDivElement>(null);
     const [filtersOpen,setFiltersOpen]=useState(false);
+    const briefingRange=useMemo(()=>parseBriefingRange(briefingQuery),[briefingQuery]);
+    const briefingTitle=briefingRange?.kind==='overnight'?'Новости за ночь':briefingRange?.kind==='returning'?'Новое с прошлого визита':'Новости за сегодня';
+    const scope=`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${savedOnly?'saved':'news'}:${new URLSearchParams(briefingQuery).toString()||'all'}`;
+    const {navigation,change}=useNewsNavigation(scope,initialFilter,initialTopic);
+    const [filter,setFilter]=useState(navigation.filter),[query,setQuery]=useState(navigation.query),[period,setPeriod]=useState(navigation.period),[topic,setTopic]=useState(navigation.topic);
+    const {grouping,limit}=navigation;
+    useEffect(()=>{if(navigation.filter!==filter||navigation.query!==query||navigation.period!==period||navigation.topic!==topic)change({filter,query,period,topic});},[filter,query,period,topic,navigation.scope]);
     const filtersId=useId();
-    const activeFilters=Number(filter!=='all')+Number(period!=='all')+Number(topic!=='all');
-    const resetFilters=()=>{setQuery('');setTopic('all');setPeriod('all');setFilter('all');};
-    const selected=feed.find(item=>item.story_id===storyId);
+    const activeFilters=Number(filter!=='all')+Number(period!=='all')+Number(topic!=='all')+Number(Boolean(briefingRange));
+    const clearFullSelection=()=>{try{sessionStorage.removeItem(`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:news:all`);}catch{/* Optional memory. */}};
+    const resetFilters=()=>{setQuery('');setTopic('all');setPeriod('all');setFilter('all');change({section:'all',limit:8});if(briefingRange){clearFullSelection();window.location.hash='#/news';}};
     const topics=Array.from(new Set(feed.map(item=>item.event_type)));
     const savedEmpty=savedOnly&&!feed.some(item=>savedIds.includes(item.story_id));
-    const visible=useMemo(()=>feed.filter(item=>{
+    const candidates=useMemo(()=>[...new Map(feed.map(item=>[item.story_id,item])).values()].filter(item=>(!briefingRange||inBriefingRange(item,briefingRange))&&(!savedOnly||savedIds.includes(item.story_id))&&(topic==='all'||item.event_type===topic)),[feed,savedIds,savedOnly,topic,briefingRange]);
+    const visible=useMemo(()=>candidates.filter(item=>{
         const timestamp=Date.parse(item.published_at);const limit=period==='week'?7:30;
-        return (!savedOnly||savedIds.includes(item.story_id)) && (filter==='all'||(filter==='ready'?Boolean(item.insight_id):!item.insight_id)) && (topic==='all'||item.event_type===topic) && (`${item.title} ${item.summary} ${item.source}`.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))) && (period==='all'||(timestamp<=Date.now()&&timestamp>=Date.now()-limit*86400000));
-    }),[feed,savedIds,savedOnly,filter,query,period,topic]);
+        return (filter==='all'||(filter==='ready'?Boolean(item.insight_id):!item.insight_id)) && (`${item.title} ${item.summary} ${item.source} ${EVENT_TYPES[item.event_type]??''}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))) && (period==='all'||(timestamp<=Date.now()&&timestamp>=Date.now()-limit*86400000));
+    }),[candidates,filter,query,period]);
     const groups=useMemo(()=>{
-        const entries=new Map<string,FeedItem[]>();
-        const ordered=grouping==='date'?[...visible].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)):visible;
-        for(const item of ordered){const key=grouping==='date'?new Date(item.published_at).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):(EVENT_TYPES[item.event_type]??'Другие события');entries.set(key,[...(entries.get(key)??[]),item]);}
-        return [...entries];
-    },[visible,grouping]);
-    if(storyId){
-        if(!selected)return <div className='u5-empty'><h1>Событие недоступно</h1><p>Его нет в текущей подборке этой компании.</p><Button size={40} href='#/news' view='secondary'>К событиям</Button></div>;
-        return <div className='u5-detail-page'><div className='u5-detail-toolbar'><a href='#/news'>← Все события</a><div><button className='u5-text-button' aria-pressed={savedIds.includes(storyId)} onClick={()=>toggleSaved(storyId)}><BookOpenCheckMIcon/>{savedIds.includes(storyId)?'Сохранено':'Сохранить'}</button><button className='u5-text-button u5-event-question-jump' onClick={() => { const input = document.querySelector<HTMLInputElement>('.detail-assistant input'); input?.scrollIntoView({block:'center'}); input?.focus({preventScroll:true}); }}>Задать вопрос</button></div></div><InsightPanel key={storyId} item={selected}/></div>;
-    }
+        const entries=new Map<string,{id:string;title:string;items:FeedItem[]}>(),matches=new Set(visible.map(item=>item.story_id));
+        const ordered=grouping==='date'?[...candidates].sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0)):candidates;
+        for(const item of ordered){const section=sectionFor(item,grouping);if(!entries.has(section.id))entries.set(section.id,{...section,items:[]});if(matches.has(item.story_id))entries.get(section.id)!.items.push(item);}
+        return [...entries.values()];
+    },[candidates,visible,grouping]);
+    const active=navigation.section==='all'?undefined:groups.find(group=>group.id===navigation.section)??{id:navigation.section,title:missingSectionTitle(navigation.section),items:[] as FeedItem[]};
+    const sections=groups.filter(group=>group.items.length||group.id===active?.id).map(group=>({id:group.id,title:group.title,count:group.items.length}));
+    if(active&&!sections.some(section=>section.id===active.id))sections.push({id:active.id,title:active.title,count:0});
+    const selectedItems=active?active.items:grouping==='date'?[...visible].sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0)):visible;
+    const returnTo=savedOnly?'#/saved':`#/news${briefingQuery?`?${briefingQuery}`:''}`;
+    const chooseSection=(id:string)=>{
+        change({section:id,limit:8});
+        requestAnimationFrame(()=>{const title=resultsTitle.current;title?.focus({preventScroll:true});if(title&&(title.getBoundingClientRect().top<100||title.getBoundingClientRect().top>window.innerHeight-120))title.scrollIntoView({block:'start'});});
+    };
+    const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':'Новости, отобранные для вашей компании'}</p></div><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></header>
+        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':briefingRange?briefingTitle:'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':briefingRange?`Публикации в вашей подборке с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:'Новости, отобранные для вашей компании'}</p>{briefingRange&&<a className='u5-news-range-reset' href='#/news' onClick={clearFullSelection}>Вся подборка</a>}</div><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></header>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>
                     <Button view='secondary' size={40} leftAddons={<FilterMIcon/>} aria-expanded={filtersOpen} aria-controls={filtersId} onClick={()=>setFiltersOpen(value=>!value)}>Фильтры{activeFilters>0&&<span className='u5-news-filter-count'>{activeFilters}</span>}</Button>
-                    <label className='u5-news-grouping'>Группировать <SelectField aria-label='Группировать события' value={grouping} onChange={event=>setGrouping(event.target.value)}><option value='topic'>По темам</option><option value='date'>По дате</option></SelectField></label>
+                    <label className='u5-news-grouping'><span className='u5-news-grouping-caption'>Разделы</span><SelectField aria-label='Группировать события' value={grouping} onChange={event=>change({grouping:event.target.value==='date'?'date':'topic',section:'all',limit:8})}><option value='topic'>По темам</option><option value='date'>По датам</option></SelectField></label>
                 </div>
-                <div className='u5-news-search'><label className='sr-only' htmlFor={searchId}>Поиск по событиям</label><Input id={searchId} size={40} block placeholder='Событие, тема или источник' value={query} onChange={(_,payload)=>setQuery(payload.value)} leftAddons={<MagnifierMIcon/>}/></div>
+                <div className='u5-news-search'><label className='sr-only' htmlFor={searchId}>Поиск по событиям</label><Input id={searchId} size={40} block placeholder='Событие, тема или источник' value={query} onChange={(_,payload)=>{setQuery(payload.value);change({section:'all',limit:8});}} leftAddons={<MagnifierMIcon/>}/></div>
             </div>
             <div id={filtersId} className='u5-news-filter-panel' hidden={!filtersOpen}>
                 <label><span>Статус разбора</span><SelectField surface='white' aria-label='Статус разбора' value={filter} onChange={event=>setFilter(event.target.value)}><option value='all'>Все</option><option value='new'>Без разбора</option><option value='ready'>Готовые разборы</option></SelectField></label>
-                <label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Вся подборка</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>
-                <label><span>Тема события</span><SelectField surface='white' aria-label='Тема события' value={topic} onChange={event=>setTopic(event.target.value)}><option value='all'>Все темы</option>{topics.map(type=><option key={type} value={type}>{EVENT_TYPES[type]??type}</option>)}</SelectField></label>
+                {briefingRange?<div className='u5-news-range-field'><span>Период публикаций</span><strong>{briefingTitle}</strong></div>:<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Вся подборка</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>}
+                <label><span>Тема события</span><SelectField surface='white' aria-label='Тема события' value={topic} onChange={event=>{setTopic(event.target.value);change({section:'all',limit:8});}}><option value='all'>Все темы</option>{topics.map(type=><option key={type} value={type}>{EVENT_TYPES[type]??type}</option>)}</SelectField></label>
                 {(activeFilters>0||query)&&<Button size={40} view='text' onClick={resetFilters}>Сбросить фильтры</Button>}
             </div>
         </section>
-        <div className='u5-news-results-summary'><output className='u5-news-selection-count' aria-live='polite' aria-atomic='true'><strong>{visible.length}</strong><span>в подборке</span></output></div>
-        <div className='u5-news-groups'>{groups.map(([name,items])=><section className='u5-news-group' key={name} aria-label={name}><header><h2>{name}</h2><span className='u5-count'>{items.length}</span></header><div>{(expanded[name]?items:items.slice(0,4)).map(item=><article key={item.story_id} className='u5-news-row'>
-            <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={36}/><div className='u5-news-row-content'><div className='u5-news-meta'><span>{item.source}</span><time>{fmtDateTime(item.published_at)}</time>{item.insight_id&&<span className='u5-ready'>Разбор готов</span>}</div><a className='u5-news-title' href={`#/news/${item.story_id}`}>{item.title}</a>{item.sources>1&&<span className='u5-story-count'>{item.sources} публикаций в сюжете</span>}</div><div className='u5-news-row-actions'><button className='u5-save-icon' aria-label={savedIds.includes(item.story_id)?'Убрать из сохранённого':'Сохранить событие'} aria-pressed={savedIds.includes(item.story_id)} onClick={()=>toggleSaved(item.story_id)}><BookOpenCheckMIcon/></button><a href={`#/news/${item.story_id}`} aria-label={`${item.insight_id?'Открыть разбор':'Разобрать'}: ${item.title}`}><span>{item.insight_id?'Открыть':'Разобрать'}</span><ChevronRightMIcon/></a></div>
-        </article>)}</div>{items.length>4&&<button className='u5-group-more' aria-expanded={Boolean(expanded[name])} onClick={()=>setExpanded(previous=>({...previous,[name]:!previous[name]}))}>{expanded[name]?'Свернуть':`Ещё ${items.length-4}`}</button>}</section>)}</div>
-        {!visible.length&&<section className='u5-empty'><img src='/assets/ui5/compass-object.png' alt='' width='125' height='125'/><h2>{savedEmpty?'Здесь будет важное для вас':'Событий с такими условиями нет'}</h2><p>{savedEmpty?'Сохраняйте события, чтобы вернуться к ним позже.':'Попробуйте другой период, тему или поисковый запрос.'}</p>{savedEmpty?<Button view='secondary' size={40} href='#/news'>Перейти к событиям</Button>:<Button view='secondary' size={40} onClick={resetFilters}>Сбросить фильтры</Button>}</section>}
+        {(visible.length>0||active)&&<div className='news-explorer'>
+            <NewsSectionNav sections={sections} value={active?.id??'all'} onChange={chooseSection} label={grouping==='topic'?'Темы':'Даты'} allLabel={grouping==='topic'?'Все события':'Все даты'}/>
+            <section className='u5-news-group news-explorer-panel' aria-labelledby={resultsTitleId}>
+                <header><h2 ref={resultsTitle} id={resultsTitleId} tabIndex={-1}>{active?.title??(query.trim()?'Результаты поиска':'Все события')}</h2>{active&&<CountBadge value={selectedItems.length}/>}<span className='news-explorer-order'>{grouping==='date'?'Сначала новые':'По значимости'}</span></header>
+                <div ref={resultsList}>{selectedItems.slice(0,limit).map(item=><article key={item.story_id} className='u5-news-row'>
+                    <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={32}/><div className='u5-news-row-content'><div className='u5-news-meta'><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}</span><time dateTime={Number.isFinite(Date.parse(item.published_at))?item.published_at:undefined}>{item.is_manual?'Добавлено ':''}{Number.isFinite(Date.parse(item.published_at))?fmtDateTime(item.published_at):'Дата не указана'}</time>{item.insight_id&&<span className='u5-ready'>Разбор готов</span>}</div><a className='u5-news-title' href={assistantHref(item.story_id,returnTo)}>{item.title}</a><div className='news-event-context'>{!active&&<span>{EVENT_TYPES[item.event_type]??'Другие события'}</span>}{item.sources>1&&<span>{item.sources} публикаций в сюжете</span>}</div></div><div className='u5-news-row-actions'><button className='u5-save-icon' aria-label={savedIds.includes(item.story_id)?'Убрать из сохранённого':'Сохранить событие'} aria-pressed={savedIds.includes(item.story_id)} onClick={()=>toggleSaved(item.story_id)}><BookOpenCheckMIcon/></button><a href={assistantHref(item.story_id,returnTo)} aria-label={`${item.insight_id?'Открыть разбор':'Разобрать'}: ${item.title}`}><span>{item.insight_id?'Открыть':'Разобрать'}</span><ChevronRightMIcon/></a></div>
+                </article>)}</div>
+                {!selectedItems.length&&<div className='news-section-empty'><h3>{savedOnly?'В этом разделе нет сохранённых событий':'В этом разделе нет подходящих событий'}</h3><p>{visible.length?'В других разделах есть результаты с выбранными фильтрами.':savedOnly?'Других сохранённых событий с этими условиями нет.':'Других событий с этими условиями нет.'}</p><Button size={40} view='secondary' onClick={()=>chooseSection('all')}>Показать все разделы</Button></div>}
+                {selectedItems.length>limit&&<div className='news-explorer-more'><Button view='secondary' size={40} onClick={showMore}>Показать ещё {Math.min(8,selectedItems.length-limit)}</Button></div>}
+            </section>
+        </div>}
+        {!visible.length&&!active&&<section className='u5-empty'><img src='/assets/ui5/compass-object.png' alt='' width='125' height='125'/><h2>{savedEmpty?'Здесь будет важное для вас':'Событий с такими условиями нет'}</h2><p>{savedEmpty?'Сохраняйте события, чтобы вернуться к ним позже.':'Попробуйте другой период, тему или поисковый запрос.'}</p>{savedEmpty?<Button view='secondary' size={40} href='#/news'>Перейти к событиям</Button>:<Button view='secondary' size={40} onClick={resetFilters}>Сбросить фильтры</Button>}</section>}
     </div>;
 }

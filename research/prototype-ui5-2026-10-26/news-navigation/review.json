@@ -1,0 +1,18 @@
+{
+  "reviewer": "news_sections_review",
+  "initialDisposition": "fix",
+  "findings": [
+    {
+      "id": "P2-empty-selected-section",
+      "status": "resolved",
+      "evidence": "Удаление последнего saved события темы сохраняет её с0и пустой панелью"
+    },
+    {
+      "id": "P2-origin-return",
+      "status": "resolved",
+      "evidence": "news/saved/briefing from-to и Новый чат сохраняют внутренний origin; внешний URL отвергнут"
+    }
+  ],
+  "verdict": "ship по двум указанным исправлениям",
+  "scope": "Read-only код/сохранённые снимки/протокол; reviewer не запускал браузер повторно"
+}

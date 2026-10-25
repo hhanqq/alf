@@ -13,6 +13,8 @@ import './layout-refinement.css';
 import './content-scanability.css';
 import './assistant-layout.css';
 import './news-controls.css';
+import './manual-events.css';
+import './event-workspace.css';
 
 createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

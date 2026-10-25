@@ -27,8 +27,9 @@ import (
 )
 
 type Config struct {
-	Secret       string // подпись cookie и токенов запусков
-	ToolsBaseURL string // адрес Tool API, по которому ML обращается к backend
+	IgnoreStubCache bool   // при настоящем ML старые rules-stub разборы не считаются готовыми
+	Secret          string // подпись cookie и токенов запусков
+	ToolsBaseURL    string // адрес Tool API, по которому ML обращается к backend
 }
 
 type Server struct {
@@ -92,6 +93,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/me", user(s.me))
 	mux.HandleFunc("GET /api/profile", user(s.profile))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
+	mux.HandleFunc("POST /api/news/research", user(s.researchNews))
+	mux.HandleFunc("POST /api/news/research/{id}/select", user(s.selectResearchNews))
+	mux.HandleFunc("GET /api/manual-events", user(s.manualEvents))
+	mux.HandleFunc("POST /api/manual-events", user(s.createManualEvent))
 	mux.HandleFunc("GET /api/stories/{id}", user(s.story))
 	mux.HandleFunc("POST /api/stories/{id}/insight", user(s.generateInsight))
 	mux.HandleFunc("GET /api/insights/{id}", user(s.getInsight))

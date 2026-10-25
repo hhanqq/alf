@@ -57,7 +57,11 @@ func TimeoutsFromEnv() (Timeouts, error) {
 	return t, nil
 }
 
-func NewClient(url string, t Timeouts) *Client {
+func NewClient(url string, configured ...Timeouts) *Client {
+	t := DefaultTimeouts()
+	if len(configured) > 0 {
+		t = configured[0]
+	}
 	// Таймаут задаёт контекст запроса, а не http.Client: агент отдаёт SSE-поток, и его нельзя обрывать по общему лимиту.
 	return &Client{url: strings.TrimSuffix(url, "/"), http: &http.Client{}, timeouts: t}
 }

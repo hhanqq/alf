@@ -1,0 +1,48 @@
+{
+  "measurements": [
+    {
+      "width": 1920,
+      "beside": true,
+      "priorityHeight": 465.234375,
+      "backdropHeight": 465.234375,
+      "gaugeWidth": 232
+    },
+    {
+      "width": 1440,
+      "beside": true,
+      "priorityHeight": 513.234375,
+      "backdropHeight": 513.234375,
+      "gaugeWidth": 232
+    },
+    {
+      "width": 1100,
+      "beside": true,
+      "priorityHeight": 509.234375,
+      "backdropHeight": 509.234375,
+      "gaugeWidth": 232
+    },
+    {
+      "width": 768,
+      "beside": false,
+      "priorityHeight": 509.234375,
+      "backdropHeight": 471,
+      "gaugeWidth": 320
+    },
+    {
+      "width": 390,
+      "beside": false,
+      "priorityHeight": 621.234375,
+      "backdropHeight": 434.25,
+      "gaugeWidth": 280
+    },
+    {
+      "width": 320,
+      "beside": false,
+      "priorityHeight": 783.234375,
+      "backdropHeight": 416.046875,
+      "gaugeWidth": 248
+    }
+  ],
+  "detailsOpenEqualHeight": true,
+  "errors": []
+}

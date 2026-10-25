@@ -124,6 +124,7 @@ func (s *Server) companyFeatures(ctx context.Context, companyID string) (profile
 }
 
 type feedItem struct {
+	IsManual    bool                `json:"is_manual,omitempty"`
 	StoryID     int64               `json:"story_id"`
 	NewsID      int64               `json:"news_id"`
 	Title       string              `json:"title"`
@@ -143,19 +144,21 @@ type feedItem struct {
 func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 	limit := queryInt(r, "limit", 20, 100)
 	rows, err := s.db.Query(r.Context(), `
-		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, n.url,
+		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
 			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
 			e.factors, coalesce(e.event_type, ''),
-			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id),
+			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id), m.story_id IS NOT NULL,
 			(SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = f.company_id
 			 WHERE i.story_id = f.story_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
+			 AND (NOT $4::boolean OR i.model <> 'rules-stub')
 			 ORDER BY i.id DESC LIMIT 1)
 		FROM feed_items f
 		JOIN news n ON n.id = f.news_id
 		JOIN sources src ON src.id = n.source_id
 		JOIN news_enrichment e ON e.news_id = n.id
-		WHERE f.company_id = $1 AND f.user_role = $2
-		ORDER BY f.score DESC LIMIT $3`, u.CompanyID, u.Role, limit)
+		LEFT JOIN manual_events m ON m.story_id=f.story_id
+		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
+		ORDER BY f.score DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -166,7 +169,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			raw []byte
 		)
 		err := row.Scan(&it.StoryID, &it.NewsID, &it.Title, &it.Summary, &it.Source, &it.SourceID, &it.URL,
-			&it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.InsightID)
+			&it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.IsManual, &it.InsightID)
 		if err == nil {
 			err = json.Unmarshal(raw, &it.Relevance)
 		}
@@ -196,9 +199,10 @@ func (s *Server) story(w http.ResponseWriter, r *http.Request, u User) {
 		return
 	}
 	rows, err := s.db.Query(r.Context(), `
-		SELECT n.id, n.title, coalesce(n.summary, ''), src.name, n.url, coalesce(n.published_at, n.fetched_at)
+		SELECT n.id, n.title, coalesce(n.summary, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END, coalesce(n.published_at, n.fetched_at)
 		FROM news n JOIN sources src ON src.id = n.source_id
-		WHERE n.story_id = $1 ORDER BY n.published_at`, id)
+		LEFT JOIN manual_events m ON m.story_id=n.story_id
+		WHERE n.story_id = $1 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3)) ORDER BY n.published_at`, id, u.CompanyID, u.Role)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -210,6 +214,10 @@ func (s *Server) story(w http.ResponseWriter, r *http.Request, u User) {
 	})
 	if err != nil {
 		s.serverError(w, r, err)
+		return
+	}
+	if len(list) == 0 {
+		httpError(w, http.StatusNotFound, "Событие недоступно")
 		return
 	}
 	writeJSON(w, map[string]any{"story_id": id, "news": list})

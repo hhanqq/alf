@@ -32,8 +32,9 @@ export function getSourceBrand({ source, sourceId, url }: Pick<SourceLogoProps, 
     const id = sourceId?.toLowerCase() ?? '';
     const name = source.trim().toLowerCase();
     if (id === 'demo' || /^демо(?:$|[-\s—])/iu.test(name) || name.includes('синтетическ') || url?.startsWith('demo:')) {
-        return { key: 'demo', name: 'Демо-источник', file: null };
+        return { key: 'demo', name: 'Публикация', file: null };
     }
+    if (id === 'manual' || id.startsWith('manual:')) return {key:'manual',name:source.trim()||'Добавлено вами',file:null};
     const keys = Object.keys(BRANDS) as BrandKey[];
     const byId = id === 'alfa' || id.startsWith('alfa-') ? 'alfabank' : keys.find((key) => id === key || id.startsWith(`${key}-`));
     let hostname = '';
@@ -47,17 +48,23 @@ export function getSourceBrand({ source, sourceId, url }: Pick<SourceLogoProps, 
     return key ? { key, ...BRANDS[key] } : { key: 'unknown', name: source.trim() || 'Источник', file: null };
 }
 
+/** Keep the original publisher label unless its identity is unavailable. */
+export function displaySourceName(source: Pick<SourceLogoProps, 'source' | 'sourceId' | 'url'>) {
+    return getSourceBrand(source).key === 'demo' ? 'Публикация' : source.source.trim() || 'Источник';
+}
+
 /** Local publisher assets; a missing logo falls back to initials, with no third-party request. */
 export function SourceLogo({ source, sourceId, url, size = 40, className = '' }: SourceLogoProps) {
     const brand = getSourceBrand({ source, sourceId, url });
     const [failedFile, setFailedFile] = useState<string | null>(null);
     const file = brand.file && brand.file !== failedFile ? `/assets/sources/${brand.file}` : null;
-    const initials = brand.key === 'demo' ? 'Демо' : brand.name.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+    const initials = brand.name.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
     return (
         <span className={`source-logo source-logo--${brand.key} ${className}`.trim()}
             style={{ '--source-logo-size': `${size}px` } as CSSProperties}
             role='img' aria-label={brand.name} title={brand.name}>
             {brand.key === 'alfabank' ? <AlfaBankLogoMIcon aria-hidden='true' />
+                : brand.key === 'demo' ? <svg viewBox='0 0 24 24' width='65%' height='65%' fill='none' stroke='currentColor' strokeWidth='1.5' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true' focusable='false'><path d='M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Z'/><path d='M14 3v5h5M9 12h6m-6 4h6'/></svg>
                 : file ? <img src={file} alt='' width={size} height={size} decoding='async' onError={() => setFailedFile(brand.file)} />
                 : <span className='source-logo__fallback' aria-hidden='true'>{initials || '?'}</span>}
         </span>

@@ -1,0 +1,21 @@
+.news-section-nav{padding:12px;background:#fff;border-radius:16px;min-width:0;font-family:'Alfa Interface Sans',Arial,sans-serif;color:#35313b}
+.news-section-nav>h2{font-size:12px;line-height:18px;font-weight:500;color:#7c7385;margin:4px 10px 12px}
+.news-section-options{display:grid;gap:4px;max-height:calc(100dvh - 180px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d9d1e3 transparent;overscroll-behavior:contain;padding:3px;margin:-3px}
+.news-section-options>button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 10px;min-height:44px;box-sizing:border-box;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;font:inherit;font-size:13px;line-height:20px;cursor:pointer}
+.news-section-options>button>span:first-child{min-width:0;overflow-wrap:anywhere}
+.news-section-options>button:hover{background:#f6f4f8}
+.news-section-options>button[aria-pressed=true]{background:#eee8f5;color:#61477f;font-weight:600}
+.news-section-options .u5-count-badge{flex:none;font-size:11px;min-height:22px;min-width:24px;background:#f0edf4;color:#73687f}
+.news-section-options>button[aria-pressed=true] .u5-count-badge{background:#fff;color:#61477f}
+.news-section-trigger{display:none}
+.news-section-options>button:focus-visible,.news-section-trigger:focus-visible{outline:2px solid #7555a7;outline-offset:1px}
+@media(max-width:1050px){
+ .news-section-nav{padding:0;background:transparent}
+ .news-section-nav>h2{display:none}
+ .news-section-trigger{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:12px 14px;box-sizing:border-box;border:0;border-radius:12px;background:#fff;text-align:left;color:#493b5a;font:inherit;font-size:14px;line-height:20px;font-weight:500;cursor:pointer}
+ .news-section-trigger>span:first-child{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+ .news-section-trigger>svg{width:16px;height:16px;flex:none}
+ .news-section-nav.is-open .news-section-trigger>svg{transform:rotate(180deg)}
+ .news-section-options{display:none;max-height:320px;background:#fff;border-radius:12px;padding:8px;margin:8px 0 0}
+ .news-section-nav.is-open .news-section-options{display:grid}
+}
