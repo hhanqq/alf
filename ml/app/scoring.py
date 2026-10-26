@@ -36,7 +36,14 @@ ROLE_WEIGHTS = {
 }
 
 MIN_SCORE = 0.22  # порог попадания в ленту
-RECENCY_HALF_LIFE_H = 48.0
+# Свежесть: полураспад 96 ч; первую неделю не ниже 0,7, затем нижняя граница плавно опускается до 0,5 к 30 дням —
+# поздно загруженный старый материал не выглядит свежим (контракт K13). Эксперимент на замороженных ответах модели
+# (scripts/rank_lab.py, 26.10): полураспад 48 ч и граница 0,5 давали nDCG@5 0,443 на основной части эталона, этот
+# вариант — 0,472.
+RECENCY_HALF_LIFE_H = 96.0
+RECENCY_FLOOR = 0.7
+RECENCY_OLD_FLOOR = 0.5
+RECENCY_FLOOR_FROM_H, RECENCY_FLOOR_TO_H = 7 * 24.0, 30 * 24.0
 # Изменение, которое ещё не вступило в силу или вступило недавно, не затухает по дате публикации: окно подготовки
 # открыто (раздел 7.1). Старый материал, загруженный поздно, по-прежнему затухает — по дате публикации.
 UPCOMING_RECENCY = 0.9
@@ -83,6 +90,13 @@ def clamp(x: float) -> float:
 
 def rnd(x: float) -> float:
     return math.floor(x * 1000 + 0.5) / 1000
+
+
+def recency_of(age_h: float) -> float:
+    """Свежесть по возрасту публикации в часах: 1 сразу после публикации, к нижней границе — по полураспаду."""
+    k = min(1.0, max(0.0, (age_h - RECENCY_FLOOR_FROM_H) / (RECENCY_FLOOR_TO_H - RECENCY_FLOOR_FROM_H)))
+    floor = RECENCY_FLOOR + (RECENCY_OLD_FLOOR - RECENCY_FLOOR) * k
+    return floor + (1 - floor) * math.pow(0.5, age_h / RECENCY_HALF_LIFE_H)
 
 
 def position_weight(i: int) -> float:
@@ -278,7 +292,7 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
     importance = 0.6 + 0.4 * clamp(e.get("importance") or 0)
     trust = inp.trust or 1.0
     age_h = max(0.0, (now - inp.published_at).total_seconds() / 3600)
-    recency = 0.5 + 0.5 * math.pow(0.5, age_h / RECENCY_HALF_LIFE_H)  # старые важные события не исчезают совсем
+    recency = recency_of(age_h)  # старые важные события не исчезают совсем
     effective = effective_date(e)
     if effective and inp.published_at.date() <= effective and now.date() <= effective + UPCOMING_AFTER:
         recency = max(recency, UPCOMING_RECENCY)

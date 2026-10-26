@@ -212,7 +212,7 @@ def test_upcoming_change_keeps_window_open():
     upcoming = ScoreInput({**tax, "effective_date": (NOW + timedelta(days=20)).date().isoformat()}, MID, 1.0,
                           NOW - timedelta(days=10))
     b, ok = score(upcoming, software(), "chief_accountant", NOW, SEM)
-    assert plain["components"]["recency"] < 0.55 and b["components"]["recency"] == 0.9 and ok
+    assert plain["components"]["recency"] < 0.75 and b["components"]["recency"] == 0.9 and ok
     assert any("вступает в силу" in r for r in b["reasons"])
     past = ScoreInput({**tax, "effective_date": (NOW - timedelta(days=30)).date().isoformat()}, MID, 1.0,
                       NOW - timedelta(days=40))

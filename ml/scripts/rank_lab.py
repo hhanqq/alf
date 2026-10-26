@@ -102,12 +102,15 @@ class Lab:
         wf, ws, wg, wsem = (v.get("ROLE_WEIGHTS") or S.ROLE_WEIGHTS).get(T.canonical_role(role), S.DEFAULT_WEIGHTS)
         base = wf * c["factor"] + ws * c["sector"] + wg * c["geo"] + wsem * c["semantic"]
         e = self.ranked[nid]["enrichment"]
-        imp_lo = v.get("IMPORTANCE_FLOOR", 0.6)
+        imp_lo = v.get("IMPORTANCE_FLOOR", 0.6)  # как в app/scoring.py
         importance = imp_lo + (1 - imp_lo) * S.clamp(e.get("importance") or 0)
         trust = c["trust"] if v.get("TRUST", True) else 1.0
         age_h = max(0.0, (self.as_of - parse_time(self.news[nid]["published_at"])).total_seconds() / 3600)
-        floor, hl = v.get("RECENCY_FLOOR", 0.5), v.get("RECENCY_HALF_LIFE_H", 48.0)
-        recency = floor + (1 - floor) * math.pow(0.5, age_h / hl) if hl else 1.0
+        if "RECENCY_FLOOR" in v or "RECENCY_HALF_LIFE_H" in v:  # вариант: постоянная граница и свой полураспад
+            floor, hl = v.get("RECENCY_FLOOR", S.RECENCY_FLOOR), v.get("RECENCY_HALF_LIFE_H", S.RECENCY_HALF_LIFE_H)
+            recency = floor + (1 - floor) * math.pow(0.5, age_h / hl) if hl else 1.0
+        else:
+            recency = S.recency_of(age_h)
         total = min(1.0, base * importance * trust * recency)
         if b["link"] == "conditional":
             total *= v.get("CONDITIONAL_PENALTY", 1.0)

@@ -44,8 +44,12 @@ var (
 const (
 	// MinScore — порог попадания в ленту.
 	MinScore = 0.22
-	// recencyHalfLife — через сколько часов свежесть падает вдвое.
-	recencyHalfLife = 48.0
+	// Свежесть (как recency_of в ml/app/scoring.py): полураспад 96 ч; первую неделю не ниже 0,7, затем нижняя
+	// граница плавно опускается до 0,5 к 30 дням — поздно загруженный старый материал не выглядит свежим.
+	recencyHalfLife                    = 96.0
+	recencyFloor                       = 0.7
+	recencyOldFloor                    = 0.5
+	recencyFloorFromH, recencyFloorToH = 7 * 24.0, 30 * 24.0
 	// upcomingRecency — свежесть изменения, которое ещё не вступило в силу или вступило не позже upcomingAfter назад:
 	// окно подготовки открыто, событие не затухает по дате публикации (раздел 7.1).
 	upcomingRecency = 0.9
@@ -267,7 +271,7 @@ func Score(in Input, f profile.Features, role string, now time.Time) (Breakdown,
 	importance := 0.6 + 0.4*clamp(en.Importance)
 	trust := cmp.Or(in.Trust, 1)
 	ageH := max(0, now.Sub(in.PublishedAt).Hours())
-	recency := 0.5 + 0.5*math.Pow(0.5, ageH/recencyHalfLife) // старые важные события не исчезают совсем
+	recency := recencyOf(ageH) // старые важные события не исчезают совсем
 	if eff, err := time.Parse(time.DateOnly, en.EffectiveDate); err == nil {
 		published := in.PublishedAt.UTC().Truncate(24 * time.Hour)
 		today := now.UTC().Truncate(24 * time.Hour)
@@ -296,6 +300,13 @@ func Score(in Input, f profile.Features, role string, now time.Time) (Breakdown,
 
 	b.Link, b.LinkBasis, b.Unknowns = link.result()
 	return b, b.Link != mlapi.LinkNone && b.Score >= MinScore
+}
+
+// recencyOf — свежесть по возрасту публикации в часах.
+func recencyOf(ageH float64) float64 {
+	k := clamp((ageH - recencyFloorFromH) / (recencyFloorToH - recencyFloorFromH))
+	floor := recencyFloor + (recencyOldFloor-recencyFloor)*k
+	return floor + (1-floor)*math.Pow(0.5, ageH/recencyHalfLife)
 }
 
 // exposureParts — вес фактора по основаниям: предметные (ОКВЭД, продукты, платежи, персонал), ФТС, общие.
