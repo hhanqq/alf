@@ -49,6 +49,7 @@ type Server struct {
 	stopBg context.CancelFunc
 	runs   runRegistry
 	home   homePreparation
+	parsed parsedDomains
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {

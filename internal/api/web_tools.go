@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -120,7 +122,13 @@ func (s *Server) toolWebSearch(r *http.Request, rn run) (any, error) {
 	}
 	// Запрос уходит внешнему провайдеру: журнал позволяет проверить, что в нём нет закрытых данных компании.
 	s.log.Info("web search", "run", rn.ID, "company", rn.CompanyID, "query", q, "period", period)
-	results, err := s.cfg.Web.Search.Search(ctx, websearch.Query{Text: q, Period: period, Limit: 10})
+	// Источники, которые и так собираются по RSS, исключаются: их публикации уже есть в корпусе и находятся
+	// поиском по нему, а веб-поиск нужен для того, чего в корпусе нет.
+	exclude, err := s.parsed.get(ctx, s)
+	if err != nil {
+		s.log.Warn("parsed domains", "err", err)
+	}
+	results, err := s.cfg.Web.Search.Search(ctx, websearch.Query{Text: q, Period: period, Limit: 10, Exclude: exclude})
 	status, toolErr := webStatus(err)
 	s.finishWebRequest(ctx, reqID, status, results, err)
 	if toolErr != nil {
@@ -344,4 +352,46 @@ func (s *Server) webSearchStats(ctx context.Context, runID int64) (ok, limited, 
 	err = s.db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='ok'), count(*) FILTER (WHERE status IN ('limit','quota')), count(*) FILTER (WHERE status='error')
         FROM web_requests WHERE run_id=$1 AND kind='search'`, runID).Scan(&ok, &limited, &failed)
 	return ok, limited, failed, err
+}
+
+// parsedDomainsTTL — как часто перечитывать список источников: collector меняет его только при старте.
+const parsedDomainsTTL = 10 * time.Minute
+
+// parsedDomains — зарегистрированные домены включённых RSS-источников, самые частые первыми; кэш на parsedDomainsTTL.
+type parsedDomains struct {
+	mu      sync.Mutex
+	at      time.Time
+	domains []string
+}
+
+func (p *parsedDomains) get(ctx context.Context, s *Server) ([]string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.domains != nil && time.Since(p.at) < parsedDomainsTTL {
+		return p.domains, nil
+	}
+	// Первыми — источники с наибольшим числом публикаций за 30 дней: они чаще попадают в выдачу, а в запрос
+	// помещается только часть исключений (websearch.WithExclusions).
+	rows, err := s.db.Query(ctx, `SELECT s.url FROM sources s WHERE s.enabled AND s.kind = 'rss'
+		ORDER BY (SELECT count(*) FROM news n WHERE n.source_id = s.id AND n.fetched_at > now() - interval '30 days') DESC,
+			s.trust DESC, s.id`)
+	if err != nil {
+		return p.domains, err
+	}
+	feeds, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return p.domains, err
+	}
+	domains := []string{}
+	for _, feed := range feeds {
+		u, err := url.Parse(feed)
+		if err != nil || u.Hostname() == "" {
+			continue
+		}
+		if d := websearch.RegistrableDomain(u.Hostname()); !slices.Contains(domains, d) {
+			domains = append(domains, d)
+		}
+	}
+	p.domains, p.at = domains, time.Now()
+	return domains, nil
 }

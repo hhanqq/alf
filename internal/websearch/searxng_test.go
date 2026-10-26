@@ -40,7 +40,7 @@ func TestSearXNG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "categories=general%2Cnews&format=json&language=ru&q=%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%B2%D0%B0%D1%8F+%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0&time_range=week" {
+	if got != "categories=general&format=json&language=ru&q=%D0%BA%D0%BB%D1%8E%D1%87%D0%B5%D0%B2%D0%B0%D1%8F+%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0&time_range=week" {
 		t.Fatalf("query %s", got)
 	}
 	if len(res) != 2 || res[0].Title != "Решение по ставке" || res[0].Source != "cbr.ru" || !res[0].PublishedAt.Equal(time.Date(2026, 10, 24, 13, 30, 0, 0, time.UTC)) ||

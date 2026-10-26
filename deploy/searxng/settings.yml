@@ -1,6 +1,16 @@
 # SearXNG для веб-поиска по запросу пользователя (WEB_SEARCH_URL у api). Сервис внутренний, порт наружу
 # не публикуется: к нему обращается только backend. Остальные настройки — значения SearXNG по умолчанию.
-use_default_settings: true
+use_default_settings:
+  engines:
+    # Только Yahoo: Google, DuckDuckGo, Brave и Bing с одного IP быстро упираются в блокировку и капчу.
+    # Yahoo поддерживает -site:, им backend исключает источники, которые уже собираются по RSS.
+    keep_only:
+      - yahoo
+
+engines:
+  # В настройках SearXNG по умолчанию Yahoo выключен: keep_only оставляет его, но не включает.
+  - name: yahoo
+    disabled: false
 
 general:
   instance_name: "alf-search"
