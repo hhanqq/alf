@@ -83,7 +83,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	if c, ok := demo.CompanyByID(u.CompanyID); ok && c.Login == u.Login {
+	// Вход компании и учётка с несколькими компаниями начинают с выбора: компании (если их несколько) и роли.
+	if c, ok := demo.CompanyByID(u.CompanyID); (ok && c.Login == u.Login) || u.Companies > 1 {
 		u.RoleSelected = false
 	}
 	s.setSession(w, u)

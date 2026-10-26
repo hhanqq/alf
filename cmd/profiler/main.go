@@ -45,12 +45,29 @@ var demoUsers = []demoUser{
 	{"realty-cfo", "Финансовый директор", "cfo", "U_99802"},
 }
 
+// groupLogin — демо-учётка с доступом ко всем пяти компаниям: компания выбирается внутри сессии, как роль.
+const groupLogin = "holding"
+
 func companyUsers() []demoUser {
-	users := make([]demoUser, 0, len(demo.Companies))
+	users := make([]demoUser, 0, len(demo.Companies)+1)
 	for _, c := range demo.Companies {
 		users = append(users, demoUser{login: c.Login, name: "", role: c.Roles[0], company: c.ID})
 	}
-	return users
+	home := demo.Companies[0]
+	return append(users, demoUser{login: groupLogin, name: "Группа компаний", role: home.Roles[0], company: home.ID})
+}
+
+// seedCompanyAccess открывает учётке группы все демо-компании. Роли в каждой — роли демо-компании (roles пусто).
+// Существующие строки не меняются: доступ, выданный вручную, не перезаписывается.
+func seedCompanyAccess(ctx context.Context, pool *pgxpool.Pool) error {
+	for i, c := range demo.Companies {
+		_, err := pool.Exec(ctx, `INSERT INTO user_companies (user_id, company_id, position)
+			SELECT id, $2, $3 FROM users WHERE login = $1 ON CONFLICT DO NOTHING`, groupLogin, c.ID, i)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func main() {
@@ -85,6 +102,9 @@ const defaultDemoPassword = "alfa-demo-2026"
 func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	users := append(append([]demoUser{}, demoUsers...), companyUsers()...)
 	if err := seedUsers(ctx, pool, users); err != nil {
+		return err
+	}
+	if err := seedCompanyAccess(ctx, pool); err != nil {
 		return err
 	}
 	if err := clearCompanyPlaceholders(ctx, pool); err != nil {
@@ -126,6 +146,9 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 func runCompanyUsers(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	users := companyUsers()
 	if err := seedUsers(ctx, pool, users); err != nil {
+		return err
+	}
+	if err := seedCompanyAccess(ctx, pool); err != nil {
 		return err
 	}
 	if err := clearCompanyPlaceholders(ctx, pool); err != nil {
