@@ -22,6 +22,7 @@ type options struct {
 	idle, rescore     time.Duration
 	reclassifyLegacy  time.Duration
 	reclassifyLimit   int
+	reclassifyVersion string
 }
 
 func parseOptions(args []string) (options, error) {
@@ -33,6 +34,7 @@ func parseOptions(args []string) (options, error) {
 	flags.BoolVar(&opts.rescoreOnly, "rescore-only", false, "только пересчитать готовую разметку и выйти; нужен явный положительный -rescore, очередь не обрабатывается")
 	flags.DurationVar(&opts.reclassifyLegacy, "reclassify-legacy", 0, "явно повторно разметить старые stub/prefilter RSS за период и выйти; нужен положительный -reclassify-limit")
 	flags.IntVar(&opts.reclassifyLimit, "reclassify-limit", 0, "максимум legacy-новостей для повторной разметки; только с -reclassify-legacy")
+	flags.StringVar(&opts.reclassifyVersion, "reclassify-version", "", "с -reclassify-legacy: переразметить и новости с другой версией промпта разметки (например, rank-v6)")
 	if err := flags.Parse(args); err != nil {
 		return opts, err
 	}
@@ -58,6 +60,9 @@ func parseOptions(args []string) (options, error) {
 		if opts.rescoreOnly || (explicitRescore && opts.rescore > 0) {
 			return opts, errors.New("legacy reclassification cannot be combined with rescore")
 		}
+	}
+	if opts.reclassifyVersion != "" && opts.reclassifyLegacy <= 0 {
+		return opts, errors.New("-reclassify-version works only with -reclassify-legacy and -reclassify-limit")
 	}
 	if flags.NArg() != 0 {
 		return opts, errors.New("unexpected positional arguments")
@@ -91,7 +96,9 @@ func main() {
 	}
 	defer pool.Close()
 
-	p := pipeline.New(pipeline.DefaultConfig(), pool,
+	cfg := pipeline.DefaultConfig()
+	cfg.ReclassifyVersion = opts.reclassifyVersion
+	p := pipeline.New(cfg, pool,
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts), log)
 	if err := execute(ctx, p, opts, log); err != nil {
 		log.Error("pipeline failed", "err", err)

@@ -32,6 +32,9 @@ type Config struct {
 	// StoryWindow — насколько исходная новость дубля может отстоять по времени публикации. Совпадает с окном
 	// поиска дублей в ML; дальше ссылка duplicate_of считается ошибкой ML и игнорируется.
 	StoryWindow time.Duration
+	// ReclassifyVersion — при явной повторной разметке (ReclassifyLegacy) переразметить и новости, размеченные
+	// другой версией промпта (например, rank-v5 после выката rank-v6). Пусто — только legacy-метки.
+	ReclassifyVersion string
 }
 
 func DefaultConfig() Config {

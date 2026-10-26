@@ -82,8 +82,9 @@ func (p *Pipeline) reclassifyBatch(ctx context.Context, profiles []mlapi.RankPro
 			AND n.status IN ('matched', 'skipped') AND n.claimed_at IS NULL
 			AND (lower(coalesce(e.model, '')) ~ '(^|[-_:])(stub|mock|demo|rules|fallback)([-_:]|$)'
 				OR lower(coalesce(e.prompt_version, '')) LIKE 'rules-%'
-				OR (e.model='prefilter' AND e.prompt_version LIKE 'max_sim=%'))
-		ORDER BY n.published_at DESC, n.id LIMIT $3 FOR UPDATE OF n`, from, to, size)
+				OR (e.model='prefilter' AND e.prompt_version LIKE 'max_sim=%')
+				OR ($4::text <> '' AND coalesce(e.prompt_version, '') <> $4::text))
+		ORDER BY n.published_at DESC, n.id LIMIT $3 FOR UPDATE OF n`, from, to, size, p.cfg.ReclassifyVersion)
 	if err != nil {
 		return st, fmt.Errorf("select legacy news: %w", err)
 	}
