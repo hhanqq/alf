@@ -10978,6 +10978,1926 @@
    ],
    "audit": true,
    "review_comment": "[ИИ-сверка 26.10] подтверждаю; agro_food обязателен, trade_sanctions допустим, trade/regulation, НОРВЕГИЯ"
+  },
+  {
+   "id": "K61",
+   "news_id": 337,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Германия высвобождает нефть из стратегических резервов — предложение на нефтяном рынке.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel"
+   ],
+   "factors_must": [
+    "oil_fuel"
+   ],
+   "event_types": [
+    "commodity_prices",
+    "regulation",
+    "industry"
+   ],
+   "countries": [
+    "ГЕРМАНИЯ"
+   ],
+   "labels": {
+    "a": {
+     "item": "N337",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "commodity_prices",
+      "regulation"
+     ],
+     "countries": [
+      "ГЕРМАНИЯ"
+     ],
+     "why": "Германия высвобождает нефть из стратегических резервов — предложение на нефтяном рынке."
+    },
+    "b": {
+     "item": "N337",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "commodity_prices",
+      "industry"
+     ],
+     "countries": [
+      "ГЕРМАНИЯ"
+     ],
+     "why": "Германия высвобождает нефть из стратегических резервов — рынок нефти."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K62",
+   "news_id": 28340,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Историческая/светская новость без экономики.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N28340",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Историческая/светская новость без экономики."
+    },
+    "b": {
+     "item": "N28340",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Историческая заметка о смерти ветерана — не деловая."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K63",
+   "news_id": 878,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "NIS просит США продлить санкционную лицензию — нефтяная компания под санкциями.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel",
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "trade_sanctions"
+   ],
+   "event_types": [
+    "trade",
+    "corporate"
+   ],
+   "countries": [
+    "СЕРБИЯ",
+    "США"
+   ],
+   "labels": {
+    "a": {
+     "item": "N878",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "trade",
+      "corporate"
+     ],
+     "countries": [
+      "СЕРБИЯ",
+      "США"
+     ],
+     "why": "NIS просит США продлить санкционную лицензию — нефтяная компания под санкциями."
+    },
+    "b": {
+     "item": "N878",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "corporate",
+      "trade"
+     ],
+     "countries": [
+      "США",
+      "СЕРБИЯ"
+     ],
+     "why": "NIS просит США продлить санкционную лицензию — санкции против нефтяной компании и поставки топлива в Сербии."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K64",
+   "news_id": 27286,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Рост рисков и стоимости страхования судоходства в Черном море — морские перевозки зерна и нефти.",
+   "relevant": true,
+   "main_any": [
+    "logistics",
+    "agro_food",
+    "oil_fuel"
+   ],
+   "factors_must": [
+    "logistics"
+   ],
+   "event_types": [
+    "industry",
+    "trade"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N27286",
+     "relevant": true,
+     "main_any": [
+      "logistics"
+     ],
+     "factors_must": [
+      "logistics"
+     ],
+     "event_types": [
+      "industry",
+      "trade"
+     ],
+     "countries": [],
+     "why": "Рост рисков и стоимости страхования судоходства в Черном море — морские перевозки зерна и нефти."
+    },
+    "b": {
+     "item": "N27286",
+     "relevant": true,
+     "main_any": [
+      "logistics",
+      "agro_food",
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "logistics"
+     ],
+     "event_types": [
+      "industry",
+      "trade"
+     ],
+     "countries": [
+      "УКРАИНА"
+     ],
+     "why": "Атаки в Черном море подняли страховку и риски судоходства — коридор зерна и нефти."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K65",
+   "news_id": 209,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Возможная отмена пошлин США на канадские товары.",
+   "relevant": true,
+   "main_any": [
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "trade_sanctions"
+   ],
+   "event_types": [
+    "tariffs",
+    "trade"
+   ],
+   "countries": [
+    "США",
+    "КАНАДА"
+   ],
+   "labels": {
+    "a": {
+     "item": "N209",
+     "relevant": true,
+     "main_any": [
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "tariffs",
+      "trade"
+     ],
+     "countries": [
+      "США",
+      "КАНАДА"
+     ],
+     "why": "Возможная отмена пошлин США на канадские товары."
+    },
+    "b": {
+     "item": "N209",
+     "relevant": true,
+     "main_any": [
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "tariffs",
+      "trade"
+     ],
+     "countries": [
+      "США",
+      "КАНАДА"
+     ],
+     "why": "Возможная отмена пошлин США на товары из Канады."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K66",
+   "news_id": 2440,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Протесты во Франции, политика без названных экономических последствий.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N2440",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Протесты во Франции, политика без названных экономических последствий."
+    },
+    "b": {
+     "item": "N2440",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Протесты во Франции — политика без экономических последствий в тексте."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K67",
+   "news_id": 5565,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Трамп о возможном бизнесе с Россией после войны — перспектива снятия торговых ограничений.",
+   "relevant": true,
+   "main_any": [
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "trade_sanctions"
+   ],
+   "event_types": [
+    "trade"
+   ],
+   "countries": [
+    "США"
+   ],
+   "labels": {
+    "a": {
+     "item": "N5565",
+     "relevant": true,
+     "main_any": [
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [
+      "США"
+     ],
+     "why": "Трамп о возможном бизнесе с Россией после войны — перспектива снятия торговых ограничений."
+    },
+    "b": {
+     "item": "N5565",
+     "relevant": true,
+     "main_any": [
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [
+      "США"
+     ],
+     "why": "Трамп о возобновлении бизнеса США с Россией после войны — перспектива торговли и санкций."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K68",
+   "news_id": 176,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "ЦБ Турции снизил ключевую ставку — денежная политика иностранного государства.",
+   "relevant": true,
+   "main_any": [
+    "key_rate",
+    "finance"
+   ],
+   "factors_must": [
+    "key_rate"
+   ],
+   "event_types": [
+    "monetary_policy"
+   ],
+   "countries": [
+    "ТУРЦИЯ"
+   ],
+   "labels": {
+    "a": {
+     "item": "N176",
+     "relevant": true,
+     "main_any": [
+      "key_rate",
+      "finance"
+     ],
+     "factors_must": [
+      "key_rate"
+     ],
+     "event_types": [
+      "monetary_policy"
+     ],
+     "countries": [
+      "ТУРЦИЯ"
+     ],
+     "why": "ЦБ Турции снизил ключевую ставку — денежная политика иностранного государства."
+    },
+    "b": {
+     "item": "N176",
+     "relevant": true,
+     "main_any": [
+      "key_rate",
+      "finance"
+     ],
+     "factors_must": [
+      "key_rate"
+     ],
+     "event_types": [
+      "monetary_policy"
+     ],
+     "countries": [
+      "ТУРЦИЯ"
+     ],
+     "why": "ЦБ Турции снизил ключевую ставку до 36%."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K69",
+   "news_id": 168,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Выручка от агроэкспорта в Китай — внешняя торговля продовольствием.",
+   "relevant": true,
+   "main_any": [
+    "agro_food",
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "agro_food"
+   ],
+   "event_types": [
+    "trade"
+   ],
+   "countries": [
+    "КИТАЙ"
+   ],
+   "labels": {
+    "a": {
+     "item": "N168",
+     "relevant": true,
+     "main_any": [
+      "agro_food",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "agro_food"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [
+      "КИТАЙ"
+     ],
+     "why": "Выручка от агроэкспорта в Китай — внешняя торговля продовольствием."
+    },
+    "b": {
+     "item": "N168",
+     "relevant": true,
+     "main_any": [
+      "agro_food",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "agro_food"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [
+      "КИТАЙ"
+     ],
+     "why": "Выручка от агроэкспорта в Китай — агропром и внешняя торговля."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K70",
+   "news_id": 475,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Делистинг облигаций одного эмитента — техническое сообщение.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N475",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Делистинг облигаций одного эмитента — техническое сообщение."
+    },
+    "b": {
+     "item": "N475",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Техническое сообщение биржи о делистинге облигаций одного эмитента."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)",
+   "audit": true
+  },
+  {
+   "id": "K71",
+   "news_id": 511,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Технический выкуп облигаций одного эмитента.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N511",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Технический выкуп облигаций одного эмитента."
+    },
+    "b": {
+     "item": "N511",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Техническое сообщение биржи о выкупе облигаций одного эмитента."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K72",
+   "news_id": 366,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Реакция индекса Мосбиржи на решение ЦБ.",
+   "relevant": true,
+   "main_any": [
+    "finance",
+    "key_rate"
+   ],
+   "factors_must": [
+    "finance"
+   ],
+   "event_types": [
+    "markets"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N366",
+     "relevant": true,
+     "main_any": [
+      "finance",
+      "key_rate"
+     ],
+     "factors_must": [
+      "finance"
+     ],
+     "event_types": [
+      "markets"
+     ],
+     "countries": [],
+     "why": "Реакция индекса Мосбиржи на решение ЦБ."
+    },
+    "b": {
+     "item": "N366",
+     "relevant": true,
+     "main_any": [
+      "finance"
+     ],
+     "factors_must": [
+      "finance"
+     ],
+     "event_types": [
+      "markets"
+     ],
+     "countries": [],
+     "why": "Динамика индекса Мосбиржи после решения ЦБ — фондовый рынок."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)",
+   "audit": true
+  },
+  {
+   "id": "K73",
+   "news_id": 476,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Техническое сообщение биржи о цене исполнения фьючерса.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N476",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Техническое сообщение биржи о цене исполнения фьючерса."
+    },
+    "b": {
+     "item": "N476",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Техническое сообщение биржи о цене исполнения одного фьючерса, события для рынка нет."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K74",
+   "news_id": 498,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Регистрация облигаций одного эмитента — техническое сообщение биржи.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N498",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Регистрация облигаций одного эмитента — техническое сообщение биржи."
+    },
+    "b": {
+     "item": "N498",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Техническое сообщение биржи о регистрации облигаций одного эмитента."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K75",
+   "news_id": 505,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Значения индексов на закрытие — рутинное техническое сообщение без события.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N505",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Значения индексов на закрытие — рутинное техническое сообщение без события."
+    },
+    "b": {
+     "item": "N505",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Рутинное техническое сообщение биржи о значениях индексов."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K76",
+   "news_id": 30584,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Атака на промзону без названных последствий для производства.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N30584",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Атака на промзону без названных последствий для производства."
+    },
+    "b": {
+     "item": "N30584",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Удар по промзоне Ельца — последствия для производства в тексте не названы."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K77",
+   "news_id": 13541,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "ДТП с жертвами, без последствий для экономики.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N13541",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "ДТП с жертвами, без последствий для экономики."
+    },
+    "b": {
+     "item": "N13541",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "ДТП с погибшими — происшествие без экономических последствий."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K78",
+   "news_id": 270,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Проверка воздуха после атаки, без экономических последствий.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N270",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Проверка воздуха после атаки, без экономических последствий."
+    },
+    "b": {
+     "item": "N270",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Проверка качества воздуха после атаки БПЛА — без названных последствий для производства."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K79",
+   "news_id": 26821,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Атака на автобус, происшествие без экономических последствий.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N26821",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Атака на автобус, происшествие без экономических последствий."
+    },
+    "b": {
+     "item": "N26821",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Атака на автобус — происшествие без экономических последствий."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K80",
+   "news_id": 51,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Набиуллина о необходимости ограничить льготную ипотеку.",
+   "relevant": true,
+   "main_any": [
+    "construction",
+    "key_rate",
+    "real_estate"
+   ],
+   "factors_must": [
+    "construction"
+   ],
+   "event_types": [
+    "regulation",
+    "monetary_policy"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N51",
+     "relevant": true,
+     "main_any": [
+      "construction",
+      "key_rate"
+     ],
+     "factors_must": [
+      "construction"
+     ],
+     "event_types": [
+      "regulation",
+      "monetary_policy"
+     ],
+     "countries": [],
+     "why": "Набиуллина о необходимости ограничить льготную ипотеку."
+    },
+    "b": {
+     "item": "N51",
+     "relevant": true,
+     "main_any": [
+      "construction",
+      "real_estate"
+     ],
+     "factors_must": [
+      "construction"
+     ],
+     "event_types": [
+      "regulation",
+      "monetary_policy"
+     ],
+     "countries": [],
+     "why": "Набиуллина о необходимости ограничить льготную ипотеку — ипотека и строительство."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K81",
+   "news_id": 24292,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Новые правила оплачиваемых стажировок и их влияние на найм.",
+   "relevant": true,
+   "main_any": [
+    "labor_market"
+   ],
+   "factors_must": [
+    "labor_market"
+   ],
+   "event_types": [
+    "regulation",
+    "labor"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N24292",
+     "relevant": true,
+     "main_any": [
+      "labor_market"
+     ],
+     "factors_must": [
+      "labor_market"
+     ],
+     "event_types": [
+      "regulation",
+      "labor"
+     ],
+     "countries": [],
+     "why": "Новые правила оплачиваемых стажировок и их влияние на найм."
+    },
+    "b": {
+     "item": "N24292",
+     "relevant": true,
+     "main_any": [
+      "labor_market"
+     ],
+     "factors_must": [
+      "labor_market"
+     ],
+     "event_types": [
+      "labor",
+      "regulation"
+     ],
+     "countries": [],
+     "why": "Новые правила оплачиваемых стажировок с 2027 года и их влияние на найм."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K82",
+   "news_id": 49,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Прогноз ЦБ о восстановлении выбывших производственных мощностей — оценка предложения в экономике.",
+   "relevant": true,
+   "main_any": [
+    "inflation",
+    "key_rate"
+   ],
+   "factors_must": [],
+   "event_types": [
+    "monetary_policy",
+    "industry"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N49",
+     "relevant": true,
+     "main_any": [
+      "inflation",
+      "key_rate"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "monetary_policy",
+      "industry"
+     ],
+     "countries": [],
+     "why": "Прогноз ЦБ о восстановлении выбывших производственных мощностей — оценка предложения в экономике."
+    },
+    "b": {
+     "item": "N49",
+     "relevant": true,
+     "main_any": [
+      "inflation",
+      "key_rate"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "monetary_policy",
+      "industry"
+     ],
+     "countries": [],
+     "why": "Прогноз ЦБ о восстановлении производственных мощностей — влияет на предложение и инфляцию; рынок в заголовке не назван."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K83",
+   "news_id": 15016,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Сделка США с Россией по поставкам дизеля и приостановка санкций — рынок топлива и внешняя торговля.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel",
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "oil_fuel"
+   ],
+   "event_types": [
+    "trade"
+   ],
+   "countries": [
+    "США"
+   ],
+   "labels": {
+    "a": {
+     "item": "N15016",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [
+      "США"
+     ],
+     "why": "Сделка США с Россией по поставкам дизеля и приостановка санкций — рынок топлива и внешняя торговля."
+    },
+    "b": {
+     "item": "N15016",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [
+      "США"
+     ],
+     "why": "Сделка США с Россией по дизелю и приостановка санкций — экспорт топлива."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)",
+   "audit": true
+  },
+  {
+   "id": "K84",
+   "news_id": 258,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "ЦБ о препятствиях для снижения инфляции — сигнал денежной политики.",
+   "relevant": true,
+   "main_any": [
+    "inflation",
+    "key_rate"
+   ],
+   "factors_must": [
+    "inflation"
+   ],
+   "event_types": [
+    "monetary_policy",
+    "prices"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N258",
+     "relevant": true,
+     "main_any": [
+      "inflation",
+      "key_rate"
+     ],
+     "factors_must": [
+      "inflation"
+     ],
+     "event_types": [
+      "monetary_policy",
+      "prices"
+     ],
+     "countries": [],
+     "why": "ЦБ о препятствиях для снижения инфляции — сигнал денежной политики."
+    },
+    "b": {
+     "item": "N258",
+     "relevant": true,
+     "main_any": [
+      "inflation",
+      "key_rate"
+     ],
+     "factors_must": [
+      "inflation"
+     ],
+     "event_types": [
+      "prices",
+      "monetary_policy"
+     ],
+     "countries": [],
+     "why": "ЦБ о препятствии снижению инфляции — инфляция и денежная политика."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K85",
+   "news_id": 37778,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Трамп о выборе между сделкой и войной с Ираном при контроле Ормузского пролива — риск для нефтяного рынка.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel",
+    "trade_sanctions",
+    "logistics"
+   ],
+   "factors_must": [],
+   "event_types": [
+    "other",
+    "commodity_prices",
+    "trade"
+   ],
+   "countries": [
+    "США",
+    "ИРАН"
+   ],
+   "labels": {
+    "a": {
+     "item": "N37778",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "other",
+      "commodity_prices"
+     ],
+     "countries": [
+      "США",
+      "ИРАН"
+     ],
+     "why": "Трамп о выборе между сделкой и войной с Ираном при контроле Ормузского пролива — риск для нефтяного рынка."
+    },
+    "b": {
+     "item": "N37778",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "logistics"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "other",
+      "trade"
+     ],
+     "countries": [
+      "США",
+      "ИРАН"
+     ],
+     "why": "Трамп о выборе между сделкой и войной с Ираном при контроле США над Ормузским проливом — риск для нефти и судоходства."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K86",
+   "news_id": 385,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "FESCO нарастила контейнерные перевозки с Китаем — логистика импорта.",
+   "relevant": true,
+   "main_any": [
+    "logistics",
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "logistics"
+   ],
+   "event_types": [
+    "corporate",
+    "trade"
+   ],
+   "countries": [
+    "КИТАЙ"
+   ],
+   "labels": {
+    "a": {
+     "item": "N385",
+     "relevant": true,
+     "main_any": [
+      "logistics",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "logistics"
+     ],
+     "event_types": [
+      "corporate"
+     ],
+     "countries": [
+      "КИТАЙ"
+     ],
+     "why": "FESCO нарастила контейнерные перевозки с Китаем — логистика импорта."
+    },
+    "b": {
+     "item": "N385",
+     "relevant": true,
+     "main_any": [
+      "logistics",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "logistics"
+     ],
+     "event_types": [
+      "corporate",
+      "trade"
+     ],
+     "countries": [
+      "КИТАЙ"
+     ],
+     "why": "FESCO нарастила контейнерные перевозки с Китаем за счет импорта."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)",
+   "audit": true
+  },
+  {
+   "id": "K87",
+   "news_id": 60,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Набиуллина об экспорте дизеля — рынок топлива и экспорт.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel",
+    "trade_sanctions"
+   ],
+   "factors_must": [
+    "oil_fuel"
+   ],
+   "event_types": [
+    "trade"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N60",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [],
+     "why": "Набиуллина об экспорте дизеля — рынок топлива и экспорт."
+    },
+    "b": {
+     "item": "N60",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel",
+      "trade_sanctions"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "trade"
+     ],
+     "countries": [],
+     "why": "Набиуллина о возможности экспорта дизеля — топливо и экспорт."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K88",
+   "news_id": 204,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Бюджетная поддержка автопроизводителей — госрасходы на отрасль.",
+   "relevant": true,
+   "main_any": [
+    "budget_gov",
+    "consumer_demand"
+   ],
+   "factors_must": [
+    "budget_gov"
+   ],
+   "event_types": [
+    "budget",
+    "industry"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N204",
+     "relevant": true,
+     "main_any": [
+      "budget_gov",
+      "consumer_demand"
+     ],
+     "factors_must": [
+      "budget_gov"
+     ],
+     "event_types": [
+      "budget",
+      "industry"
+     ],
+     "countries": [],
+     "why": "Бюджетная поддержка автопроизводителей — госрасходы на отрасль."
+    },
+    "b": {
+     "item": "N204",
+     "relevant": true,
+     "main_any": [
+      "budget_gov"
+     ],
+     "factors_must": [
+      "budget_gov"
+     ],
+     "event_types": [
+      "budget",
+      "industry"
+     ],
+     "countries": [],
+     "why": "Бюджетная поддержка автопроизводителей — госрасходы на отрасль."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K89",
+   "news_id": 175,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Прогноз курса рубля к концу года.",
+   "relevant": true,
+   "main_any": [
+    "fx"
+   ],
+   "factors_must": [
+    "fx"
+   ],
+   "event_types": [
+    "fx"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N175",
+     "relevant": true,
+     "main_any": [
+      "fx"
+     ],
+     "factors_must": [
+      "fx"
+     ],
+     "event_types": [
+      "fx"
+     ],
+     "countries": [],
+     "why": "Прогноз курса рубля к концу года."
+    },
+    "b": {
+     "item": "N175",
+     "relevant": true,
+     "main_any": [
+      "fx"
+     ],
+     "factors_must": [
+      "fx"
+     ],
+     "event_types": [
+      "fx"
+     ],
+     "countries": [],
+     "why": "Прогноз курса рубля к концу года."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K90",
+   "news_id": 512,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Размещение облигаций одного эмитента — техническое сообщение.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N512",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Размещение облигаций одного эмитента — техническое сообщение."
+    },
+    "b": {
+     "item": "N512",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Техническое сообщение биржи о размещении облигаций одного эмитента."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)",
+   "audit": true
+  },
+  {
+   "id": "K91",
+   "news_id": 453,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Рекорд трафика Wi-Fi на вокзалах — не деловое событие.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N453",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Рекорд трафика Wi-Fi на вокзалах — не деловое событие."
+    },
+    "b": {
+     "item": "N453",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Рекорд трафика Wi-Fi на вокзалах — без экономических последствий."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K92",
+   "news_id": 103,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Рост денежной базы — денежный показатель ЦБ.",
+   "relevant": true,
+   "main_any": [
+    "finance",
+    "key_rate",
+    "inflation"
+   ],
+   "factors_must": [],
+   "event_types": [
+    "monetary_policy",
+    "markets"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N103",
+     "relevant": true,
+     "main_any": [
+      "finance",
+      "key_rate",
+      "inflation"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "monetary_policy",
+      "markets"
+     ],
+     "countries": [],
+     "why": "Рост денежной базы — денежный показатель ЦБ."
+    },
+    "b": {
+     "item": "N103",
+     "relevant": true,
+     "main_any": [
+      "finance",
+      "key_rate",
+      "inflation"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "monetary_policy",
+      "markets"
+     ],
+     "countries": [],
+     "why": "Рост денежной базы — денежная политика и финансовая система."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K93",
+   "news_id": 326,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Снятие ограничений на отпуск топлива в Мордовии — рынок топлива.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel"
+   ],
+   "factors_must": [
+    "oil_fuel"
+   ],
+   "event_types": [
+    "regulation",
+    "demand",
+    "industry"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N326",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "regulation",
+      "demand"
+     ],
+     "countries": [],
+     "why": "Снятие ограничений на отпуск топлива в Мордовии — рынок топлива."
+    },
+    "b": {
+     "item": "N326",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "regulation",
+      "industry"
+     ],
+     "countries": [],
+     "why": "Снятие ограничений на отпуск топлива в Мордовии — топливный рынок."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K94",
+   "news_id": 27521,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Прогноз погоды без влияния на отрасли.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N27521",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Прогноз погоды без влияния на отрасли."
+    },
+    "b": {
+     "item": "N27521",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Прогноз погоды без влияния на отрасли."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K95",
+   "news_id": 211,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Новак об улучшении ситуации на топливном рынке.",
+   "relevant": true,
+   "main_any": [
+    "oil_fuel"
+   ],
+   "factors_must": [
+    "oil_fuel"
+   ],
+   "event_types": [
+    "commodity_prices",
+    "industry",
+    "prices"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N211",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "commodity_prices",
+      "industry"
+     ],
+     "countries": [],
+     "why": "Новак об улучшении ситуации на топливном рынке."
+    },
+    "b": {
+     "item": "N211",
+     "relevant": true,
+     "main_any": [
+      "oil_fuel"
+     ],
+     "factors_must": [
+      "oil_fuel"
+     ],
+     "event_types": [
+      "industry",
+      "prices"
+     ],
+     "countries": [],
+     "why": "Новак об улучшении ситуации на топливном рынке."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K96",
+   "news_id": 218,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Поручение оценить готовность транспортного комплекса к угрозам.",
+   "relevant": true,
+   "main_any": [
+    "logistics"
+   ],
+   "factors_must": [],
+   "event_types": [
+    "regulation",
+    "other"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N218",
+     "relevant": true,
+     "main_any": [
+      "logistics"
+     ],
+     "factors_must": [
+      "logistics"
+     ],
+     "event_types": [
+      "regulation"
+     ],
+     "countries": [],
+     "why": "Поручение оценить готовность транспортного комплекса к угрозам."
+    },
+    "b": {
+     "item": "N218",
+     "relevant": true,
+     "main_any": [
+      "logistics"
+     ],
+     "factors_must": [],
+     "event_types": [
+      "regulation",
+      "other"
+     ],
+     "countries": [],
+     "why": "Поручение оценить готовность транспортного комплекса к угрозам — логистика."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K97",
+   "news_id": 357,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Возобновление работы аэропорта, без названных экономических последствий.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N357",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Возобновление работы аэропорта, без названных экономических последствий."
+    },
+    "b": {
+     "item": "N357",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Аэропорт возобновил работу — локальное событие без названных последствий для отрасли."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K98",
+   "news_id": 12649,
+   "status": "agreed",
+   "split": "holdout_time",
+   "synthetic": false,
+   "note": "Пожар на заводе за рубежом без названных последствий для поставок или цен.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N12649",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Пожар на заводе за рубежом без названных последствий для поставок или цен."
+    },
+    "b": {
+     "item": "N12649",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Пожар на заводе в США — последствия для производства и поставок в тексте не названы."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
+  },
+  {
+   "id": "K99",
+   "news_id": 459,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Долговая нагрузка дорожных строителей — отрасль строительства.",
+   "relevant": true,
+   "main_any": [
+    "construction",
+    "budget_gov"
+   ],
+   "factors_must": [
+    "construction"
+   ],
+   "event_types": [
+    "industry"
+   ],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N459",
+     "relevant": true,
+     "main_any": [
+      "construction",
+      "budget_gov"
+     ],
+     "factors_must": [
+      "construction"
+     ],
+     "event_types": [
+      "industry"
+     ],
+     "countries": [],
+     "why": "Долговая нагрузка дорожных строителей — отрасль строительства."
+    },
+    "b": {
+     "item": "N459",
+     "relevant": true,
+     "main_any": [
+      "construction",
+      "budget_gov"
+     ],
+     "factors_must": [
+      "construction"
+     ],
+     "event_types": [
+      "industry"
+     ],
+     "countries": [],
+     "why": "Долги дорожно-строительных компаний — проблема отрасли строительства."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)",
+   "audit": true
+  },
+  {
+   "id": "K100",
+   "news_id": 14,
+   "status": "agreed",
+   "split": "main",
+   "synthetic": false,
+   "note": "Рабочая поездка вице-премьера без экономического содержания в заголовке.",
+   "relevant": false,
+   "main_any": [],
+   "factors_must": [],
+   "event_types": [],
+   "countries": [],
+   "labels": {
+    "a": {
+     "item": "N14",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Рабочая поездка вице-премьера без экономического содержания в заголовке."
+    },
+    "b": {
+     "item": "N14",
+     "relevant": false,
+     "main_any": [],
+     "factors_must": [],
+     "event_types": [],
+     "countries": [],
+     "why": "Рабочая поездка вице-премьера без названного экономического события."
+    }
+   },
+   "added": "2026-10-26 (расширение до 100)"
   }
  ],
  "rank": [

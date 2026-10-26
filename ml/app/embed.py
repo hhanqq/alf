@@ -11,7 +11,7 @@ import httpx
 import numpy as np
 
 BATCH = 16
-MAX_CHARS = 8000  # длинные тексты на CPU медленные; сейчас самый длинный текст ~2000 символов
+MAX_CHARS = 16000  # ~4000–4500 токенов bge-m3; дальше режет сам TEI (--max-batch-tokens 4096, truncate)
 
 
 class Embedder:
