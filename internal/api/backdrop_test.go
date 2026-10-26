@@ -238,3 +238,43 @@ func TestBackdropHandler(t *testing.T) {
 		t.Errorf("treasurer: %v", got)
 	}
 }
+
+// Неудавшийся разбор считается в Failed; разбор, сделанный по прежнему профилю компании, не используется:
+// сюжет без разбора по текущему профилю — «не оценён», даже если старый разбор был с рисками.
+func TestBackdropFailedAndStaleProfile(t *testing.T) {
+	f := newFixture(t)
+	_, err := f.pool.Exec(t.Context(), `
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE SELECT g, 'сюжет ' || g FROM generate_series(1, 3) g;
+		INSERT INTO news (id, source_id, url, title, story_id, status, published_at) OVERRIDING SYSTEM VALUE
+			SELECT g, 'rbc', 'https://example.test/' || g, 'новость ' || g, g, 'matched', now() - g * interval '1 hour'
+			FROM generate_series(1, 3) g;
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
+			SELECT 'C1', 'cfo', g, g, 0.5, '{}' FROM generate_series(1, 3) g;
+		INSERT INTO agent_runs (company_id, user_role, story_id, news_id, kind, status) VALUES ('C1', 'cfo', 1, 1, 'insight', 'failed');
+		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, model, prompt_version) VALUES
+			('C1', 'cfo', 2, 'old-profile', '{"risks":[{"text":"риск по старому профилю","sources":["news:2"]}]}', 'm', 'v'),
+			('C1', 'cfo', 3, 'h1', '{"risks":[{"text":"риск","sources":["news:3"]}]}', 'm', 'v');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
+	var v backdropView
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &v) != nil {
+		t.Fatalf("backdrop: status %d, body %s", code, body)
+	}
+	got := []string{}
+	for _, e := range v.Entries {
+		got = append(got, fmt.Sprintf("%d:%s:%s", e.StoryID, e.State, e.Tone))
+		if e.StoryID == 2 && (e.InsightID != nil || len(e.Risks) != 0) {
+			t.Errorf("stale profile insight used: %+v", e)
+		}
+	}
+	if want := []string{"1:failed:unknown", "2:missing:unknown", "3:ready:risk"}; !slices.Equal(got, want) {
+		t.Errorf("entries = %v, want %v", got, want)
+	}
+	if v.Total != 3 || v.Failed != 1 || v.Preparing != 0 || v.Assessed != 1 || v.Risks != 1 || v.Unknown != 2 ||
+		v.Tone != "unknown" || v.Label != "Оценка неполная" {
+		t.Errorf("summary = %+v", v)
+	}
+}

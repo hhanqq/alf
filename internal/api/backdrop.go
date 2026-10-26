@@ -202,18 +202,16 @@ func assessImpact(e *backdropEntry, model *string, payload []byte, runStatus *st
 	case e.InsightID == nil:
 		e.State, e.Reason = "missing", "Влияние ещё не оценено: разбор для компании не готовился."
 		return
-	case model != nil && templateModel.MatchString(*model):
+	}
+	var ins mlapi.Insight
+	readErr := json.Unmarshal(payload, &ins)
+	if model != nil && templateModel.MatchString(*model) || readErr == nil && templateModel.MatchString(ins.Model) {
 		e.State, e.Reason = "template", "Разбор собран по шаблону, без языковой модели: направление влияния не оценивается."
 		return
 	}
 	e.State = "ready"
-	var ins mlapi.Insight
-	if json.Unmarshal(payload, &ins) != nil {
+	if readErr != nil {
 		e.Reason = "Разбор не прочитан."
-		return
-	}
-	if templateModel.MatchString(ins.Model) {
-		e.State, e.Reason = "template", "Разбор собран по шаблону, без языковой модели: направление влияния не оценивается."
 		return
 	}
 	if (model == nil || strings.TrimSpace(*model) == "") && strings.TrimSpace(ins.Model) == "" {
@@ -247,15 +245,29 @@ func assessImpact(e *backdropEntry, model *string, payload []byte, runStatus *st
 		e.Reason = "В разборе не выделены риски или возможности. Это не означает, что событие нейтрально."
 	default:
 		e.Risks, e.Opportunities = risks, opps
-		switch {
-		case len(risks) > 0 && len(opps) > 0:
-			e.Tone = "mixed"
-		case len(risks) > 0:
-			e.Tone = "risk"
-		default:
-			e.Tone = "opportunity"
-		}
+		e.Tone = impactTone(len(risks) > 0, len(opps) > 0)
 	}
+}
+
+// impactTone — направление влияния по наличию рисков и возможностей: mixed, risk, opportunity или unknown.
+func impactTone(hasRisks, hasOpps bool) string {
+	switch {
+	case hasRisks && hasOpps:
+		return "mixed"
+	case hasRisks:
+		return "risk"
+	case hasOpps:
+		return "opportunity"
+	}
+	return "unknown"
+}
+
+// backdropLabel — подпись фона по его направлению влияния.
+var backdropLabel = map[string]string{
+	"mixed":       "Смешанный фон",
+	"risk":        "Есть риски",
+	"opportunity": "Есть возможности",
+	"unknown":     "Нужна оценка",
 }
 
 // summarizeBackdrop — счётчики и категория. Цвет только при полностью оценённом срезе.
@@ -268,10 +280,9 @@ func summarizeBackdrop(v *backdropView) {
 		if len(e.Opportunities) > 0 {
 			v.Opportunities++
 		}
-		switch {
-		case e.Tone == "unknown":
+		if e.Tone == "unknown" {
 			v.Unknown++
-		default:
+		} else {
 			v.Assessed++
 		}
 		switch e.State {
@@ -289,15 +300,11 @@ func summarizeBackdrop(v *backdropView) {
 		v.Label = "Нужна оценка"
 	case v.Unknown > 0:
 		v.Label = "Оценка неполная"
-	case v.Risks > 0 && v.Opportunities > 0:
-		v.Tone, v.Label = "mixed", "Смешанный фон"
-	case v.Risks > 0:
-		v.Tone, v.Label = "risk", "Есть риски"
 	default:
-		v.Tone, v.Label = "opportunity", "Есть возможности"
+		v.Tone = impactTone(v.Risks > 0, v.Opportunities > 0)
+		v.Label = backdropLabel[v.Tone]
 	}
 	if v.Unknown > 0 && !slices.ContainsFunc(v.Entries, func(e backdropEntry) bool { return e.State != "ready" && e.State != "insufficient" }) {
 		v.Label = "Недостаточно данных"
 	}
-
 }

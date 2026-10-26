@@ -27,13 +27,14 @@ import (
 	"alf/internal/demo"
 	"alf/internal/mlapi"
 	"alf/internal/taxonomy"
+	"alf/internal/websearch"
 )
 
 type Config struct {
-	IgnoreStubCache bool   // при настоящем ML старые rules-stub разборы не считаются готовыми
-	Secret          string // подпись cookie и токенов запусков
-	ToolsBaseURL    string // адрес Tool API, по которому ML обращается к backend
-	Web             webCfg // веб-поиск (websearch.Web); нулевое значение — только корпус
+	IgnoreStubCache bool          // при настоящем ML старые rules-stub разборы не считаются готовыми
+	Secret          string        // подпись cookie и токенов запусков
+	ToolsBaseURL    string        // адрес Tool API, по которому ML обращается к backend
+	Web             websearch.Web // нулевое значение — поиск только по корпусу
 }
 
 type Server struct {
@@ -61,7 +62,7 @@ func (s *Server) Close(ctx context.Context) {
 	s.stopBg()
 	done := make(chan struct{})
 	go func() {
-		s.runs.wg.Wait()
+		s.runs.shutdown()
 		close(done)
 	}()
 	select {
@@ -108,7 +109,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/me", session(s.me))
 	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))
 	mux.HandleFunc("POST /api/session/role", session(s.selectSessionRole))
-	mux.HandleFunc("PUT /api/session/role", session(s.switchRole))
 	mux.HandleFunc("GET /api/profile", user(s.profile))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
 	mux.HandleFunc("GET /api/runs", user(s.listRuns))
@@ -174,9 +174,6 @@ func (u User) allows(role string) bool {
 	})
 }
 
-// sessionValue — «логин:роль» в cookie. Cookie без роли (старый формат) — роль по умолчанию.
-func sessionValue(login, role string) string { return login + ":" + role }
-
 const sessionCookie = "alf_session"
 
 // Назначение подписи входит в подписываемую строку: подпись сессии не годится как токен Tool API и наоборот.
@@ -217,12 +214,12 @@ func (s *Server) currentUser(r *http.Request) (User, error) {
 	if !ok {
 		return User{}, errors.New("bad session")
 	}
-	if strings.HasPrefix(value, "v1:") {
-		state, _, err := decodeSession(value)
+	if encoded, ok := strings.CutPrefix(value, "v1:"); ok {
+		state, err := decodeSession(encoded)
 		if err != nil {
 			return User{}, err
 		}
-		u, err := s.userByLogin(r.Context(), state.Login)
+		u, err := s.userByLogin(r.Context(), state.Login, "")
 		if err != nil {
 			return User{}, err
 		}
@@ -231,24 +228,22 @@ func (s *Server) currentUser(r *http.Request) (User, error) {
 		}
 		u.RoleSelected = state.Selected
 		if state.Selected {
-			if !sessionRoleAllowed(u, state.Role) {
+			if !u.allows(state.Role) {
 				return User{}, errors.New("session role unavailable")
 			}
-			u.Role, u.RoleTitle = state.Role, roleTitle(state.Role)
+			role := taxonomy.CanonicalRole(state.Role) // старые cookie хранят короткие коды ролей
+			u.Role, u.RoleTitle = role, roleTitle(role)
 		}
 		return u, nil
 	}
+	// Cookie старого формата «логин:роль»: без роли — роль по умолчанию.
 	login, role, _ := strings.Cut(value, ":")
 	return s.userByLogin(r.Context(), login, role)
 }
 
 // userByLogin загружает пользователя с активной ролью role. Роль вне разрешённых (или пустая) —
 // роль пользователя по умолчанию: отозванная роль не даёт доступа к её ленте.
-func (s *Server) userByLogin(ctx context.Context, login string, selectedRole ...string) (User, error) {
-	role := ""
-	if len(selectedRole) > 0 {
-		role = selectedRole[0]
-	}
+func (s *Server) userByLogin(ctx context.Context, login, role string) (User, error) {
 	var (
 		u     User
 		roles []string
@@ -264,7 +259,7 @@ func (s *Server) userByLogin(ctx context.Context, login string, selectedRole ...
 	}
 	u.Roles = roleOptions(u.Role, roles)
 	if role != "" && u.allows(role) {
-		u.Role = role
+		u.Role = taxonomy.CanonicalRole(role)
 	}
 	u.RoleTitle = roleTitle(u.Role)
 	u.RoleSelected = true
@@ -276,8 +271,10 @@ func (s *Server) userByLogin(ctx context.Context, login string, selectedRole ...
 
 // roleOptions — разрешённые роли в порядке taxonomy.Roles; пустой список — только роль по умолчанию.
 func roleOptions(def string, roles []string) []RoleOption {
-	if len(roles) == 0 {
-		roles = []string{def}
+	// Роль по умолчанию всегда разрешена: иначе учётка, чьей роли нет в списке демо-компании, после входа
+	// не проходила бы проверку своей же сессии.
+	if !slices.Contains(roles, def) {
+		roles = append(slices.Clone(roles), def)
 	}
 	out := []RoleOption{}
 	for _, code := range taxonomy.Roles {
@@ -314,8 +311,11 @@ func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) 
 	httpError(w, http.StatusInternalServerError, "внутренняя ошибка")
 }
 
-func pathID(r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+func pathID(r *http.Request) (int64, bool) { return parseID(r.PathValue("id")) }
+
+// parseID — положительный идентификатор из строки.
+func parseID(s string) (int64, bool) {
+	id, err := strconv.ParseInt(s, 10, 64)
 	return id, err == nil && id > 0
 }
 

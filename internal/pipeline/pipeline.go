@@ -68,7 +68,7 @@ func (p *Pipeline) profiles(ctx context.Context) ([]mlapi.RankProfile, error) {
 type item struct {
 	mlapi.RankNews
 	simhash int64
-	storyID int64 // при пересчёте ленты
+	storyID int64 // назначенный сюжет: при пересчёте ленты и у новости, уже принятой из веб-поиска
 }
 
 // Stats — итог одного прохода.
@@ -200,14 +200,14 @@ func (p *Pipeline) claim(ctx context.Context) ([]item, error) {
 			ORDER BY published_at DESC NULLS LAST
 			LIMIT $1 FOR UPDATE SKIP LOCKED)
 		RETURNING n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), n.source_id,
-			coalesce(n.published_at, n.fetched_at), coalesce(n.title_simhash, 0), s.trust`, p.cfg.BatchSize, p.cfg.MaxAttempts)
+			coalesce(n.published_at, n.fetched_at), coalesce(n.title_simhash, 0), s.trust, coalesce(n.story_id, 0)`, p.cfg.BatchSize, p.cfg.MaxAttempts)
 	if err != nil {
 		return nil, fmt.Errorf("claim news: %w", err)
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (item, error) {
 		var it item
 		var trust float32
-		err := r.Scan(&it.ID, &it.Title, &it.Summary, &it.Body, &it.Source, &it.PublishedAt, &it.simhash, &trust)
+		err := r.Scan(&it.ID, &it.Title, &it.Summary, &it.Body, &it.Source, &it.PublishedAt, &it.simhash, &trust, &it.storyID)
 		it.Trust = float64(trust)
 		return it, err
 	})
@@ -272,7 +272,14 @@ func saveEnrichmentWith(ctx context.Context, db enrichmentWriter, newsID int64, 
 // duplicate_of принимается, только если исходная новость уже в ленте (matched, есть сюжет) и опубликована
 // в пределах окна сюжета. Индекс ML хранит новости по id из этой БД: если БД пересоздать, а индекс ML оставить,
 // id совпадут с другими новостями, и без проверки чужой сюжет получила бы случайная публикация.
+//
+// Новость с уже назначенным сюжетом (принятая из веб-поиска, затем пришедшая из RSS) остаётся в нём:
+// на сюжет ссылаются строки ленты и разборы, открытые пользователем.
 func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64) (int64, error) {
+	if it.storyID != 0 {
+		_, err := p.db.Exec(ctx, `UPDATE stories SET last_seen_at = greatest(last_seen_at, $2) WHERE id = $1`, it.storyID, it.PublishedAt)
+		return it.storyID, err
+	}
 	var storyID int64
 	if duplicateOf != 0 && duplicateOf != it.ID {
 		err := p.db.QueryRow(ctx, `
@@ -335,7 +342,8 @@ type batcher interface {
 
 // saveMatches пишет ленту из ответа ML. Строки для неизвестных компаний и ролей, с невалидным скором и без связи
 // события с компанией (link = none: совпала только общая тема) отбрасываются.
-// У сюжета остаётся максимальный скор среди его публикаций.
+// У сюжета остаётся максимальный скор среди его публикаций. Строка, выбранная пользователем, получает балл ML
+// и остаётся выбранной: selected при обновлении не меняется.
 func saveMatches(ctx context.Context, db batcher, newsID, storyID int64, matches []mlapi.Match, known map[string]bool) (int, error) {
 	batch := &pgx.Batch{}
 	for _, m := range matches {
@@ -370,7 +378,8 @@ func saveMatches(ctx context.Context, db batcher, newsID, storyID int64, matches
 
 // Rescore пересчитывает ленту сюжетов, в которых есть размеченные новости за период, — после изменения
 // профилей или логики ранжирования в ML. Новости уходят в ML с готовой разметкой: ML только ранжирует.
-// Строки ленты этих сюжетов заменяются целиком в одной транзакции; остальная лента не меняется.
+// Строки ленты этих сюжетов заменяются в одной транзакции (выбранные пользователем остаются, см. clearStoryFeed);
+// остальная лента не меняется.
 func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error) {
 	profiles, err := p.profiles(ctx)
 	if err != nil {
@@ -444,7 +453,7 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 		stories[i] = it.storyID
 	}
 	slices.Sort(stories)
-	if _, err := tx.Exec(ctx, `DELETE FROM feed_items WHERE story_id = ANY($1)`, slices.Compact(stories)); err != nil {
+	if err := clearStoryFeed(ctx, tx, slices.Compact(stories)); err != nil {
 		return 0, fmt.Errorf("clear rescored stories: %w", err)
 	}
 	known := companyIDs(profiles)
@@ -460,6 +469,23 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 		return 0, err
 	}
 	return total, nil
+}
+
+// selectionRecheckReason — объяснение строки, выбранной пользователем, после пересбора ленты без совпадения в ML.
+const selectionRecheckReason = "Выбрано пользователем. При пересчёте ленты связь с компанией и ролью не подтвердилась."
+
+// clearStoryFeed готовит пересбор ленты сюжетов: строки ML удаляются, строки, открытые пользователем явно
+// (selected), остаются. Если балл такой строке уже поставил ML, он сбрасывается: после пересбора в строке
+// только новый балл ML, а без совпадения — нулевой балл без устаревшего объяснения.
+func clearStoryFeed(ctx context.Context, tx pgx.Tx, stories []int64) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM feed_items WHERE story_id = ANY($1) AND NOT selected`, stories); err != nil {
+		return err
+	}
+	raw, _ := json.Marshal(mlapi.ToolRelevance{Components: map[string]float64{}, Matched: []mlapi.MatchedFactor{},
+		Reasons: []string{selectionRecheckReason}})
+	_, err := tx.Exec(ctx, `UPDATE feed_items SET score = 0, score_breakdown = $2
+		WHERE story_id = ANY($1) AND selected AND score > 0`, stories, raw)
+	return err
 }
 
 func companyIDs(profiles []mlapi.RankProfile) map[string]bool {

@@ -122,7 +122,7 @@ func (s *Server) createManualEvent(w http.ResponseWriter, r *http.Request, u Use
 		}
 		reason := mlapi.ToolRelevance{Score: 0, Components: map[string]float64{}, Matched: []mlapi.MatchedFactor{}, Reasons: []string{"Событие добавлено пользователем. Значимость для компании ещё не оценена; внешняя проверка не выполнена."}}
 		raw, _ := json.Marshal(reason)
-		_, err = tx.Exec(ctx, `INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown) VALUES($1,$2,$3,$4,0,$5)`, u.CompanyID, u.Role, storyID, newsID, raw)
+		_, err = tx.Exec(ctx, `INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown,selected) VALUES($1,$2,$3,$4,0,$5,true)`, u.CompanyID, u.Role, storyID, newsID, raw)
 		if err != nil {
 			s.serverError(w, r, err)
 			return

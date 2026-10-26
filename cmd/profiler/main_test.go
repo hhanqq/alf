@@ -119,7 +119,7 @@ func TestCompanyUsersPreservesMainCompanyAliases(t *testing.T) {
 		}
 	}
 	for _, alias := range []struct{ login, company, role string }{
-		{"autoparts", "U_2222", "commercial"},
+		{"autoparts", "U_2222", "commercial_director"},
 		{"freight", "U_3263", "logistics_head"},
 	} {
 		_, err := pool.Exec(ctx, `INSERT INTO users(login,display_name,role,roles,company_id,password_hash)

@@ -1,11 +1,14 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -14,24 +17,64 @@ import (
 	"alf/internal/mlapi"
 )
 
-// fakeChatML отвечает на вопрос и запоминает историю, которую прислал backend.
+// fakeChatML отвечает на вопрос и запоминает запросы backend. release задерживает ответ, пока тест его не закроет
+// (или backend не оборвёт запрос); started получает сигнал о каждом принятом вызове; status — ответ ошибкой.
 type fakeChatML struct {
 	mu        sync.Mutex
 	histories [][]mlapi.ChatMessage
+	requests  []mlapi.ChatRequest
 	release   chan struct{}
+	started   chan struct{}
+	status    int
 }
 
 func (m *fakeChatML) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var req mlapi.ChatRequest
-	json.NewDecoder(r.Body).Decode(&req) //nolint:errcheck
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	m.mu.Lock()
 	m.histories = append(m.histories, req.History)
+	m.requests = append(m.requests, req)
+	release, started, status := m.release, m.started, m.status
 	m.mu.Unlock()
-	if m.release != nil {
-		<-m.release
+	if started != nil {
+		started <- struct{}{}
+	}
+	if release != nil {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
+	}
+	if status != 0 {
+		http.Error(w, "ML недоступен", status)
+		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	fmt.Fprintf(w, `{"answer": "Ответ на: %s", "claims": [], "suggested_questions": []}`, req.Question)
+}
+
+// hold задерживает следующие ответы ML до закрытия возвращённого канала; started сигналит о каждом вызове.
+func (m *fakeChatML) hold() (release, started chan struct{}) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.release, m.started = make(chan struct{}), make(chan struct{}, 32)
+	return m.release, m.started
+}
+
+func (m *fakeChatML) setStatus(status int) {
+	m.mu.Lock()
+	m.status = status
+	m.mu.Unlock()
+}
+
+func (m *fakeChatML) calls() []mlapi.ChatRequest {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.requests)
 }
 
 type conversationFixture struct {
@@ -174,9 +217,7 @@ func TestConversationPendingAndRecovery(t *testing.T) {
 	f := newConversationFixture(t)
 	f.ml.release = make(chan struct{})
 	h := f.srv.Handler()
-	_, body := call(t, h, "POST", "/api/conversations", "", `{"story_id": 1}`, f.cfo)
-	var conv conversationView
-	json.Unmarshal([]byte(body), &conv) //nolint:errcheck
+	conv := newConversation(t, h, f.cfo, `{"story_id": 1}`)
 
 	if code := askAs(t, h, conv.ID, f.cfo); code != http.StatusAccepted {
 		t.Fatalf("ask: status %d", code)
@@ -187,19 +228,31 @@ func TestConversationPendingAndRecovery(t *testing.T) {
 	if _, err := f.srv.RecoverRuns(t.Context()); err != nil {
 		t.Fatal(err)
 	}
+	answer := func() messagesPage {
+		t.Helper()
+		_, body := call(t, h, "GET", fmt.Sprintf("/api/conversations/%d/messages", conv.ID), "", "", f.cfo)
+		var page messagesPage
+		if err := json.Unmarshal([]byte(body), &page); err != nil || len(page.Messages) != 2 {
+			t.Fatalf("messages: %s", body)
+		}
+		return page
+	}
+	// После восстановления заготовка — ошибка с текстом, диалог не заблокирован.
+	if page := answer(); page.Messages[1].Status != "error" || page.Messages[1].Text == "" || page.Conversation.Pending {
+		t.Errorf("after recovery: %+v", page)
+	}
+	// Поздний ответ того же запуска не перезаписывает итог восстановления.
 	close(f.ml.release)
 	f.srv.runs.wg.Wait()
-	_, body = call(t, h, "GET", fmt.Sprintf("/api/conversations/%d/messages", conv.ID), "", "", f.cfo)
-	var page messagesPage
-	json.Unmarshal([]byte(body), &page) //nolint:errcheck
-	// Ответ, пришедший после восстановления, всё равно записывается: вопрос не потерян.
-	if len(page.Messages) != 2 || page.Messages[1].Status != "done" {
-		t.Errorf("messages = %+v", page.Messages)
+	if page := answer(); page.Messages[1].Status != "error" {
+		t.Errorf("late reply overwrote recovered answer: %+v", page.Messages[1])
+	}
+	if code := askAs(t, h, conv.ID, f.cfo); code != http.StatusAccepted {
+		t.Errorf("ask after recovery: status %d", code)
 	}
 
 	// Диалог без готового разбора: вопрос не принимается, пока разбора нет.
-	_, body = call(t, h, "POST", "/api/conversations", "", `{"story_id": 1}`, f.ceo)
-	json.Unmarshal([]byte(body), &conv) //nolint:errcheck
+	conv = newConversation(t, h, f.ceo, `{"story_id": 1}`)
 	if code := askAs(t, h, conv.ID, f.ceo); code != http.StatusConflict {
 		t.Errorf("ask without insight: status %d", code)
 	}
@@ -216,4 +269,350 @@ func jsonHasID(body string, id int64) bool {
 		ID int64 `json:"id"`
 	}
 	return json.Unmarshal([]byte(body), &v) == nil && v.ID == id
+}
+
+// newConversation создаёт диалог и проверяет ответ.
+func newConversation(t *testing.T, h http.Handler, cookie *http.Cookie, body string) conversationView {
+	t.Helper()
+	code, raw := call(t, h, "POST", "/api/conversations", "", body, cookie)
+	var conv conversationView
+	if code != http.StatusOK || json.Unmarshal([]byte(raw), &conv) != nil || conv.ID == 0 {
+		t.Fatalf("create conversation %s: status %d, body %s", body, code, raw)
+	}
+	return conv
+}
+
+// acceptedPair — ответ 202 на вопрос: сохранённый вопрос и заготовка ответа.
+type acceptedPair struct {
+	Question messageView `json:"question"`
+	Answer   messageView `json:"answer"`
+}
+
+// postQuestion задаёт вопрос; пара разбирается только из ответа 202. Можно вызывать из нескольких горутин.
+func postQuestion(t *testing.T, h http.Handler, convID int64, cookie *http.Cookie, body string) (int, acceptedPair) {
+	t.Helper()
+	code, raw := call(t, h, "POST", fmt.Sprintf("/api/conversations/%d/messages", convID), "", body, cookie)
+	var pair acceptedPair
+	if code == http.StatusAccepted {
+		if err := json.Unmarshal([]byte(raw), &pair); err != nil {
+			t.Errorf("accepted question: %v, body %s", err, raw)
+		}
+	}
+	return code, pair
+}
+
+// receive ждёт сигнала фоновой стороны; таймаут — только защита от зависания теста, а не способ упорядочить события.
+func receive(t *testing.T, ch <-chan struct{}, what string) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("timeout waiting for %s", what)
+	}
+}
+
+// Диалог продолжается в своей роли: вопрос из сессии другой роли уходит в ML с ролью и компанией диалога,
+// а после отзыва роли диалога вопросы в нём не принимаются.
+func TestConversationRoleSwitch(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	conv := newConversation(t, h, f.cfo, `{"story_id": 1}`)
+	treasurer := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", "treasurer"))}
+
+	if code, _ := postQuestion(t, h, conv.ID, treasurer, `{"text": "Что со ставкой?"}`); code != http.StatusAccepted {
+		t.Fatalf("ask from treasurer session: status %d", code)
+	}
+	if page := f.waitAnswered(t, conv.ID); len(page.Messages) != 2 || page.Messages[1].Status != "done" {
+		t.Fatalf("answer: %+v", page.Messages)
+	}
+	if calls := f.ml.calls(); len(calls) != 1 || calls[0].UserRole != "cfo" || calls[0].CompanyID != "C1" {
+		t.Fatalf("ML requests = %+v", calls)
+	}
+
+	// Фильтр списка по роли: диалог финдиректора не попадает в список казначея.
+	if code, body := call(t, h, "GET", "/api/conversations?role=treasurer", "", "", treasurer); code != http.StatusOK || body != "[]\n" {
+		t.Errorf("treasurer list: status %d, body %s", code, body)
+	}
+	code, body := call(t, h, "GET", "/api/conversations?role=cfo", "", "", treasurer)
+	var list []conversationView
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &list) != nil || len(list) != 1 || list[0].ID != conv.ID {
+		t.Errorf("cfo list: status %d, body %s", code, body)
+	}
+
+	// Роль cfo отозвана: ни сессия казначея, ни сессия по умолчанию вопрос в диалоге финдиректора не задают.
+	if _, err := f.srv.db.Exec(t.Context(), `UPDATE users SET role = 'treasurer', roles = '{treasurer}' WHERE login = 'c1_cfo'`); err != nil {
+		t.Fatal(err)
+	}
+	for name, cookie := range map[string]*http.Cookie{"treasurer session": treasurer, "default session": f.cfo} {
+		if code, _ := postQuestion(t, h, conv.ID, cookie, `{"text": "А курс?"}`); code != http.StatusForbidden {
+			t.Errorf("%s after revoke: status %d", name, code)
+		}
+	}
+	if n := len(f.ml.calls()); n != 1 {
+		t.Errorf("ML called %d times after revoke", n)
+	}
+}
+
+// Принятый вопрос не зависит от запроса: пользователь ушёл со страницы, пока ML готовил ответ, — ответ всё равно записан.
+func TestConversationQuestionSurvivesLeaving(t *testing.T) {
+	f := newConversationFixture(t)
+	release, started := f.ml.hold()
+	h := f.srv.Handler()
+	conv := newConversation(t, h, f.cfo, `{"story_id": 1}`)
+
+	ctx, leave := context.WithCancel(t.Context())
+	req := httptest.NewRequestWithContext(ctx, "POST", fmt.Sprintf("/api/conversations/%d/messages", conv.ID),
+		strings.NewReader(`{"text": "Что со ставкой?"}`))
+	req.AddCookie(f.cfo)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	leave()
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("ask: status %d, body %s", rec.Code, rec.Body)
+	}
+	receive(t, started, "ML call")
+	close(release)
+
+	page := f.waitAnswered(t, conv.ID)
+	if len(page.Messages) != 2 || page.Messages[1].Status != "done" || page.Messages[1].Text != "Ответ на: Что со ставкой?" {
+		t.Fatalf("answer after leaving: %+v", page.Messages)
+	}
+}
+
+// Сбой ML — ошибка с текстом, диалог не заблокирован. Остановка сервиса прерывает готовящийся ответ, а вопрос,
+// принятый после остановки, сразу получает ошибку вместо вечного ожидания.
+func TestConversationMLErrorAndShutdown(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	ctx := t.Context()
+	conv := newConversation(t, h, f.cfo, `{"story_id": 1}`)
+
+	f.ml.setStatus(http.StatusServiceUnavailable)
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text": "Первый"}`); code != http.StatusAccepted {
+		t.Fatalf("ask: status %d", code)
+	}
+	page := f.waitAnswered(t, conv.ID)
+	if a := page.Messages[len(page.Messages)-1]; len(page.Messages) != 2 || a.Status != "error" || !strings.Contains(a.Text, "ML-сервис") {
+		t.Fatalf("after ML error: %+v", page)
+	}
+	var failed int
+	if err := f.srv.db.QueryRow(ctx, `SELECT count(*) FROM agent_runs WHERE kind = 'chat' AND status = 'failed'`).Scan(&failed); err != nil || failed != 1 {
+		t.Errorf("failed chat runs = %d, err %v", failed, err)
+	}
+
+	f.ml.setStatus(0)
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text": "Второй"}`); code != http.StatusAccepted {
+		t.Fatalf("ask after ML error: status %d", code)
+	}
+	if page := f.waitAnswered(t, conv.ID); len(page.Messages) != 4 || page.Messages[3].Status != "done" {
+		t.Fatalf("after retry: %+v", page.Messages)
+	}
+
+	release, started := f.ml.hold()
+	defer close(release)
+	code, pair := postQuestion(t, h, conv.ID, f.cfo, `{"text": "Третий"}`)
+	if code != http.StatusAccepted {
+		t.Fatalf("ask before shutdown: status %d", code)
+	}
+	receive(t, started, "ML call")
+	f.srv.Close(ctx)
+	page = f.waitAnswered(t, conv.ID)
+	if a := page.Messages[len(page.Messages)-1]; a.ID != pair.Answer.ID || a.Status != "error" || !strings.Contains(a.Text, "перезапуск") {
+		t.Fatalf("answer interrupted by shutdown: %+v", page.Messages)
+	}
+	var cancelled int
+	if err := f.srv.db.QueryRow(ctx, `SELECT count(*) FROM agent_runs WHERE kind = 'chat' AND status = 'cancelled'`).Scan(&cancelled); err != nil || cancelled != 1 {
+		t.Errorf("cancelled chat runs = %d, err %v", cancelled, err)
+	}
+
+	// После остановки фоновая задача не запускается: заготовка сразу становится ошибкой.
+	code, pair = postQuestion(t, h, conv.ID, f.cfo, `{"text": "Четвёртый"}`)
+	if code != http.StatusAccepted {
+		t.Fatalf("ask after shutdown: status %d", code)
+	}
+	page = f.waitAnswered(t, conv.ID)
+	if a := page.Messages[len(page.Messages)-1]; len(page.Messages) != 8 || a.ID != pair.Answer.ID || a.Status != "error" ||
+		!strings.Contains(a.Text, "перезапуск") {
+		t.Fatalf("answer after shutdown: %+v", page.Messages)
+	}
+	if n := len(f.ml.calls()); n != 3 {
+		t.Errorf("ML called %d times, want 3", n)
+	}
+}
+
+// Параллельные повторы одного вопроса (тот же client_id) — одна пара и один вызов ML. Разные вопросы параллельно:
+// принимается один, остальные получают 409.
+func TestConversationConcurrentQuestions(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	conv := newConversation(t, h, f.cfo, `{"story_id": 1}`)
+
+	const n = 10
+	codes := make([]int, n)
+	pairs := make([]acceptedPair, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Go(func() {
+			codes[i], pairs[i] = postQuestion(t, h, conv.ID, f.cfo, `{"text": "Что со ставкой?", "client_id": "q-same"}`)
+		})
+	}
+	wg.Wait()
+	for i := range n {
+		if codes[i] != http.StatusAccepted || pairs[i].Question.ID == 0 || pairs[i].Question.ID != pairs[0].Question.ID ||
+			pairs[i].Answer.ID != pairs[0].Answer.ID {
+			t.Fatalf("same client_id, request %d: status %d, pair %+v, first %+v", i, codes[i], pairs[i], pairs[0])
+		}
+	}
+	if page := f.waitAnswered(t, conv.ID); len(page.Messages) != 2 {
+		t.Fatalf("messages after retries: %+v", page.Messages)
+	}
+	if calls := len(f.ml.calls()); calls != 1 {
+		t.Fatalf("ML called %d times, want 1", calls)
+	}
+
+	release, _ := f.ml.hold()
+	for i := range n {
+		wg.Go(func() {
+			codes[i], _ = postQuestion(t, h, conv.ID, f.cfo, fmt.Sprintf(`{"text": "Вопрос %d"}`, i))
+		})
+	}
+	wg.Wait()
+	accepted, busy := 0, 0
+	for _, code := range codes {
+		switch code {
+		case http.StatusAccepted:
+			accepted++
+		case http.StatusConflict:
+			busy++
+		}
+	}
+	if accepted != 1 || busy != n-1 {
+		t.Fatalf("different questions: accepted %d, conflicts %d, codes %v", accepted, busy, codes)
+	}
+	close(release)
+	if page := f.waitAnswered(t, conv.ID); len(page.Messages) != 4 || page.Messages[3].Status != "done" {
+		t.Fatalf("messages after concurrent questions: %+v", page.Messages)
+	}
+	if calls := len(f.ml.calls()); calls != 2 {
+		t.Errorf("ML called %d times, want 2", calls)
+	}
+}
+
+// Длинный диалог: модель получает только последние historyForML завершённых реплик по порядку, а пользователь
+// читает историю частями целиком (before=<первый id страницы>).
+func TestConversationLongHistoryAndPaging(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	ctx := t.Context()
+	conv := newConversation(t, h, f.cfo, `{"story_id": 1}`)
+	const done = 30
+	for i := range done {
+		author := "user"
+		if i%2 == 1 {
+			author = "assistant"
+		}
+		if _, err := f.srv.db.Exec(ctx, `INSERT INTO messages (conversation_id, author, text) VALUES ($1, $2, $3)`,
+			conv.ID, author, fmt.Sprintf("реплика %d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Ошибочный ответ в историю модели не попадает.
+	if _, err := f.srv.db.Exec(ctx, `INSERT INTO messages (conversation_id, author, text, status) VALUES ($1, 'assistant', 'сбой', 'error')`, conv.ID); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text": "Итог?"}`); code != http.StatusAccepted {
+		t.Fatalf("ask: status %d", code)
+	}
+	f.waitAnswered(t, conv.ID)
+	calls := f.ml.calls()
+	if len(calls) != 1 || len(calls[0].History) != historyForML {
+		t.Fatalf("ML requests = %+v", calls)
+	}
+	for i, m := range calls[0].History {
+		n := done - historyForML + i
+		role := "user"
+		if n%2 == 1 {
+			role = "assistant"
+		}
+		if m.Content != fmt.Sprintf("реплика %d", n) || m.Role != role {
+			t.Errorf("history[%d] = %+v, want реплика %d от %s", i, m, n, role)
+		}
+	}
+
+	var all []messageView
+	path := fmt.Sprintf("/api/conversations/%d/messages?limit=2", conv.ID)
+	for pages := 0; ; pages++ {
+		if pages > 50 {
+			t.Fatal("paging does not end")
+		}
+		code, body := call(t, h, "GET", path, "", "", f.cfo)
+		var page messagesPage
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &page) != nil || len(page.Messages) == 0 || len(page.Messages) > 2 {
+			t.Fatalf("page %s: status %d, body %s", path, code, body)
+		}
+		all = append(slices.Clone(page.Messages), all...)
+		if !page.HasMore {
+			break
+		}
+		path = fmt.Sprintf("/api/conversations/%d/messages?before=%d&limit=2", conv.ID, page.Messages[0].ID)
+	}
+	if len(all) != done+3 || all[0].Text != "реплика 0" || all[len(all)-1].Text != "Ответ на: Итог?" {
+		t.Fatalf("paged history: %d messages, first %+v, last %+v", len(all), all[0], all[len(all)-1])
+	}
+	for i := 1; i < len(all); i++ {
+		if all[i].ID <= all[i-1].ID {
+			t.Fatalf("paged history out of order at %d: %d after %d", i, all[i].ID, all[i-1].ID)
+		}
+	}
+}
+
+// Два client_id по одному событию — два диалога. Диалог открывается только по событию из ленты роли и по разбору
+// этой роли; слишком длинный client_id отклоняется.
+func TestCreateConversationValidation(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	ctx := t.Context()
+	a := newConversation(t, h, f.cfo, `{"story_id": 1, "client_id": "c-a"}`)
+	b := newConversation(t, h, f.cfo, `{"story_id": 1, "client_id": "c-b"}`)
+	if a.ID == b.ID {
+		t.Fatalf("different client_id reused dialog %d", a.ID)
+	}
+	code, body := call(t, h, "GET", "/api/conversations?story_id=1", "", "", f.cfo)
+	var list []conversationView
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &list) != nil || len(list) != 2 {
+		t.Fatalf("list by story: status %d, body %s", code, body)
+	}
+
+	_, err := f.srv.db.Exec(ctx, `
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (2, 'Курс');
+		INSERT INTO news (id, source_id, url, title, story_id, status) OVERRIDING SYSTEM VALUE
+			VALUES (8, 'demo', 'demo://8', 'курс', 2, 'matched');
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES ('C1', 'ceo', 2, 8, 0.5, '{}')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ceoInsight int64
+	err = f.srv.db.QueryRow(ctx, `INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, model, prompt_version)
+		VALUES ('C1', 'ceo', 1, 'h1', '{"headline": "Итог"}', 'm', 'v') RETURNING id`).Scan(&ceoInsight)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		body string
+		want int
+	}{
+		"story outside role feed": {`{"story_id": 2}`, http.StatusNotFound},
+		"unknown story":           {`{"story_id": 999}`, http.StatusNotFound},
+		"insight of another role": {fmt.Sprintf(`{"story_id": 1, "insight_id": %d}`, ceoInsight), http.StatusNotFound},
+		"long client_id":          {fmt.Sprintf(`{"story_id": 1, "client_id": %q}`, strings.Repeat("я", 101)), http.StatusBadRequest},
+		"no story":                {`{}`, http.StatusBadRequest},
+	} {
+		if code, body := call(t, h, "POST", "/api/conversations", "", tc.body, f.cfo); code != tc.want {
+			t.Errorf("%s: status %d, want %d, body %s", name, code, tc.want, body)
+		}
+	}
+	c := newConversation(t, h, f.cfo, fmt.Sprintf(`{"story_id": 1, "insight_id": %d, "client_id": %q}`, f.insightID, strings.Repeat("я", 100)))
+	if c.InsightID == nil || *c.InsightID != f.insightID {
+		t.Errorf("own insight: %+v", c)
+	}
 }

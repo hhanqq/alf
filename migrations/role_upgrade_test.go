@@ -16,10 +16,8 @@ import (
 func TestMainRoleAndAssessmentUpgrade(t *testing.T) {
 	dsn := dbtest.DSN(t)
 	ctx := t.Context()
-	for range 2 {
-		if err := migrations.Run(ctx, dsn, "down"); err != nil {
-			t.Fatal(err)
-		}
+	if err := migrations.Run(ctx, dsn, "down-to", "16"); err != nil {
+		t.Fatal(err)
 	}
 	conn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
@@ -63,7 +61,9 @@ func TestMainRoleAndAssessmentUpgrade(t *testing.T) {
 		EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name='agent_runs' AND column_name='user_role')`).Scan(&assessmentTable, &runRoleColumn); err != nil || !assessmentTable || !runRoleColumn {
 		t.Fatalf("assessment schema=%t run role=%t err=%v", assessmentTable, runRoleColumn, err)
 	}
-	if err := conn.QueryRow(ctx, `SELECT role,roles FROM users WHERE login='canonical'`).Scan(&role, &roles); err != nil || role != "commercial" || !slices.Equal(roles, []string{"commercial", "procurement", "c_level", "other"}) {
-		t.Fatalf("existing role context changed: role=%s roles=%v err=%v", role, roles, err)
+	// 00021 переводит короткие коды в длинные, порядок ролей сохраняется.
+	if err := conn.QueryRow(ctx, `SELECT role,roles FROM users WHERE login='canonical'`).Scan(&role, &roles); err != nil || role != "commercial_director" ||
+		!slices.Equal(roles, []string{"commercial_director", "procurement_head", "c_level", "other"}) {
+		t.Fatalf("role codes not unified: role=%s roles=%v err=%v", role, roles, err)
 	}
 }

@@ -10,7 +10,7 @@
         "roles": {
           "type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true,
           "description": "Необязательный словарь кодов backend для matches; без поля используются 12 канонических ролей ML. Не меняет права пользователя.",
-          "items": {"enum": ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other", "commercial", "procurement", "foreign_trade", "hr"]}
+          "items": {"enum": ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"]}
         },
         "news": {
           "type": "array",
@@ -67,7 +67,7 @@
                   "required": ["company_id", "user_role", "score", "breakdown"],
                   "properties": {
                     "company_id": {"type": "string"},
-                    "user_role": {"enum": ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other", "commercial", "procurement", "foreign_trade", "hr"]},
+                    "user_role": {"enum": ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"]},
                     "score": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
                     "breakdown": {
                       "type": "object",

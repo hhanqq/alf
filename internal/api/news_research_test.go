@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -256,5 +257,267 @@ func TestResearchWeakCandidateAndRemovedPrimaryNeedConfirmation(t *testing.T) {
 				t.Fatalf("unexpected result %+v", view)
 			}
 		})
+	}
+}
+
+// Публикация RSS, которую pipeline отсеял или не смог разметить, сюжета не получит: выбор из веб-поиска
+// открывает ей отдельный сюжет. Ждать приходится только публикации в очереди разметки.
+func TestSelectWebCandidateWithoutStory(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	ids := map[string]int64{}
+	for _, status := range []string{"skipped", "failed", "new"} {
+		var id int64
+		err := f.pool.QueryRow(ctx, `INSERT INTO news(source_id,url,title,status) VALUES('rbc',$1,$2,$3) RETURNING id`,
+			"https://example.com/"+status, "Публикация "+status, status).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[status] = id
+	}
+	candidates := `[{"url":"http://www.example.com/skipped/","title":"Отсеянная","verdict":"match"},
+		{"url":"https://example.com/failed","title":"Сбой разметки","verdict":"match"},
+		{"url":"https://example.com/new","title":"В очереди","verdict":"match"}]`
+	var researchID int64
+	err := f.pool.QueryRow(ctx, `INSERT INTO research_sessions(company_id,user_role,request_id,query,status,search_scope,web_candidates,created_by)
+		VALUES('C1','cfo','no-story-1','Описание отсеянной публикации','ready','web',$1,(SELECT id FROM users WHERE login = 'c1_cfo'))
+		RETURNING id`, candidates).Scan(&researchID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/api/news/research/%d/select", researchID)
+	for i, status := range []string{"skipped", "failed"} {
+		code, raw := call(t, f.srv.Handler(), "POST", path, "", fmt.Sprintf(`{"candidate":%d}`, i), cookie)
+		var selected struct{ Item feedItem }
+		if code != 200 || json.Unmarshal([]byte(raw), &selected) != nil || selected.Item.NewsID != ids[status] || selected.Item.StoryID == 0 {
+			t.Fatalf("%s: %d %s", status, code, raw)
+		}
+		var story int64
+		var newsStatus string
+		f.pool.QueryRow(ctx, `SELECT coalesce(story_id,0),status FROM news WHERE id=$1`, ids[status]).Scan(&story, &newsStatus)
+		if story != selected.Item.StoryID || newsStatus != status {
+			t.Fatalf("%s: story %d, status %s", status, story, newsStatus)
+		}
+	}
+	if code, raw := call(t, f.srv.Handler(), "POST", path, "", `{"candidate":2}`, cookie); code != http.StatusConflict {
+		t.Fatalf("queued: %d %s", code, raw)
+	}
+	var total int
+	f.pool.QueryRow(ctx, `SELECT count(*) FROM news WHERE url LIKE '%example.com%'`).Scan(&total)
+	if total != 3 {
+		t.Fatalf("news rows %d", total)
+	}
+}
+
+func sessionFor(f fixture, login string) *http.Cookie {
+	return &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, login)}
+}
+
+// researchMLServer — ML поиска публикаций: отвечает одним уверенным совпадением match. Запрос, в описании которого
+// есть «долгий», ждёт закрытия release (или отключения backend) и сигналит в started.
+func researchMLServer(t *testing.T, match mlapi.ResearchMatch, calls *atomic.Int32, started, release chan struct{}) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		var req mlapi.ResearchRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if strings.Contains(req.Query, "долгий") {
+			started <- struct{}{}
+			select {
+			case <-release:
+			case <-r.Context().Done():
+				return
+			}
+		}
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{match}}) //nolint:errcheck
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// Поиск публикаций принадлежит пользователю: коллега той же компании и роли и пользователь другой компании
+// его не открывают и не выбирают из него; неверный id — 400.
+func TestResearchIsolation(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	h := f.srv.Handler()
+	pub := addResearchPublication(t, f, "rbc", "Банки изменили условия проверки платежей")
+	if _, err := f.pool.Exec(ctx, `INSERT INTO users(login,display_name,role,company_id) VALUES
+		('c1_colleague','Финдиректор 2','cfo','C1'),('c2_cfo','CFO','cfo','C2')`); err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	f.srv.ml = mlapi.NewClient(researchMLServer(t, mlapi.ResearchMatch{NewsID: pub.news, StoryID: pub.story, Score: .95}, &calls, nil, nil).URL)
+	owner := sessionFor(f, "c1_cfo")
+	code, raw := call(t, h, "POST", "/api/news/research", "", `{"query":"Помню новость о проверке банковских платежей","request_id":"isolation-1"}`, owner)
+	var view researchView
+	if code != http.StatusOK || json.Unmarshal([]byte(raw), &view) != nil || view.Status != "ready" || len(view.Matches) != 1 {
+		t.Fatalf("research: %d %s", code, raw)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE research_sessions SET web_candidates='[{"url":"https://example.com/web","title":"Веб","verdict":"match"}]' WHERE id=$1`, view.ID); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/api/news/research/%d", view.ID)
+	if code, raw := call(t, h, "GET", path, "", "", owner); code != http.StatusOK {
+		t.Fatalf("owner: %d %s", code, raw)
+	}
+	for _, login := range []string{"c1_colleague", "c2_cfo"} {
+		other := sessionFor(f, login)
+		if code, raw := call(t, h, "GET", path, "", "", other); code != http.StatusNotFound {
+			t.Errorf("%s opened another user's search: %d %s", login, code, raw)
+		}
+		for _, body := range []string{fmt.Sprintf(`{"story_id":%d}`, pub.story), `{"candidate":0}`} {
+			if code, raw := call(t, h, "POST", path+"/select", "", body, other); code != http.StatusNotFound {
+				t.Errorf("%s selected %s from another user's search: %d %s", login, body, code, raw)
+			}
+		}
+	}
+	var feed, news int
+	var selected *int64
+	err := f.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM feed_items WHERE story_id=$1), (SELECT count(*) FROM news WHERE source_id='web'),
+		(SELECT selected_story_id FROM research_sessions WHERE id=$2)`, pub.story, view.ID).Scan(&feed, &news, &selected)
+	if err != nil || feed != 0 || news != 0 || selected != nil {
+		t.Fatalf("foreign selection changed data: feed %d, web news %d, selected %v, err %v", feed, news, selected, err)
+	}
+	for _, bad := range []string{"/api/news/research/abc", "/api/news/research/0", "/api/news/research/-1"} {
+		if code, raw := call(t, h, "GET", bad, "", "", owner); code != http.StatusBadRequest {
+			t.Errorf("GET %s: %d %s", bad, code, raw)
+		}
+		if code, raw := call(t, h, "POST", bad+"/select", "", `{"candidate":0}`, owner); code != http.StatusBadRequest {
+			t.Errorf("select %s: %d %s", bad, code, raw)
+		}
+	}
+	if code, raw := call(t, h, "GET", "/api/news/research/999999", "", "", owner); code != http.StatusNotFound {
+		t.Errorf("unknown search: %d %s", code, raw)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("ML called %d times", n)
+	}
+}
+
+// Повтор того же request_id, пока поиск идёт, — 409 без второго вызова ML. Зависший дольше researchStale или
+// прерванный перезапуском поиск показывает причину, а повтор запускает его заново тем же поиском.
+func TestResearchInProgressStaleAndRetry(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	h := f.srv.Handler()
+	owner := sessionFor(f, "c1_cfo")
+	pub := addResearchPublication(t, f, "rbc", "Банки изменили условия проверки платежей")
+	var calls atomic.Int32
+	started, release := make(chan struct{}, 4), make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func() { close(release) }) }
+	f.srv.ml = mlapi.NewClient(researchMLServer(t, mlapi.ResearchMatch{NewsID: pub.news, StoryID: pub.story, Score: .95}, &calls, started, release).URL)
+	t.Cleanup(unblock) // выполняется до остановки ML-сервера
+
+	body := `{"query":"Помню долгий поиск новости о проверке платежей","request_id":"in-progress-1"}`
+	first := make(chan int, 1)
+	go func() {
+		code, _ := call(t, h, "POST", "/api/news/research", "", body, owner)
+		first <- code
+	}()
+	receive(t, started, "research ML call")
+	if code, raw := call(t, h, "POST", "/api/news/research", "", body, owner); code != http.StatusConflict {
+		t.Errorf("same request while searching: %d %s", code, raw)
+	}
+	unblock()
+	if code := <-first; code != http.StatusOK {
+		t.Fatalf("first search: %d", code)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("ML called %d times, want 1", n)
+	}
+
+	var ownerID int64
+	if err := f.pool.QueryRow(ctx, `SELECT id FROM users WHERE login='c1_cfo'`).Scan(&ownerID); err != nil {
+		t.Fatal(err)
+	}
+	const query = "Описание поиска, который не завершился"
+	insert := func(requestID, status, reason, age string) int64 {
+		t.Helper()
+		var id int64
+		err := f.pool.QueryRow(ctx, `INSERT INTO research_sessions(company_id,user_role,created_by,request_id,query,status,error_reason,updated_at)
+			VALUES('C1','cfo',$1,$2,$3,$4,nullif($5,''),now()-$6::interval) RETURNING id`, ownerID, requestID, query, status, reason, age).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	sessions := map[string]int64{
+		"stale-search-1":       insert("stale-search-1", "searching", "", "5 minutes"),
+		"fresh-search-1":       insert("fresh-search-1", "checking", "", "1 minute"),
+		"interrupted-search-1": insert("interrupted-search-1", "error", "interrupted", "0"),
+	}
+	get := func(id int64) researchView {
+		t.Helper()
+		code, raw := call(t, h, "GET", fmt.Sprintf("/api/news/research/%d", id), "", "", owner)
+		var v researchView
+		if code != http.StatusOK || json.Unmarshal([]byte(raw), &v) != nil {
+			t.Fatalf("get %d: %d %s", id, code, raw)
+		}
+		return v
+	}
+	for requestID, want := range map[string]struct{ status, reason string }{
+		"stale-search-1": {"error", "timeout"}, "fresh-search-1": {"checking", ""}, "interrupted-search-1": {"error", "interrupted"},
+	} {
+		v := get(sessions[requestID])
+		if v.Status != want.status || v.ErrorReason != want.reason || v.ErrorMessage != researchErrors[want.reason] {
+			t.Errorf("%s: %+v, want %+v", requestID, v, want)
+		}
+	}
+
+	retry := func(requestID string) (int, researchView) {
+		t.Helper()
+		code, raw := call(t, h, "POST", "/api/news/research", "", fmt.Sprintf(`{"query":%q,"request_id":%q}`, query, requestID), owner)
+		var v researchView
+		if code == http.StatusOK && json.Unmarshal([]byte(raw), &v) != nil {
+			t.Fatalf("retry %s: %s", requestID, raw)
+		}
+		return code, v
+	}
+	if code, _ := retry("fresh-search-1"); code != http.StatusConflict {
+		t.Errorf("retry of a running search: %d", code)
+	}
+	for _, requestID := range []string{"stale-search-1", "interrupted-search-1"} {
+		before := calls.Load()
+		code, v := retry(requestID)
+		if code != http.StatusOK || v.ID != sessions[requestID] || v.Status != "ready" || v.ErrorReason != "" || len(v.Matches) != 1 || calls.Load() != before+1 {
+			t.Fatalf("retry %s: %d %+v, ML calls %d -> %d", requestID, code, v, before, calls.Load())
+		}
+		var runStatus string
+		err := f.pool.QueryRow(ctx, `SELECT ar.status FROM research_sessions r JOIN agent_runs ar ON ar.id=r.run_id
+			WHERE r.id=$1 AND ar.kind='research'`, v.ID).Scan(&runStatus)
+		if err != nil || runStatus != "done" {
+			t.Errorf("retry %s run: %q %v", requestID, runStatus, err)
+		}
+	}
+}
+
+// Тот же request_id у коллеги той же компании и роли — его собственный поиск: поиски разделены по пользователю.
+func TestResearchRequestIDPerUser(t *testing.T) {
+	f := newFixture(t)
+	h := f.srv.Handler()
+	pub := addResearchPublication(t, f, "rbc", "Банки изменили условия проверки платежей")
+	if _, err := f.pool.Exec(t.Context(), `INSERT INTO users(login,display_name,role,company_id) VALUES('c1_colleague','Финдиректор 2','cfo','C1')`); err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	f.srv.ml = mlapi.NewClient(researchMLServer(t, mlapi.ResearchMatch{NewsID: pub.news, StoryID: pub.story, Score: .95}, &calls, nil, nil).URL)
+	body := `{"query":"Помню новость о проверке банковских платежей","request_id":"shared-request-1"}`
+	ids := map[string]int64{}
+	for _, login := range []string{"c1_cfo", "c1_colleague"} {
+		code, raw := call(t, h, "POST", "/api/news/research", "", body, sessionFor(f, login))
+		var v researchView
+		if code != http.StatusOK || json.Unmarshal([]byte(raw), &v) != nil || v.Status != "ready" {
+			t.Fatalf("%s: %d %s", login, code, raw)
+		}
+		ids[login] = v.ID
+	}
+	if ids["c1_cfo"] == ids["c1_colleague"] {
+		t.Fatalf("users share search %d", ids["c1_cfo"])
 	}
 }

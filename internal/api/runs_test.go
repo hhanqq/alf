@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -222,5 +223,82 @@ func TestListAndRecoverRuns(t *testing.T) {
 	all := list("")
 	if len(all) != 2 || all[0].Status != "cancelled" || all[0].Message == "" || all[0].Stage != "" || all[0].FinishedAt == nil {
 		t.Errorf("runs after recovery = %+v", all)
+	}
+}
+
+// Поиск публикаций, прерванный перезапуском на любой стадии, показывает причину, а не «Ищем»;
+// зарезервированный внешний запрос не остаётся в pending.
+func TestRecoverResearchSessions(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	ids := map[string]int64{}
+	for _, status := range []string{"searching", "checking", "ready"} {
+		var id int64
+		err := f.pool.QueryRow(ctx, `INSERT INTO research_sessions(company_id,user_role,request_id,query,status,run_id,created_by)
+			VALUES('C1','cfo',$1,'Описание прерванного поиска',$2,$3,(SELECT id FROM users WHERE login = 'c1_cfo')) RETURNING id`,
+			"recover-"+status, status, f.run).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[status] = id
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO web_requests(run_id,kind,query,status) VALUES($1,'search','ставка','pending'),($1,'search','курс','ok')`, f.run); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.srv.RecoverRuns(ctx); err != nil {
+		t.Fatal(err)
+	}
+	u := User{CompanyID: "C1", Role: "cfo"}
+	if err := f.pool.QueryRow(ctx, `SELECT id FROM users WHERE login = 'c1_cfo'`).Scan(&u.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{"searching", "checking"} {
+		view, err := f.srv.researchView(ctx, u, ids[status])
+		if err != nil || view.Status != "error" || view.ErrorReason != "interrupted" || view.ErrorMessage == "" {
+			t.Errorf("%s after recovery: %+v %v", status, view, err)
+		}
+	}
+	if view, err := f.srv.researchView(ctx, u, ids["ready"]); err != nil || view.Status != "ready" || view.ErrorReason != "" {
+		t.Errorf("finished search changed: %+v %v", view, err)
+	}
+	var statuses string
+	if err := f.pool.QueryRow(ctx, `SELECT string_agg(status,',' ORDER BY id) FROM web_requests WHERE run_id=$1`, f.run).Scan(&statuses); err != nil {
+		t.Fatal(err)
+	}
+	if statuses != "error,ok" {
+		t.Errorf("web requests after recovery: %s", statuses)
+	}
+}
+
+// Задачи видит только их владелец: коллега из той же компании чужих запусков не видит, и наоборот.
+func TestListRunsScopedToUser(t *testing.T) {
+	f := newFixture(t)
+	h := f.srv.Handler()
+	var colleagueRun int64
+	err := f.pool.QueryRow(t.Context(), `
+		WITH u AS (INSERT INTO users (login, display_name, role, company_id) VALUES ('c1_colleague', 'Финдиректор 2', 'cfo', 'C1') RETURNING id)
+		INSERT INTO agent_runs (company_id, user_id, user_role, kind) SELECT 'C1', id, 'cfo', 'chat' FROM u RETURNING id`).Scan(&colleagueRun)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := func(login string) []int64 {
+		t.Helper()
+		cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, login)}
+		code, body := call(t, h, "GET", "/api/runs", "", "", cookie)
+		var runs []runView
+		if code != http.StatusOK || json.Unmarshal([]byte(body), &runs) != nil {
+			t.Fatalf("%s runs: status %d, body %s", login, code, body)
+		}
+		out := []int64{}
+		for _, r := range runs {
+			out = append(out, r.ID)
+		}
+		return out
+	}
+	if got := ids("c1_colleague"); !slices.Equal(got, []int64{colleagueRun}) {
+		t.Errorf("colleague runs = %v, want only %d", got, colleagueRun)
+	}
+	if got := ids("c1_cfo"); !slices.Equal(got, []int64{f.expired, f.run}) {
+		t.Errorf("owner runs = %v, want %d, %d", got, f.expired, f.run)
 	}
 }

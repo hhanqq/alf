@@ -9,7 +9,9 @@ import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { LightningMIcon } from '@alfalab/icons-glyph/LightningMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
-import { api, type Claim, type FeedItem, type Source } from '../api';
+import { api, ApiError, type ConversationMessage, type ConversationSummary, type FeedItem } from '../api';
+import { useSession } from '../App';
+import { mergeMessages, newClientId, toTurns } from './conversation-model';
 import { EventAnalysis } from './InsightPanel';
 import { useEventAnalysis } from './useEventAnalysis';
 import { ResponseSources, sourcePanelId } from './ResponseSources';
@@ -19,40 +21,65 @@ import '../decision-scanability.css';
 
 export const conversationScope = (me: { id: number; company_id: string; role:string }) => `${encodeURIComponent(String(me.id))}:${encodeURIComponent(me.company_id)}:${encodeURIComponent(me.role)}`;
 
-type Turn = {
-    id: string;
-    question: string;
-    answer?: string;
-    claims?: Claim[];
-    sources?: Record<string, Source>;
-    suggestions?: string[];
-    error?: string;
-    model?: string;
-};
-type Conversation = { version: 1; scope: string; storyId: number; title: string; updatedAt: string; turns: Turn[] };
-const PREFIX = 'alfa-assistant:v1:';
 const PROMPTS = [
     { label: 'Что изменилось для компании?', question: 'Что изменилось в этом событии и почему это касается нашей компании?', Icon: NavigationNewsMIcon },
     { label: 'Что стоит проверить?', question: 'Каких данных о компании не хватает и что стоит проверить перед решением?', Icon: LightningMIcon },
     { label: 'На чём основан вывод?', question: 'На какие источники опирается вывод? Отдели внешние факты, оценку банка и предположения.', Icon: BookOpenCheckMIcon },
 ];
-const storageKey = (scope: string, storyId: number) => `${PREFIX}${scope}:${storyId}`;
-const readableError = (error: unknown) => error instanceof Error ? error.message : 'Не удалось получить ответ. Попробуйте ещё раз.';
+const POLL_MS = 1500;
+const PAGE = 50;
+const DRAFT_PREFIX = 'alfa-assistant-draft:v2:';
+const LEGACY_HISTORY_PREFIX = 'alfa-assistant:v1:';
+const readableError = (error: unknown, fallback = 'Не удалось получить ответ. Попробуйте ещё раз.') => error instanceof Error ? error.message : fallback;
 
-export function readConversation(scope: string, storyId: number): Conversation | null {
+/** The history lives on the server; drop dialogs the previous version kept in this tab. */
+export function dropLegacyHistory() {
     try {
-        const value = JSON.parse(sessionStorage.getItem(storageKey(scope, storyId)) ?? 'null') as Conversation | null;
-        if (value?.version !== 1 || value.scope !== scope || value.storyId !== storyId || typeof value.title !== 'string' || typeof value.updatedAt !== 'string' || !Number.isFinite(Date.parse(value.updatedAt)) || !Array.isArray(value.turns)) return null;
-        return { ...value, turns: value.turns.filter(turn => typeof turn.question === 'string' && (typeof turn.answer === 'string' || typeof turn.error === 'string')).slice(-20) };
-    } catch { return null; }
+        for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const key = sessionStorage.key(i);
+            if (key?.startsWith(LEGACY_HISTORY_PREFIX)) sessionStorage.removeItem(key);
+        }
+    } catch { /* storage is optional */ }
 }
 
-export function AssistantConversation({ scope, story, onSaved = () => {}, onStarted, initialRequest, onInitialRequestUsed, context }: { scope: string; story: FeedItem; onSaved?: () => void; onStarted?: () => void; initialRequest?:{id:string;question:string}; onInitialRequestUsed?:()=>void; context: ReactNode }) {
-    const [turns, setTurns] = useState<Turn[]>(() => readConversation(scope, story.story_id)?.turns ?? []);
-    const [question, setQuestion] = useState('');
-    const [busy, setBusy] = useState(false);
+/** An unsent question; clientId is kept while the text is unchanged so that a resend is recognised by the server. */
+type Draft = { text: string; clientId?: string };
+function readDraft(key: string): Draft {
+    try {
+        const value = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Partial<Draft> | null;
+        if (value && typeof value.text === 'string') return { text: value.text.slice(0, 4000), clientId: typeof value.clientId === 'string' && value.clientId.length <= 64 ? value.clientId : undefined };
+    } catch { /* storage is optional */ }
+    return { text: '' };
+}
+function writeDraft(key: string, draft: Draft) {
+    try {
+        if (draft.text) sessionStorage.setItem(key, JSON.stringify(draft));
+        else sessionStorage.removeItem(key);
+    } catch { /* storage is optional */ }
+}
+
+type LoadState = { status: 'loading' | 'ready' | 'error'; error?: string };
+
+export function AssistantConversation({ scope, story, onChanged = () => {}, initialRequest, onInitialRequestUsed, context }: { scope: string; story: FeedItem; onChanged?: () => void; initialRequest?:{id:string;question:string}; onInitialRequestUsed?:()=>void; context: ReactNode }) {
+    const { me } = useSession();
+    const draftKey = `${DRAFT_PREFIX}${scope}:story:${story.story_id}`;
+    const [conversation, setConversationState] = useState<ConversationSummary | null>(null);
+    const conversationRef = useRef<ConversationSummary | null>(null);
+    const setConversation = (value: ConversationSummary | null) => { conversationRef.current = value; setConversationState(value); };
+    const [messages, setMessages] = useState<ConversationMessage[]>([]);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingEarlier, setLoadingEarlier] = useState(false);
+    const [load, setLoad] = useState<LoadState>({ status: 'loading' });
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const [pollError, setPollError] = useState('');
+    const [pollAttempt, setPollAttempt] = useState(0);
+    const [draft, setDraftState] = useState<Draft>(() => readDraft(draftKey));
+    const draftRef = useRef(draft);
+    const [earlierError, setEarlierError] = useState('');
+    const [outgoing, setOutgoing] = useState<string | null>(null);
+    const [sendError, setSendError] = useState('');
+    const [sending, setSending] = useState(false);
     const [stage, setStage] = useState('');
-    const [storageFailed, setStorageFailed] = useState(false);
     const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
     const analysis = useEventAnalysis(story);
     const analysisView=analysis.view??analysis.partial;
@@ -60,9 +87,10 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
     const dialogue = useRef<HTMLDivElement>(null);
     const scrollArea = useRef<HTMLDivElement>(null);
     const followLatest = useRef(true);
+    const turns = toTurns(messages);
     useLayoutEffect(() => {
-        if (turns.length && followLatest.current && scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
-    }, [turns, stage, analysis.view]);
+        if ((turns.length || outgoing) && followLatest.current && scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
+    }, [messages, outgoing, stage, analysis.view]);
     useEffect(() => {
         const surface = dialogue.current?.closest<HTMLElement>('.assistant-page');
         const resize = () => surface?.style.setProperty('--chat-viewport-height', `${window.visualViewport?.height ?? window.innerHeight}px`);
@@ -73,14 +101,63 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
     }, []);
     const questionId = useId();
     const active = useRef(true);
-    const requestId = useRef(0);
-    const busyRef = useRef(false);
+    const sendingRef = useRef(false);
     const controller = useRef<AbortController>();
-    useEffect(() => { active.current = true; return () => { active.current = false; requestId.current += 1; controller.current?.abort(); }; }, []);
+    useEffect(() => { active.current = true; return () => { active.current = false; controller.current?.abort(); }; }, []);
+    const changed = useRef(onChanged);
+    changed.current = onChanged;
+
+    // The saved dialog for this story in the active role; another device or an earlier visit may have started it.
+    useEffect(() => {
+        const ctl = new AbortController();
+        setLoad({ status: 'loading' });
+        (async () => {
+            const [found] = await api.conversations({ story_id: story.story_id, role: me.role, limit: 1 }, ctl.signal);
+            if (ctl.signal.aborted) return;
+            if (!found) { setConversation(null); setMessages([]); setHasMore(false); setLoad({ status: 'ready' }); return; }
+            const page = await api.conversationMessages(found.id, { limit: PAGE }, ctl.signal);
+            if (ctl.signal.aborted) return;
+            followLatest.current = true;
+            setConversation(page.conversation); setMessages(page.messages); setHasMore(page.has_more); setLoad({ status: 'ready' });
+        })().catch(error => { if (!ctl.signal.aborted) setLoad({ status: 'error', error: readableError(error, 'Не удалось загрузить историю диалога.') }); });
+        return () => ctl.abort();
+        // The component is keyed by user, company, role and story.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loadAttempt]);
+
+    // An accepted question is answered in the background; poll until the server reports no pending answer.
+    const conversationId = conversation?.id;
+    const pending = conversation?.pending ?? false;
+    useEffect(() => {
+        if (!conversationId || !pending) return;
+        const ctl = new AbortController();
+        let timer = 0;
+        const schedule = () => { timer = window.setTimeout(poll, POLL_MS); };
+        const poll = async () => {
+            try {
+                const page = await api.conversationMessages(conversationId, { limit: PAGE }, ctl.signal);
+                if (ctl.signal.aborted) return;
+                setPollError('');
+                setMessages(current => mergeMessages(current, page.messages));
+                setConversation(page.conversation);
+                if (!page.conversation.pending) { changed.current(); return; }
+            } catch (error) {
+                if (ctl.signal.aborted) return;
+                // A rejected request will not succeed on repeat; network failures are retried.
+                if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429) {
+                    setPollError(readableError(error)); return;
+                }
+            }
+            schedule();
+        };
+        setPollError('');
+        schedule();
+        return () => { ctl.abort(); window.clearTimeout(timer); };
+    }, [conversationId, pending, pollAttempt]);
 
     const consumedInitialRequest=useRef<string|null>(null);
     useEffect(()=>{
-        if(!initialRequest||consumedInitialRequest.current===initialRequest.id)return;
+        if(!initialRequest||load.status!=='ready'||consumedInitialRequest.current===initialRequest.id)return;
         const timer=window.setTimeout(()=>{
             consumedInitialRequest.current=initialRequest.id;
             onInitialRequestUsed?.();
@@ -89,56 +166,76 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
         return ()=>window.clearTimeout(timer);
         // A request is consumed once, including React StrictMode's effect replay.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[initialRequest?.id]);
+    },[initialRequest?.id, load.status]);
 
-    function persist(next: Turn[]) {
-        try {
-            const record: Conversation = { version: 1, scope, storyId: story.story_id, title: story.title, updatedAt: new Date().toISOString(), turns: next.filter(turn => turn.answer !== undefined || turn.error).slice(-20) };
-            sessionStorage.setItem(storageKey(scope, story.story_id), JSON.stringify(record));
-            onSaved();
-        } catch { setStorageFailed(true); }
-    }
+    function setDraft(next: Draft, store = true) { draftRef.current = next; setDraftState(next); if (store) writeDraft(draftKey, next); }
 
-    async function ask(raw: string, retryId?: string) {
-        const value = raw.trim();
-        if (!value || busyRef.current) return;
-        busyRef.current = true;
-        const sequence = ++requestId.current;
-        const isCurrent = () => active.current && sequence === requestId.current;
-        const base = retryId ? turns.filter(turn => turn.id !== retryId) : turns;
-        const id = retryId ?? `${Date.now()}-${sequence}`;
-        const pending = [...base, { id, question: value }];
-        const conversationHistory = base.filter(turn => turn.answer !== undefined).slice(-10).flatMap(turn => [{ role: 'user', content: turn.question }, { role: 'assistant', content: turn.answer! }]);
+    async function ask(raw: string, clientId = newClientId()) {
+        const text = raw.trim();
+        if (!text || sendingRef.current || load.status !== 'ready' || conversationRef.current?.pending) return;
+        sendingRef.current = true;
+        const ctl = new AbortController();
+        controller.current = ctl;
+        const current = () => active.current && !ctl.signal.aborted;
+        // Kept until the server accepts the question: a resend after a lost response reuses the same clientId.
+        writeDraft(draftKey, { text, clientId });
         followLatest.current = true;
-        setTurns(pending); setQuestion(''); setBusy(true); onStarted?.();
-        controller.current = new AbortController();
+        setDraft({ text: '' }, false); setOutgoing(text); setSendError(''); setSending(true);
         try {
-            setStage('Открываем материалы события…');
-            const view = await analysis.prepare();
-            if (!isCurrent()) return;
-            setStage('Модель готовит ответ по материалам события…');
-            const response = await api.chat(view.id, value, conversationHistory, controller.current.signal);
-            if (!isCurrent()) return;
-            const complete = [...base, { id, question: value, answer: response.response.answer, claims: response.response.claims, sources: response.sources, suggestions: response.response.suggested_questions, model: view.insight.model }];
-            setTurns(complete); persist(complete);
+            let target = conversationRef.current;
+            let insightId = target?.insight_id ?? undefined;
+            if (!insightId) {
+                setStage('Открываем материалы события…');
+                insightId = (await analysis.prepare()).id;
+                if (!current()) return;
+            }
+            if (!target) {
+                setStage('Сохраняем диалог…');
+                target = await api.createConversation({ story_id: story.story_id, insight_id: insightId, client_id: `c:${clientId}` }, ctl.signal);
+                if (!current()) return;
+                setConversation(target);
+            }
+            setStage('Отправляем вопрос…');
+            const accepted = await api.askConversation(target.id, text, clientId, ctl.signal);
+            if (!current()) return;
+            if (readDraft(draftKey).clientId === clientId) writeDraft(draftKey, { text: '' });
+            setMessages(messages => mergeMessages(messages, [accepted.question, accepted.answer]));
+            setConversation({ ...target, pending: accepted.answer.status === 'pending' });
+            setOutgoing(null);
+            changed.current();
         } catch (error) {
-            if (!isCurrent()) return;
-            const failed = [...base, { id, question: value, error: readableError(error) }];
-            setTurns(failed); persist(failed);
+            if (!current()) return;
+            setOutgoing(null);
+            setSendError(readableError(error, 'Не удалось отправить вопрос.'));
+            // Return the question to the field unless a new one is already being typed.
+            if (!draftRef.current.text) setDraft({ text, clientId });
+            // Another tab may have asked a question meanwhile: show its pending answer.
+            if (error instanceof ApiError && error.status === 409) setLoadAttempt(value => value + 1);
         } finally {
-            if (isCurrent()) { setBusy(false); busyRef.current = false; setStage(''); }
+            if (current()) { sendingRef.current = false; setSending(false); setStage(''); }
         }
     }
 
-    function stop() {
-        requestId.current += 1; controller.current?.abort(); busyRef.current = false; setBusy(false); setStage('');
-        const next = turns.map(turn => turn.answer === undefined && !turn.error ? { ...turn, error: 'Запрос остановлен. Вопрос сохранён — его можно повторить.' } : turn);
-        setTurns(next); persist(next);
+    async function loadEarlier() {
+        const target = conversationRef.current;
+        if (!target || !messages.length || loadingEarlier) return;
+        setLoadingEarlier(true); setEarlierError('');
+        try {
+            const page = await api.conversationMessages(target.id, { before: messages[0].id, limit: PAGE });
+            if (!active.current) return;
+            followLatest.current = false;
+            setMessages(current => mergeMessages(current, page.messages)); setHasMore(page.has_more);
+        } catch (error) {
+            if (active.current) setEarlierError(readableError(error, 'Не удалось загрузить ранние сообщения.'));
+        } finally { if (active.current) setLoadingEarlier(false); }
     }
 
-    const fillQuestion = (value: string) => { setQuestion(value); input.current?.focus(); };
-    const submit = (event: FormEvent) => { event.preventDefault(); void ask(question); };
-    const suggested = turns.at(-1)?.suggestions?.slice(0, 3) ?? [];
+    const busy = sending || pending || load.status !== 'ready';
+    const fillQuestion = (value: string) => { setDraft({ text: value }); input.current?.focus(); };
+    const submit = (event: FormEvent) => { event.preventDefault(); void ask(draft.text, draft.clientId); };
+    const lastAnswer = turns.at(-1)?.answer;
+    const suggested = !outgoing && lastAnswer?.status === 'done' ? lastAnswer.answer?.response.suggested_questions?.slice(0, 3) ?? [] : [];
+    const model = analysis.view?.insight.model;
 
     return <div ref={dialogue} className='assistant-dialogue'>
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
@@ -146,33 +243,50 @@ export function AssistantConversation({ scope, story, onSaved = () => {}, onStar
         {analysis.error && <div className='assistant-response-error' role='alert'><h2>{analysis.partial?'Не удалось завершить разбор':'Не удалось открыть разбор'}</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
         {analysis.preparing && !analysisView && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
         {analysisView && <EventAnalysis key={story.story_id} view={analysisView} item={story} partial={!analysis.view} pending={analysis.preparing} stage={analysis.stage} busy={busy || analysis.preparing} onRegenerate={()=>{if(!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
-        {turns.length > 0 && <div className='assistant-conversation' aria-label='Диалог по выбранному событию'>
+        {load.status === 'loading' && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>Загружаем историю диалога…</span></div>}
+        {load.status === 'error' && <div className='assistant-response-error' role='alert'><h2>Не удалось загрузить историю диалога</h2><p>{load.error}</p><Button view='secondary' size={40} onClick={() => setLoadAttempt(value => value + 1)}>Повторить</Button></div>}
+        {load.status === 'ready' && (turns.length > 0 || outgoing !== null) && <div className='assistant-conversation' aria-label='Диалог по выбранному событию'>
             <h2 className='sr-only'>Обсуждение события</h2>
+            {hasMore && <Button view='text' size={32} loading={loadingEarlier} onClick={() => void loadEarlier()}>Показать более ранние сообщения</Button>}
+            {earlierError && <p className='assistant-storage-note' role='alert'>{earlierError}</p>}
             {turns.map((turn, index) => <article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question}</p></div><div className='assistant-answer'>
-                {turn.error ? <div className='assistant-response-error' role='alert'><p>{turn.error}</p><Button view='secondary' size={40} disabled={busy} onClick={() => void ask(turn.question, turn.id)}>Повторить вопрос</Button></div> : turn.answer === undefined ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Готовим ответ…'}</span><button type='button' onClick={stop}>Остановить</button></div> : <>
-                    <span className='assistant-answer-label'>Помощник · {turn.model?.includes('rules-stub') ? 'ответ по шаблону · требует проверки' : 'ответ по материалам разбора'}</span>
-                    {<CitedAnswer text={turn.answer} claims={turn.claims} sources={turn.sources ?? {}} panelId={sourcePanelId(story.story_id, index)} onSource={ref => {
-                        followLatest.current=false;
-                        setOpenSources(current => ({...current, [turn.id]: ref}));
-                        requestAnimationFrame(() => {
-                            const panel=document.getElementById(sourcePanelId(story.story_id,index));
-                            panel?.scrollIntoView({block:'nearest'});
-                            panel?.focus({preventScroll:true});
-                        });
-                    }} />}
-                    {!!Object.keys(turn.sources ?? {}).length && <ResponseSources sources={turn.sources!} order={getAnswerSourceOrder(turn.answer,turn.claims)} activeRef={openSources[turn.id] ?? null} panelId={sourcePanelId(story.story_id, index)} onSelect={ref => setOpenSources(current => ({...current, [turn.id]: ref}))} />}
-                </>}
+                {turn.answer?.status === 'error' ? <div className='assistant-response-error' role='alert'><p>{turn.answer.text || 'Не удалось подготовить ответ.'}</p><Button view='secondary' size={40} disabled={busy} onClick={() => void ask(turn.question)}>Повторить вопрос</Button></div>
+                : turn.answer?.status !== 'done' ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>Готовим ответ. Он сохранится в истории, даже если уйти со страницы.</span></div>
+                : <AnswerView answer={turn.answer} model={model} panelId={sourcePanelId(story.story_id, index)} activeRef={openSources[turn.id] ?? null} onSource={ref => {
+                    setOpenSources(current => ({...current, [turn.id]: ref}));
+                }} onCite={() => {
+                    followLatest.current=false;
+                    requestAnimationFrame(() => {
+                        const panel=document.getElementById(sourcePanelId(story.story_id,index));
+                        panel?.scrollIntoView({block:'nearest'});
+                        panel?.focus({preventScroll:true});
+                    });
+                }} />}
             </div></article>)}
+            {outgoing !== null && <article className='assistant-turn'><div className='assistant-user-question'><span>Вы</span><p>{outgoing}</p></div><div className='assistant-answer'>
+                <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Отправляем вопрос…'}</span></div>
+            </div></article>}
+            {pollError && <div className='assistant-response-error' role='alert'><p>Не удалось обновить ответ: {pollError}</p><Button view='secondary' size={40} onClick={() => setPollAttempt(value => value + 1)}>Обновить</Button></div>}
             {!!suggested.length && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
         </div>}
-        {turns.length === 0 && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
-        {storageFailed && <p className='assistant-storage-note' role='status'>Браузер не разрешил сохранить историю. Этот диалог доступен до ухода со страницы.</p>}
+        {load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
+        {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
         <form className='assistant-question' onSubmit={submit}>
             <label className='sr-only' htmlFor={questionId}>Вопрос по выбранному событию</label>
-            <Input className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={64} value={question} onChange={event => setQuestion(event.target.value)} placeholder='Что хотите узнать об этом событии?' maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label='Отправить вопрос' disabled={busy || !question.trim()} />} />
+            <Input className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={64} value={draft.text} onChange={event => { const text = event.target.value; setDraft({ text, clientId: text === draft.text ? draft.clientId : undefined }); }} placeholder='Что хотите узнать об этом событии?' maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label='Отправить вопрос' disabled={busy || !draft.text.trim()} />} />
         </form>
 
-
     </div>;
+}
+
+function AnswerView({ answer, model, panelId, activeRef, onSource, onCite }: { answer: ConversationMessage; model?: string; panelId: string; activeRef: string | null; onSource: (ref: string | null) => void; onCite: () => void }) {
+    const text = answer.answer?.response.answer ?? answer.text;
+    const claims = answer.answer?.response.claims;
+    const sources = answer.answer?.sources ?? {};
+    return <>
+        <span className='assistant-answer-label'>Помощник · {model?.includes('rules-stub') ? 'ответ по шаблону · требует проверки' : 'ответ по материалам разбора'}</span>
+        <CitedAnswer text={text} claims={claims} sources={sources} panelId={panelId} onSource={ref => { onSource(ref); onCite(); }} />
+        {!!Object.keys(sources).length && <ResponseSources sources={sources} order={getAnswerSourceOrder(text, claims)} activeRef={activeRef} panelId={panelId} onSelect={onSource} />}
+    </>;
 }

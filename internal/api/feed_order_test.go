@@ -42,7 +42,7 @@ func TestFeedRoleAccentPreservesScoreAndContextIsolation(t *testing.T) {
 		SELECT 'C1',role,g,g, CASE WHEN g IN (9,10) THEN 0.99 WHEN g IN (1,14,15) THEN 0.8
 			WHEN g=13 THEN 0.75 WHEN g=2 THEN 0.22 WHEN g=3 THEN 0.23 WHEN g IN (4,8) THEN 0.24
 			WHEN g=5 THEN 0.25 WHEN g IN (6,16) THEN 0.26 WHEN g=7 THEN 0.27 WHEN g=17 THEN 0.28 ELSE 0.29 END,'{}'
-		FROM unnest(ARRAY['owner','ceo','cfo','chief_accountant','treasurer','commercial_director','procurement_head','logistics_head','foreign_trade_head','hr_director','commercial','procurement','foreign_trade','hr']) role,
+		FROM unnest(ARRAY['owner','ceo','cfo','chief_accountant','treasurer','commercial_director','procurement_head','logistics_head','foreign_trade_head','hr_director']) role,
 		generate_series(1,18) g WHERE g NOT IN (11,12);
 		INSERT INTO feed_items (company_id,user_role,story_id,news_id,score,score_breakdown) VALUES
 		('C2','hr_director',11,11,0.99,'{}'), ('C1','other',12,12,0.99,'{}');`)
@@ -62,8 +62,6 @@ func TestFeedRoleAccentPreservesScoreAndContextIsolation(t *testing.T) {
 		{"foreign_trade_head", []int64{17, 16, 5, 4}},
 		{"commercial_director", []int64{18, 6}},
 		{"procurement_head", []int64{7, 4, 3}},
-		{"hr", []int64{8, 2}}, {"foreign_trade", []int64{17, 16, 5, 4}},
-		{"commercial", []int64{18, 6}}, {"procurement", []int64{7, 4, 3}},
 	} {
 		t.Run(tc.role, func(t *testing.T) {
 			req := httptest.NewRequestWithContext(t.Context(), "GET", "/api/feed?limit=100", nil)
@@ -102,12 +100,12 @@ func TestFeedRoleAliasesDoNotGrantSessionPermissions(t *testing.T) {
 		SELECT g,'rbc','https://example.test/'||g,'новость '||g,g,now()-interval '1 hour' FROM generate_series(1,3) g;
 		INSERT INTO news_enrichment (news_id,factors) SELECT g,'{labor_market}' FROM generate_series(1,3) g;
 		INSERT INTO feed_items (company_id,user_role,story_id,news_id,score,score_breakdown) VALUES
-		('C1','cfo',1,1,0.5,'{}'), ('C1','hr',2,2,0.8,'{}'), ('C2','hr',3,3,0.99,'{}');`)
+		('C1','cfo',1,1,0.5,'{}'), ('C1','hr_director',2,2,0.8,'{}'), ('C2','hr_director',3,3,0.99,'{}');`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	old := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
-	if code, body := call(t, f.srv.Handler(), "PUT", "/api/session/role", "", `{"role":"hr"}`, old); code != http.StatusForbidden {
+	if code, body := call(t, f.srv.Handler(), "POST", "/api/session/role", "", `{"role":"hr"}`, old); code != http.StatusBadRequest {
 		t.Fatalf("alias granted a new permission: %d %s", code, body)
 	}
 	aliasCookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", "hr"))}
@@ -120,10 +118,10 @@ func TestFeedRoleAliasesDoNotGrantSessionPermissions(t *testing.T) {
 		}
 	}
 	check(1) // a disallowed role in a signed cookie still falls back to the user's allowed CFO context
-	if _, err := f.pool.Exec(t.Context(), `UPDATE users SET roles='{cfo,hr}' WHERE login='c1_cfo'`); err != nil {
+	if _, err := f.pool.Exec(t.Context(), `UPDATE users SET roles='{cfo,hr_director}' WHERE login='c1_cfo'`); err != nil {
 		t.Fatal(err)
 	}
-	check(2) // a previously allowed short-code cookie works; another company's HR story is still absent
+	check(2) // старая cookie с коротким кодом hr работает как hr_director; HR-сюжет другой компании не виден
 }
 
 func TestFeedAccountingAccentPrioritizesTaxWithoutChangingExecutiveOrder(t *testing.T) {

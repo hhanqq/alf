@@ -180,6 +180,8 @@ services:
       TOOLS_BASE_URL: http://api:8079/internal/tools
       # Веб-поиск (SearXNG). Пустое значение — поиск только по подключённым публикациям (search_scope: corpus).
       WEB_SEARCH_URL: ${WEB_SEARCH_URL-http://searxng:8080}
+      # Поисковых запросов к SearXNG за последние сутки по всем запускам; сверх — 429.
+      WEB_SEARCH_DAILY_LIMIT: ${WEB_SEARCH_DAILY_LIMIT:-200}
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:

@@ -69,6 +69,7 @@ var researchErrors = map[string]string{
 	"search_unavailable": "Веб-поиск сейчас недоступен. Повторите позже или укажите ссылку на публикацию.",
 	"search_limit":       "Исчерпан лимит запросов к веб-поиску. Повторите позже.",
 	"timeout":            "Поиск не завершился. Повторите поиск.",
+	"interrupted":        "Поиск прерван перезапуском сервиса. Повторите поиск.",
 	"internal":           "Не удалось сохранить результат поиска. Повторите поиск.",
 }
 
@@ -125,7 +126,7 @@ func (s *Server) researchNews(w http.ResponseWriter, r *http.Request, u User) {
 	var id, runID int64
 	var oldQuery, oldQuestion, status string
 	var updated time.Time
-	err = tx.QueryRow(ctx, `SELECT id,query,question,status,updated_at FROM research_sessions WHERE company_id=$1 AND user_role=$2 AND request_id=$3`, u.CompanyID, u.Role, req.RequestID).Scan(&id, &oldQuery, &oldQuestion, &status, &updated)
+	err = tx.QueryRow(ctx, `SELECT id,query,question,status,updated_at FROM research_sessions WHERE company_id=$1 AND user_role=$2 AND request_id=$3 AND created_by=$4`, u.CompanyID, u.Role, req.RequestID, u.ID).Scan(&id, &oldQuery, &oldQuestion, &status, &updated)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.serverError(w, r, err)
 		return
@@ -307,7 +308,7 @@ func cleanReason(s string) string {
 		}
 		return r
 	}, strings.ToValidUTF8(s, ""))
-	return clipRunes(strings.Join(strings.Fields(s), " "), 500)
+	return truncate(strings.Join(strings.Fields(s), " "), 500)
 }
 
 func (s *Server) failResearch(ctx context.Context, id, runID int64, reason string, cause error) {
@@ -337,7 +338,7 @@ func (s *Server) researchView(ctx context.Context, u User, id int64) (researchVi
 	var raw, webRaw []byte
 	var updated time.Time
 	err := s.db.QueryRow(ctx, `SELECT query,question,status,search_scope,coalesce(outcome,''),ambiguous,matches,web_candidates,coalesce(error_reason,''),coalesce(selected_story_id,0),updated_at
-        FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3`, id, u.CompanyID, u.Role).
+        FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3 AND created_by=$4`, id, u.CompanyID, u.Role, u.ID).
 		Scan(&view.Query, &view.Question, &view.Status, &view.SearchScope, &view.Outcome, &view.Ambiguous, &raw, &webRaw, &view.ErrorReason, &view.SelectedStoryID, &updated)
 	if err != nil {
 		return view, err
@@ -428,7 +429,7 @@ func (s *Server) selectResearchNews(w http.ResponseWriter, r *http.Request, u Us
 	defer tx.Rollback(context.Background()) //nolint:errcheck
 	var raw []byte
 	var query, question string
-	err = tx.QueryRow(ctx, `SELECT matches,query,question FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3 AND status IN `+researchFinishedSQL+` FOR UPDATE`, id, u.CompanyID, u.Role).Scan(&raw, &query, &question)
+	err = tx.QueryRow(ctx, `SELECT matches,query,question FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3 AND created_by=$4 AND status IN `+researchFinishedSQL+` FOR UPDATE`, id, u.CompanyID, u.Role, u.ID).Scan(&raw, &query, &question)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -472,7 +473,7 @@ func (s *Server) selectWebCandidate(w http.ResponseWriter, r *http.Request, u Us
 	ctx := context.WithoutCancel(r.Context())
 	var raw []byte
 	var status string
-	err := s.db.QueryRow(ctx, `SELECT web_candidates,status FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3`, id, u.CompanyID, u.Role).Scan(&raw, &status)
+	err := s.db.QueryRow(ctx, `SELECT web_candidates,status FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3 AND created_by=$4`, id, u.CompanyID, u.Role, u.ID).Scan(&raw, &status)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -518,7 +519,7 @@ func (s *Server) selectWebCandidate(w http.ResponseWriter, r *http.Request, u Us
 	}
 	defer tx.Rollback(context.Background()) //nolint:errcheck
 	var query, question string
-	err = tx.QueryRow(ctx, `SELECT query,question FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3 FOR UPDATE`, id, u.CompanyID, u.Role).Scan(&query, &question)
+	err = tx.QueryRow(ctx, `SELECT query,question FROM research_sessions WHERE id=$1 AND company_id=$2 AND user_role=$3 AND created_by=$4 FOR UPDATE`, id, u.CompanyID, u.Role, u.ID).Scan(&query, &question)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -562,11 +563,11 @@ func (s *Server) fetchCandidate(ctx context.Context, c webCandidateView) websear
 }
 
 // storeWebPublication добавляет публикацию из веба отдельным сюжетом. Статус enriched: очередь разметки и
-// ранжирование её не берут, в ленты других компаний она не попадает. Гонка по одной ссылке решается
-// уникальностью news.url.
+// ранжирование её не берут, в ленты других компаний она не попадает, пока та же ссылка не придёт из RSS
+// (тогда сборщик переводит строку в очередь разметки). Гонка по одной ссылке решается уникальностью news.url.
 func (s *Server) storeWebPublication(ctx context.Context, key string, c webCandidateView, page websearch.Page) (newsID, storyID int64, err error) {
-	title := clipRunes(cmp.Or(strings.TrimSpace(page.Title), strings.TrimSpace(c.Title), c.Source, key), 500)
-	summary := clipRunes(cmp.Or(strings.TrimSpace(c.Snippet), page.Text), 1000)
+	title := truncate(cmp.Or(strings.TrimSpace(page.Title), strings.TrimSpace(c.Title), c.Source, key), 500)
+	summary := truncate(cmp.Or(strings.TrimSpace(c.Snippet), page.Text), 1000)
 	published := page.PublishedAt
 	if published.IsZero() {
 		published = c.PublishedAt
@@ -580,15 +581,8 @@ func (s *Server) storeWebPublication(ctx context.Context, key string, c webCandi
         VALUES('web',$1,$2,$3,nullif($4,''),$5,$6,$7,'enriched',$8,nullif($9,'')) ON CONFLICT(url) DO NOTHING RETURNING id`,
 		key, title, summary, page.Text, nullTime(published), page.FetchedAt, news.SimHash(title), page.ContentScope, c.Source).Scan(&newsID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Ссылку успели сохранить параллельно или она пришла из RSS и ещё не размечена.
-		var story *int64
-		if err = s.db.QueryRow(ctx, `SELECT id,story_id FROM news WHERE url=$1`, key).Scan(&newsID, &story); err != nil {
-			return 0, 0, err
-		}
-		if story == nil {
-			return 0, 0, errPublicationPending
-		}
-		return s.corpusPublication(ctx, key)
+		tx.Rollback(ctx) //nolint:errcheck
+		return s.existingPublication(ctx, key)
 	}
 	if err != nil {
 		return 0, 0, err
@@ -602,6 +596,44 @@ func (s *Server) storeWebPublication(ctx context.Context, key string, c webCandi
 	return newsID, storyID, tx.Commit(ctx)
 }
 
+// existingPublication — ссылка уже есть в news: её успели сохранить параллельно или она пришла из RSS.
+// В очереди разметки (new) сюжет назначит pipeline — ждём его. Отсеянная или не размеченная (skipped, failed)
+// публикация сюжета уже не получит: открываем ей отдельный сюжет, как публикации из веба.
+func (s *Server) existingPublication(ctx context.Context, key string) (newsID, storyID int64, err error) {
+	var story *int64
+	var status, title string
+	if err = s.db.QueryRow(ctx, `SELECT id,story_id,status,title FROM news WHERE url=$1`, key).Scan(&newsID, &story, &status, &title); err != nil {
+		return 0, 0, err
+	}
+	if story != nil {
+		return s.corpusPublication(ctx, key)
+	}
+	if status == "new" {
+		return 0, 0, errPublicationPending
+	}
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer tx.Rollback(context.Background()) //nolint:errcheck
+	if err = tx.QueryRow(ctx, `INSERT INTO stories(title) VALUES($1) RETURNING id`, title).Scan(&storyID); err != nil {
+		return 0, 0, err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE news SET story_id=$2 WHERE id=$1 AND story_id IS NULL`, newsID, storyID)
+	if err != nil {
+		return 0, 0, err
+	}
+	if tag.RowsAffected() == 0 {
+		// Сюжет успели назначить параллельно: используется он, лишний сюжет откатывается.
+		tx.Rollback(ctx) //nolint:errcheck
+		return s.corpusPublication(ctx, key)
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return 0, 0, err
+	}
+	return s.corpusPublication(ctx, key)
+}
+
 func nullTime(t time.Time) *time.Time {
 	if t.IsZero() {
 		return nil
@@ -613,7 +645,8 @@ func nullTime(t time.Time) *time.Time {
 // строка ленты без выдуманного балла и заглушка разметки, если публикация ещё не размечена.
 func (s *Server) attachResearchSelection(ctx context.Context, tx pgx.Tx, u User, id, newsID, storyID int64, selectedURL, reason, model string) error {
 	raw, _ := json.Marshal(mlapi.ToolRelevance{Components: map[string]float64{}, Matched: []mlapi.MatchedFactor{}, Reasons: []string{reason}})
-	_, err := tx.Exec(ctx, `INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown) VALUES($1,$2,$3,$4,0,$5) ON CONFLICT(company_id,user_role,story_id) DO NOTHING`, u.CompanyID, u.Role, storyID, newsID, raw)
+	// selected: пересбор ленты в pipeline строку не удаляет; уже ранжированная строка сохраняет балл ML.
+	_, err := tx.Exec(ctx, `INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown,selected) VALUES($1,$2,$3,$4,0,$5,true) ON CONFLICT(company_id,user_role,story_id) DO UPDATE SET selected=true`, u.CompanyID, u.Role, storyID, newsID, raw)
 	if err != nil {
 		return err
 	}

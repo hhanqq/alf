@@ -231,6 +231,49 @@ export interface ChatResult {
     sources: Record<string, Source>;
 }
 
+/** A saved dialog of the user in the session company; the server owns its history. */
+export interface ConversationSummary {
+    id: number;
+    story_id: number | null;
+    story_title?: string;
+    insight_id: number | null;
+    user_role: string;
+    role_title: string;
+    title: string;
+    last_message?: string;
+    pending: boolean;
+    messages: number;
+    created_at: string;
+    updated_at: string;
+}
+
+/** A checked assistant answer stored with the message. */
+export interface ConversationAnswer extends ChatResult {
+    run_id: number;
+    validation?: { claims: number; dropped: number; problems: string[] | null };
+}
+
+export interface ConversationMessage {
+    id: number;
+    author: 'user' | 'assistant';
+    text: string;
+    status: 'pending' | 'done' | 'error';
+    reply_to: number | null;
+    answer?: ConversationAnswer;
+    created_at: string;
+}
+
+export interface ConversationPage {
+    conversation: ConversationSummary;
+    messages: ConversationMessage[];
+    has_more: boolean;
+}
+
+export interface AcceptedQuestion {
+    question: ConversationMessage;
+    answer: ConversationMessage;
+}
+
 export interface MarketPoint {
     date: string;
     value: number;
@@ -277,6 +320,11 @@ export interface AgentStep {
 }
 
 export class UnauthorizedError extends Error {}
+/** A non-2xx response with the server's message and HTTP status. */
+export class ApiError extends Error {
+    readonly status: number;
+    constructor(message: string, status: number) { super(message); this.status = status; }
+}
 export const SESSION_EXPIRED_EVENT = 'alfa:session-expired';
 function sessionExpired(message: string): UnauthorizedError {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
@@ -296,9 +344,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
             // Invalid login credentials are a form error, not an expired active session.
             throw path === '/api/session' ? new UnauthorizedError(message) : sessionExpired(message);
         }
-        throw new Error(body.error ?? `Сервер ответил ${r.status}`);
+        throw new ApiError(body.error ?? `Сервер ответил ${r.status}`, r.status);
     }
     return (r.status === 204 ? null : await r.json()) as T;
+}
+
+function query(params: Record<string, string | number | undefined>): string {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== '') search.set(key, String(value));
+    const text = search.toString();
+    return text ? `?${text}` : '';
 }
 
 export const api = {
@@ -323,11 +378,19 @@ export const api = {
     story: (id: number) =>
         request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
     insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),
-    chat: (id: number, question: string, history: { role: string; content: string }[], signal?: AbortSignal) =>
-        request<ChatResult>(`/api/insights/${id}/chat`, {
+    conversations: (filter: { story_id?: number; role?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) =>
+        request<ConversationSummary[] | null>(`/api/conversations${query(filter)}`, { signal }).then(list => list ?? []),
+    createConversation: (draft: { story_id: number; insight_id?: number; title?: string; client_id?: string }, signal?: AbortSignal) =>
+        request<ConversationSummary>('/api/conversations', { method: 'POST', body: JSON.stringify(draft), signal }),
+    conversationMessages: (id: number, page: { before?: number; limit?: number } = {}, signal?: AbortSignal) =>
+        request<ConversationPage>(`/api/conversations/${id}/messages${query(page)}`, { signal })
+            .then(result => ({ ...result, messages: result.messages ?? [] })),
+    /** 202: the question and a pending answer; the answer is read later through conversationMessages. */
+    askConversation: (id: number, text: string, clientId: string, signal?: AbortSignal) =>
+        request<AcceptedQuestion>(`/api/conversations/${id}/messages`, {
             method: 'POST',
             signal,
-            body: JSON.stringify({ question, history }),
+            body: JSON.stringify({ text, client_id: clientId }),
         }),
     feedback: (id: number, rating: 1 | -1, reason: string) =>
         request<null>(`/api/insights/${id}/feedback`, {

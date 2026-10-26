@@ -221,17 +221,5 @@ func (f *Fetcher) allowed(ctx context.Context, u *url.URL) bool {
 		f.robots[key] = entry
 		f.mu.Unlock()
 	}
-	path := robotsPath(u)
-	return entry.group.Test(path)
-}
-
-func robotsPath(u *url.URL) string {
-	path := u.EscapedPath()
-	if path == "" {
-		path = "/"
-	}
-	if u.RawQuery != "" {
-		path += "?" + u.RawQuery
-	}
-	return path
+	return entry.group.Test(u.RequestURI())
 }

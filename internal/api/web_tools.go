@@ -74,6 +74,14 @@ func (s *Server) registerWebTools(mux *http.ServeMux) {
 				httpError(w, http.StatusUnauthorized, err.Error())
 				return
 			}
+			// Внешние запросы — только у идущего поиска публикаций: агенты разбора и чата держат в контексте
+			// профиль и платежи компании, и их токен не должен открывать канал наружу.
+			if rn.Kind != "research" || rn.Status != "running" {
+				denied := webToolError{http.StatusForbidden, "веб-инструменты доступны только идущему поиску публикаций"}
+				s.logToolCall(r.Context(), rn.ID, name, r.URL.Query(), nil, denied, 0)
+				httpError(w, denied.status, denied.msg)
+				return
+			}
 			start := time.Now()
 			result, err := h(r, rn)
 			s.logToolCall(r.Context(), rn.ID, name, r.URL.Query(), result, err, time.Since(start))
@@ -106,14 +114,15 @@ func (s *Server) toolWebSearch(r *http.Request, rn run) (any, error) {
 		return nil, webToolError{http.StatusBadRequest, err.Error()}
 	}
 	ctx := r.Context()
-	if err := s.webQuota(ctx, rn.ID, "search", maxRunSearches); err != nil {
+	reqID, err := s.reserveWebRequest(ctx, rn.ID, "search", q, period, maxRunSearches, cmp.Or(s.cfg.Web.DailyLimit, websearch.DefaultDailyLimit))
+	if err != nil {
 		return nil, err
 	}
 	// Запрос уходит внешнему провайдеру: журнал позволяет проверить, что в нём нет закрытых данных компании.
 	s.log.Info("web search", "run", rn.ID, "company", rn.CompanyID, "query", q, "period", period)
 	results, err := s.cfg.Web.Search.Search(ctx, websearch.Query{Text: q, Period: period, Limit: 10})
 	status, toolErr := webStatus(err)
-	s.logWebRequest(ctx, rn.ID, "search", q, period, status, results, err)
+	s.finishWebRequest(ctx, reqID, status, results, err)
 	if toolErr != nil {
 		return nil, toolErr
 	}
@@ -136,33 +145,37 @@ func (s *Server) toolFetchPage(r *http.Request, rn run) (any, error) {
 	ctx := r.Context()
 	// Загружаются только ссылки из выдачи этого запуска или из текста пользователя: текст найденной страницы
 	// не может заставить агента обращаться по произвольным адресам и выносить в них данные.
+	// Загружается сохранённый адрес, а не присланный: нормализация отбрасывает utm-метки, фрагмент, www и схему,
+	// и через них агент вынес бы данные на сайт из выдачи.
 	known, err := s.runWebURLs(ctx, rn.ID)
 	if err != nil {
 		return nil, err
 	}
-	if !known[news.NormalizeURL(raw)] {
+	target, ok := known[news.NormalizeURL(raw)]
+	if !ok {
 		return nil, webToolError{http.StatusBadRequest, "url: можно загрузить только ссылку из выдачи web_search или из запроса пользователя"}
 	}
-	if err := s.webQuota(ctx, rn.ID, "fetch", maxRunFetches); err != nil {
+	reqID, err := s.reserveWebRequest(ctx, rn.ID, "fetch", target, "", maxRunFetches, 0)
+	if err != nil {
 		return nil, err
 	}
 	s.db.Exec(ctx, `UPDATE research_sessions SET status='checking',updated_at=now() WHERE run_id=$1 AND status='searching'`, rn.ID) //nolint:errcheck
-	s.log.Info("fetch page", "run", rn.ID, "url", raw)
-	page, err := s.cfg.Web.Fetch.Fetch(ctx, raw)
+	s.log.Info("fetch page", "run", rn.ID, "url", target)
+	page, err := s.cfg.Web.Fetch.Fetch(ctx, target)
 	status, toolErr := webStatus(err)
-	meta := fetchMeta{URL: raw, FinalURL: page.URL, Title: page.Title, Snippet: clipRunes(page.Text, 500), PublishedAt: page.PublishedAt, ContentScope: page.ContentScope}
+	meta := fetchMeta{URL: target, FinalURL: page.URL, Title: page.Title, Snippet: truncate(page.Text, 500), PublishedAt: page.PublishedAt, ContentScope: page.ContentScope}
 	if status == "restricted" {
 		meta.ContentScope = "snippet"
 	}
-	s.logWebRequest(ctx, rn.ID, "fetch", raw, "", status, meta, err)
+	s.finishWebRequest(ctx, reqID, status, meta, err)
 	if status == "restricted" {
 		// Ограничение сайта не обходим: агент получает ссылку и границу доступного содержания.
-		return webPage{Ref: webRef(raw), Restricted: true, Page: websearch.Page{URL: raw, FetchedAt: time.Now().UTC(), ContentScope: "snippet"}}, nil
+		return webPage{Ref: webRef(target), Restricted: true, Page: websearch.Page{URL: target, FetchedAt: time.Now().UTC(), ContentScope: "snippet"}}, nil
 	}
 	if toolErr != nil {
 		return nil, toolErr
 	}
-	return webPage{Ref: webRef(raw), Page: page}, nil
+	return webPage{Ref: webRef(target), Page: page}, nil
 }
 
 // webStatus переводит ошибку провайдера или сайта в статус журнала и ответ инструмента.
@@ -181,18 +194,56 @@ func webStatus(err error) (string, error) {
 	}
 }
 
-func (s *Server) webQuota(ctx context.Context, runID int64, kind string, limit int) error {
-	var n int
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM web_requests WHERE run_id=$1 AND kind=$2`, runID, kind).Scan(&n); err != nil {
-		return err
+// reserveWebRequest записывает внешний запрос строкой pending до обращения наружу. Квота на запуск (limit) и
+// дневная по всем запускам (daily, 0 — не проверяется) считаются под блокировкой, поэтому параллельные вызовы
+// их не превышают. Отказ по квоте журналируется статусом quota и в квоты не входит.
+func (s *Server) reserveWebRequest(ctx context.Context, runID int64, kind, query, period string, limit, daily int) (int64, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
 	}
-	if n >= limit {
-		return webToolError{http.StatusTooManyRequests, "лимит внешних запросов для одного поиска исчерпан"}
+	defer tx.Rollback(context.Background()) //nolint:errcheck
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('web:run:'||$1::bigint,0))`, runID); err != nil {
+		return 0, err
 	}
-	return nil
+	if daily > 0 {
+		// Общая блокировка берётся всегда после блокировки запуска: порядок один, взаимной блокировки нет.
+		if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('web:daily:'||$1::text,0))`, kind); err != nil {
+			return 0, err
+		}
+	}
+	var id int64
+	err = tx.QueryRow(ctx, `INSERT INTO web_requests(run_id,kind,query,period,status)
+        SELECT $1::bigint,$2::text,$3::text,$4::text,'pending'
+        WHERE (SELECT count(*) FROM web_requests WHERE run_id=$1 AND kind=$2 AND status<>'quota') < $5::bigint
+          AND ($6::bigint = 0 OR (SELECT count(*) FROM web_requests WHERE kind=$2 AND status<>'quota' AND created_at > now()-interval '1 day') < $6::bigint)
+        RETURNING id`, runID, kind, query, period, limit, daily).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		var used int
+		if err = tx.QueryRow(ctx, `SELECT count(*) FROM web_requests WHERE run_id=$1 AND kind=$2 AND status<>'quota'`, runID, kind).Scan(&used); err != nil {
+			return 0, err
+		}
+		denied := webToolError{http.StatusTooManyRequests, "лимит внешних запросов для одного поиска исчерпан"}
+		if used < limit {
+			denied.msg = "дневной лимит веб-поиска исчерпан, повторите завтра"
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO web_requests(run_id,kind,query,period,status,error) VALUES($1,$2,$3,$4,'quota',$5)`,
+			runID, kind, query, period, denied.msg); err != nil {
+			return 0, err
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return 0, err
+		}
+		return 0, denied
+	}
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit(ctx)
 }
 
-func (s *Server) logWebRequest(ctx context.Context, runID int64, kind, query, period, status string, results any, callErr error) {
+// finishWebRequest записывает итог зарезервированного запроса. Уход агента не оставляет строку в pending.
+func (s *Server) finishWebRequest(ctx context.Context, id int64, status string, results any, callErr error) {
 	raw, _ := json.Marshal(results)
 	if string(raw) == "null" {
 		raw = []byte("[]")
@@ -201,10 +252,10 @@ func (s *Server) logWebRequest(ctx context.Context, runID int64, kind, query, pe
 	if callErr != nil {
 		errText = new(callErr.Error())
 	}
-	_, err := s.db.Exec(ctx, `INSERT INTO web_requests(run_id,kind,query,period,status,results,error) VALUES($1,$2,$3,$4,$5,$6,$7)`,
-		runID, kind, query, period, status, raw, errText)
-	if err != nil {
-		s.log.Warn("log web request", "run", runID, "err", err)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := s.db.Exec(ctx, `UPDATE web_requests SET status=$2,results=$3,error=$4 WHERE id=$1`, id, status, raw, errText); err != nil {
+		s.log.Warn("log web request", "request", id, "err", err)
 	}
 }
 
@@ -251,12 +302,10 @@ func (s *Server) runWebResults(ctx context.Context, runID int64) (map[string]web
 		c, ok := out[key]
 		if !ok {
 			u, _ := url.Parse(m.URL)
-			c = webCandidateView{URL: m.URL, Snippet: m.Snippet, Source: strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")}
+			c = webCandidateView{URL: m.URL, Snippet: m.Snippet, Source: websearch.SourceName(u)}
 		}
 		c.Title = cmp.Or(c.Title, m.Title)
-		if !m.PublishedAt.IsZero() {
-			c.PublishedAt = m.PublishedAt
-		}
+		c.PublishedAt = cmp.Or(m.PublishedAt, c.PublishedAt)
 		c.ContentScope = m.ContentScope
 		out[key] = c
 	}
@@ -266,14 +315,15 @@ func (s *Server) runWebResults(ctx context.Context, runID int64) (map[string]web
 var userURLRe = regexp.MustCompile(`https?://[^\s<>"'«»]+`)
 
 // runWebURLs — ссылки, которые запуску разрешено загрузить: из выдачи поиска и из текста пользователя.
-func (s *Server) runWebURLs(ctx context.Context, runID int64) (map[string]bool, error) {
-	known := map[string]bool{}
+// Ключ — нормализованная ссылка, значение — адрес как в выдаче или как написал пользователь: загружается он.
+func (s *Server) runWebURLs(ctx context.Context, runID int64) (map[string]string, error) {
+	known := map[string]string{}
 	results, err := s.runWebResults(ctx, runID)
 	if err != nil {
 		return nil, err
 	}
-	for key := range results {
-		known[key] = true
+	for key, c := range results {
+		known[key] = c.URL
 	}
 	var query, question string
 	err = s.db.QueryRow(ctx, `SELECT query,question FROM research_sessions WHERE run_id=$1`, runID).Scan(&query, &question)
@@ -281,25 +331,17 @@ func (s *Server) runWebURLs(ctx context.Context, runID int64) (map[string]bool, 
 		return nil, err
 	}
 	for _, link := range userURLRe.FindAllString(query+"\n"+question, 10) {
-		known[news.NormalizeURL(strings.TrimRight(link, ".,;:)!?"))] = true
+		link = strings.TrimRight(link, ".,;:)!?")
+		if key := news.NormalizeURL(link); known[key] == "" {
+			known[key] = link
+		}
 	}
 	return known, nil
 }
 
-// webSearchStats — сколько поисковых запросов запуска прошло, упёрлось в лимит или завершилось ошибкой.
+// webSearchStats — сколько поисковых запросов запуска прошло, упёрлось в лимит провайдера или квоту, завершилось ошибкой.
 func (s *Server) webSearchStats(ctx context.Context, runID int64) (ok, limited, failed int, err error) {
-	err = s.db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='ok'), count(*) FILTER (WHERE status='limit'), count(*) FILTER (WHERE status='error')
+	err = s.db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='ok'), count(*) FILTER (WHERE status IN ('limit','quota')), count(*) FILTER (WHERE status='error')
         FROM web_requests WHERE run_id=$1 AND kind='search'`, runID).Scan(&ok, &limited, &failed)
 	return ok, limited, failed, err
 }
-
-func clipRunes(s string, limit int) string {
-	r := []rune(s)
-	if len(r) <= limit {
-		return s
-	}
-	return strings.TrimSpace(string(r[:limit])) + "…"
-}
-
-// webCfg — подключённый веб-поиск (поле Config.Web). Нулевое значение — поиск только по корпусу.
-type webCfg = websearch.Web

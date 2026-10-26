@@ -74,7 +74,7 @@ func quickAssessmentFixture(t *testing.T) (fixture, User, preparationKey, []prep
 	if err != nil {
 		t.Fatal(err)
 	}
-	u, err := f.srv.userByLogin(t.Context(), "c1_cfo")
+	u, err := f.srv.userByLogin(t.Context(), "c1_cfo", "")
 	if err != nil {
 		t.Fatal(err)
 	}

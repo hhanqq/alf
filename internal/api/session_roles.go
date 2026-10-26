@@ -1,13 +1,15 @@
 package api
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
+	"slices"
 
 	"alf/internal/demo"
+	"alf/internal/taxonomy"
 )
 
 // The signed session contains personalization only. Identity and company are
@@ -19,17 +21,14 @@ type sessionState struct {
 	Selected  bool   `json:"selected"`
 }
 
-func decodeSession(value string) (sessionState, bool, error) {
-	encoded, current := strings.CutPrefix(value, "v1:")
-	if !current {
-		return sessionState{Login: value}, true, nil
-	}
+// decodeSession разбирает сессию формата v1 — часть cookie после префикса «v1:».
+func decodeSession(encoded string) (sessionState, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(encoded)
 	var state sessionState
 	if err != nil || json.Unmarshal(raw, &state) != nil || state.Login == "" || state.CompanyID == "" || (state.Selected && state.Role == "") {
-		return state, false, errors.New("bad session context")
+		return state, errors.New("bad session context")
 	}
-	return state, false, nil
+	return state, nil
 }
 
 func (s *Server) setSession(w http.ResponseWriter, u User) {
@@ -71,12 +70,21 @@ type roleChoice struct {
 }
 
 func (s *Server) sessionRoles(w http.ResponseWriter, _ *http.Request, u User) {
-	roles := make([]roleChoice, 0, 4)
-	for _, id := range demo.RolesFor(u.CompanyID, u.Role) {
-		if !sessionRoleAllowed(u, id) {
+	// Порядок демо-компании, затем остальные разрешённые пользователю роли (users.roles и роль по умолчанию):
+	// список совпадает с тем, что примет POST /api/session/role.
+	ids := demo.RolesFor(u.CompanyID, u.Role)
+	for _, o := range u.Roles {
+		if !slices.Contains(ids, o.Code) {
+			ids = append(ids, o.Code)
+		}
+	}
+	roles := make([]roleChoice, 0, len(ids))
+	for _, id := range ids {
+		if !u.allows(id) {
 			continue
 		}
-		roles = append(roles, roleChoice{ID: id, Title: roleTitle(id), Description: demo.RoleDescription[id]})
+		roles = append(roles, roleChoice{ID: id, Title: roleTitle(id),
+			Description: cmp.Or(demo.RoleDescription[id], taxonomy.RoleSummary[id])})
 	}
 	response := struct {
 		Roles    []roleChoice `json:"roles"`
@@ -88,17 +96,13 @@ func (s *Server) sessionRoles(w http.ResponseWriter, _ *http.Request, u User) {
 	writeJSON(w, response)
 }
 
-func sessionRoleAllowed(u User, role string) bool {
-	return u.allows(role)
-}
-
 func (s *Server) selectSessionRole(w http.ResponseWriter, r *http.Request, u User) {
 	var request struct {
 		Role string `json:"role"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&request) != nil || !sessionRoleAllowed(u, request.Role) {
+	if decoder.Decode(&request) != nil || !u.allows(request.Role) {
 		httpError(w, http.StatusBadRequest, "Выберите доступную роль компании")
 		return
 	}

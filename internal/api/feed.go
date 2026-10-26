@@ -90,24 +90,6 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, u)
 }
 
-// switchRole меняет активную роль сессии без повторного входа. Компания и пользователь не меняются.
-func (s *Server) switchRole(w http.ResponseWriter, r *http.Request, u User) {
-	var req struct {
-		Role string `json:"role"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&req); err != nil {
-		httpError(w, http.StatusBadRequest, "неверный запрос")
-		return
-	}
-	if !u.allows(req.Role) {
-		httpError(w, http.StatusForbidden, "эта роль недоступна пользователю")
-		return
-	}
-	u.Role, u.RoleTitle, u.RoleSelected = req.Role, roleTitle(req.Role), true
-	s.setSession(w, u)
-	writeJSON(w, u)
-}
-
 func (s *Server) logout(w http.ResponseWriter, _ *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1})
 	w.WriteHeader(http.StatusNoContent)
@@ -203,11 +185,11 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			WHEN $2='chief_accountant' AND (e.factors[1]='tax_regulation' OR e.event_type IN ('tax','regulation')) THEN 0
 			WHEN $2='treasurer' AND (e.factors[1] IN ('key_rate','fx','finance') OR e.event_type IN ('monetary_policy','fx','markets')) THEN 0
 			WHEN $2='cfo' AND (e.factors[1] IN ('key_rate','fx','tax_regulation','inflation','finance') OR e.event_type IN ('monetary_policy','fx','tax','markets')) THEN 0
-			WHEN $2 IN ('hr_director','hr') AND (e.factors[1]='labor_market' OR e.event_type='labor') THEN 0
+			WHEN $2='hr_director' AND (e.factors[1]='labor_market' OR e.event_type='labor') THEN 0
 			WHEN $2='logistics_head' AND e.factors[1]='logistics' THEN 0
-			WHEN $2 IN ('foreign_trade_head','foreign_trade') AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0
-			WHEN $2 IN ('commercial_director','commercial') AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0
-			WHEN $2 IN ('procurement_head','procurement') AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0
+			WHEN $2='foreign_trade_head' AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0
+			WHEN $2='commercial_director' AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0
+			WHEN $2='procurement_head' AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0
 			ELSE 1 END, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID)
 	if err != nil {
 		s.serverError(w, r, err)

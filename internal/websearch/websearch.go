@@ -44,10 +44,15 @@ type Provider interface {
 	Search(ctx context.Context, q Query) ([]Result, error)
 }
 
+// DefaultDailyLimit — поисковых запросов в сутки по всем запускам, если предел не задан.
+const DefaultDailyLimit = 200
+
 // Web — подключённый веб-поиск. Нулевое значение — поиск отключён.
 type Web struct {
 	Search Provider
 	Fetch  *Fetcher
+	// DailyLimit — поисковых запросов за последние сутки по всем запускам; 0 — DefaultDailyLimit.
+	DailyLimit int
 }
 
 // Enabled — веб-поиск подключён.

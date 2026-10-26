@@ -320,3 +320,60 @@ func TestRequireGenerativeResultRejectsFallbackMetadata(t *testing.T) {
 		}
 	}
 }
+
+// Пересбор ленты сюжета при переразметке сохраняет строку, выбранную пользователем, даже если весь сюжет
+// оказался нерелевантным; строки ML удаляются.
+func TestReclassifyLegacyKeepsSelectedRow(t *testing.T) {
+	pool := legacyFixture(t)
+	if _, err := pool.Exec(t.Context(), `UPDATE news SET status='skipped' WHERE id=13;
+		UPDATE news_enrichment SET relevant=false WHERE news_id=13;
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown, selected)
+		VALUES ('C1', 'ceo', 100, 13, 0, '{"reasons": ["выбрано"]}', true)`); err != nil {
+		t.Fatal(err)
+	}
+	ml := legacyRankFunc(func(req mlapi.RankRequest) (mlapi.RankResponse, error) {
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			r := realLegacyResult(n)
+			r.Status, r.Enrichment.Relevant, r.Matches = mlapi.RankIrrelevant, false, nil
+			resp.Results = append(resp.Results, r)
+		}
+		return resp, nil
+	})
+	p := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler))
+	if _, err := p.ReclassifyLegacy(t.Context(), 168*time.Hour, 300); err != nil {
+		t.Fatal(err)
+	}
+	var selected, other int
+	err := pool.QueryRow(t.Context(), `SELECT
+		(SELECT count(*) FROM feed_items WHERE story_id=100 AND user_role='ceo' AND selected AND score=0),
+		(SELECT count(*) FROM feed_items WHERE story_id=100 AND user_role<>'ceo')`).Scan(&selected, &other)
+	if err != nil || selected != 1 || other != 0 {
+		t.Fatalf("selected row %d, ML rows %d, err %v", selected, other, err)
+	}
+}
+
+// ML ранжирует сюжет выбранной строки при пересборе: балл обновляется, строка остаётся выбранной.
+func TestReclassifyLegacyUpdatesSelectedRowScore(t *testing.T) {
+	pool := legacyFixture(t)
+	if _, err := pool.Exec(t.Context(), `UPDATE feed_items SET score=0, selected=true WHERE story_id=100`); err != nil {
+		t.Fatal(err)
+	}
+	ml := legacyRankFunc(func(req mlapi.RankRequest) (mlapi.RankResponse, error) {
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			resp.Results = append(resp.Results, realLegacyResult(n))
+		}
+		return resp, nil
+	})
+	p := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler))
+	if _, err := p.ReclassifyLegacy(t.Context(), 168*time.Hour, 300); err != nil {
+		t.Fatal(err)
+	}
+	var score float64
+	var selected bool
+	err := pool.QueryRow(t.Context(), `SELECT score::float8, selected FROM feed_items WHERE story_id=100 AND company_id='C1' AND user_role='cfo'`).Scan(&score, &selected)
+	if err != nil || score < 0.549 || score > 0.551 || !selected {
+		t.Fatalf("selected row: score %v, selected %v, err %v", score, selected, err)
+	}
+}

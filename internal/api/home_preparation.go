@@ -148,7 +148,7 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 			}
 		}
 		if len(added) > 0 {
-			s.runs.wg.Go(func() { s.prepareHomeStories(key, u, previous, added) })
+			s.runs.spawn(func() { s.prepareHomeStories(key, u, previous, added) })
 		}
 		v := copyPreparation(previous.view)
 		s.home.mu.Unlock()
@@ -182,7 +182,7 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 	s.home.jobs[key] = job
 	v := copyPreparation(job.view)
 	if len(todo) > 0 {
-		s.runs.wg.Go(func() { s.prepareHomeStories(key, u, job, todo) })
+		s.runs.spawn(func() { s.prepareHomeStories(key, u, job, todo) })
 	}
 	s.home.mu.Unlock()
 	writeJSON(w, v)

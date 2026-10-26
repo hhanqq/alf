@@ -13,6 +13,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
 	"net/http"
@@ -27,7 +28,10 @@ type scenario struct {
 	Name     string `json:"name"`
 	Login    string `json:"login"`
 	Password string `json:"password"`
-	Kind     string `json:"kind"` // insight (новый разбор), insight_cached (открытие готового), chat
+	// Role — роль сессии: логин компании до выбора роли получает 409 на запросах аналитики.
+	Role     string `json:"role,omitzero"`
+	Comment  string `json:"comment,omitzero"` // пояснение для человека, программой не читается
+	Kind     string `json:"kind"`             // insight (новый разбор), insight_cached (открытие готового), chat
 	StoryID  int64  `json:"story_id"`
 	Question string `json:"question,omitzero"`
 }
@@ -95,6 +99,13 @@ func bench(base string, sc scenario, n int) result {
 		res.Errors = append(res.Errors, "login: "+err.Error())
 		return res
 	}
+	if sc.Role != "" {
+		role, _ := json.Marshal(map[string]string{"role": sc.Role})
+		if _, err := measure(c, base+"/api/session/role", role, false); err != nil {
+			res.Errors = append(res.Errors, "role: "+err.Error())
+			return res
+		}
+	}
 	insightURL := fmt.Sprintf("%s/api/stories/%d/insight", base, sc.StoryID)
 	var target string
 	var body []byte
@@ -160,8 +171,7 @@ func measure(c *http.Client, url string, body []byte, sse bool) (measured, error
 		return m, fmt.Errorf("%s: status %d", url, resp.StatusCode)
 	}
 	if !sse {
-		var buf bytes.Buffer
-		_, err := buf.ReadFrom(resp.Body)
+		_, err := io.Copy(io.Discard, resp.Body)
 		m.firstEvent, m.total = time.Since(start), time.Since(start)
 		return m, err
 	}

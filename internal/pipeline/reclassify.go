@@ -164,7 +164,7 @@ func (p *Pipeline) reclassifyBatch(ctx context.Context, profiles []mlapi.RankPro
 				results[id] = r
 			}
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM feed_items WHERE story_id=ANY($1)`, affected); err != nil {
+		if err := clearStoryFeed(ctx, tx, affected); err != nil {
 			return ReclassifyStats{}, err
 		}
 		known := companyIDs(profiles)

@@ -8,9 +8,9 @@ import (
 	"alf/internal/mlapi"
 )
 
-// Existing deployed feed contexts keep their codes; ML accepts both role dialects.
+// В ML уходят только действующие коды ролей: короткие коды первой версии переведены миграцией 00021.
 func TestRankRequestsBackendRoleCodes(t *testing.T) {
-	want := []string{"owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial", "procurement", "logistics_head", "foreign_trade", "hr", "c_level", "other", "commercial_director", "procurement_head", "foreign_trade_head", "hr_director"}
+	want := []string{"owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"}
 	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
 		if !slices.Equal(req.Roles, want) {
 			t.Errorf("backend role dialect lost: got %v, want %v", req.Roles, want)
