@@ -22,3 +22,12 @@ export const Empty:Story={name:'Пустой ответ',render:()=> <Example te
 const preparedAnswer=Array.from({length:8},(_,i)=>`Абзац ${i+1}. Это демонстрационный фрагмент готового ответа: полный полученный текст доступен для чтения без искусственного ожидания. Источник сохраняет один номер во всём ответе [news:event].`).join('\n\n');
 export const Prepared:Story={name:'Готовый ответ · без искусственной очереди',render:()=> <Example text={preparedAnswer}/>};
 export const History:Story={name:'История · весь ответ сразу',render:()=> <Example text={preparedAnswer}/>};
+
+function SourceContentExample({content_scope='full',content_status='available'}:{content_scope?:string;content_status?:string}) {
+    const [active,setActive]=useState<string|null>('news:content');
+    const text=content_scope==='full'?Array.from({length:22},(_,index)=>`Абзац ${index+1}. Это демонстрационный полный текст: исходные условия, оговорки и последовательность публикации сохранены без смысловой обрезки.`).join('\n\n'):'Демонстрационный сохранённый фрагмент публикации. Полный текст из этого примера недоступен.';
+    return <div style={{maxWidth:780}}><ResponseSources sources={{'news:content':{ref:'news:content',kind:'news',title:'Демонстрационная публикация: доступность исходного текста',date:'2026-10-26',text,content_scope,content_status,content_origin:'web'}}} activeRef={active} onSelect={setActive} panelId='content-example'/></div>;
+}
+export const FullPublication:Story={name:'Источник · полный текст с прокруткой',render:()=> <SourceContentExample/>};
+export const SnippetPublication:Story={name:'Источник · только краткий фрагмент',render:()=> <SourceContentExample content_scope='snippet'/>};
+export const RestrictedPublication:Story={name:'Источник · доступ к оригиналу ограничен',render:()=> <SourceContentExample content_scope='partial' content_status='restricted'/>};

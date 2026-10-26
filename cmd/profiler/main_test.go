@@ -99,7 +99,7 @@ func TestCompanyUsersOnlyPreservesLegacyAccounts(t *testing.T) {
 		}
 	}
 	var users, profiles, runs int
-	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 18 || profiles != 5 || runs != 0 {
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 19 || profiles != 5 || runs != 0 {
 		t.Fatalf("users=%d profiles=%d runs=%d err=%v", users, profiles, runs, err)
 	}
 	for _, u := range companyUsers() {
@@ -140,7 +140,53 @@ func TestCompanyUsersPreservesMainCompanyAliases(t *testing.T) {
 	err := pool.QueryRow(ctx, `SELECT count(*), (SELECT count(*) FROM users) FROM users
 		WHERE login IN ('autoparts','freight') AND display_name='Existing user'
 		AND password_hash='unchanged-main-hash' AND disabled_at IS NULL AND roles=ARRAY[role]`).Scan(&preserved, &total)
-	if err != nil || preserved != 2 || total != 8 { // 2 прежних входа + 5 входов компаний + учётка группы
+	if err != nil || preserved != 2 || total != 9 { // 2 прежних входа + 5 входов компаний + holding + единый alfa-demo
 		t.Fatalf("main aliases preserved=%d users=%d err=%v", preserved, total, err)
+	}
+}
+
+func TestBankUserOnlyIsIdempotentAndDoesNotResetLegacyAccess(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	t.Setenv("DEMO_PASSWORD", "bank-password")
+	for _, c := range demo.Companies {
+		if _, err := pool.Exec(ctx, `INSERT INTO companies(id) VALUES($1)`, c.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO users(login,display_name,role,company_id,password_hash) VALUES('legacy','Человек','cfo',$1,'legacy-hash')`, demo.BankCompanyID); err != nil {
+		t.Fatal(err)
+	}
+	var firstID int64
+	var firstHash string
+	for pass := range 2 {
+		if err := seedBankUser(ctx, pool); err != nil {
+			t.Fatal(err)
+		}
+		var id int64
+		var hash string
+		if err := pool.QueryRow(ctx, `SELECT id,password_hash FROM users WHERE login=$1`, demo.BankLogin).Scan(&id, &hash); err != nil {
+			t.Fatal(err)
+		}
+		if bcrypt.CompareHashAndPassword([]byte(hash), []byte("bank-password")) != nil {
+			t.Fatal("bank password unavailable")
+		}
+		if pass == 0 {
+			firstID, firstHash = id, hash
+		} else if id != firstID || hash != firstHash {
+			t.Fatal("re-seeding changed physical identity or password hash")
+		}
+	}
+	var grants, legacyGrants, profiles, runs int
+	var legacyHash string
+	if err := pool.QueryRow(ctx, `SELECT
+	 (SELECT count(*) FROM user_companies WHERE user_id=$1),
+	 (SELECT count(*) FROM user_companies a JOIN users u ON u.id=a.user_id WHERE u.login='legacy'),
+	 (SELECT count(*) FROM company_profiles), (SELECT count(*) FROM agent_runs),
+	 (SELECT password_hash FROM users WHERE login='legacy')`, firstID).Scan(&grants, &legacyGrants, &profiles, &runs, &legacyHash); err != nil {
+		t.Fatal(err)
+	}
+	if grants != 5 || legacyGrants != 0 || profiles != 0 || runs != 0 || legacyHash != "legacy-hash" {
+		t.Fatalf("seed side effects grants=%d legacy=%d profiles=%d runs=%d hash=%s", grants, legacyGrants, profiles, runs, legacyHash)
 	}
 }

@@ -32,8 +32,15 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     const searchId=useId(),resultsTitleId=useId();
     const resultsTitle=useRef<HTMLHeadingElement>(null),resultsList=useRef<HTMLDivElement>(null);
     const [filtersOpen,setFiltersOpen]=useState(false);
-    const briefingRange=useMemo(()=>parseBriefingRange(briefingQuery),[briefingQuery]);
-    const briefingTitle=briefingRange?.kind==='overnight'?'Новости за ночь':briefingRange?.kind==='returning'?'Новое с прошлого визита':'Новости за сегодня';
+    const briefingContext=useMemo(()=>parseBriefingRange(briefingQuery),[briefingQuery]);
+    const collectionParams=new URLSearchParams(briefingQuery);
+    const briefingRange=collectionParams.get('view')==='all'?undefined:briefingContext;
+    const briefingTitle=briefingContext?.kind==='overnight'?'Новости за ночь':briefingContext?.kind==='returning'?'Новое с прошлого визита':'Новости за сегодня';
+    collectionParams.delete('view');
+    const briefingHref=`#/news?${collectionParams}`;
+    collectionParams.set('view','all');
+    const fullSelectionQuery=briefingContext?collectionParams.toString():'';
+    const fullSelectionHref=`#/news${fullSelectionQuery?`?${fullSelectionQuery}`:''}`;
     const scope=`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${me.role}:${savedOnly?'saved':'news'}:${new URLSearchParams(briefingQuery).toString()||'all'}`;
     const {navigation,change}=useNewsNavigation(scope,initialFilter,initialTopic);
     const [filter,setFilter]=useState(navigation.filter),[query,setQuery]=useState(navigation.query),[period,setPeriod]=useState(navigation.period),[topic,setTopic]=useState(navigation.topic);
@@ -41,8 +48,8 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     useEffect(()=>{if(navigation.filter!==filter||navigation.query!==query||navigation.period!==period||navigation.topic!==topic)change({filter,query,period,topic});},[filter,query,period,topic,navigation.scope]);
     const filtersId=useId();
     const activeFilters=Number(filter!=='all')+Number(period!=='all')+Number(topic!=='all')+Number(Boolean(briefingRange));
-    const clearFullSelection=()=>{try{sessionStorage.removeItem(`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${me.role}:news:all`);}catch{/* Optional memory. */}};
-    const resetFilters=()=>{setQuery('');setTopic('all');setPeriod('all');setFilter('all');change({section:'all',limit:8});if(briefingRange){clearFullSelection();window.location.hash='#/news';}};
+    const clearFullSelection=()=>{try{sessionStorage.removeItem(`alfa-ui5:news-navigation:v1:${me.id}:${me.company_id}:${me.role}:news:${fullSelectionQuery||'all'}`);}catch{/* Optional memory. */}};
+    const resetFilters=()=>{setQuery('');setTopic('all');setPeriod('all');setFilter('all');change({section:'all',limit:8});if(briefingRange){clearFullSelection();window.location.hash=fullSelectionHref;}};
     const topics=Array.from(new Set(feed.map(item=>item.event_type)));
     const savedEmpty=savedOnly&&!feed.some(item=>savedIds.includes(item.story_id));
     const candidates=useMemo(()=>[...new Map(feed.map(item=>[item.story_id,item])).values()].filter(item=>(!briefingRange||inBriefingRange(item,briefingRange))&&(!savedOnly||savedIds.includes(item.story_id))&&(topic==='all'||item.event_type===topic)),[feed,savedIds,savedOnly,topic,briefingRange]);
@@ -67,7 +74,7 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     };
     const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':briefingRange?briefingTitle:'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':briefingRange?`Публикации в вашей подборке с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:'Новости, отобранные для вашей компании'}</p>{briefingRange&&<a className='u5-news-range-reset' href='#/news' onClick={clearFullSelection}>Вся подборка</a>}</div><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></header>
+        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':briefingContext?briefingTitle:'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':briefingRange?`Публикации вашей подборки с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:briefingContext?'Публикации общей подборки · весь доступный период':'Новости, отобранные для вашей компании'}</p>{!savedOnly&&briefingContext&&<nav className='u5-news-collections' aria-label='Подборка событий'><a href={briefingHref} aria-current={briefingRange?'page':undefined}>Новости для вас</a><a href={fullSelectionHref} aria-current={!briefingRange?'page':undefined} onClick={briefingRange?clearFullSelection:undefined}>Вся подборка</a></nav>}</div><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></header>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>

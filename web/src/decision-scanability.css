@@ -1,4 +1,4 @@
-/* Reading order: event and impact, conditions, actions, supporting material. */
+/* Reading order: event and impact, actions, outcomes, supporting material, final checks. */
 .u5-detail-page .decision-scan{margin-top:22px;font-size:13px;line-height:21px}
 .decision-summary-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .decision-summary-grid>section{min-width:0;padding:16px 18px;border-radius:12px}
@@ -15,24 +15,30 @@
 .decision-factor-tags{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:8px;vertical-align:middle}
 .decision-factor-tags>span{display:inline-block;padding:3px 8px;border-radius:8px;background:#f1edf7;font-size:11px;line-height:18px;color:#685777}
 .decision-relevance-details[open]>summary{margin-bottom:14px}
-.u5-detail-page .decision-scan .decision-checks{padding:16px 18px;background:#fff6dd;font-size:13px;line-height:21px}
-.u5-detail-page .decision-scan .decision-checks .decision-section-head{gap:8px;align-items:center;margin-bottom:10px}
-.u5-detail-page .decision-scan .decision-checks h3{font-size:15px;line-height:22px;margin:0;font-weight:500}
-.u5-detail-page .decision-scan .decision-checks .decision-section-head>svg{margin:0;color:#71602e}
-.u5-detail-page .decision-scan .decision-checks ul{padding-left:18px}
-.u5-detail-page .decision-scan .decision-checks li{margin-bottom:7px}
-.u5-detail-page .decision-scan .decision-checks-note{margin-top:10px;color:#726544}
+.u5-detail-page .decision-checks{margin-top:20px;padding:16px 18px;background:#fff6dd;font-size:13px;line-height:21px}
+.u5-detail-page .decision-checks .decision-section-head{gap:8px;align-items:center;margin-bottom:10px}
+.u5-detail-page .decision-checks h3{font-size:15px;line-height:22px;margin:0;font-weight:500}
+.u5-detail-page .decision-checks .decision-section-head>svg{margin:0;color:#71602e}
+.u5-detail-page .decision-checks ul{padding-left:18px}
+.u5-detail-page .decision-checks li{margin-bottom:7px}
+.u5-detail-page .decision-checks-note{margin-top:10px;color:#726544}
 .decision-action-block{margin:20px 0 0;padding:18px;border-radius:12px;background:#efebfb}
 .u5-detail-page .decision-action-block .answer-section{margin:0;padding:0}
 .u5-detail-page .decision-action-block .answer-section h3{font-size:17px;line-height:24px;margin:0}
 .u5-detail-page .decision-action-block .claim p{font-size:14px;line-height:22px}
 .u5-detail-page .decision-action-block .claim-kind{background:none;padding:0;color:#695779}
-.decision-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0}
-.u5-detail-page .decision-outcomes .answer-section{min-width:0;margin:0;padding:0}
-.u5-detail-page .decision-outcomes .answer-section h3{font-size:16px;line-height:23px;margin:0}
-.u5-detail-page .decision-outcomes .claim{background:#f7f7f9;border-radius:10px;padding:12px}
-.u5-detail-page .decision-outcomes .claim p{font-size:13px;line-height:21px}
-.u5-detail-page .decision-outcomes .claim-kind{font-size:10px;background:transparent;padding:0}
+.decision-outcomes{margin:24px 0}
+.decision-outcomes-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.decision-outcomes-heading h3{font-size:16px;line-height:23px;margin:0;font-weight:600}
+.decision-outcomes-counts{display:flex;flex-wrap:wrap;gap:6px 14px;color:#6e6578;font-size:11px;line-height:18px}
+.u5-detail-page .decision-outcomes .claims{display:grid;gap:12px;margin:0}
+.u5-detail-page .decision-outcomes .claim{background:#f7f7f9;border-radius:10px;padding:14px 16px;margin:0;min-width:0}
+.u5-detail-page .decision-outcomes .claim p{font-size:13px;line-height:21px;max-width:75ch}
+.decision-outcomes .claim-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px}
+.u5-detail-page .decision-outcomes .claim-kind{font-size:10px;background:transparent;padding:0;margin:0}
+.decision-outcome-label{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;line-height:18px;font-weight:500}
+.decision-outcome-label[data-tone=risk]{color:#8e4438;background:#f9e8e3}
+.decision-outcome-label[data-tone=opportunity]{color:#376c58;background:#e4f3eb}
 .u5-detail-page .decision-bank{background:#f5f3f9;padding:18px;margin-top:24px}
 .u5-detail-page .decision-bank .decision-section-head{align-items:center;gap:8px;margin-bottom:8px}
 .u5-detail-page .decision-bank .decision-section-head h3{font-size:16px;line-height:23px;margin:0;font-weight:500}
@@ -76,8 +82,11 @@
 .assistant-plain-answer .assistant-answer-text{max-width:74ch;margin:0 0 14px}
 .assistant-claim-group .assistant-claims li>a.assistant-citation{font-size:10px;line-height:17px;padding:3px 7px}
 .decision-source-tabs>button:focus-visible,.decision-relevance-details>summary:focus-visible,.decision-publications>summary:focus-visible{outline:2px solid #7753b4;outline-offset:3px}
-@media(max-width:700px){.decision-outcomes{grid-template-columns:1fr;gap:20px}.decision-factor-tags{display:flex;margin:7px 0 0 16px}.decision-summary-grid>section,.decision-action-block{padding:14px}.decision-source-tabs>button{max-width:100%}.assistant-claim-group--model{padding:12px}.decision-progress-current{padding:14px;align-items:flex-start}.u5-detail-page .decision-scan .decision-checks{padding:14px}.decision-source-document{padding:12px}}
+@media(max-width:700px){.decision-factor-tags{display:flex;margin:7px 0 0 16px}.decision-summary-grid>section,.decision-action-block{padding:14px}.decision-source-tabs>button{max-width:100%}.assistant-claim-group--model{padding:12px}.decision-progress-current{padding:14px;align-items:flex-start}.u5-detail-page .decision-checks{padding:14px}.decision-source-document{padding:12px}}
 .assistant-bank-date-note{font-size:11px;line-height:18px;color:#756050;margin:-4px 0 12px}
 .assistant-bank-material>summary{cursor:pointer;color:#69517b;font-size:13px;line-height:20px}
 .assistant-bank-material>summary>span{font-weight:500}.assistant-bank-material>summary>small{display:block;margin:4px 0 0 16px;color:#716577;font-size:11px;line-height:18px}
 .assistant-bank-material[open]>summary{margin-bottom:12px}.assistant-bank-material>summary:focus-visible{outline:2px solid #7753b4;outline-offset:3px}
+
+.decision-source-document .source-text--article{max-height:320px;overflow:auto;scrollbar-gutter:stable;padding-right:8px}
+.source-text--article:focus-visible{outline:2px solid #7753b4;outline-offset:3px}

@@ -10,10 +10,11 @@ import (
 	"testing"
 
 	"alf/internal/mlapi"
+	"alf/internal/profile"
 )
 
 func quickTestAssessment(story, news int64) mlapi.QuickAssessment {
-	return mlapi.QuickAssessment{StoryID: story, Tone: "risk", Reason: "Предварительный риск для бизнеса.", Model: "test-model", PromptVersion: assessmentVersion,
+	return mlapi.QuickAssessment{RelationStatus: "confirmed", RelationBasis: []mlapi.RelationBasis{{QuickClaim: mlapi.QuickClaim{Claim: mlapi.Claim{Text: "Изменение цен затрагивает закупки торговой компании.", Kind: mlapi.KindModel, Sources: []string{fmt.Sprintf("news:%d", news), "feature:okved"}}, NewsQuote: "Поставщики повысили цены"}, FeatureQuote: "Торговля"}}, MissingConditions: []string{}, StoryID: story, Tone: "risk", Reason: "Предварительный риск для бизнеса.", Model: "test-model", PromptVersion: assessmentVersion,
 		Risks: []mlapi.QuickClaim{{Claim: mlapi.Claim{Text: "Возможно удорожание закупок компании.", Kind: mlapi.KindModel,
 			Sources: []string{fmt.Sprintf("news:%d", news), "feature:okved"}}, NewsQuote: "Поставщики повысили цены"}}, Opportunities: []mlapi.QuickClaim{}}
 }
@@ -48,7 +49,7 @@ func TestValidateAssessmentGrounding(t *testing.T) {
 			}
 		})
 	}
-	unknown := mlapi.QuickAssessment{StoryID: 1, Tone: "unknown", Reason: "Нет подтверждённого канала влияния.", Model: "source-check", PromptVersion: assessmentVersion}
+	unknown := mlapi.QuickAssessment{StoryID: 1, RelationStatus: "unconfirmed", Uncertainty: "relation_unconfirmed", Tone: "unknown", Reason: "Нет подтверждённого канала влияния.", Model: "source-check", PromptVersion: assessmentVersion}
 	if err := validateAssessment(unknown, news, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +104,7 @@ func defaultAssessmentResponse(req mlapi.AssessmentRequest) mlapi.AssessmentResp
 		if item.StoryID == 501 {
 			out.Results = append(out.Results, quickTestAssessment(501, 501))
 		} else {
-			out.Results = append(out.Results, mlapi.QuickAssessment{StoryID: item.StoryID, Tone: "unknown", Reason: "Для оценки недостаточно данных.", Model: "source-check", PromptVersion: assessmentVersion})
+			out.Results = append(out.Results, mlapi.QuickAssessment{StoryID: item.StoryID, RelationStatus: "unconfirmed", Uncertainty: "relation_unconfirmed", Tone: "unknown", Reason: "Для оценки недостаточно данных.", Model: "source-check", PromptVersion: assessmentVersion})
 		}
 	}
 	return out
@@ -126,7 +127,7 @@ func TestPrepareAssessmentBatchCacheAndBackdrop(t *testing.T) {
 	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 	code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
 	var backdrop backdropView
-	if code != 200 || json.Unmarshal([]byte(body), &backdrop) != nil || backdrop.Total != 2 || backdrop.Assessed != 1 || backdrop.Unknown != 1 || backdrop.Tone != "unknown" {
+	if code != 200 || json.Unmarshal([]byte(body), &backdrop) != nil || backdrop.Total != 2 || backdrop.Assessed != 1 || backdrop.Unknown != 1 || backdrop.Tone != "risk" {
 		t.Fatalf("backdrop %d %s", code, body)
 	}
 	for _, e := range backdrop.Entries {
@@ -139,7 +140,7 @@ func TestPrepareAssessmentBatchCacheAndBackdrop(t *testing.T) {
 	if code != 200 || json.Unmarshal([]byte(body), &feed) != nil || len(feed) != 2 || feed[0].Assessment == nil || feed[0].InsightID != nil {
 		t.Fatalf("feed %d %s", code, body)
 	}
-	// A full, real insight takes precedence over a valid preliminary result.
+	// A legacy disagreement cannot override the current applicability/impact decision.
 	_, err = f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
 	 VALUES('C1','cfo',501,'h1','{"opportunities":[{"text":"Полная возможность","sources":["news:501"]}]}','real-model','v1')`)
 	if err != nil {
@@ -150,7 +151,7 @@ func TestPrepareAssessmentBatchCacheAndBackdrop(t *testing.T) {
 		t.Fatal(body)
 	}
 	for _, e := range backdrop.Entries {
-		if e.StoryID == 501 && (e.AssessmentKind != "full" || e.Tone != "opportunity") {
+		if e.StoryID == 501 && (e.AssessmentKind != "quick" || e.Tone != "risk") {
 			t.Errorf("full precedence=%+v", e)
 		}
 	}
@@ -276,24 +277,232 @@ func TestPrepareAssessmentChecksScopeBeforeML(t *testing.T) {
 	}
 }
 
-func TestPrepareAssessmentSkipsCompletedFullAnalysis(t *testing.T) {
+func TestPrepareAssessmentDoesNotRegenerateCompletedFullAnalysis(t *testing.T) {
 	f, u, key, items := quickAssessmentFixture(t)
 	_, err := f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
-	 VALUES('C1','cfo',501,'h1','{}','real-model','v1'),('C1','cfo',502,'h1','{}','real-model','v1')`)
+	 VALUES('C1','cfo',501,'h1','{"risks":[{"text":"Риск компании","sources":["news:501","feature:okved"]}]}','real-model','v1'),('C1','cfo',502,'h1','{"opportunities":[{"text":"Возможность компании","sources":["news:502","feature:okved"]}]}','real-model','v1')`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	calls := assessmentFake(t, f, defaultAssessmentResponse)
 	ready, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items)
-	if err != nil || !ready[501] || !ready[502] || calls.Load() != 0 {
-		t.Fatalf("completed full insight reached ML: ready=%v calls=%d err=%v", ready, calls.Load(), err)
+	if err != nil || !ready[501] || !ready[502] || calls.Load() != 1 {
+		t.Fatalf("full report still needs short applicability check: ready=%v calls=%d err=%v", ready, calls.Load(), err)
 	}
 }
 
 func TestCompletedUnknownAssessmentIsInsufficientRatherThanPending(t *testing.T) {
-	v := backdropView{Entries: []backdropEntry{{State: "insufficient", Tone: "unknown"}}}
+	v := backdropView{Entries: []backdropEntry{{State: "insufficient", Tone: "unknown", RelationStatus: "unconfirmed", Uncertainty: "relation_unconfirmed"}}}
 	summarizeBackdrop(&v)
-	if v.Label != "Недостаточно данных" || v.Tone != "unknown" || v.Assessed != 0 || v.Unknown != 1 {
+	if v.Label != "Пока нет значимых событий" || v.Tone != "unknown" || v.Assessed != 0 || v.Unknown != 1 {
 		t.Fatalf("summary=%+v", v)
+	}
+}
+
+func TestAssessmentRelationAndImpactAreIndependent(t *testing.T) {
+	news := mlapi.ToolNews{ID: 1, Ref: "news:1", Title: "Поставщики повысили цены"}
+	known := map[string]Source{"news:1": {Ref: "news:1", Kind: "news"}, "news:2": {Ref: "news:2", Kind: "news"}, "feature:okved": {Ref: "feature:okved", Kind: "feature", Text: "Торговля"}}
+	cases := map[string]func(*mlapi.QuickAssessment){
+		"no relation status":        func(a *mlapi.QuickAssessment) { a.RelationStatus = "" },
+		"no relation basis":         func(a *mlapi.QuickAssessment) { a.RelationBasis = nil },
+		"foreign basis publication": func(a *mlapi.QuickAssessment) { a.RelationBasis[0].Sources[0] = "news:2" },
+		"invented feature quote": func(a *mlapi.QuickAssessment) {
+			a.RelationBasis[0].FeatureQuote = "Производство стали"
+		},
+		"invented news quote":     func(a *mlapi.QuickAssessment) { a.RelationBasis[0].NewsQuote = "Цены упали" },
+		"unconfirmed directional": func(a *mlapi.QuickAssessment) { a.RelationStatus = "unconfirmed" },
+		"v2":                      func(a *mlapi.QuickAssessment) { a.PromptVersion = "impact-v2" },
+		"determined with decisive unknown": func(a *mlapi.QuickAssessment) {
+			a.Uncertainty = "conditions_unknown"
+			a.MissingConditions = []string{"Ассортимент"}
+		},
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			a := quickTestAssessment(1, 1)
+			mutate(&a)
+			if validateAssessment(a, news, known) == nil {
+				t.Fatal("accepted invalid v3 relationship")
+			}
+		})
+	}
+	a := quickTestAssessment(1, 1)
+	a.Tone = "unknown"
+	a.Risks = nil
+	a.Uncertainty = "conditions_unknown"
+	a.MissingConditions = []string{"Неизвестен ассортимент компании"}
+	if err := validateAssessment(a, news, known); err != nil {
+		t.Fatal(err)
+	}
+	e := backdropEntry{}
+	applyQuickImpact(&e, makeAssessmentView(a, known))
+	v := backdropView{Entries: []backdropEntry{e}}
+	summarizeBackdrop(&v)
+	if v.Related != 1 || v.NeedsClarification != 1 || v.Assessed != 0 || v.Unconfirmed != 0 || v.Label != "Влияние уточняется" {
+		t.Fatalf("unknown consequence lost relevant event: %+v", v)
+	}
+	a.MissingConditions = nil
+	if validateAssessment(a, news, known) == nil {
+		t.Fatal("missing business conditions accepted")
+	}
+}
+
+func TestOldAssessmentCacheIsRetainedButNotRelabelled(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO impact_assessments(company_id,user_role,profile_hash,story_id,news_id,news_hash,prompt_version,model,payload)
+      SELECT 'C1','cfo','h1',501,501,md5(concat_ws(chr(31),title,summary,body)),'impact-v2','old-model','{"story_id":501,"tone":"unknown","reason":"Старая причина","model":"old-model","prompt_version":"impact-v2","risks":[],"opportunities":[]}' FROM news WHERE id=501`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cached, err := f.srv.assessmentViews(t.Context(), u, []int64{501})
+	if err != nil || cached[501] != nil {
+		t.Fatalf("legacy promoted: %v %v", cached, err)
+	}
+	calls := assessmentFake(t, f, defaultAssessmentResponse)
+	if _, err = f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err != nil || calls.Load() != 1 {
+		t.Fatalf("v3 preparation: %v calls=%d", err, calls.Load())
+	}
+	var versions int
+	if err = f.pool.QueryRow(t.Context(), `SELECT count(DISTINCT prompt_version) FROM impact_assessments WHERE story_id=501`).Scan(&versions); err != nil || versions != 2 {
+		t.Fatalf("old cache destroyed: %d %v", versions, err)
+	}
+}
+
+func TestNewsOnlyFullReportGetsRelationCheckWithoutRegeneratingInsight(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
+      VALUES('C1','cfo',501,'h1','{"risks":[{"text":"Последствие без профиля","sources":["news:501"]}]}','real-model','v1')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := assessmentFake(t, f, defaultAssessmentResponse)
+	ready, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items)
+	if err != nil || !ready[501] || calls.Load() != 1 {
+		t.Fatalf("relation assessment: %v %v %d", ready, err, calls.Load())
+	}
+	var insights int
+	f.pool.QueryRow(t.Context(), `SELECT count(*) FROM insights`).Scan(&insights)
+	if insights != 1 {
+		t.Fatalf("full insight regenerated: %d", insights)
+	}
+}
+
+func TestAssessmentFeatureQuoteMatchesModelText(t *testing.T) {
+	known := map[string]Source{"feature:profile": {Kind: "feature"}, "feature:products": {Kind: "feature"}, "feature:okved": {Kind: "feature"}, "feature:fts_countries": {Kind: "feature"}, "feature:exposure.fx": {Kind: "feature"}}
+	f := profile.Features{OkvedCode: "46", OkvedName: "Торговля", Section: "G", SectionName: "Торговля", Products: []string{"loan", "leasing"}, FTSCountries: []string{"КИТАЙ"}, Exposures: []profile.Exposure{{Factor: "fx", Reasons: []string{"Есть внешняя торговля"}}}}
+	assessmentFeatureTexts(known, f, "Полный бизнес-профиль компании")
+	expected := map[string]string{"feature:profile": "Полный бизнес-профиль компании", "feature:products": "Продукты банка: кредиты, лизинг", "feature:okved": "ОКВЭД 46: Торговля; раздел G — Торговля", "feature:fts_countries": "Страны внешней торговли по ФТС (без направления и валюты): КИТАЙ"}
+	for ref, want := range expected {
+		if known[ref].Text != want {
+			t.Errorf("%s = %q; want %q", ref, known[ref].Text, want)
+		}
+	}
+	if strings.Contains(known["feature:exposure.fx"].Text, "вес") || !strings.HasSuffix(known["feature:exposure.fx"].Text, ": Есть внешняя торговля") {
+		t.Fatal(known)
+	}
+}
+
+// Explicit v3 applicability fixture. It is separate from a legacy full report.
+func seedQuickFixture(t *testing.T, f fixture, role string, story int64, tone string) {
+	t.Helper()
+	var title string
+	if err := f.pool.QueryRow(t.Context(), `SELECT n.title FROM feed_items f JOIN news n ON n.id=f.news_id WHERE f.company_id='C1' AND f.user_role=$1 AND f.story_id=$2`, role, story).Scan(&title); err != nil {
+		t.Fatal(err)
+	}
+	a := quickTestAssessment(story, story)
+	a.Tone = tone
+	a.RelationBasis[0].NewsQuote = title
+	a.Risks[0].NewsQuote = title
+	switch tone {
+	case "opportunity":
+		a.Opportunities = a.Risks
+		a.Risks = []mlapi.QuickClaim{}
+	case "mixed":
+		a.Opportunities = append([]mlapi.QuickClaim{}, a.Risks...)
+	case "unknown":
+		a.RelationStatus = "unconfirmed"
+		a.RelationBasis = []mlapi.RelationBasis{}
+		a.Risks = []mlapi.QuickClaim{}
+		a.Uncertainty = "relation_unconfirmed"
+	}
+	raw, _ := json.Marshal(a)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO impact_assessments(company_id,user_role,profile_hash,story_id,news_id,news_hash,prompt_version,model,payload)
+      SELECT 'C1',$1,'h1',$2,$2,md5(concat_ws(chr(31),title,summary,body)),$3,$4,$5 FROM news WHERE id=$2`, role, story, assessmentVersion, a.Model, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLegacyFullCannotEraseNewUnknownConditions(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
+      VALUES('C1','cfo',501,'h1','{"risks":[{"text":"Старый риск","sources":["news:501","feature:okved"]}]}','real-model','v1')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assessmentFake(t, f, func(req mlapi.AssessmentRequest) mlapi.AssessmentResponse {
+		out := defaultAssessmentResponse(req)
+		for i := range out.Results {
+			a := &out.Results[i]
+			if a.StoryID == 501 {
+				a.Tone = "unknown"
+				a.Risks = []mlapi.QuickClaim{}
+				a.Uncertainty = "conditions_unknown"
+				a.MissingConditions = []string{"Тип ставки договора"}
+			}
+		}
+		return out
+	})
+	if _, err = f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err != nil {
+		t.Fatal(err)
+	}
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
+	var v backdropView
+	if code != 200 || json.Unmarshal([]byte(body), &v) != nil {
+		t.Fatal(body)
+	}
+	for _, e := range v.Entries {
+		if e.StoryID == 501 && (e.Tone != "unknown" || e.Uncertainty != "conditions_unknown" || len(e.MissingConditions) != 1 || e.RelationStatus != "confirmed") {
+			t.Fatalf("legacy overwrote v3 conditions: %+v", e)
+		}
+	}
+	if v.Related != 1 || v.NeedsClarification != 1 || v.Assessed != 0 {
+		t.Fatalf("summary %+v", v)
+	}
+}
+
+func TestLegacyFullCannotProveApplicability(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
+      VALUES('C1','cfo',501,'h1','{"risks":[{"text":"Старый риск","sources":["news:501","feature:okved"]}]}','real-model','v1')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assessmentFake(t, f, func(req mlapi.AssessmentRequest) mlapi.AssessmentResponse {
+		out := defaultAssessmentResponse(req)
+		for i := range out.Results {
+			a := &out.Results[i]
+			a.RelationStatus = "unconfirmed"
+			a.RelationBasis = []mlapi.RelationBasis{}
+			a.Tone = "unknown"
+			a.Uncertainty = "relation_unconfirmed"
+			a.Risks = []mlapi.QuickClaim{}
+		}
+		return out
+	})
+	if _, err = f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err != nil {
+		t.Fatal(err)
+	}
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
+	var v backdropView
+	if code != 200 || json.Unmarshal([]byte(body), &v) != nil || v.Related != 0 || v.Unconfirmed != 2 || v.Assessed != 0 {
+		t.Fatalf("legacy bypassed applicability: %d %s", code, body)
+	}
+	var count int
+	f.pool.QueryRow(t.Context(), `SELECT count(*) FROM insights`).Scan(&count)
+	if count != 1 {
+		t.Fatal("full report was changed")
 	}
 }

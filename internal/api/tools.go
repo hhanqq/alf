@@ -66,6 +66,7 @@ func (s *Server) registerTools(mux *http.ServeMux) {
 	}
 
 	tool("news", func(r *http.Request, rn run) (any, error) { return s.toolNews(r.Context(), rn.NewsID, rn) })
+	tool("news_fulltext", func(r *http.Request, rn run) (any, error) { return s.fulltextNews(r.Context(), rn.NewsID, rn) })
 	tool("news_corpus", s.toolNewsCorpus)
 	tool("related_news", s.toolRelatedNews)
 	tool("company_profile", s.toolProfile)
@@ -215,18 +216,24 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
 			coalesce(n.published_at, n.fetched_at),
 			e.relevant, e.event_type, e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,
-			e.commodities, e.entities, e.key_facts, e.importance, e.model, m.story_id IS NOT NULL, e.markets, coalesce(e.impact, '')
+			e.commodities, e.entities, e.key_facts, e.importance, e.model, m.story_id IS NOT NULL, e.markets, coalesce(e.impact, ''),
+ n.content_scope,n.content_origin,n.content_status,n.content_reason,n.content_url,n.content_fetched_at,n.content_truncated,`+newsHashSQL("n")+`
 		FROM news n JOIN sources src ON src.id = n.source_id
 		LEFT JOIN news_enrichment e ON e.news_id = n.id
 		LEFT JOIN manual_events m ON m.news_id=n.id
 		WHERE n.id = $1 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, id, actor.CompanyID, actor.Role).
 		Scan(&n.ID, &n.Title, &n.Summary, &n.Body, &n.Source, &n.URL, &n.PublishedAt,
 			&relevant, &event, &e.Factors, &e.OkvedSections, &divisions, &e.Countries, &e.Currencies,
-			&e.Commodities, &entities, &facts, &imp, &model, &isManual, &e.Markets, &e.Impact)
+			&e.Commodities, &entities, &facts, &imp, &model, &isManual, &e.Markets, &e.Impact,
+			&n.ContentScope, &n.ContentOrigin, &n.ContentStatus, &n.ContentReason, &n.ContentURL, &n.ContentFetchedAt, &n.ContentTruncated, &n.ContentHash)
 	if err != nil {
 		return n, err
 	}
 	if isManual {
+		n.ContentOrigin = "user"
+		n.ContentStatus = "available"
+		n.ContentScope = "partial"
+		n.ContentReason = "user_unverified"
 		n.Body = "Сведения введены пользователем; внешняя проверка не выполнена. Не считайте их независимо подтверждёнными фактами.\n\n" + n.Body
 	}
 	n.Ref = fmt.Sprintf("news:%d", n.ID)

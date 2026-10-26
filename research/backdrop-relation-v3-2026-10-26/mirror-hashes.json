@@ -1,0 +1,12 @@
+{
+  "ml/app/assessment.py": "e1852f5fc486bb7ed5aa70d221f8eb587dc037db363ae0750ff79479a74b28e2",
+  "ml/tests/test_assessment.py": "c457d49ab58a4aa9c1690eed835526374177f5d976afd266e812279a92c60705",
+  "internal/mlapi/assessment.go": "d66ee5dc7cacdaf7d100dadcf024656556e45dfead443f4f3534b65475a73b14",
+  "internal/api/assessments.go": "d896bf44a250ecad26a8466c3b5ee34d95af47979e5507e3b512ae7e29c40a28",
+  "internal/api/backdrop.go": "6cdf90ab098dfaef09bbf5de589046c8dd1374235e5197f196d9daff078e74a5",
+  "internal/api/home_preparation.go": "d83f390def1e11940635024b329b479a27a3dfe26d30aa5ec07c7544fcf2d46f",
+  "web/src/api.ts": "a24a669d81d258c9beab9606db9c2dc8842b28db00fcdce645f8556bac970e2e",
+  "web/src/components/NewsBackdrop.tsx": "dfadeaadb49e8f79381ca10e73919e6bc4ad96c7d8a2c447216c0f3cbe565874",
+  "web/src/components/useNewsBackdrop.ts": "1d294e2fd14130bfbe16e9d2f44d405926331332cc6ed4d4f096932e3a0b7f2c",
+  "web/src/pages/Home.tsx": "461a7395e9f87340fc1534e3b3a9cc2388569c8f2422e36fc4a2f998b75a74eb"
+}

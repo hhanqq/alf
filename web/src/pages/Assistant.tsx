@@ -3,12 +3,14 @@ import { Button } from '@alfalab/core-components/button';
 import { Select } from '@alfalab/core-components/select';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
-import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
-import { api, type ConversationSummary, type FeedItem, type NewsResearchResult } from '../api';
+import { api, type FeedItem, type NewsResearchResult } from '../api';
 import { NewsResearchForm, type NewsResearchDraft } from '../components/NewsResearchForm';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
+import { DocumentsLinesMIcon } from '@alfalab/icons-glyph/DocumentsLinesMIcon';
 import { useSession } from '../App';
+import {AssistantHistory, useConversationHistory} from '../components/AssistantHistory';
+import {collectionHref} from '../collection';
 import { greeting } from '../components/greeting';
 import { fmtDateTime } from '../format';
 import { AssistantConversation, conversationScope, dropLegacyHistory } from '../components/AssistantConversation';
@@ -24,31 +26,7 @@ export function AssistantPage({ storyId,returnTo }: { storyId?: number;returnTo?
     return <AssistantWorkspace key={scope} scope={scope} role={me.role} requestedStoryId={storyId} returnTo={newsReturnTo(returnTo)} />;
 }
 
-/** A story opens its newest dialog, so older dialogs about the same story are not listed separately. */
-function newestPerStory(items: ConversationSummary[]) {
-    const seen = new Set<number>();
-    return items.filter(item => item.story_id !== null && !seen.has(item.story_id) && !!seen.add(item.story_id));
-}
-
-type HistoryState ={ status: 'loading' | 'ready' | 'error'; items: ConversationSummary[]; error?: string };
-
-/** Saved dialogs of the active role; the list does not depend on the current feed. */
-function useConversationHistory(role: string, revision: number) {
-    const [history, setHistory] = useState<HistoryState>({ status: 'loading', items: [] });
-    const [attempt, setAttempt] = useState(0);
-    useEffect(() => {
-        const controller = new AbortController();
-        // Refreshes keep the visible list; only the first load and a retry show the loading state.
-        setHistory(current => current.status === 'ready' ? current : { status: 'loading', items: [] });
-        api.conversations({ role, limit: 50 }, controller.signal)
-            .then(items => { if (!controller.signal.aborted) setHistory({ status: 'ready', items: newestPerStory(items) }); })
-            .catch(error => { if (!controller.signal.aborted) setHistory(current => current.status === 'ready' ? current : { status: 'error', items: [], error: error instanceof Error ? error.message : 'Не удалось загрузить историю.' }); });
-        return () => controller.abort();
-    }, [role, revision, attempt]);
-    return { ...history, retry: () => setAttempt(value => value + 1) };
-}
-
-function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope: string; role: string; requestedStoryId?: number;returnTo?:string }) {
+function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope: string; role:string; requestedStoryId?: number;returnTo?:string }) {
     const { feed, reloadFeed, notify } = useSession();
     const [adding, setAdding] = useState(false);
     const [choosingEvent, setChoosingEvent] = useState(false);
@@ -129,17 +107,23 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
         window.location.hash=assistantHref(id,returnTo);
     }
     const showingResults=adding&&!!research&&researchSelected===undefined;
+    const initialChoice=!selected&&!adding&&!choosingEvent&&eventStatus==='idle';
     return <section className={`assistant-page${hasDialogue || adding || showingResults ? ' assistant-page--discussing' : ''}`} aria-labelledby='assistant-title'>
         <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span><a href={returnTo??'#/news'}>{returnTo?.startsWith('#/saved')?'К сохранённым':'К событиям'} <ChevronRightMIcon /></a></div>
         <div className='assistant-stage'>
             {hasDialogue || adding || showingResults ? <h1 id='assistant-title' className='sr-only'>Помощник по бизнес-аналитике</h1> : <AssistantWelcome />}
             <div className='assistant-workspace'>
-                <AssistantHistory history={history} onRetry={history.retry} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent} />
+                <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent} />
                 <div className='assistant-main'>
-                    {(!selected || choosingEvent || adding) && <div className='assistant-scope'>
+                    {(!selected || choosingEvent || adding) && <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
+                        {initialChoice&&<header><h2>Что обсудим?</h2><p>Выберите одну новость или несколько событий для общего вывода.</p></header>}
+                        <div className='assistant-selection-controls'>
                         <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={adding?'search':selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость'},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
-                        {selected && choosingEvent && !adding && <Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button>}
-                    </div>}
+                        <div className='assistant-selection-multiple'><span>Общий разбор</span><Button className='assistant-collection-choice' size={48} view='secondary' block href={collectionHref()} leftAddons={<DocumentsLinesMIcon/>} aria-label='Выбрать несколько событий'>Выбрать несколько</Button></div>
+                        </div>
+                        {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}
+                        {selected && choosingEvent && !adding && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
+                    </section>}
                     {adding ? <div className='assistant-research-dialogue'>
                         <span className='assistant-research-scope'>Поиск по доступным материалам · веб-поиск пока не подключён</span>
                         <div className='assistant-scroll assistant-research-transcript' role='region' aria-label='Поиск новости'>
@@ -152,8 +136,8 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
                         {manualError&&<div className='assistant-manual-load-error' role='status'><span>Не удалось загрузить добавленные события.</span><Button size={32} view='text' onClick={()=>setManualRevision(value=>value+1)}>Повторить</Button></div>}
                         {selected ? <>
                             {selected.is_manual&&<details className='assistant-manual-context'><summary><strong>Добавлено вами</strong><span>Без внешней проверки</span></summary><p>{selected.summary}</p>{/^https?:\/\//.test(selected.url)&&<a href={selected.url} target='_blank' rel='noopener noreferrer'>Указанный источник</a>}</details>}
-                            <AssistantConversation key={`${scope}:${selected.story_id}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={<EventContext item={selected} onChange={()=>setChoosingEvent(true)}/>} onChanged={()=>setHistoryRevision(value=>value+1)}/>
-                        </> : eventStatus==='loading' ? <div className='assistant-no-events'><div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Открываем новость…</span></div></div> : eventStatus==='error' ? <div className='assistant-no-events' role='alert'><h2>Не удалось загрузить новость</h2><p>Повторите загрузку или выберите другое событие.</p><Button view='secondary' size={40} onClick={retryEvent}>Повторить</Button></div> : eventStatus==='notFound' ? <div className='assistant-no-events'><h2>Новость недоступна для выбранной компании и роли</h2><p>Выберите другое событие в подборке или найдите новость.</p><Button view='secondary' size={40} onClick={()=>{window.location.hash=returnTo??'#/news';}}>К подборке</Button> <Button view='text' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div> : <div className='assistant-no-events'><h2>Выберите событие</h2><p>Выберите событие выше или опишите новость своими словами.</p><Button view='secondary' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div>}
+                            <AssistantConversation key={`${scope}:${selected.story_id}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={<EventContext item={selected} onChange={()=>setChoosingEvent(true)}/>}  onChanged={()=>setHistoryRevision(value=>value+1)}/>
+                        </> : eventStatus==='loading' ? <div className='assistant-no-events'><div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Открываем новость…</span></div></div> : eventStatus==='error' ? <div className='assistant-no-events' role='alert'><h2>Не удалось загрузить новость</h2><p>Повторите загрузку или выберите другое событие.</p><Button view='secondary' size={40} onClick={retryEvent}>Повторить</Button></div> : eventStatus==='notFound' ? <div className='assistant-no-events'><h2>Новость недоступна для выбранной компании и роли</h2><p>Выберите другое событие в подборке или найдите новость.</p><Button view='secondary' size={40} onClick={()=>{window.location.hash=returnTo??'#/news';}}>К подборке</Button> <Button view='text' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div> : null}
                     </>}
                 </div>
             </div>
@@ -161,22 +145,6 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
     </section>;
 }
 
-
-function AssistantHistory({history, selectedId, onSelectStory, onNewChat, onRetry}: {history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void}) {
-    const [expanded, setExpanded] = useState(false);
-    return <aside className='assistant-history-rail' aria-label='История диалогов'>
-        <button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls='assistant-history-list' onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button>
-        <section id='assistant-history-list' className={`assistant-history${expanded ? ' is-expanded' : ''}`}>
-            <div className='assistant-history-title'><h2>История</h2></div>
-            <div className='assistant-history-create'><Button block size={40} view='secondary' leftAddons={<PlusMIcon />} onClick={() => {onNewChat(); setExpanded(false);}}>Новый чат</Button></div>
-            {history.status === 'loading' ? <div className='assistant-history-empty' role='status'><Spinner visible preset={24}/><span>Загружаем историю…</span></div>
-            : history.status === 'error' ? <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить историю</p><span>{history.error}</span><Button size={32} view='text' onClick={onRetry}>Повторить</Button></div>
-            : history.items.length ? history.items.map(item => <button type='button' key={item.id} onClick={() => {onSelectStory(item.story_id!); setExpanded(false);}} aria-current={item.story_id === selectedId ? 'true' : undefined}>
-                <span><strong>{item.story_title || item.title}</strong><small>{item.pending ? 'Готовим ответ…' : item.last_message}</small><time>{fmtDateTime(item.updated_at)}</time></span><ChevronRightMIcon />
-            </button>) : <div className='assistant-history-empty'><p>Здесь будут ваши диалоги</p><span>Диалоги сохраняются и доступны после перезахода и на другом устройстве.</span></div>}
-        </section>
-    </aside>;
-}
 
 /** Refresh on return to the tab and while it stays open across a time-of-day boundary. */
 function AssistantWelcome() {

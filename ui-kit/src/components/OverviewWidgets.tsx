@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useId,useState} from 'react';
 import {Button} from '@alfalab/core-components/button';
 import {ChevronRightMIcon} from '@alfalab/icons-glyph/ChevronRightMIcon';
 import {CalendarLineMIcon} from '@alfalab/icons-glyph/CalendarLineMIcon';
@@ -24,20 +24,17 @@ export function UpcomingEventsWidget({events,checkedAt}:{events:UpcomingWidgetEv
   <footer><a href='https://www.cbr.ru/calendar/' target='_blank' rel='noopener noreferrer'>Расписание Банка России</a><span>Проверено {checkedAt}</span></footer>
  </section>;
 }
-export type BankWidgetMaterial={id:string;title:string;date:string;excerpt?:string;fragments:string[];discussionHref:string;stale?:boolean};
-export function BankResearchWidget({material,loading=false,failed=false,onRetry,artSrc}:{material?:BankWidgetMaterial;loading?:boolean;failed?:boolean;onRetry?:()=>void;artSrc?:string}) {
- const [expanded,setExpanded]=useState(false);
+export type BankWidgetMaterial={id:string;title:string;date:string;dateISO?:string;excerpt?:string;fragments:string[];discussionHref:string;stale?:boolean};
+export function BankResearchWidget({material,loading=false,failed=false,onRetry}:{material?:BankWidgetMaterial;loading?:boolean;failed?:boolean;onRetry?:()=>void}) {
+ const [expanded,setExpanded]=useState(false),fragmentsId=useId();
+ const ready=!!material&&!loading&&!failed;
  return <section className='overview-research overview-widget' aria-label='Аналитика Альфа-Банка'>
-  <header><h2>Аналитика Альфа-Банка</h2></header>
-  {loading?<p className='overview-widget-empty' role='status'>Подбираем материал…</p>:failed?<div className='overview-widget-empty' role='alert'><p>Не удалось загрузить материалы.</p><Button size={32} view='secondary' onClick={onRetry}>Повторить</Button></div>:material?<>
-   <div className={`overview-research-lead${artSrc?' has-art':''}`}>
-    <div><time>{material.date}</time><h3>{material.title}</h3><span className='overview-material-origin'>Из источников готового разбора</span></div>
-    {artSrc&&<img className='overview-research-art' src={artSrc} width='170' height='170' alt=''/>}
-   </div>
-   {material.excerpt&&<blockquote>{material.excerpt}</blockquote>}
-   <p className='overview-material-date-note'>{material.stale?'Архивный материал. ':''}Выводы на дату публикации</p>
-   <div className='overview-research-actions'>{material.fragments.length>0&&<Button size={40} view='secondary' aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Свернуть':'Читать фрагмент'}</Button>}<a href={material.discussionHref}>Обсудить в разборе <ChevronRightMIcon/></a></div>
-   {expanded&&<div className='overview-material-fragments' aria-label='Фрагменты материала'>{material.fragments.map((text,i)=><p key={i}>{text}</p>)}</div>}
+  <header><h2>Аналитика Альфа-Банка</h2>{ready&&<div className='overview-research-date'>{material.stale&&<span>Архивный материал</span>}<time dateTime={material.dateISO}>{material.dateISO?'Оценка от ':''}{material.date}</time></div>}</header>
+  {loading?<p className='overview-widget-empty' role='status'>Подбираем материал…</p>:failed?<div className='overview-widget-empty' role='alert'><p>Не удалось загрузить материалы.</p><Button size={40} view='secondary' onClick={onRetry}>Повторить</Button></div>:material?<>
+   {material.excerpt?<blockquote className='overview-research-thought'>{material.excerpt}</blockquote>:<p className='overview-research-no-excerpt'>В доступном фрагменте нет отдельного текстового вывода.</p>}
+   <h3 className='overview-research-title'>{material.title}</h3>
+   <div className='overview-research-actions'>{material.fragments.length>0&&<Button size={40} view='secondary' aria-expanded={expanded} aria-controls={fragmentsId} onClick={()=>setExpanded(v=>!v)}>{expanded?'Свернуть':'Читать фрагмент'}</Button>}<a href={material.discussionHref}>Обсудить влияние <ChevronRightMIcon aria-hidden='true'/></a></div>
+   {expanded&&<div id={fragmentsId} className='overview-material-fragments' role='region' aria-label='Фрагменты материала' tabIndex={0}>{material.fragments.map((text,i)=><p key={i}>{text}</p>)}</div>}
   </>:<p className='overview-widget-empty'>Материалы появятся после подготовки разбора с аналитикой банка.</p>}
  </section>;
 }

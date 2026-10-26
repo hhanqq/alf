@@ -27,14 +27,24 @@ type AssessmentRequest struct {
 	Tools     ToolsAccess      `json:"tools"`
 }
 
+// RelationBasis binds the company relationship to literal news and profile evidence.
+type RelationBasis struct {
+	QuickClaim
+	FeatureQuote string `json:"feature_quote"`
+}
+
 type QuickAssessment struct {
-	StoryID       int64        `json:"story_id"`
-	Tone          string       `json:"tone"`
-	Reason        string       `json:"reason"`
-	Risks         []QuickClaim `json:"risks"`
-	Opportunities []QuickClaim `json:"opportunities"`
-	Model         string       `json:"model"`
-	PromptVersion string       `json:"prompt_version"`
+	RelationStatus    string          `json:"relation_status"`
+	RelationBasis     []RelationBasis `json:"relation_basis"`
+	Uncertainty       string          `json:"uncertainty"`
+	MissingConditions []string        `json:"missing_conditions"`
+	StoryID           int64           `json:"story_id"`
+	Tone              string          `json:"tone"`
+	Reason            string          `json:"reason"`
+	Risks             []QuickClaim    `json:"risks"`
+	Opportunities     []QuickClaim    `json:"opportunities"`
+	Model             string          `json:"model"`
+	PromptVersion     string          `json:"prompt_version"`
 }
 
 type AssessmentResponse struct {

@@ -1,0 +1,181 @@
+{
+  "retrieved_on": "2026-10-22",
+  "data_folder_url": "https://drive.google.com/drive/folders/1Ep8wWoEHTg5Q8kwrLx2j_xFyxGUEVxFq",
+  "bank_folder_url": "https://drive.google.com/drive/folders/15xZTLF1lZ65p6o5xpNA_fRbxjoV-UlG1",
+  "files": [
+    {
+      "id": "1ZJCiqgY1ma4iQ1_ltabtUuaFIBkrqnOe",
+      "name": "df_Fid_Uid_link_hack.csv",
+      "kind": "data",
+      "path": "data/raw/df_Fid_Uid_link_hack.csv",
+      "source_url": "https://drive.google.com/file/d/1ZJCiqgY1ma4iQ1_ltabtUuaFIBkrqnOe/view",
+      "size_bytes": 697194,
+      "sha256": "3d9c718e2a87304f48bbc7447607116bb8e4bd61dded70b0a1d0558f086a1b58"
+    },
+    {
+      "id": "12H7sbLwBcpur0fKaGHPqwPwfXfgQq10b",
+      "name": "df_Uid_data_hack.csv",
+      "kind": "data",
+      "path": "data/raw/df_Uid_data_hack.csv",
+      "source_url": "https://drive.google.com/file/d/12H7sbLwBcpur0fKaGHPqwPwfXfgQq10b/view",
+      "size_bytes": 31414716,
+      "sha256": "cb48983806ce7ca0ae045a40c9627ccbe47cc72bfb54058db04df2386da4a983"
+    },
+    {
+      "id": "1zkvWkAS0kZqijD-og_0Cv3o01SoUMY_Z",
+      "name": "df_Uid_payment_hack.csv",
+      "kind": "data",
+      "path": "data/raw/df_Uid_payment_hack.csv",
+      "source_url": "https://drive.google.com/file/d/1zkvWkAS0kZqijD-og_0Cv3o01SoUMY_Z/view",
+      "size_bytes": 38752490,
+      "sha256": "30095f75bead1a1dac0d7232b0da09a326b7ef643ee3b77b36ad3b4458a1cab3"
+    },
+    {
+      "id": "1bPzix_332N2CyMY0tqCHuYtGsfJWnFGv",
+      "name": "Бонд_Бриф_14092026.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/Бонд_Бриф_14092026.pdf",
+      "source_url": "https://drive.google.com/file/d/1bPzix_332N2CyMY0tqCHuYtGsfJWnFGv/view",
+      "size_bytes": 7463613,
+      "sha256": "87dc17520e2a744f95580ee2ec42461d0ee6ebf19e752622a49c49600cb1b055",
+      "pages": 5,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928115614Z00'00'",
+        "/ModDate": "D:20260928115614Z00'00'"
+      }
+    },
+    {
+      "id": "1yLCBrIoyIsubLTEBvBHh6io48ysnW-wn",
+      "name": "ALFA_Russian_Steels_1К21PreviewUpdate_15Apr2021.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/ALFA_Russian_Steels_1К21PreviewUpdate_15Apr2021.pdf",
+      "source_url": "https://drive.google.com/file/d/1yLCBrIoyIsubLTEBvBHh6io48ysnW-wn/view",
+      "size_bytes": 6968001,
+      "sha256": "36eaaa58ae68d858db3600dbf3cc93d0bdefb8ca03f1f5cc154c532cc32e0c86",
+      "pages": 4,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928113550Z00'00'",
+        "/ModDate": "D:20260928113550Z00'00'"
+      }
+    },
+    {
+      "id": "1HZDq3WGRFdzgm1TZ5hWL23Q3I9c2Eq64",
+      "name": "ALFA-7M26.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/ALFA-7M26.pdf",
+      "source_url": "https://drive.google.com/file/d/1HZDq3WGRFdzgm1TZ5hWL23Q3I9c2Eq64/view",
+      "size_bytes": 6458583,
+      "sha256": "3c64c1e43f3b46a795f9581967f2dbc8efb0994cb77ab82e95da180830e9ff8c",
+      "pages": 4,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928114514Z00'00'",
+        "/ModDate": "D:20260928114514Z00'00'"
+      }
+    },
+    {
+      "id": "1riR1lhsb6EY1MwGMxdBlS_tI5ed9mIiz",
+      "name": "ALFA-consumption.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/ALFA-consumption.pdf",
+      "source_url": "https://drive.google.com/file/d/1riR1lhsb6EY1MwGMxdBlS_tI5ed9mIiz/view",
+      "size_bytes": 6658115,
+      "sha256": "807ee9925cf7d15ecffc72ad7142f9a83d342cd19690e12dd3b90aa2ba8ea1c6",
+      "pages": 4,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928113827Z00'00'",
+        "/ModDate": "D:20260928113827Z00'00'"
+      }
+    },
+    {
+      "id": "1shHG89LtMgHT1_uEebHmQSFZe_zbeq7-",
+      "name": "ALFA-Macro_Insights-Policy_Rate_11Sep.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/ALFA-Macro_Insights-Policy_Rate_11Sep.pdf",
+      "source_url": "https://drive.google.com/file/d/1shHG89LtMgHT1_uEebHmQSFZe_zbeq7-/view",
+      "size_bytes": 6343186,
+      "sha256": "92a96805f2b720f76bd0c52d2491044812b38401ab62d0f4a9157b4ca81c49bb",
+      "pages": 4,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928113932Z00'00'",
+        "/ModDate": "D:20260928113932Z00'00'"
+      }
+    },
+    {
+      "id": "1khcHwoS0FkG9p_0J4XoHGaGq3B4V0ime",
+      "name": "ALFA-macro_stat1H26.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/ALFA-macro_stat1H26.pdf",
+      "source_url": "https://drive.google.com/file/d/1khcHwoS0FkG9p_0J4XoHGaGq3B4V0ime/view",
+      "size_bytes": 6100459,
+      "sha256": "84899553fadf3e49abac7074c7b7d2afc2fa5c70b7fde0bf4c3eabe3d7402266",
+      "pages": 5,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928114643Z00'00'",
+        "/ModDate": "D:20260928114643Z00'00'"
+      }
+    },
+    {
+      "id": "1hq3Fhyz9ce_sRyGUQB1MdoHeQdfAJfhK",
+      "name": "FI_Strategy_3Q26_22072026.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/FI_Strategy_3Q26_22072026.pdf",
+      "source_url": "https://drive.google.com/file/d/1hq3Fhyz9ce_sRyGUQB1MdoHeQdfAJfhK/view",
+      "size_bytes": 34890230,
+      "sha256": "6c3a4882ee784b608880693d8ba2b62d0ba2236e34b404179adaab909c6dd046",
+      "pages": 27,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928115134Z00'00'",
+        "/ModDate": "D:20260928115134Z00'00'"
+      }
+    },
+    {
+      "id": "1a7TXOCHARfKzUR0hn9Cm9gQSrIldxTDE",
+      "name": "Gold_digest_August26.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/Gold_digest_August26.pdf",
+      "source_url": "https://drive.google.com/file/d/1a7TXOCHARfKzUR0hn9Cm9gQSrIldxTDE/view",
+      "size_bytes": 8613150,
+      "sha256": "4159576a6223985dd318b6f5a04ad4aeb888f47a6c266d0e9ee9eb35bf01e245",
+      "pages": 8,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928115346Z00'00'",
+        "/ModDate": "D:20260928115346Z00'00'"
+      }
+    },
+    {
+      "id": "19iW3Ph8_wO0HHQY7Ik4lTfC3jRc9gjWV",
+      "name": "Inflation_tracker_02.pdf",
+      "kind": "bank",
+      "path": "knowledge/sources/bank-research/Inflation_tracker_02.pdf",
+      "source_url": "https://drive.google.com/file/d/19iW3Ph8_wO0HHQY7Ik4lTfC3jRc9gjWV/view",
+      "size_bytes": 3385668,
+      "sha256": "09d5537f6a52f5f8f2d9518ed9171e794382972ce38cbdc4bd3099b2db129d0c",
+      "pages": 3,
+      "has_text_layer": false,
+      "pdf_metadata": {
+        "/Producer": "macOS Версия 15.7.9 (Выпуск 24G830) Quartz PDFContext",
+        "/CreationDate": "D:20260928115447Z00'00'",
+        "/ModDate": "D:20260928115447Z00'00'"
+      }
+    }
+  ],
+  "data_tables": 3,
+  "bank_reports": 9,
+  "bank_pages": 64
+}

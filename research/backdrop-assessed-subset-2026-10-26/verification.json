@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-26",
+  "request": "Показывать фон по событиям с определённым влиянием с явным охватом",
+  "status": "applied locally; not pushed",
+  "checks": {
+    "frontend_regressions": 6,
+    "frontend_result": "passed",
+    "go_unit_grounding_and_summary": "passed",
+    "go_integration": "5 targeted tests passed with isolated PostgreSQL; runtime checkout",
+    "web_build": "passed",
+    "ui_kit_typecheck": "passed",
+    "browser_states": 12,
+    "browser_viewports": [
+      1280,
+      320
+    ],
+    "text_inside_arc": true,
+    "horizontal_overflow": false,
+    "detector": [],
+    "live_context": "infra/chief_accountant",
+    "live_summary": "mixed; assessed 3/50; risks 2, opportunities 3, unknown 47",
+    "live_unknown_details": 47,
+    "runtime_api": "recreated after running agent_runs=0; /api/backdrop HTTP 200"
+  },
+  "unchanged": [
+    "ML generation and prompts",
+    "company profiles",
+    "claim and evidence validation",
+    "individual event assessments",
+    "budgets and database schema"
+  ],
+  "manual_paid_generation_tests": false,
+  "background_home_preparation": "normal behaviour retained",
+  "push": false
+}

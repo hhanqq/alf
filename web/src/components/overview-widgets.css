@@ -16,20 +16,19 @@
 .overview-dates footer{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:20px;font-size:11px;line-height:17px;color:#77727e}
 .overview-dates footer a{color:#6e647c;text-decoration:none}
 .overview-dates footer a:hover{text-decoration:underline}
-.overview-research{background:linear-gradient(140deg,#fff 32%,#f4effb);position:relative}
-.overview-research-lead{display:flex;align-items:center;gap:12px;min-width:0}
-.overview-research-lead>div{flex:1;min-width:0}
-.overview-research-lead time{font-size:12px;color:#73697e;line-height:18px}
-.overview-research-lead h3{font-size:22px;line-height:29px;letter-spacing:-.3px;margin:9px 0 12px;font-weight:600;overflow-wrap:anywhere}
-.overview-research-art{width:110px;height:110px;object-fit:contain;flex:none}
-.overview-material-origin{font-size:11px;line-height:18px;color:#776e80}
-.overview-research blockquote{margin:22px 0 12px;padding:16px 18px;border-radius:12px;background:#ebe5f4;color:#4f445e;font-size:14px;line-height:22px}
-.overview-material-date-note{font-size:11px;line-height:17px;color:#776e80;margin:16px 0}
-.overview-research-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
-.overview-research-actions>a{display:flex;gap:4px;align-items:center;color:#695779;font-size:13px;line-height:20px;text-decoration:none}
-.overview-research-actions>a:hover{text-decoration:underline}
-.overview-material-fragments{margin-top:20px;border-top:1px solid #e1d9ea;padding-top:4px;max-height:360px;overflow:auto}
-.overview-material-fragments p{font-size:14px;line-height:23px;white-space:pre-wrap;overflow-wrap:anywhere}
+.overview-research{background:#fff}
+.overview-research>header{justify-content:flex-start;flex-wrap:wrap;gap:6px 16px;margin-bottom:16px}
+.overview-research-date{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;line-height:18px;color:#6c6872}
+.overview-research-date>span{color:#786337}
+.overview-research .overview-research-thought{margin:0;max-width:72ch;padding:0;background:none;color:#29292b;font-size:20px;line-height:28px;font-weight:500;overflow-wrap:anywhere}
+.overview-research .overview-research-title{margin:12px 0 0;max-width:90ch;font-size:13px;line-height:20px;font-weight:400;color:#6c6872;overflow-wrap:anywhere}
+.overview-research-no-excerpt{font-size:15px;line-height:23px;color:#6c6872;margin:0}
+.overview-research-actions{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin-top:20px}
+.overview-research-actions>a{display:inline-flex;gap:4px;align-items:center;min-height:40px;color:#695779;font-size:13px;line-height:20px;text-decoration:none}
+.overview-research-actions>a:hover{text-decoration:underline;text-underline-offset:3px}
+.overview-research-actions>a:focus-visible,.overview-material-fragments:focus-visible{outline:2px solid #7753b4;outline-offset:4px;border-radius:8px}
+.overview-material-fragments{margin-top:20px;border-top:1px solid #e7e5e9;padding-top:4px;max-height:360px;overflow:auto}
+.overview-material-fragments p{font-size:14px;line-height:23px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
 .overview-widget-empty{font-size:14px;line-height:22px;color:#736b7c;margin:8px 0}
 .u5-home-calendar{padding:16px;background:#f3eff8;border-radius:16px;min-width:0;color:#302c36;font-family:'Alfa Interface Sans',Arial,sans-serif;container-type:inline-size}
 .u5-home-calendar>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
@@ -52,5 +51,4 @@
 .u5-home-calendar[data-reminder=true]{background:#fff3dd}
 .u5-home-calendar[data-reminder=true]>header h2{color:#7b602b}
 @container(max-width:190px){.u5-home-calendar-main{display:block}.u5-home-calendar-title{margin-top:12px}}
-@media(max-width:760px){.overview-widget{padding:20px;border-radius:16px}.overview-widget h2{font-size:18px}.overview-research-art{width:100px;height:100px}.overview-research-lead h3{font-size:19px;line-height:26px}.overview-date-event{padding:14px;gap:12px}}
-@media(max-width:400px){.overview-research-lead.has-art{align-items:flex-start}.overview-research-art{width:72px;height:84px}}
+@media(max-width:760px){.overview-widget{padding:20px;border-radius:16px}.overview-widget h2{font-size:18px}.overview-research .overview-research-thought{font-size:18px;line-height:26px}.overview-date-event{padding:14px;gap:12px}}

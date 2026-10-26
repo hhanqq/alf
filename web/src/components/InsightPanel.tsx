@@ -18,10 +18,11 @@ import { useSession } from '../App';
 import { api, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
 import { FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, PRODUCTS, STEP_KIND } from '../format';
 import { Claims, Legend, SourceChips } from './Claims';
+import {interleaveOutcomes} from './outcome-order';
 import { displaySourceName } from './SourceLogo';
 import '../decision-scanability.css';
 import { Market } from './Market';
-import { DatedBankAssessment, InsightDecision, SourceMaterialMeta } from './InsightDecision';
+import { DatedBankAssessment, InsightChecks, InsightDecision, SourceMaterialMeta } from './InsightDecision';
 import './analysis-progress.css';
 
 type Panel = 'sources' | 'trace' | null;
@@ -29,6 +30,7 @@ type Panel = 'sources' | 'trace' | null;
 export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
     const { notify } = useSession();
     const ins = view.insight;
+    const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
     const [panel, setPanel] = useState<Panel>(null);
     const [flash, setFlash] = useState<number | null>(null);
 
@@ -71,13 +73,13 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 </div>}
                 {pending&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
                 {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash}/>}
-                {!partial&&<><details className='event-analysis-details'><summary>Подробнее: риски, возможности и оценка банка</summary><p className='event-analysis-headline'>{ins.headline}</p>
-                {(ins.risks.length > 0 || ins.opportunities.length > 0) && <div className='decision-outcomes'>
-                    {ins.risks.length > 0 && <AnswerSection title='Риски'><Claims claims={ins.risks} cite={cite} onCite={onCite} /></AnswerSection>}
-                    {ins.opportunities.length > 0 && <AnswerSection title='Возможности'><Claims claims={ins.opportunities} cite={cite} onCite={onCite} /></AnswerSection>}
-                </div>}
+                {!partial&&<><section className='event-analysis-outcomes' aria-label='Риски, возможности и оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
+                {outcomes.length > 0 && <section className='decision-outcomes' aria-label='Риски и возможности'>
+                    <header className='decision-outcomes-heading'><h3>Риски и возможности</h3><div className='decision-outcomes-counts'><span>Риски: {ins.risks.length}</span><span>Возможности: {ins.opportunities.length}</span></div></header>
+                    <Claims claims={outcomes.map(item=>item.claim)} cite={cite} onCite={onCite} renderLabel={index=><span className='decision-outcome-label' data-tone={outcomes[index].kind}>{outcomes[index].kind==='risk'?'Риск':'Возможность'}</span>}/>
+                </section>}
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} />
-                </details>
+                </section>
                 <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
                 {panel === 'sources' && <SourceList order={order} view={view} flash={flash} />}
                 <details className='event-analysis-details'><summary>Материалы и ход работы</summary>
@@ -97,6 +99,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     stepsCount={view.trace.length}
                 />
                 {panel === 'trace' && <Trace steps={view.trace} />}
+                <InsightChecks view={view} item={item} />
                 </>}
             </section>
         </>
@@ -255,7 +258,7 @@ function SourceList({ order, view, flash }: { order: string[]; view: InsightView
             <h4>{source.title}</h4>
             <div className='decision-source-document-meta'>{source.date && <span>{fmtDay(source.date)}</span>}{source.page && <span>с. {source.page}</span>}{source.stale && <Status color='orange' view='soft' uppercase={false} size={20}>Материал устарел</Status>}</div>
             <SourceMaterialMeta source={source} />
-            {source.text && <p className='source-text'>{source.kind === 'news' ? displaySourceName({source:source.text}) : source.text}</p>}
+            {source.text && <p className={`source-text${source.kind==='news'?' source-text--article':''}`} tabIndex={source.kind==='news'?0:undefined}>{source.text}</p>}
             {isWebLink(source.url) && <Link href={source.url} target='_blank' rel='noopener noreferrer' rightAddons={<OutsideSIcon />}>Открыть источник</Link>}
         </section></div>}
         <p className='decision-source-verification'>Ссылка не подтверждает утверждение. Соответствие тексту и авторитетность источника автоматически не проверены.</p>

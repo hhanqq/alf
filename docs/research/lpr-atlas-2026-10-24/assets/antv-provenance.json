@@ -1,0 +1,10 @@
+{
+  "package": "@antv/infographic",
+  "version": "0.2.20",
+  "source": "https://unpkg.com/@antv/infographic@0.2.20/dist/infographic.min.js",
+  "license": "MIT",
+  "upstream_sha256": "2890e658d6018b9ab385b4da9775b917a99e113ea333c59f03e538290e302b13",
+  "local_sha256": "69572be87e5b9f92257694b69455e0a6c17b332b0081c3dc2cc91fe35644feba",
+  "modification": "Disable optional external CJK font stylesheet registration in this local copy; use the system Arial font for the Russian offline atlas. No diagram layout code changed.",
+  "replacement_count": 1
+}

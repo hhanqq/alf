@@ -1,0 +1,358 @@
+[
+  {
+    "state": "screenshot-partial",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками8",
+      "С возможностями7",
+      "Уточнить влияние4"
+    ],
+    "text": "Смешанный фонПо 12 событиям для компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Смешанный фон"
+      },
+      {
+        "inside": true,
+        "text": "По 12 событиям для компании"
+      }
+    ],
+    "tone": "mixed",
+    "viewport": 1280
+  },
+  {
+    "state": "related-unknown",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0",
+      "Уточнить влияние1"
+    ],
+    "text": "Влияние уточняетсяПо 1 событию для компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Влияние уточняется"
+      },
+      {
+        "inside": true,
+        "text": "По 1 событию для компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "unconfirmed-relation",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Пока нет значимых событийДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Пока нет значимых событий"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "legacy-unknown",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Связь ещё не проверенаДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Связь ещё не проверена"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "refresh-failed",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками1",
+      "С возможностями1"
+    ],
+    "text": "Смешанный фонПо 2 событиям для компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Смешанный фон"
+      },
+      {
+        "inside": true,
+        "text": "По 2 событиям для компании"
+      }
+    ],
+    "tone": "mixed",
+    "viewport": 1280
+  },
+  {
+    "state": "network-unavailable",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Фон недоступенДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Фон недоступен"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "loading",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Проверяем новостиДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Проверяем новости"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "empty",
+    "width": 1280,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Пока нет значимых событийДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Пока нет значимых событий"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "screenshot-partial",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками8",
+      "С возможностями7",
+      "Уточнить влияние4"
+    ],
+    "text": "Смешанный фонПо 12 событиям для компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Смешанный фон"
+      },
+      {
+        "inside": true,
+        "text": "По 12 событиям для компании"
+      }
+    ],
+    "tone": "mixed",
+    "viewport": 320
+  },
+  {
+    "state": "related-unknown",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0",
+      "Уточнить влияние1"
+    ],
+    "text": "Влияние уточняетсяПо 1 событию для компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Влияние уточняется"
+      },
+      {
+        "inside": true,
+        "text": "По 1 событию для компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "unconfirmed-relation",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Пока нет значимых событийДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Пока нет значимых событий"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "legacy-unknown",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Связь ещё не проверенаДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Связь ещё не проверена"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "refresh-failed",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками1",
+      "С возможностями1"
+    ],
+    "text": "Смешанный фонПо 2 событиям для компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Смешанный фон"
+      },
+      {
+        "inside": true,
+        "text": "По 2 событиям для компании"
+      }
+    ],
+    "tone": "mixed",
+    "viewport": 320
+  },
+  {
+    "state": "network-unavailable",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Фон недоступенДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Фон недоступен"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "loading",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Проверяем новостиДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Проверяем новости"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "empty",
+    "width": 320,
+    "overflow": false,
+    "rows": [
+      "С рисками0",
+      "С возможностями0"
+    ],
+    "text": "Пока нет значимых событийДля вашей компании",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Пока нет значимых событий"
+      },
+      {
+        "inside": true,
+        "text": "Для вашей компании"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  }
+]

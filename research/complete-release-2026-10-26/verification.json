@@ -1,0 +1,45 @@
+{
+  "verified_at": "2026-10-26T18:20:39.895123+07:00",
+  "base_commit": "bace9ef79900620c329ceb27fc3ce23fe27e9b2d",
+  "checks": {
+    "go_all_packages": "passed on isolated PostgreSQL databases",
+    "python": {
+      "passed": 278,
+      "skipped": 3
+    },
+    "web_typecheck": "passed",
+    "vite_build": "passed",
+    "ui_kit_typecheck": "passed",
+    "storybook_build": "passed",
+    "frontend_tests": 41,
+    "browser_mock_scenarios": 11,
+    "independent_review": "no remaining blocker; collection shutdown and cross-tab role selection fixed",
+    "secret_scan": "no credential patterns in publishable files; local .env removed from tracked tree",
+    "oversized_files": []
+  },
+  "features": [
+    "Alfa Business shell and one demo login",
+    "authorized portfolio of five companies and role context",
+    "upstream server conversations and recovery",
+    "immutable news collections and background synthesis",
+    "full article retrieval, provenance, explicit context limits and read-version cache",
+    "relation-based backdrop impact-v3.1",
+    "151 local source logos and 44 RSS configs / 35 enabled",
+    "latest UX reading order, mini news pills and responsive source disclosures"
+  ],
+  "migrations": {
+    "upstream_1_to_23": "preserved",
+    "24": "news collections",
+    "25": "news content metadata and read version hashes"
+  },
+  "scope": {
+    "runtime_8080": "not restarted; no paid generations during integration",
+    "included": "product source, shared kit, tests, assets, research text, requirements and role atlas",
+    "excluded": [
+      "local credentials",
+      "database dumps and ML budget files",
+      "raw input archives and video",
+      "dependencies and generated build output"
+    ]
+  }
+}

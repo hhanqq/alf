@@ -5,9 +5,13 @@ import { Checkbox } from '@alfalab/core-components/checkbox';
 import { ChevronDownMIcon } from '@alfalab/icons-glyph/ChevronDownMIcon';
 
 import { useSession } from '../App';
-import { api, UnauthorizedError, type Claim, type FeedItem, type InsightView, type Profile } from '../api';
+import { api, UnauthorizedError, type Claim, type FeedItem, type InsightView, type Profile, type CollectionView, type CollectionTurn } from '../api';
 import { isReportPeriodValid, REPORT_FEED_LIMIT, reportDate, reportDay, reportScore, reportWebUrl, selectReportItems } from '../report-utils';
 import { displaySourceName } from '../components/SourceLogo';
+import {CollectionSelection} from '../components/CollectionSelection';
+import {collectionSections} from '../components/CollectionAnswer';
+import {collectionCount,collectionHref,newRequestId,sameStorySet} from '../collection';
+import '../collection.css';
 import '../report.css';
 import '../profile-report.css';
 import '../secondary-scanability.css';
@@ -36,12 +40,13 @@ type ReportSnapshot = {
     items: FeedItem[];
     insights: Record<number, InsightView>;
     failed: number[];
+    synthesis?: CollectionTurn;
 };
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Не удалось получить данные';
 
-/** A read-only report. Never starts a model run or writes a new insight. */
-export function ReportPage() {
+/** Preparing/printing reuses existing insights. Only explicit discussion starts collection synthesis. */
+export function ReportPage({collectionId}:{collectionId?:number}) {
     const { me, profile: sessionProfile } = useSession();
     const sessionKey = `${me.id}:${me.company_id}:${me.role}`;
     const [dataset, setDataset] = useState<ReportDataset | null>(null);
@@ -54,6 +59,8 @@ export function ReportPage() {
     const [error, setError] = useState<string | null>(null);
     const [snapshot, setSnapshot] = useState<ReportSnapshot | null>(null);
     const [printing, setPrinting] = useState(false);
+    const [collection,setCollection]=useState<CollectionView|null>(null),[excluded,setExcluded]=useState<number[]>([]),[discussing,setDiscussing]=useState(false),[includeSynthesis,setIncludeSynthesis]=useState(true),[discussionError,setDiscussionError]=useState('');
+    const createAttempt=useRef<{signature:string;id:string}|null>(null);
     const revision = useRef(0);
     const activeKey = useRef(sessionKey);
     activeKey.current = sessionKey;
@@ -66,10 +73,13 @@ export function ReportPage() {
         setBuilding(false);
         setDataset(null);
         setSnapshot(null);
-        setError(null);
+        setError(null);setCollection(null);setExcluded([]);
         try {
-            const [feedResult, profileResult] = await Promise.allSettled([api.feed(REPORT_FEED_LIMIT), api.profile()]);
+            const savedCollection=collectionId?await api.collection(collectionId):null;
+            if(request!==revision.current||activeKey.current!==sessionKey)return;
+            const [feedResult, profileResult] = await Promise.allSettled([savedCollection?Promise.resolve(savedCollection.items):api.feed(REPORT_FEED_LIMIT), api.profile()]);
             if (request !== revision.current || activeKey.current !== sessionKey) return;
+            setCollection(savedCollection);
             if (feedResult.status === 'rejected') throw feedResult.reason;
             if (profileResult.status === 'rejected' && profileResult.reason instanceof UnauthorizedError) throw profileResult.reason;
             const profile = profileResult.status === 'fulfilled' ? profileResult.value : profileRef.current;
@@ -90,7 +100,7 @@ export function ReportPage() {
         } finally {
             if (request === revision.current && activeKey.current === sessionKey) setLoading(false);
         }
-    }, [sessionKey, me.company_id]);
+    }, [sessionKey, me.company_id,collectionId]);
 
     useEffect(() => {
         void load();
@@ -99,9 +109,13 @@ export function ReportPage() {
 
     const currentDataset = dataset?.key === sessionKey ? dataset : null;
     const validPeriod = isReportPeriodValid(from, to);
-    const selected = useMemo(() => selectReportItems(currentDataset?.items ?? [], from, to, readyOnly), [currentDataset, from, to, readyOnly]);
+    const candidates = useMemo(() => selectReportItems(currentDataset?.items ?? [], from, to, readyOnly), [currentDataset, from, to, readyOnly]);
+    const selected=useMemo(()=>candidates.filter(item=>!excluded.includes(item.story_id)),[candidates,excluded]);
+    const selectedKey=selected.map(item=>item.story_id).join(',');
+    const collectionMatches=Boolean(collection&&sameStorySet(selected.map(item=>item.story_id),collection.story_ids));
+    const synthesis=collectionMatches&&includeSynthesis?collection?.turns?.find(turn=>turn.status==='done'&&turn.response):undefined;
     const currentSnapshot = snapshot?.key === sessionKey ? snapshot : null;
-    const changed = currentSnapshot !== null && (currentSnapshot.from !== from || currentSnapshot.to !== to || currentSnapshot.readyOnly !== readyOnly);
+    const changed = currentSnapshot !== null && (currentSnapshot.from !== from || currentSnapshot.to !== to || currentSnapshot.readyOnly !== readyOnly || currentSnapshot.items.map(item=>item.story_id).join(',')!==selectedKey || currentSnapshot.synthesis?.id!==synthesis?.id);
     const preparedCount = selected.filter(item => item.insight_id != null).length;
 
     async function prepare() {
@@ -143,13 +157,27 @@ export function ReportPage() {
                 profile: currentDataset.profile, profileWarning: currentDataset.profileWarning,
                 received: currentDataset.items.length,
                 invalidDates: currentDataset.items.filter(item => reportDay(item.published_at) === null).length,
-                items: reportItems, insights, failed,
+                items: reportItems, insights, failed,synthesis,
             });
         } catch (reason) {
             if (request === revision.current && activeKey.current === sessionKey) setError(errorText(reason));
         } finally {
             if (request === revision.current && activeKey.current === sessionKey) setBuilding(false);
         }
+    }
+
+    async function discuss(){
+        if(!selected.length||discussing)return;
+        if(collectionMatches&&collection){window.location.hash=collectionHref(collection.id);return;}
+        setDiscussing(true);setDiscussionError('');
+        const request=revision.current;
+        const signature=[...selected].map(item=>item.story_id).sort((a,b)=>a-b).join(',');
+        if(createAttempt.current?.signature!==signature)createAttempt.current={signature,id:newRequestId()};
+        try{
+            const next=await api.createCollection(selected.map(item=>item.story_id),`Общий разбор · ${collectionCount(selected.length)}`,createAttempt.current!.id);
+            if(activeKey.current===sessionKey&&request===revision.current)window.location.hash=`${collectionHref(next.id)}&start=1`;
+        }catch(reason){if(activeKey.current===sessionKey&&request===revision.current)setDiscussionError(errorText(reason));}
+        finally{if(activeKey.current===sessionKey&&request===revision.current)setDiscussing(false);}
     }
 
     async function printReport() {
@@ -164,9 +192,9 @@ export function ReportPage() {
     return <div className='report-page'>
         <header className='report-page-heading'>
             <div>
-                <a className='report-back' href='#/'>← К сводке</a>
+                <a className='report-back' href='#/analytics'>← К сводке</a>
                 <h1>Отчёт за период</h1>
-                <p>Соберите события и готовые разборы в один документ.</p>
+                <p>Выберите события, получите общий вывод и сохраните отчёт.</p>
                 <span className='report-company-label'>{me.company}</span>
             </div>
             <img className='report-object' src='/assets/ui5/report-object.png' alt='' aria-hidden='true' onError={event => { event.currentTarget.hidden = true; }} />
@@ -174,18 +202,20 @@ export function ReportPage() {
 
         <section className='report-controls' aria-label='Параметры отчёта'>
             <div className='report-date-controls'>
-                <label>С даты<input type='date' value={from} disabled={loading || building} aria-describedby='report-period-error' onChange={event => setFrom(event.target.value)} /></label>
-                <label>По дату<input type='date' value={to} disabled={loading || building} aria-invalid={!loading && !validPeriod} aria-describedby='report-period-error' onChange={event => setTo(event.target.value)} /></label>
+                <label>С даты<input type='date' value={from} disabled={loading || building || discussing} aria-describedby='report-period-error' onChange={event => setFrom(event.target.value)} /></label>
+                <label>По дату<input type='date' value={to} disabled={loading || building || discussing} aria-invalid={!loading && !validPeriod} aria-describedby='report-period-error' onChange={event => setTo(event.target.value)} /></label>
             </div>
             <span id='report-period-error' className='report-date-error' role='status'>{!loading && !validPeriod ? 'Укажите корректный период: начало не позже окончания.' : ''}</span>
-            <Checkbox label='Только с готовым разбором' checked={readyOnly} disabled={loading || building} onChange={(_, payload) => setReadyOnly(payload.checked)} />
+            <Checkbox label='Только с готовым разбором' checked={readyOnly} disabled={loading || building || discussing} onChange={(_, payload) => setReadyOnly(payload.checked)} />
             <div className='report-control-actions'>
-                <ButtonDesktop size={48} view='primary' loading={building} disabled={loading || building || !validPeriod || !selected.length} onClick={() => void prepare()}>Подготовить отчёт</ButtonDesktop>
+                <ButtonDesktop size={48} view='primary' loading={building} disabled={loading || building || discussing || !validPeriod || !selected.length} onClick={() => void prepare()}>Подготовить отчёт</ButtonDesktop>
+                <ButtonDesktop size={48} view='secondary' loading={discussing} disabled={loading||building||discussing||!validPeriod||!selected.length} onClick={()=>void discuss()}>Обсудить подборку</ButtonDesktop>
                 <ButtonDesktop size={48} view='secondary' disabled={!currentSnapshot || changed || building || loading || printing} onClick={() => void printReport()}>Печать / PDF</ButtonDesktop>
-                <ButtonDesktop size={40} view='text' disabled={loading || building} onClick={() => void load()}>Обновить</ButtonDesktop>
+                <ButtonDesktop size={40} view='text' disabled={loading || building || discussing} onClick={() => void load()}>Обновить</ButtonDesktop>
             </div>
+            {discussionError&&<p className='report-warning' role='alert'>{discussionError}</p>}
             <details className='u5-data-details report-help'><summary>О составе отчёта и PDF</summary><dl className='u5-reference-facts'>
-                <div><dt>Материалы</dt><dd>До {REPORT_FEED_LIMIT} событий текущей подборки. Используем готовые разборы, новые не создаём.</dd></div>
+                <div><dt>Материалы</dt><dd>До {REPORT_FEED_LIMIT} событий текущей подборки. При подготовке документа используем готовые разборы. «Обсудить подборку» отдельно запускает общий анализ выбранных материалов.</dd></div>
                 <div><dt>Период</dt><dd>Обе даты включены, время — UTC. У некоторых материалов передана дата получения вместо публикации.</dd></div>
                 <div><dt>Скачать PDF</dt><dd>Нажмите «Печать / PDF» и выберите «Сохранить в PDF» в окне браузера.</dd></div>
             </dl></details>
@@ -201,20 +231,23 @@ export function ReportPage() {
             </section>
             {currentDataset.profileWarning && <p className='report-warning'>{currentDataset.profileWarning}</p>}
         </>}
-        {!loading && currentDataset && validPeriod && !selected.length && <section className='report-status' role='status'><h2>Нет событий за этот период</h2><p>Измените даты{readyOnly ? ' или снимите фильтр готовых разборов' : ''}. Поиск выполняется в текущей подборке.</p></section>}
+        {!loading && currentDataset && validPeriod && !candidates.length && <section className='report-status' role='status'><h2>Нет событий за этот период</h2><p>Измените даты{readyOnly ? ' или снимите фильтр готовых разборов' : ''}. Поиск выполняется в текущей подборке.</p></section>}
         {building && <section className='report-status' role='status' aria-live='polite'><h2>Собираем отчёт</h2><p>Получено разборов: {progress.done} из {progress.total}.</p></section>}
-        {changed && <p className='report-warning' role='status'>Даты или фильтр изменены. Подготовьте отчёт заново перед печатью.</p>}
+        {changed && <p className='report-warning' role='status'>Период или состав изменены. Подготовьте отчёт заново перед печатью.</p>}
+        {currentDataset&&!loading&&validPeriod&&candidates.length>0&&<section className='report-selection'>
+            <CollectionSelection title='Состав отчёта' items={candidates} value={selected.map(item=>item.story_id)} disabled={building||discussing} onChange={ids=>setExcluded(candidates.filter(item=>!ids.includes(item.story_id)).map(item=>item.story_id))}/>
+        </section>}
+        {collection&&collection.turns?.some(turn=>turn.status==='done')&&<section className='report-collection-summary'>
+            <header><h2>Общий вывод по подборке</h2><ButtonDesktop view='secondary' size={40} href={collectionHref(collection.id)}>Продолжить обсуждение</ButtonDesktop></header>
+            {collectionMatches?<><Checkbox label='Включить общий вывод в отчёт' checked={includeSynthesis} onChange={(_,payload)=>setIncludeSynthesis(payload.checked)}/><p className='report-muted'>Основания зафиксированы при создании обсуждения. Материалы не обновляются автоматически.</p></>:<p className='report-warning'>Состав изменён. Общий вывод относится к прежнему набору событий и не войдёт в этот отчёт. Для выбранных событий начните новое обсуждение.</p>}
+        </section>}
         {currentSnapshot ? <>
             {currentSnapshot.failed.length > 0 && <p className='report-warning' role='status'>Не загружено разборов: {currentSnapshot.failed.length}. Публикации включены в отчёт без них. Повторите подготовку или распечатайте доступные материалы.</p>}
             <section className='report-screen-summary' role='status'><div><h2>{changed ? 'Предыдущий отчёт' : 'Отчёт готов'}</h2><p>{reportDate(currentSnapshot.from)} — {reportDate(currentSnapshot.to)} · событий: {currentSnapshot.items.length}</p></div><a href='#/news'>К событиям →</a></section>
             {Object.values(currentSnapshot.insights).some(view => /stub/i.test(view.insight.model ?? '')) && <p className='report-muted report-demo-note'>В отчёте есть разборы по шаблону. Их выводы требуют проверки.</p>}
             <details className='report-preview-details'><summary>Посмотреть отчёт</summary><ReportDocument snapshot={currentSnapshot} prefix='report-screen' /></details>
             {createPortal(<div id='analytics-report-print'><ReportDocument snapshot={currentSnapshot} prefix='report-print' print /></div>, document.body)}
-        </> : currentDataset && !loading && !building && selected.length > 0 && <section className='report-selection'>
-            <h2>В отчёт войдут</h2>
-            <ol>{selected.slice(0, 5).map(item => <li key={item.story_id}><div><strong>{item.title}</strong><span>{reportDate(item.published_at)} · {displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}</span></div><span>{item.insight_id != null ? 'С разбором' : 'Публикация'}</span></li>)}</ol>
-            {selected.length > 5 && <p className='report-selection-more'>И ещё {selected.length - 5}. Все события будут в готовом отчёте.</p>}
-        </section>}
+        </> : null}
     </div>;
 }
 
@@ -243,6 +276,7 @@ function ReportDocument({ snapshot, prefix, print = false }: { snapshot: ReportS
             {stubCount > 0 && <p className='report-scan-demo'>Требуют проверки · {stubCount} разборов по шаблону</p>}
             <details className='report-scope-details'><summary>Состав, данные и ограничения</summary><ReportScope snapshot={snapshot} loadedCount={loadedCount} missingCount={missingCount} stubCount={stubCount} /></details>
         </section>}
+        {snapshot.synthesis&&<ReportCollectionSynthesis turn={snapshot.synthesis} prefix={prefix}/> }
         {print ? <section className='report-contents'><h3>События по приоритету</h3><ol>{snapshot.items.map((item, index) => <li key={item.story_id}><ReportAnchor target={`${prefix}-story-${item.story_id}`} print={print}>{item.title}</ReportAnchor><span> №{index + 1} · оценка {reportScore(item.score)}</span></li>)}</ol></section> : <div className='report-story-list-heading'><h3>События по приоритету</h3><button type='button' aria-expanded={allExpanded} onClick={() => setAllExpanded(!allExpanded)}>{allExpanded ? 'Свернуть все' : 'Раскрыть все'}</button></div>}
         {snapshot.items.map((item, index) => print ? <ReportStory key={item.story_id} item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print /> : <details className='report-story-disclosure' key={`${item.story_id}:${allExpanded}`} open={allExpanded}>
             <summary><span className='report-story-index'>{index + 1}</span><span><strong>{item.title}</strong><small>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · {reportDate(item.published_at)}</small></span><span className='report-story-state'>{snapshot.insights[item.story_id] ? 'С разбором' : snapshot.failed.includes(item.story_id) ? 'Разбор недоступен' : 'Публикация'}</span><ChevronDownMIcon aria-hidden='true' /></summary>
@@ -331,3 +365,15 @@ function ReportAnchor({ target, print, children }: { target: string; print: bool
 
 export const Report = ReportPage;
 export default ReportPage;
+
+function ReportCollectionSynthesis({turn,prefix}:{turn:CollectionTurn;prefix:string}){
+    const response=turn.response;if(!response)return null;
+    const refs=[...new Set((response.claims??[]).flatMap(claim=>claim.sources??[]))],sources=turn.sources??{};
+    const shown=new Set(collectionSections.flatMap(([key])=>(response[key]??[]).map(claim=>claim.text)));
+    const conditions=(response.claims??[]).filter(claim=>!shown.has(claim.text));
+    return <section className='report-collection-print'><h3>Общий вывод по выбранным событиям</h3><p className='report-muted'>Подготовлен {reportDate(turn.created_at,true)}. Вывод модели по зафиксированному набору материалов.</p>
+        {collectionSections.filter(([key])=>response[key]?.length).map(([key,title])=><section key={key}><h4>{title}</h4><ul>{response[key].map((claim,index)=><li key={index}>{claim.text} {(claim.sources??[]).map(ref=><a key={ref} href={`#${prefix}-collection-source-${refs.indexOf(ref)+1}`}>[{refs.indexOf(ref)+1}] </a>)}</li>)}</ul></section>)}
+        {(conditions.length>0||Boolean(response.limitations?.length))&&<section><h4>Условия и ограничения</h4><ul>{conditions.map((claim,index)=><li key={`claim:${index}`}>{claim.text} {(claim.sources??[]).map(ref=><a key={ref} href={`#${prefix}-collection-source-${refs.indexOf(ref)+1}`}>[{refs.indexOf(ref)+1}] </a>)}</li>)}{response.limitations.map((text,index)=><li key={index}>{text}</li>)}</ul></section>}
+        <section className='report-sources'><h4>Источники общего вывода</h4><ol>{refs.map((ref,index)=>{const source=sources[ref],url=reportWebUrl(source?.url);return <li id={`${prefix}-collection-source-${index+1}`} key={ref}><strong>{source?.title??'Источник не приложен'}</strong>{source?.date&&<p>{reportDate(source.date)}</p>}{source?.text&&<blockquote>{source.text.slice(0,1200)}{source.text.length>1200?'…':''}</blockquote>}{url&&<a href={url}>{url}</a>}</li>;})}</ol></section>
+    </section>;
+}

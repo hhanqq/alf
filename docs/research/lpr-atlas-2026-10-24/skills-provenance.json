@@ -1,0 +1,22 @@
+[
+  {
+    "name": "discovery-process",
+    "source": "https://github.com/deanpeters/Product-Manager-Skills/tree/main/skills/discovery-process",
+    "sha256": "5a3cb36cc985b6e7c72afc9de1a3f59645bdf63891d58fc17994982b0abaab03"
+  },
+  {
+    "name": "jobs-to-be-done",
+    "source": "https://github.com/deanpeters/Product-Manager-Skills/tree/main/skills/jobs-to-be-done",
+    "sha256": "8677f17e76c98d8afbaabcf20e888c119d5ff073c6329a6d3d4c8c6fa78b7a86"
+  },
+  {
+    "name": "opportunity-solution-tree",
+    "source": "https://github.com/deanpeters/Product-Manager-Skills/tree/main/skills/opportunity-solution-tree",
+    "sha256": "ecd7eb3f864118b2afb6caf84697f5e67d5fa6c8f2c9ddeae95be96c891e2292"
+  },
+  {
+    "name": "infographic-creator",
+    "source": "https://github.com/antvis/Infographic/tree/main/skills/infographic-creator",
+    "sha256": "00d0f5da0d7f17e8d23e9e06ce67f31d187b0c190f118aed50fa7cc736dcbc8b"
+  }
+]

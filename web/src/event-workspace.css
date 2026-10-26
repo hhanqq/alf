@@ -25,7 +25,7 @@
 .event-analysis .decision-relevance-details{margin:14px 0}
 .event-analysis .decision-relevance-details .decision-factor-tags{display:none}
 .event-analysis .decision-source-entry{margin-top:16px}
-.event-analysis-details{margin-top:16px;padding-top:14px;border-top:1px solid #eeebf2}
+.event-analysis-details,.event-analysis-outcomes{margin-top:16px;padding-top:14px;border-top:1px solid #eeebf2}
 .event-analysis-details>summary,.event-claims-more>summary{cursor:pointer;font-size:13px;line-height:21px;color:#766580}
 .event-analysis-details[open]>summary{margin-bottom:14px}
 .event-analysis .decision-outcomes{margin:16px 0}

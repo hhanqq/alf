@@ -23,6 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/singleflight"
 
 	"alf/internal/demo"
 	"alf/internal/mlapi"
@@ -31,10 +32,11 @@ import (
 )
 
 type Config struct {
-	IgnoreStubCache bool          // при настоящем ML старые rules-stub разборы не считаются готовыми
-	Secret          string        // подпись cookie и токенов запусков
-	ToolsBaseURL    string        // адрес Tool API, по которому ML обращается к backend
-	Web             websearch.Web // нулевое значение — поиск только по корпусу
+	ContentFetch    *websearch.Fetcher // selected article retrieval, independent of search availability
+	IgnoreStubCache bool               // при настоящем ML старые rules-stub разборы не считаются готовыми
+	Secret          string             // подпись cookie и токенов запусков
+	ToolsBaseURL    string             // адрес Tool API, по которому ML обращается к backend
+	Web             websearch.Web      // нулевое значение — поиск только по корпусу
 }
 
 type Server struct {
@@ -45,11 +47,12 @@ type Server struct {
 	web fs.FS
 
 	// Запуски разбора живут дольше запроса: контекст сервера отменяется только в Close.
-	bg     context.Context
-	stopBg context.CancelFunc
-	runs   runRegistry
-	home   homePreparation
-	parsed parsedDomains
+	bg           context.Context
+	stopBg       context.CancelFunc
+	runs         runRegistry
+	home         homePreparation
+	contentLoads singleflight.Group
+	parsed       parsedDomains
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
@@ -95,6 +98,12 @@ func (s *Server) Handler() http.Handler {
 				httpError(w, http.StatusUnauthorized, "выберите пользователя")
 				return
 			}
+			if r.URL.Path != "/api/me" && !matchesSessionContext(r, u) {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.WriteHeader(http.StatusConflict)
+				writeJSON(w, map[string]string{"code": "session_context_changed", "error": "Компания, роль или пользователь изменились в другой вкладке. Обновите контекст."})
+				return
+			}
 			h(w, r, u)
 		}
 	}
@@ -113,12 +122,17 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/session/companies", session(s.sessionCompanies))
 	mux.HandleFunc("POST /api/session/company", session(s.selectSessionCompany))
 	mux.HandleFunc("GET /api/profile", user(s.profile))
+	mux.HandleFunc("GET /api/session/feed", user(s.sessionFeed))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
 	mux.HandleFunc("GET /api/runs", user(s.listRuns))
 	mux.HandleFunc("GET /api/backdrop", user(s.backdrop))
 	mux.HandleFunc("POST /api/home/prepare", user(s.prepareHome))
 	mux.HandleFunc("GET /api/home/preparation", user(s.homePreparationStatus))
 	mux.HandleFunc("GET /api/conversations", user(s.listConversations))
+	mux.HandleFunc("GET /api/collections", user(s.listCollections))
+	mux.HandleFunc("POST /api/collections", user(s.createCollection))
+	mux.HandleFunc("GET /api/collections/{id}", user(s.getCollection))
+	mux.HandleFunc("POST /api/collections/{id}/messages", user(s.postCollectionMessage))
 	mux.HandleFunc("POST /api/conversations", user(s.createConversation))
 	mux.HandleFunc("GET /api/conversations/{id}/messages", user(s.conversationMessages))
 	mux.HandleFunc("POST /api/conversations/{id}/messages", user(s.postMessage))
@@ -363,4 +377,17 @@ func logRequests(log *slog.Logger, next http.Handler) http.Handler {
 			log.Info("http", "method", r.Method, "path", r.URL.Path, "status", rec.status, "took", time.Since(start).Round(time.Millisecond))
 		}
 	})
+}
+
+func matchesSessionContext(r *http.Request, u User) bool {
+	for name, expected := range map[string]string{
+		"X-Alfa-Company": u.CompanyID,
+		"X-Alfa-Role":    u.Role,
+		"X-Alfa-User":    strconv.FormatInt(u.ID, 10),
+	} {
+		if values := r.Header.Values(name); len(values) > 0 && (len(values) != 1 || values[0] != expected) {
+			return false
+		}
+	}
+	return true
 }

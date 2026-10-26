@@ -1,0 +1,3496 @@
+{
+  "date": "2026-10-24",
+  "method": "Кабинетная проверка источников, соответствия утверждений и границ переноса",
+  "counts": {
+    "pains": 65,
+    "jobs": 39,
+    "workflow": 74,
+    "loss_chains": 26
+  },
+  "source_cards_reviewed": 25,
+  "original_urls_with_substantive_body_reobtained": 23,
+  "exceptions": [
+    "LEAD-02",
+    "FUNC-03"
+  ],
+  "field_customer_validation": false,
+  "role_time_importance_and_product_blocks_reviewed": 13,
+  "sources": [
+    {
+      "id": "LEAD-01",
+      "url": "https://www.rbc.ru/business/05/06/2026/6a219c7b9a7947783839bd9e",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-06-05",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "Один руководитель; в материале представлен CEO Севергрупп, используем по характеру портфельных решений",
+        "Нет измерения дефицита новостей или пользы нашего сервиса; оценки относятся к дате беседы"
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-02",
+      "url": "https://www.kommersant.ru/doc/7674873",
+      "access_status": "original_not_reobtained_claims_checked_with_copy_or_companion",
+      "published_date_or_unknown": "2025-04-23 — проверенная перепечатка МЭФ; дата исходной веб-публикации повторно не установлена",
+      "recheck_status": "Оригинальный URL повторно не загрузился; содержание сверено по полной перепечатке на сайте, связанном с собеседником.",
+      "verified_copy_url": "https://www.me-forum.ru/media/news/17536/",
+      "verified_companions": [],
+      "limitations": [
+        "Заинтересованный участник рынка; причинные объяснения не установлены независимо",
+        "Кадровые числа не использованы из-за разночтений сотрудников/вакансий в последующих публикациях",
+        "Дату исходной веб-публикации 22.04.2025 повторно не подтвердили. Дата проверенной перепечатки — 23.04.2025. Перепечатка не является независимым свидетельством."
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-03",
+      "url": "https://www.kommersant.ru/doc/7990279",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2025-08-27",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "Самоотчёт и прогноз одного руководителя; результаты отдельно не аудитированы",
+        "Порог выручки отдельным первичным финансовым документом не проверялся"
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-04",
+      "url": "https://www.kommersant.ru/doc/8692606",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-05-29",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "Многие описанные трудности принадлежат аграриям-клиентам, не лично директору",
+        "Не доказывает потребность директора в мессенджере или готовность читать банковский сервис"
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-05",
+      "url": "https://milknews.ru/interviu-i-blogi/emshanov-potreblenie-mnenie.html",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2025-08-22",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "Прогноз 2026 года не проверен как исход",
+        "Личные рабочие часы, чтение аналитики и порог выручки не установлены"
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-06",
+      "url": "https://www.vedomosti.ru/ideas/leaders/characters/2024/09/18/1063114-vasilii-nomokonov-effektivnost-vo-mnogom-zavisit-ot-deistvii-lyudei",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2024-09-19",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "URL содержит 18.09, отображаемая дата публикации 19.09.2024",
+        "Непрерывная нефтехимия, не все COO; корпоративные эффекты чужих систем не переносятся на продукт"
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-07",
+      "url": "https://www.interfax.ru/interview/967526",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2024-06-21",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "Собеседник не назван COO/CCO: это переносимое свидетельство C-level",
+        "Причины неоднозначного спроса и последующие исходы в корпусе не установлены"
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "LEAD-08",
+      "url": "https://www.hbs.edu/ris/Publication%20Files/CEOBehavior_jpe_final_71005256-9f8f-43fc-a5df-780ea0b6adc0.pdf",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2020-02-19 (online JPE); дата конкретного файла не установлена",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": [
+        "Участие 17% подходящей рамки; компании разного размера, не выборка клиентов Альфы",
+        "Не измеряет свободное время для новостей, готовность пользоваться сервисом или эффект его внедрения",
+        "Дата и исправленный порядок авторов проверены по JPE DOI 10.1086/705331 и исправлению DOI 10.1086/709252",
+        "Учтены занятия длительностью более 15 минут; по такой методике нельзя установить привычку читать минутную сводку."
+      ],
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "id": "FIN-01",
+      "url": "https://www.ifac.org/knowledge-gateway/discussion/cfos-and-finance-functions-business-partnering-value-partnering",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2021-11-29",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Международная рамка CFO и финансовой функции вместе. Не подтверждает распространённость проблем у российских клиентов, личное чтение новостей или дефицит аналитики. Проценты из пересказанного McKinsey не использованы.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FIN-02",
+      "url": "https://maxlapin.com/2020/04/06/t254/",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2020-04-06",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Исторический индивидуальный кейс. Не описывает реакцию на новость и не доказывает нынешний процесс Северстали. Не сопоставлялся с U-ID; порог выручки отдельным финансовым документом здесь не проверялся.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FIN-03",
+      "url": "https://www.cfo-russia.ru/stati/?article=35497",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2018-03-13",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Один давний кейс; подтверждает трудность внутреннего прогнозирования, а не потребность в новостном сервисе. Сроки его обновления нельзя назначать всем казначействам.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FIN-04",
+      "url": "https://www.cfo-russia.ru/stati/?article=90191",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2025-01-20",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Не указаны конкретный отказ по операции «Эйч Энерджи», сумма, даты операции и первого сигнала, длительность задержки, результат альтернативного маршрута или предотвратимость благодаря новости. Советы на 2025 год не описывают доказанное внедрение или текущую рыночную ситуацию.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FIN-05",
+      "url": "https://www.treasurers.org/what-is-treasury/",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "unknown",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Не эмпирическое исследование рабочего дня или боли. Дата публикации/обновления не обнаружена; сведения о зарплатах не использованы. Полномочия конкретного руководителя и российская специфика не определены.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FIN-06",
+      "url": "https://www.consultant.ru/edu/news/interview/professii/professiya_glavniy_bukhgalter/morozova/",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "unknown",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Дата интервью неизвестна; copyright её не устанавливает. Связанная биография издателя указывает недвижимость, но точное юрлицо, размер и соответствие сегменту ТЗ не установлены. Не следует отождествлять организацию с одноимённым банком. Издатель продаёт названный продукт; личный режим и эмоции не переносятся на роль.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FIN-07",
+      "url": "https://kontur.ru/n-monitoring/spravka/86052-kontur_pomog_russkomu_moryu_perejti_na_nalogovyj_monitoring",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-06-03",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Технический рассказ принадлежит вендору, а не весь главбуху. Метрики, юридические обобщения и универсальные льготы режима не приняты как проверенные факты. Не доказаны нехватка новостей и эффект нашего сервиса; выручка по отдельной отчётности не проверена.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "id": "FUNC-01",
+      "url": "https://1prd-dxp.cips.org/knowledge-and-insight/articles/q2-2026-pulse-results",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-07-28",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Глобальная панель закупок/цепочек поставок, не только руководители; размер и состав этой волны в открытом релизе не раскрыты. Самоотчёт, не российская репрезентативная выборка и не исследование новостного продукта. Есть хронологическая нестыковка: при метадате 28.07.2026 текст называет саммит 7–8 июля предстоящим. Период поля по этой детали не устанавливаем.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-02",
+      "url": "https://sustainability.gazpromreport.ru/2025/3-sustainability-management/sustainable-supply-chain/",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "unknown; reporting_year=2025",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Описание собственной организации и мер контроля одной группы. Процедура/обязанность не доказывает субъективную боль, дефицит информации или спрос на наш сервис. Не правовая консультация о действующих нормах.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-03",
+      "url": "https://unctad.org/publication/review-maritime-transport-2025",
+      "access_status": "original_not_reobtained_claims_checked_with_copy_or_companion",
+      "published_date_or_unknown": "2025-09-24 — дата выпуска подтверждена сопутствующим официальным материалом ООН",
+      "recheck_status": "Основная страница и полный PDF повторно не получены (403). Конкретные тезисы проверены по отдельному официальному тексту пресс-конференции ООН.",
+      "verified_copy_url": "https://www.unognewsroom.org/teleprompter/en/2840/unctad-press-conference-review-of-maritime-transport-24-september-2025",
+      "verified_companions": [
+        {
+          "url": "https://www.unognewsroom.org/teleprompter/en/2840/unctad-press-conference-review-of-maritime-transport-24-september-2025",
+          "access_date": "2026-10-24",
+          "status": "full_official_text_opened",
+          "locator": "Дата 24-09-2025; вступительное сообщение; части о маршрутах, ставках и портовых задержках.",
+          "supports": "Дата выпуска и общий отраслевой контекст.",
+          "does_not_support": "Полнота глав отчёта, потери клиента, причинный эффект нашего сервиса."
+        }
+      ],
+      "limitations": "Основной URL и полный PDF UNCTAD при текущей проверке недоступны (403), а не опровергнуты. Основные отраслевые тезисы перепроверены по полному официальному тексту пресс-конференции ООН; полный отчёт и его главы прочитанными не считаются. Это обзор морского транспорта 2025 года, не текущий маршрут/тариф компании и не опрос логистов. Упомянутые переходные экологические меры требуют отдельной проверки статуса и применимости.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-04",
+      "url": "https://www.kearney.com/documents/d/asset-library-291362522/2025-state-of-logistics-executive-summary-pdf",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2025-06-03 — дата выпуска отчёта",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "В основном рынок США; отраслевой аналитический отчёт при участии консультанта/логистического спонсора. Не репрезентативное исследование боли российских руководителей. Маркетинговые выводы про обязательность AI не приняты как факт потребности.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-05",
+      "url": "https://higherlogicdownload.s3.amazonaws.com/SIMNET/face6240-1a51-4033-84b7-40cb7aec9edc/UploadedImages/2024_SIM_IT_Trends_Study_-_RELEASE_-_20241113.pdf",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2024-11-13",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "691 участник; ключевые таблицы — старший IT-руководитель каждой из 431 организаций; 96,3% выборки в США. Год на обложке 2025, данные 2024. Это не замер загрузки/чтения новостей и не российская выборка.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-06",
+      "url": "https://www.x5.ru/ru/news/ii-resheniya-prinesli-x5-5-mlrd-rublej-dopolnitelnoj-operaczionnoj-pribyli/",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-06-01",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Самоописание одного крупного российского ритейлера, позитивный корпоративный материал. Заявленный финансовый эффект отдельно не аудирован и в расчётах не используется. Поддерживает альтернативу и границу операционных систем, а не боль или спрос на банковскую аналитику.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-07",
+      "url": "https://www.cipd.org/globalassets/media/knowledge/knowledge-hub/reports/2026-pdfs/9218-resource-and-talent-planning-2026-report-web.pdf",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-09-22 — дата страницы публикации",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "1 014 UK HR/people professionals, онлайн 02.04–02.05.2026; взвешивание по занятости/размеру/сектору. В 2026 ужесточён критерий роли — сравнения с 2024 осторожно. Британское трудовое право и проценты не переносятся на Россию.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-08",
+      "url": "https://hhcdn.ru/file/18306346.pdf",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "unknown; uses_2025_data_including_November",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Платформа заинтересована в продвижении подхода. Часть тезисов — её интерпретация/прогноз. Полные параметры отдельных опросов и выгрузок на стр. 29 не раскрыты; проценты не используем как оценку всего российского рынка. Комментарии практиков — единичные свидетельства, не репрезентативный факт по роли.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-09",
+      "url": "https://www.globenewswire.com/news-release/2025/01/28/3016565/0/en/Risk-Compliance-Data-Privacy-and-Regulatory-Changes-Named-Top-Concerns-for-Global-Chief-Legal-Officers.html",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2025-01-28",
+      "recheck_status": "Содержательный текст первичной публикации или указанного открытого резюме повторно получен. Выводы ограничены авторством, выборкой и периодом материала.",
+      "verified_copy_url": null,
+      "verified_companions": [
+        {
+          "url": "https://www.acc.com/sites/default/files/2025-01/2025_ACC_CLO_Survey_Key_Findings.pdf",
+          "access_date": "2026-10-24",
+          "status": "full_official_2_page_summary_opened",
+          "locator": "PDF стр. 1–2; методический заголовок, споры/расследования, внутренние ресурсы.",
+          "supports": "Подтверждает n=772, 20 отраслей, 48 стран, кадровый барьер и общие профессиональные трудности.",
+          "caveat": "Проценты litigation/internal investigations 42/44 переставлены относительно релиза GlobeNewswire. Без разрешения расхождения не добавлять их в профиль."
+        },
+        {
+          "url": "https://www.acc.com/sites/default/files/2026-01/2026-ACC-Chief-Legal-Officers-Survey-Key-Findings.pdf",
+          "access_date": "2026-10-24",
+          "status": "full_official_2_page_summary_opened",
+          "locator": "PDF стр. 1: состав; стр. 2, пункты 9–10: внешняя поддержка и ресурсные ограничения.",
+          "supports": "Существует более новая волна: 1 049 участников, 43 страны; ресурсные ограничения остаются темой.",
+          "caveat": "Это отдельная волна и краткое резюме. Не заменяет данные 2025 задним числом и не доказывает спрос российских клиентов. Полный отчёт 2026 через web не получен из-за размера."
+        }
+      ],
+      "limitations": "Международный самоотчёт юридических руководителей; отдельная российская подвыборка не показана. Это результаты 2025, не последняя волна 2026. Полный опрос не объявляется прочитанным; функции chief legal officer не равны любому комплаенс-специалисту. В релизе и официальном двухстраничном Key Findings различаются местами 42/44% для litigation/internal investigations; эти проценты не используются до уточнения. Более новая волна 2026 проверена отдельно как companion, без смешения выборок.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "id": "FUNC-10",
+      "url": "https://www.pmi.org/-/media/pmi/documents/public/pdf/learning/thought-leadership/pulse-of-the-profession_2026_pdf.pdf?rev=035022a1aba049dfa1e76c963088634e",
+      "access_status": "substantive_original_or_named_open_summary_reobtained",
+      "published_date_or_unknown": "2026-05-12 — дата официального выпуска",
+      "recheck_status": null,
+      "verified_copy_url": null,
+      "verified_companions": [],
+      "limitations": "Международный самоотчёт: Appendix раскрывает 2 023 project professionals и 511 senior leaders, 35 стран, семь языков и взвешивание по глобальной базе PMI. Это не репрезентативность всех PM мира или российских клиентов. Период количественного поля, полный механизм приглашения/отбора и российская подвыборка в просмотренном тексте не установлены. Качественные интервью проведены в 2025 году. Связь практик с успехом не доказывает причинный эффект; спрос на наш новостной сервис не измерен.",
+      "audit_report": "audit-functional-deep.md"
+    }
+  ],
+  "claims": [
+    {
+      "role_id": "owner",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/0/pains/0",
+      "text": "Изменчивость условий снижает надёжность прежних допущений.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-01"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямая проблема одного руководителя; нехватка новостей этим не доказана.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/0/pains/1",
+      "text": "Капитальные обязательства нельзя быстро свернуть при ухудшении условий.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-01"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Не означает, что любое негативное событие требует остановки проекта.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/0/pains/2",
+      "text": "Нереализованный выпуск связывает ресурсы, которые могли поддержать развитие.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-02"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Это эпизод производителя техники; для иной бизнес-модели механизм проверяется заново.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/0/pains/3",
+      "text": "Сигнал может быть плохим для одного актива и благоприятным для другого.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-03"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Наличие и периметр группы у конкретного пользователя должны быть подтверждены.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/0/pains/4",
+      "text": "Общая новость не показывает, какое допущение капитального решения стоит проверить.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-02"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Незакрытый участок именно у пользователей Альфы и измеренная цена задержки неизвестны.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/0/jobs/0",
+      "text": "Понять, какое допущение меняется и какие ограничения уже необратимы",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-02"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/0/jobs/1",
+      "text": "Сравнить каналы влияния в доступном периметре",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-03"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/0/jobs/2",
+      "text": "Отделить факт от интерпретации и зафиксировать, что изменит вывод",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/0/workflow/0",
+      "text": "Замечает изменение либо получает его от команды",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/0/workflow/1",
+      "text": "Проверяет канал влияния и значимое допущение",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/0/workflow/2",
+      "text": "Сопоставляет с внутренними оценками и обязательствами",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/0/workflow/3",
+      "text": "Выбирает дальнейшее рассмотрение в пределах реального мандата",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/0/workflow/4",
+      "text": "Возвращается при изменении условий",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-01",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/0/loss_chains/0",
+      "text": "Внешнее изменение ещё не сопоставлено с допущением проекта и стадией обязательств.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-01"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Новость не раскрывает стадию/контракт и не позволяет обещать избежать затрат; ранняя доступность сигнала не означает раннее принятие верного решения.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "owner",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/0/loss_chains/1",
+      "text": "Условия покупателей не отражены своевременно в проверке выпуска и использования капитала.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-02",
+        "LEAD-03"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Сервис не продаёт запас и не устраняет внешний спад. В LEAD-02 не доказано, что дефицит новостей создал склад; нельзя приписать предотвращение всей заморозки информации.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/1/pains/0",
+      "text": "Одно макрообъяснение может скрыть различия бизнес-модели и причин спада.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Руководители приводят разные объяснения; кабинетный корпус не устанавливает единственную причинность.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/1/pains/1",
+      "text": "Выпуск в запас при изменившемся спросе способен ухудшать положение.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-03"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Самоотчёт UMG о прошлой корректировке, не доказанная ошибка всех конкурентов.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/1/pains/2",
+      "text": "Продуктовые направления в одной группе меняются неодинаково.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Факт неоднородности поддержан; личная информационная боль CEO не измерена.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/1/pains/3",
+      "text": "Сокращение текущих затрат может конфликтовать с будущей конкурентоспособностью.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-02",
+        "LEAD-03"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Источники показывают разные допустимые ответы, а не универсальный приоритет инвестиций.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/1/pains/4",
+      "text": "Работа с командой конкурирует за внимание с личным чтением и проверкой сигналов.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-08"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Данные зарубежной производственной выборки; фактические часы российских пользователей неизвестны.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/1/jobs/0",
+      "text": "Понять затронутые направления и какие внутренние допущения проверить",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/1/jobs/1",
+      "text": "Сравнить условия и ограничения вариантов",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-02",
+        "LEAD-03"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/1/jobs/2",
+      "text": "Быстро отличить изменение решения от информационного повтора",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-08"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/1/workflow/0",
+      "text": "Отмечает изменение внешней среды или факта исполнения",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/1/workflow/1",
+      "text": "Уточняет механизм относительно направления и модели",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/1/workflow/2",
+      "text": "Сопоставляет с внутренними данными функций",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-08"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/1/workflow/3",
+      "text": "Сравнивает варианты и выбирает дальнейшее рассмотрение",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-02",
+        "LEAD-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/1/workflow/4",
+      "text": "Проверяет, подтверждается ли принятая трактовка",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/1/loss_chains/0",
+      "text": "Общий макрозаголовок принимается за достаточное объяснение всех направлений.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-03",
+        "LEAD-07"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Корпус не измеряет такие переделки у CEO Альфы. Продукт не заменяет факты заказов и не доказывает правильность выбранной стратегии.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "ceo",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/1/loss_chains/1",
+      "text": "Локальные версии причин/мер рассматриваются без общего набора условий и обязательств.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-02",
+        "LEAD-03"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Не установлено, что новостной сервис уменьшит внутренние согласования. LEAD-02 и LEAD-03 показывают допустимость разных решений, а не победу одной политики.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/2/pains/0",
+      "text": "Локально выгодные цели подразделений способны ухудшать общий результат цепочки бизнеса.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FIN-02"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямая проблема из индивидуального исторического кейса; наличие такого конфликта у конкретного U-ID не установлено.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/2/pains/1",
+      "text": "В интервью CFO описывает высокие ожидания от цифровизации при недостаточном понимании изменений в деталях; также говорит о проверке давних экспертных гипотез на данных.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FIN-02"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Свидетельство о трансформации и решениях на данных; нехватка внешних новостей этим не доказана.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/2/pains/2",
+      "text": "Изменение внешней предпосылки нужно связать с конкретным драйвером плана, а не просто знать об изменении рынка.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-01",
+        "FIN-04"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Вывод аналитика из рамки финансового решения и внешнего эпизода; фактическое затруднение CFO при чтении ленты не наблюдалось.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/2/pains/3",
+      "text": "Один фактор может одновременно улучшать и ухудшать разные части финансового результата; общий отраслевой ярлык скрывает эти условия.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-01",
+        "FIN-04"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Не количественная оценка и не установленная боль конкретного CFO. Внутренняя экспозиция в данных кейса отсутствует.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/2/pains/4",
+      "text": "При возвращении к ранее рассмотренной теме CFO может заново восстанавливать, на какой версии внешней предпосылки строился вывод.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FIN-01"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Наличие повторной работы и её частота не установлены; это проверяемая гипотеза ценности истории, а не свидетельство интервью.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/2/jobs/0",
+      "text": "Определить затронутый драйвер, условия применимости и сведения, которые способны изменить вывод",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-01",
+        "FIN-04"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/2/jobs/1",
+      "text": "Сопоставить разнонаправленные эффекты при единых явных допущениях",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-02",
+        "FIN-01"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/2/jobs/2",
+      "text": "Отделить установленный факт от позиции банка и нашей условной интерпретации, увидеть контраргументы и границы",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-01",
+        "FIN-02"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/2/workflow/0",
+      "text": "Определить текущее решение и периметр бизнеса",
+      "declared_status": "analyst_reconstruction_not_observed_end_to_end",
+      "source_ids": [
+        "FIN-01",
+        "FIN-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/2/workflow/1",
+      "text": "Обнаружить существенное внешнее изменение",
+      "declared_status": "product_hypothesis_not_observed_news_step",
+      "source_ids": [
+        "FIN-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/2/workflow/2",
+      "text": "Связать фактор с внутренними драйверами и горизонтом",
+      "declared_status": "context_supported_reconstruction",
+      "source_ids": [
+        "FIN-01",
+        "FIN-04"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/2/workflow/3",
+      "text": "Сопоставить направления и проверить гипотезу на внутренних данных",
+      "declared_status": "partly_observed_financial_practice_not_product_use",
+      "source_ids": [
+        "FIN-01",
+        "FIN-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/2/workflow/4",
+      "text": "Обсудить/принять решение в делегированном порядке",
+      "declared_status": "analyst_reconstruction_authority_unknown",
+      "source_ids": [
+        "FIN-01",
+        "FIN-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/2/workflow/5",
+      "text": "Вернуться к теме при изменении существенной посылки",
+      "declared_status": "product_hypothesis",
+      "source_ids": [
+        "FIN-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/2/loss_chains/0",
+      "text": "Нужно установить, использована ли она в действующей модели и какой драйвер затрагивается; существующее качество этого сопоставления у клиента неизвестно.",
+      "declared_status": "context_supported_scenario_not_observed_client_loss",
+      "source_ids": [
+        "FIN-01",
+        "FIN-04"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Ранняя ясная связь могла бы ускорить проверку только если существующий процесс её не дал и окно решения оставалось открытым. Продукт не меняет рынок и не доказывает, что другой сценарий дал бы лучший результат.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "cfo",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/2/loss_chains/1",
+      "text": "Сквозные эффекты и цели разных частей бизнеса приходится сопоставлять; конфликт локального и общего прямо обсуждается в одном кейсе.",
+      "declared_status": "observed_tension_conditional_loss_mechanism",
+      "source_ids": [
+        "FIN-02",
+        "FIN-01"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Сервис полезен только при наличии необходимых связей и если сравнение ещё не сделано внутренним контроллингом. Сквозные цели, культура и внутренняя экономика не создаются новостной лентой.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/3/pains/0",
+      "text": "За всеми изменениями законодательства трудно уследить; приходится постоянно обновлять знания.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FIN-06"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Личное свидетельство без даты; использование правовой системы уже описано. Не доказано, что ещё одна лента решит проблему лучше.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/3/pains/1",
+      "text": "Внешние изменения могут требовать в сжатые сроки менять регламенты и техническую архитектуру учёта.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FIN-07"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Так описано в кейсе вендора об одной подготовке; это не прямая цитата главбуха и не утверждение общего срока внедрения.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/3/pains/2",
+      "text": "Для вывода о расхождении внешнего объяснения недостаточно: нужна сверка по внутренним документам.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Главбух описывает существующую проверку, а не неудовлетворённость ею; трудность переноса публичного материала на операцию — вывод аналитика, не заявленная боль.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/3/pains/3",
+      "text": "Преждевременное смешение проекта, принятого изменения и применимого к операции правила создаёт риск неверного следующего шага.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Это аналитическая модель риска, не опубликованный случай ошибки; конкретное действующее право или санкции здесь не утверждаются.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/3/pains/4",
+      "text": "Макроаналитика банка может выглядеть полезной для бизнеса, но не отвечать на узкий учётный вопрос.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FIN-06"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Реакция пользователя на банковский модуль не изучена; потребность в точном правовом основании обоснована контекстом, повторный поиск не измерен.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/3/jobs/0",
+      "text": "Установить статус изменения, критерии применимости и отличия от прежнего порядка",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/3/jobs/1",
+      "text": "Определить затронутые участки и вопросы к учётной системе, документам и коллегам",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/3/jobs/2",
+      "text": "Проследить основание, увидеть, что именно изменилось, и определить, каких внутренних документов не хватает",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/3/workflow/0",
+      "text": "Заметить внешнее изменение по учётной теме",
+      "declared_status": "context_supported_reconstruction",
+      "source_ids": [
+        "FIN-06"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/3/workflow/1",
+      "text": "Установить статус, редакцию и временную область документа",
+      "declared_status": "analyst_reconstruction_not_observed_legal_error",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/3/workflow/2",
+      "text": "Проверить применимость к компании/операции",
+      "declared_status": "analyst_reconstruction",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/3/workflow/3",
+      "text": "Связать изменение с документами, регламентами и системами",
+      "declared_status": "partly_observed_implementation_context",
+      "source_ids": [
+        "FIN-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/3/workflow/4",
+      "text": "Проверить вывод в профессиональном учётном процессе",
+      "declared_status": "partly_observed_document_check_not_product_use",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/3/workflow/5",
+      "text": "Отследить изменение существенного основания",
+      "declared_status": "product_hypothesis",
+      "source_ids": [
+        "FIN-06"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/3/loss_chains/0",
+      "text": "В одном кейсе организация дорабатывала регламенты и техническую архитектуру в сжатые сроки; стадия обнаружения новости и её задержка не описаны.",
+      "declared_status": "observed_compressed_preparation_conditional_time_and_money_loss",
+      "source_ids": [
+        "FIN-07"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Новость не внедряет ЭДО, не исправляет учёт и не устраняет очередь ИТ. Польза раннего сигнала зависит от того, был ли пробел обнаружения/интерпретации и оставался ли управляемый запас времени.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "chief-accountant",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/3/loss_chains/1",
+      "text": "Чтобы решить, применим ли вывод, нужно найти надлежащее основание и сверить его с операцией. Профессиональная система уже является действующей альтернативой.",
+      "declared_status": "hypothesis_not_observed_loss",
+      "source_ids": [
+        "FIN-06",
+        "FIN-07"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Если профессиональная система уже сразу даёт применимость и основание, добавочная ценность банка мала. Уверенная краткая сводка может даже создать повторную работу; нужен сравнительный эталон.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/4/pains/0",
+      "text": "В одном казначействе сложностью названо соответствие плана поступлений факту; исполнение доходной части влияет на исполнение расходной.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FIN-03"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Кейс 2018 года: говорящий связывает ограничение с отсутствием новых кредитов с 2013 года и значительным обслуживанием долга. Это контекст на дату интервью, не текущий факт о компании и не универсальная ситуация казначейств; новостной сервис не исправляет исходные данные БДДС.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/4/pains/1",
+      "text": "Разные условия расчётов и предприятия не укладываются в универсальный фиксированный подход; остаётся ручная работа.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FIN-03"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Источник не измеряет трудозатраты и не связывает ручную работу с поиском новостей.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/4/pains/2",
+      "text": "Руководитель рассказывает, что команда заранее готовила варианты платежей, но риск отказов китайских банков в 2024 году оказался неожиданным.",
+      "declared_status": "direct_self_report_of_preparation_and_unexpected_risk",
+      "source_ids": [
+        "FIN-04"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Ретроспективный рассказ о 2024 годе. Конкретная операция компании, факт её отказа, суммы и задержки не описаны; возможность предотвращения благодаря раннему сигналу не установлена.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/4/pains/3",
+      "text": "Внешний финансовый фактор нужно перевести в вопрос к срокам и экспозиции, которых нет в публичной новости.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-05"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Профессиональная рамка поддерживает задачу оценки, но не доказывает дефицит информации у конкретного руководителя.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/4/pains/4",
+      "text": "Сигнал может требовать знаний нескольких функций, тогда как ни рыночный комментарий, ни банковский профиль не раскрывают все условия операции.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-04",
+        "FIN-05"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Межфункциональная работа — рекомендация интервьюируемой; фактические задержки согласования и нехватка каналов не установлены.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/4/jobs/0",
+      "text": "Установить затронутые условия, ближайший горизонт и конкретный вопрос к денежному прогнозу",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-03",
+        "FIN-05"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/4/jobs/1",
+      "text": "Проверить область ограничения и какие параметры принятого варианта расчёта нужно перепроверить",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-04"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/4/jobs/2",
+      "text": "Сопоставить условные направления влияния по срокам и типам экспозиции с актуальным основанием",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FIN-05",
+        "FIN-01",
+        "FIN-04"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/4/workflow/0",
+      "text": "Сформировать/актуализировать денежный сценарий из внутренних данных",
+      "declared_status": "observed_single_case_FIN03_not_generic_workflow",
+      "source_ids": [
+        "FIN-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/4/workflow/1",
+      "text": "Получить внешнее изменение существенного условия",
+      "declared_status": "analyst_reconstruction_from_reported_external_risk_detection_channel_unknown",
+      "source_ids": [
+        "FIN-04"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/4/workflow/2",
+      "text": "Проверить область ограничения/рыночного изменения и свою экспозицию",
+      "declared_status": "context_supported_reconstruction",
+      "source_ids": [
+        "FIN-04",
+        "FIN-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/4/workflow/3",
+      "text": "Сопоставить варианты в действующем процессе с профильными коллегами",
+      "declared_status": "partly_observed_scenarios_and_recommendation_not_end_to_end",
+      "source_ids": [
+        "FIN-03",
+        "FIN-04",
+        "FIN-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/4/workflow/4",
+      "text": "Принять/согласовать изменение в своих полномочиях",
+      "declared_status": "analyst_reconstruction_authority_unknown",
+      "source_ids": [
+        "FIN-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/4/workflow/5",
+      "text": "Следить за новой посылкой и сверять прогноз с фактом",
+      "declared_status": "observed_internal_iteration_plus_product_hypothesis",
+      "source_ids": [
+        "FIN-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/4/loss_chains/0",
+      "text": "Неточность поступлений влияет на расходный план; в одном кейсе прогноз обновляют так, чтобы оставалось время на реакцию. Источник не устанавливает задержку внешней аналитики.",
+      "declared_status": "observed_forecast_friction_conditional_loss_scenario",
+      "source_ids": [
+        "FIN-03",
+        "FIN-05"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Если отклонение вызвано внутренней отгрузкой/дебиторкой и в новости не проявляется, продукт не ускорит его выявление. Даже правильный сигнал не гарантирует доступность другой финансовой меры.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "treasury",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/4/loss_chains/1",
+      "text": "В FIN-04 описаны подготовленные варианты и неожиданная оценка внешнего риска; конкретная нарушенная операция и маршрут получения первого сигнала не описаны.",
+      "declared_status": "reported_external_risk_conditional_transaction_loss_scenario",
+      "source_ids": [
+        "FIN-04",
+        "FIN-05"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Сервис не подтверждает проводимость платежа, не снимает ограничение и не гарантирует альтернативный маршрут. Цена ограничения не равна цене аналитической задержки; более раннее знание могло не изменить исход.",
+      "audit_report": "audit-finance-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/5/pains/0",
+      "text": "Категории спроса меняются неодинаково.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-05"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Реальный эпизод молочного рынка, не частота боли всех CCO.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/5/pains/1",
+      "text": "Конкуренция усиливается при ориентации рынка на цену и качество.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-05"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Взгляд одного коммерческого руководителя; внутренние маржи неизвестны.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/5/pains/2",
+      "text": "Потребность клиента определяется конкретными условиями применения.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-04"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Источник описывает подход компании к клиентам, не признание директора в нехватке информации.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/5/pains/3",
+      "text": "Наблюдаемый спад не всегда сразу отличим от сезонного или структурного изменения.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямо описано членом правления, а не CCO; перенос по типу решения.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/5/pains/4",
+      "text": "Разрозненные новости не дают связать изменение с категорией, клиентом и условиями предложения.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-04",
+        "LEAD-05",
+        "LEAD-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Фактическое время сверки и незакрытый участок при существующих CRM/аналитике неизвестны.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/5/jobs/0",
+      "text": "Определить, какие продукты/сегменты могут быть затронуты и что сверить в продажах",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-04",
+        "LEAD-05"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/5/jobs/1",
+      "text": "Связать её с реальной задачей покупателя и ограничениями предложения",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-04",
+        "LEAD-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/5/jobs/2",
+      "text": "Понять, что изменилось в истории и насколько устойчиво основание",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-05",
+        "LEAD-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/5/workflow/0",
+      "text": "Замечает изменение категории, клиента или рынка",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-04",
+        "LEAD-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/5/workflow/1",
+      "text": "Проверяет применимость к реальной клиентской задаче",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-04"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/5/workflow/2",
+      "text": "Сверяет с собственным сбытом и условиями",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-05",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/5/workflow/3",
+      "text": "Рассматривает изменение плана или предложения в своём мандате",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-04",
+        "LEAD-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/5/workflow/4",
+      "text": "Следит за подтверждением рыночной версии",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/5/loss_chains/0",
+      "text": "Сигнал рассматривается на уровне всей отрасли, без проверки своего сегмента и условий предложения.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-04",
+        "LEAD-05"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Нет наблюдения сорванных сделок из-за нехватки новости. Сервис не формирует спрос и не гарантирует сохранение выручки; CRM/команда могут уже решать задачу.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "commercial",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/5/loss_chains/1",
+      "text": "Не различены сезонность, структурный сдвиг и гипотеза причины.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-05",
+        "LEAD-07"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Новостной корпус не устанавливает истинную причину раньше рынка. Дополнительное уведомление само может увеличить затраты внимания.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/6/pains/0",
+      "text": "Доступный поставщик оборудования не гарантирует нужных технических возможностей и сроков.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-06"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Описан конкретный крупный проект нефтехимии; регистрационная география его не раскрывает.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/6/pains/1",
+      "text": "Отдельный компонент может определять непрерывность технологической цепочки.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Критичный эпизод описан прямо, перенос на профиль COO аналитический; наши данные не устанавливают такой компонент.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/6/pains/2",
+      "text": "Остановки и повторный запуск требуют ресурсов и ограничивают выпуск.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-06"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Непрерывное производство; это не универсальная цена остановки любого бизнеса.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/6/pains/3",
+      "text": "Лучший внешний бенчмарк может не окупаться в местных условиях.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "LEAD-06"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Источник приводит конкретный пример; банковские данные не заменяют технико-экономический расчёт.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/6/pains/4",
+      "text": "Из внешнего сообщения не видно, какие площадки/спецификации реально затронуты.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Не доказано отсутствие такого сопоставления во внутренних системах пользователя.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/6/jobs/0",
+      "text": "Понять, есть ли основание проверить непрерывность/график именно наших операций",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/6/jobs/1",
+      "text": "Сопоставить применимость идеи с местными ресурсами и ограничениями",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/6/jobs/2",
+      "text": "Увидеть, меняет ли новый факт пригодность выбранного решения",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/6/workflow/0",
+      "text": "Получает внешний сигнал об условии исполнения",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/6/workflow/1",
+      "text": "Проверяет реальную применимость и критичность",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/6/workflow/2",
+      "text": "Сопоставляет с производственным/ремонтным планом",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/6/workflow/3",
+      "text": "Рассматривает технически и экономически допустимые варианты",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/6/workflow/4",
+      "text": "Возвращается при изменении доступности/применимости",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/6/loss_chains/0",
+      "text": "Внешний факт ещё не соотнесён с реальной спецификацией, запасом и графиком.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-06",
+        "LEAD-07"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Сервис не поставляет компонент, не сертифицирует аналог и не предотвращает весь простой; отождествление контрагента с критичной зависимостью недопустимо.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "operations",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/6/loss_chains/1",
+      "text": "Не проверены местные цены ресурсов, ограничения оборудования и интеграция в действующий процесс.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "LEAD-06"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Банковская аналитика не определяет техническую окупаемость и не заменяет экспертизу; наличие текущего процесса сравнения может свести добавочную пользу к минимуму.",
+      "audit_report": "audit-leadership-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/7/pains/0",
+      "text": "Участники панели CIPS сообщают об опасениях за доступность ресурсов и условия закупки из-за внешних рисков.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-01"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямое свидетельство опасений респондентов панели; не установлено, что проблема — нехватка новостей.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/7/pains/1",
+      "text": "Низкая цена и устойчивость снабжения могут требовать противоположных мер: меньше поставщиков/запасов против резервирования.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-01"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Вывод из заявленных мер панели; конкретные ограничения запасов/оборотного капитала клиента не известны.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/7/pains/2",
+      "text": "Изменение правил закупок приходится переводить в требования к участнику, продукции и договору.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Отчёт подтверждает применение правил и свой цифровой процесс, но не субъективную трудность работников.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/7/pains/3",
+      "text": "Сигнал о контрагенте недостаточен без знания договора, обязательств и допустимых альтернатив.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Мониторинг исполнения подтверждён на одном корпоративном примере; риск ошибки — наш вывод.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/7/pains/4",
+      "text": "Сервис может ошибочно принять получателя платежа за поставщика конкретного критичного ресурса.",
+      "declared_status": "hypothesis",
+      "source_ids": [],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Продуктовый риск по ограничению датасета; не наблюдённая жалоба закупщика.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/7/jobs/0",
+      "text": "понять, какая подтверждённая категория и закупочный цикл могут быть затронуты и что проверить",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-01",
+        "FUNC-02"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/7/jobs/1",
+      "text": "сопоставить внешние предпосылки вариантов: фиксировать условия, диверсифицировать или сохранить текущую схему",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-01"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/7/jobs/2",
+      "text": "найти первичный документ и критерии применимости",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/7/workflow/0",
+      "text": "Получить сигнал о внешнем событии.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/7/workflow/1",
+      "text": "Проверить применимость к ресурсу, поставщику и циклу.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/7/workflow/2",
+      "text": "Сопоставить с обязательствами и запасом.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/7/workflow/3",
+      "text": "Подготовить варианты и согласовать с бизнесом/финансами.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/7/workflow/4",
+      "text": "Принять решение в пределах мандата и оформить его.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/7/workflow/5",
+      "text": "Следить за изменением основания риска.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-01"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/7/loss_chains/0",
+      "text": "Событие замечено поздно либо связь с категорией ещё не проверена.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-01",
+        "FUNC-02"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Это сценарная цепочка, не наблюдённый убыток клиента. Более раннее чтение не создаёт поставщика/запас, не снимает ограничение и не доказывает экономию.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "procurement",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/7/loss_chains/1",
+      "text": "Медийный пересказ принят за применимый факт либо статус/адресаты проверены поздно.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Газпром описывает процедуру применения правил, а не свою ошибку/потерю. Сервис не даёт окончательного правового заключения и не заменяет АСЭЗ.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/8/pains/0",
+      "text": "Обход морских узких мест удлиняет перевозку и увеличивает неопределённость сроков.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Отраслевой факт, а не прямая жалоба логиста; реальный маршрут компании неизвестен.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/8/pains/1",
+      "text": "Волатильные ставки и смена торговых правил осложняют выбор между ценой, доступностью ёмкости и надёжностью.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03",
+        "FUNC-04"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Разные сегменты рынка; нельзя переносить ставки США на российские перевозки.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/8/pains/2",
+      "text": "Разделы обзора по видам транспорта описывают разные условия спроса, ёмкости и затрат; мы предполагаем, что одно внешнее событие может затрагивать их по-разному.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-04"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Нужна реальная сеть, тип груза и условия, а не один ОКВЭД.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/8/pains/3",
+      "text": "Обзоры 2025 года рассматривают торговые и экологические изменения как возможные источники новых требований и издержек; эффект зависит от действующего режима и маршрута.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03",
+        "FUNC-04"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Применимость юрисдикций и конкретные суммы не установлены.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/8/pains/4",
+      "text": "Срочные общие новости могут конкурировать с операционными сигналами по реальному грузу.",
+      "declared_status": "hypothesis",
+      "source_ids": [],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Нет наблюдения за работой или замера информационной перегрузки логистов клиента.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/8/jobs/0",
+      "text": "выяснить связь с реальной схемой и что уточнить у оператора",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/8/jobs/1",
+      "text": "сопоставить внешние предпосылки разных маршрутов/режимов",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-04"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/8/jobs/2",
+      "text": "понять, что стало иначе и сохраняется ли основание для резервной схемы",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/8/workflow/0",
+      "text": "Получить внешнее или операционное сообщение.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/8/workflow/1",
+      "text": "Сверить с реальной сетью/отправками.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-04"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/8/workflow/2",
+      "text": "Запросить текущие условия и допустимые альтернативы.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-04"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/8/workflow/3",
+      "text": "Оценить воздействие на клиента, производство и стоимость.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/8/workflow/4",
+      "text": "Согласовать и выполнить изменение.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-04"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/8/workflow/5",
+      "text": "Проверить снятие/усиление ограничения.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-03"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/8/loss_chains/0",
+      "text": "Связь с текущим грузом и допустимая альтернатива выясняются после закрытия окна бронирования.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-03",
+        "FUNC-04"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Удлинение маршрутов — отраслевое основание; эти издержки клиента не наблюдались. Сервис не создаёт ёмкость, не заменяет TMS и не гарантирует предотвращение задержки.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "logistics",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/8/loss_chains/1",
+      "text": "Варианты сравнили по старой или несопоставимой внешней предпосылке.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-03",
+        "FUNC-04"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Рыночная волатильность не доказывает ошибку менеджера. Более ранняя информация могла не изменить доступные договорные условия.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/9/pains/0",
+      "text": "У IT-руководителей сосуществуют опасения кибербезопасности, AI, соответствия IT бизнесу и удержания специалистов.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямое свидетельство приоритетов старших IT-руководителей исследованной выборки, преимущественно США.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/9/pains/1",
+      "text": "Организационная повестка и личные опасения руководителя IT различаются.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Различие ранжирований измерено; трудность конкретного CIO клиента — вывод, а не замер.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/9/pains/2",
+      "text": "Новость об угрозе не показывает, есть ли затронутый продукт/версия/сервис в компании.",
+      "declared_status": "hypothesis",
+      "source_ids": [],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Продуктовый риск, не подтверждённое интервью российского CIO.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/9/pains/3",
+      "text": "В материалах hh.ru рост числа соискателей в IT соседствует с сообщениями работодателей о нехватке нужных навыков; авторы предлагают это как объяснение трудностей подбора.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "В hh.ru — аналитика IT-рынка и комментарий рекрутера Яндекс Финтех, не измерение боли всех CIO.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/9/pains/4",
+      "text": "Внешнее обещание эффекта AI не заменяет внутреннюю оценку промышленного применения.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-06"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "X5 подтверждает свой контур оценки; сложность и неудовлетворённость там не заявлены.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/9/jobs/0",
+      "text": "понять область применимости и подготовить проверку с владельцами систем",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05",
+        "FUNC-08"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/9/jobs/1",
+      "text": "увидеть бизнес-последствия и сопоставимые основания нескольких вариантов",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05",
+        "FUNC-06"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/9/jobs/2",
+      "text": "сопоставить сигнал о навыках с планом инициатив",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/9/workflow/0",
+      "text": "Получить внешний сигнал или аналитическую записку.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/9/workflow/1",
+      "text": "Проверить использование и бизнес-зависимость.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/9/workflow/2",
+      "text": "Сформулировать вопрос об эффекте/риске.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05",
+        "FUNC-06"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/9/workflow/3",
+      "text": "Проверить вариант внутри компании.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-06"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/9/workflow/4",
+      "text": "Согласовать и принять решение в пределах мандата.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/9/workflow/5",
+      "text": "Перепроверить основания при существенной дельте.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/9/loss_chains/0",
+      "text": "Применимость к реальному стеку не установлена; общий сигнал направлен не тому владельцу.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-05"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Опрос подтверждает опасения IT-руководителей, а не причинную цепочку инцидента. Сервис не обнаруживает экспозицию, не заменяет SOC/ITSM и не предотвращает инцидент автоматически.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "cio",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/9/loss_chains/1",
+      "text": "Чужой кейс/обещание эффекта принимается без сопоставимости с задачей компании.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-05",
+        "FUNC-06"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "X5 описывает свой успешный контур проверки, а не потерю от плохого выбора. Новостной разбор не заменяет пилот, A/B-тест или инвестиционное решение.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/10/pains/0",
+      "text": "В материалах hh.ru работодатели сообщают о нехватке нужных навыков; авторы предполагают, что рост числа соискателей сам по себе не снимает трудности подбора.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Первичная аналитика платформы и единичные экспертные свидетельства; не репрезентативность для всех клиентов.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/10/pains/1",
+      "text": "Конкуренция за квалифицированных людей и удержание сохраняются даже при охлаждении общего рынка.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-07"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямая фиксация ответов UK HR/people professionals; российская интенсивность не установлена.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/10/pains/2",
+      "text": "Больше откликов не всегда означает больше подходящих кандидатов.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-07"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Свидетельство UK-выборки; трудозатраты в часах и ситуации клиента не измерены.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/10/pains/3",
+      "text": "Изменение техники/технологий меняет нужные навыки и может требовать переобучения.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Опора — опубликованные практические комментарии, включая механика ГСП; это не интервью HRD данной компании.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/10/pains/4",
+      "text": "Для выбора между наймом, развитием и автоматизацией может не хватать связанной внешней и внутренней картины.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07",
+        "FUNC-06"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "CIPD фиксирует пробелы данных; наличие аналогичного пробела в российской компании неизвестно.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/10/jobs/0",
+      "text": "понять, какие внешние изменения по навыкам могут затронуть кадровую потребность",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/10/jobs/1",
+      "text": "сопоставить внешнюю доступность навыков и предпосылки вариантов найм/обучение/автоматизация",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07",
+        "FUNC-06"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/10/jobs/2",
+      "text": "проверить применимость к своей рабочей силе и срок решения",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/10/workflow/0",
+      "text": "Получить изменение бизнес-плана или внешний кадровый сигнал.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07",
+        "FUNC-08"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/10/workflow/1",
+      "text": "Уточнить группу ролей/навыков и географию.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/10/workflow/2",
+      "text": "Сопоставить с внутренней потребностью и данными HR.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/10/workflow/3",
+      "text": "Оценить варианты с руководителями функций/финансами.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07",
+        "FUNC-06"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/10/workflow/4",
+      "text": "Согласовать и выполнить кадровый вариант.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-07"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/10/workflow/5",
+      "text": "Пересмотреть предпосылки при заметном изменении.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/10/loss_chains/0",
+      "text": "Внешний сигнал не сопоставлен с кадровым планом; доступность оценивается по общему количеству резюме.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-07",
+        "FUNC-08"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Источники подтверждают дефицит/несоответствие навыков в своих контекстах, а не эту потерю клиента. Сервис не увеличивает воронку кандидатов и не обучает сотрудников.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "hr",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/10/loss_chains/1",
+      "text": "Неподходящий бенчмарк принимается за свой рынок; нет сравнения внешних и внутренних данных.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-07",
+        "FUNC-08"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Это проектная гипотеза, не замер неверных HR-решений. Аналитика не назначает ФОТ/индивидуальные выплаты и не доказывает причинный эффект удержания.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/11/pains/0",
+      "text": "Часть опрошенных ACC юридических руководителей сообщает о росте объёма, стоимости или сложности споров и расследований.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямой самоотчёт международных CLO; ситуация российского клиента не установлена.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/11/pains/1",
+      "text": "Нехватка сотрудников названа главным внутренним барьером в исследовании ACC.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Второе предложение — продуктовый вывод; источником не измерена готовность пользоваться нашим сервисом.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/11/pains/2",
+      "text": "Изменения отраслевого регулирования требуют выделить применимое среди большого числа возможных тем.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Исследование подтверждает приоритет отраслевого enforcement; фактический маршрут мониторинга клиента неизвестен.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/11/pains/3",
+      "text": "Публикация новости не даёт сама по себе статуса акта, редакции, даты действия и круга адресатов.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Основание — пример перевода изменений в закупочные требования; это аналитический вывод, не универсальное правовое правило сервиса.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/11/pains/4",
+      "text": "Юридический риск может пересекать закупки, данные, IT и стратегию.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Совмещение дополнительных функций наблюдается у части CLO; не назначаем его всем пользователям.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/11/jobs/0",
+      "text": "найти первичный документ, статус и критерии применимости",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-09",
+        "FUNC-02"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/11/jobs/1",
+      "text": "связать подтверждённые факты с договором/операцией/периметром",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/11/jobs/2",
+      "text": "увидеть только изменение, способное повлиять на прежний вывод",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02",
+        "FUNC-09"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/11/workflow/0",
+      "text": "Получить изменение или вопрос бизнеса.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/11/workflow/1",
+      "text": "Проверить первичный документ и статус.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/11/workflow/2",
+      "text": "Установить применимость к фактам компании.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02",
+        "FUNC-09"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/11/workflow/3",
+      "text": "Подготовить оценку с владельцами бизнеса/риска.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-09"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/11/workflow/4",
+      "text": "Согласовать решение и выполнить меры по корпоративному процессу.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/11/workflow/5",
+      "text": "Перепроверить при изменении юридического основания.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-02"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/11/loss_chains/0",
+      "text": "Проверка статуса/адресатов откладывается в очереди загруженной функции.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-09",
+        "FUNC-02"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "ACC подтверждает кадровое ограничение, а не пропуск нормы данным клиентом. Сервис не обеспечивает полноту правового мониторинга и не заменяет профессиональное заключение.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "legal",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/11/loss_chains/1",
+      "text": "Не разделены юридическая сила, версия и интерпретация.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-02",
+        "FUNC-09"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Не наблюдённый кейс потери. Даже точная сводка может требовать долгого анализа; юридическое решение остаётся у уполномоченной функции.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "pains",
+      "index": 0,
+      "json_pointer": "/roles/12/pains/0",
+      "text": "Внешняя, организационная и человеческая сложность взаимодействуют и меняют условия проекта.",
+      "declared_status": "direct_evidence",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Опубликованное свидетельство о конкретном участнике; перенос на целевого клиента не установлен",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Прямой исследовательский вывод PMI, не свидетельство конкретного российского PM.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "pains",
+      "index": 1,
+      "json_pointer": "/roles/12/pains/1",
+      "text": "Руководители и проектные специалисты по-разному описывают источники сложности.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Различие перспектив описано PMI; наш сценарий переноса на сервис — вывод.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "pains",
+      "index": 2,
+      "json_pointer": "/roles/12/pains/2",
+      "text": "Формальное соблюдение плана не гарантирует сохранение ожидаемой ценности проекта.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Связь с ценностью — профессиональная рамка отчёта, не доказательство дефицита новостей.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "pains",
+      "index": 3,
+      "json_pointer": "/roles/12/pains/3",
+      "text": "Изменение доступности оборудования/компетенций может затронуть зависимость проекта.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Локальное основание — инженерные комментарии о технике и навыках; это не прямой рассказ PM о проекте.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "pains",
+      "index": 4,
+      "json_pointer": "/roles/12/pains/4",
+      "text": "По одному банковскому профилю нельзя понять, к какому проекту и вехе относится событие.",
+      "declared_status": "hypothesis",
+      "source_ids": [],
+      "verdict": "Наш вывод или предположение; не подтверждённая потребность целевого клиента",
+      "consequence_status": "analyst_inference; client_effect_not_observed",
+      "caveat": "Продуктовый риск, не наблюдённая клиентская боль.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "jobs",
+      "index": 0,
+      "json_pointer": "/roles/12/jobs/0",
+      "text": "понять затронутую зависимость и что проверить с владельцами",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10",
+        "FUNC-08"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "jobs",
+      "index": 1,
+      "json_pointer": "/roles/12/jobs/1",
+      "text": "сопоставить актуальные внешние предпосылки с ожидаемой бизнес-ценностью",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "jobs",
+      "index": 2,
+      "json_pointer": "/roles/12/jobs/2",
+      "text": "быстро восстановить прежнее основание и понять изменение",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Кандидат задачи, сформулированный аналитиком; не цитата клиента и не измеренный спрос",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "workflow",
+      "index": 0,
+      "json_pointer": "/roles/12/workflow/0",
+      "text": "Получить внешний сигнал или изменение от участника проекта.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "workflow",
+      "index": 1,
+      "json_pointer": "/roles/12/workflow/1",
+      "text": "Связать с целью/зависимостью проекта.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "workflow",
+      "index": 2,
+      "json_pointer": "/roles/12/workflow/2",
+      "text": "Проверить факт и последствия с владельцами зависимостей.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-08"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "workflow",
+      "index": 3,
+      "json_pointer": "/roles/12/workflow/3",
+      "text": "Подготовить варианты изменения или сохранения курса.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "workflow",
+      "index": 4,
+      "json_pointer": "/roles/12/workflow/4",
+      "text": "Получить решение участника с нужным мандатом и обновить проектные артефакты.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "workflow",
+      "index": 5,
+      "json_pointer": "/roles/12/workflow/5",
+      "text": "Наблюдать за использованной предпосылкой.",
+      "declared_status": "context_supported_inference",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Реконструкция процесса; отдельные эпизоды поддержаны, весь маршрут работы клиента не наблюдался",
+      "consequence_status": null,
+      "caveat": null,
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "loss_chains",
+      "index": 0,
+      "json_pointer": "/roles/12/loss_chains/0",
+      "text": "Событие не связано с ожидаемой ценностью до очередной вехи/необратимого обязательства.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-10"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "PMI описывает потери ценности при сложности, но не доказывает, что их причина — позднее чтение новостей. Сервис не гарантирует сохранение ценности и не меняет проект автоматически.",
+      "audit_report": "audit-functional-deep.md"
+    },
+    {
+      "role_id": "pm",
+      "kind": "loss_chains",
+      "index": 1,
+      "json_pointer": "/roles/12/loss_chains/1",
+      "text": "Внешний сигнал не проверен с владельцем зависимости до фиксации графика.",
+      "declared_status": "hypothesis",
+      "source_ids": [
+        "FUNC-10",
+        "FUNC-08"
+      ],
+      "verdict": "Условная цепочка потерь; не измеренный убыток и не доказанный эффект сервиса",
+      "consequence_status": null,
+      "caveat": "Российские инженерные комментарии дают контекст оборудования/навыков, а не опубликованный эпизод PM. План, критический путь и выполнение остаются в проектных системах.",
+      "audit_report": "audit-functional-deep.md"
+    }
+  ],
+  "not_measured": [
+    "Принятие сервиса",
+    "Реальное время использования",
+    "Добавочная экономия",
+    "Предотвращённые потери"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-26",
+  "status": "applied locally; not pushed",
+  "version": "impact-v3.1",
+  "checks": {
+    "ml": "184 passed, 3 skipped (Qdrant integration not configured); network disabled",
+    "go_runtime": "API/mlapi full packages passed; 171 pass test events including subtests",
+    "go_release": "API/mlapi full packages passed; 172 pass test events including subtests; original release migration history preserved",
+    "frontend": "10 backdrop regressions + 6 existing analysis-progress regressions passed",
+    "typecheck": "ui-kit, runtime web, release ui-kit/web passed; final API type additions checked",
+    "web_build": "passed",
+    "diff_check": "passed",
+    "ui_viewports": [
+      1280,
+      320
+    ],
+    "ui_state_combinations": 16,
+    "inside_arc": true,
+    "horizontal_overflow": false,
+    "detector": [],
+    "live_sources": "three confirmed events, missing conditions and original source/profile links opened",
+    "targeted_mirrors": 10,
+    "budget_persistence": "limits and spent counters retained; rank100/insight350RUB"
+  },
+  "live_final": {
+    "total": 62,
+    "related": 3,
+    "assessed": 0,
+    "needs_clarification": 3,
+    "unconfirmed": 59,
+    "unchecked": 0,
+    "tone": "unknown",
+    "risks": 0,
+    "opportunities": 0
+  },
+  "live_boundaries": {
+    "908_autoservice": "unconfirmed; excluded even though old full report exists",
+    "180_moscow_metro": "unconfirmed; different local project does not establish applicability",
+    "1042_uzbekistan_npp": "unconfirmed; shared construction industry is insufficient",
+    "4_key_rate": "confirmed+conditions_unknown; type/reset of debt interest not inferred"
+  },
+  "fixes_from_live_validation": [
+    "distinguish applicability conditions from uncertain consequences in the prompt",
+    "old full report cannot bypass new applicability classification or erase typed unknown conditions"
+  ],
+  "unchanged": [
+    "full agent.py and _verify",
+    "insight/chat generation",
+    "ranker and scoring",
+    "stored full report payloads",
+    "database migrations",
+    "company and role authorization",
+    "existing approved models and daily budget limits"
+  ],
+  "runtime": "API and ML updated after empty agent_runs queue; final API-only refinement also after empty queue",
+  "rollback_images": [
+    "alfa-api-before-relation-v3:20261026",
+    "alfa-ml-before-relation-v3:20261026"
+  ],
+  "push": false,
+  "limits": [
+    "Citations and quoted profile/news text are code-validated; semantic correctness still depends on the model.",
+    "Live semantic check covers one company/role context; no universal business-quality claim.",
+    "SearXNG/Qdrant integration unrelated to this change was not re-evaluated.",
+    "Concurrent source-logo work is outside this change and preserved."
+  ]
+}

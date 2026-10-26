@@ -26,6 +26,7 @@ export function Claims(props: {
     onCite?: (n: number) => void;
     onProduct?: (product: string) => void;
     emptyText?: string;
+    renderLabel?: (index: number) => ReactNode;
 }) {
     if (!props.claims.length) {
         return (
@@ -36,12 +37,14 @@ export function Claims(props: {
     }
     return (
         <ul className='claims'>
-            {props.claims.map((c, i) => (
-                <li key={i} className={`claim ${c.kind}`}>
-                    <span className='claim-kind'>
+            {props.claims.map((c, i) => {
+                const origin = <span className='claim-kind'>
                         {KIND_ICON[c.kind] ?? KIND_ICON.model}
                         {KIND_TITLE[c.kind] ?? c.kind}
-                    </span>
+                    </span>;
+                const label = props.renderLabel?.(i);
+                return <li key={i} className={`claim ${c.kind}`}>
+                    {label ? <div className='claim-heading'>{label}{origin}</div> : origin}
                     <Text view='primary-medium' tag='p' defaultMargins={false}>
                         {c.text}
                         {c.sources.map((ref) => {
@@ -64,8 +67,8 @@ export function Claims(props: {
                             Обсудить с менеджером: {PRODUCTS[c.product]}
                         </Button>
                     )}
-                </li>
-            ))}
+                </li>;
+            })}
         </ul>
     );
 }
