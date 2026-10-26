@@ -1,3 +1,13 @@
 * text=auto eol=lf
 *.png binary
 *.pdf binary
+# Preserve intentional Markdown hard breaks and the licensed vendor bundle.
+*.md whitespace=-trailing-space
+docs/research/lpr-atlas-2026-10-24/assets/infographic.min.js -whitespace
+# Official logos and extracted source material retain their original bytes.
+ui-kit/public/assets/sources/** -whitespace
+web/public/assets/sources/** -whitespace
+knowledge/sources/brief-extracted.txt -whitespace
+# Preserve downloaded SVG hashes in the source provenance manifest.
+ui-kit/public/assets/sources/*.svg -text
+web/public/assets/sources/*.svg -text

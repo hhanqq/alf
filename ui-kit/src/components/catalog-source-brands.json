@@ -1,0 +1,1782 @@
+{
+  "brands": {
+    "akm_ru": {
+      "name": "AK&M — новости",
+      "file": "catalog-akm_ru.png",
+      "domains": [
+        "akm.ru"
+      ]
+    },
+    "news_ati_su": {
+      "name": "ATI.SU — новости автомобильных грузоперевозок",
+      "file": "catalog-news_ati_su.png",
+      "domains": [
+        "news.ati.su"
+      ]
+    },
+    "tunisiaexport_tn": {
+      "name": "CEPEX Tunisia — Espace Médias",
+      "file": "catalog-tunisiaexport_tn.png",
+      "domains": [
+        "tunisiaexport.tn"
+      ]
+    },
+    "container_news_com": {
+      "name": "Container News — public news",
+      "file": "catalog-container_news_com.png",
+      "domains": [
+        "container-news.com"
+      ]
+    },
+    "dubaicustoms_gov_ae": {
+      "name": "Dubai Customs — News",
+      "file": "catalog-dubaicustoms_gov_ae.png",
+      "domains": [
+        "dubaicustoms.gov.ae"
+      ]
+    },
+    "fiata_org": {
+      "name": "FIATA — News",
+      "file": "catalog-fiata_org.svg",
+      "domains": [
+        "fiata.org"
+      ]
+    },
+    "frankmedia_ru": {
+      "name": "Frank Media — новости",
+      "file": "catalog-frankmedia_ru.png",
+      "domains": [
+        "frankmedia.ru"
+      ]
+    },
+    "hh_ru": {
+      "name": "hh.ru — рынок труда",
+      "file": "catalog-hh_ru.png",
+      "domains": [
+        "hh.ru"
+      ]
+    },
+    "iata_org": {
+      "name": "IATA — Pressroom",
+      "file": "catalog-iata_org.png",
+      "domains": [
+        "iata.org"
+      ]
+    },
+    "iru_org": {
+      "name": "IRU — Newsroom",
+      "file": "catalog-iru_org.svg",
+      "domains": [
+        "iru.org"
+      ]
+    },
+    "logirus_ru": {
+      "name": "Logirus",
+      "file": "catalog-logirus_ru.svg",
+      "domains": [
+        "logirus.ru"
+      ]
+    },
+    "metaltorg_ru": {
+      "name": "MetalTorg.Ru — новости металлургии",
+      "file": "catalog-metaltorg_ru.png",
+      "domains": [
+        "metaltorg.ru"
+      ]
+    },
+    "english_mofcom_gov_cn": {
+      "name": "MOFCOM China — News",
+      "file": "catalog-english_mofcom_gov_cn.png",
+      "domains": [
+        "english.mofcom.gov.cn"
+      ]
+    },
+    "ofsi_blog_gov_uk": {
+      "name": "OFSI — официальные новости и обновления",
+      "file": "catalog-ofsi_blog_gov_uk.png",
+      "domains": [
+        "ofsi.blog.gov.uk"
+      ]
+    },
+    "rs_ge": {
+      "name": "Revenue Service Georgia — news and legal updates",
+      "file": "catalog-rs_ge.png",
+      "domains": [
+        "rs.ge"
+      ]
+    },
+    "rupec_ru": {
+      "name": "RUPEC",
+      "file": "catalog-rupec_ru.png",
+      "domains": [
+        "rupec.ru"
+      ]
+    },
+    "sbercib_ru": {
+      "name": "SberCIB — публичные финансовые новости",
+      "file": "catalog-sbercib_ru.png",
+      "domains": [
+        "sbercib.ru"
+      ]
+    },
+    "splash247_com": {
+      "name": "Splash 24/7 — Ports and Logistics",
+      "file": "catalog-splash247_com.png",
+      "domains": [
+        "splash247.com"
+      ]
+    },
+    "superjob_ru": {
+      "name": "SuperJob — исследования",
+      "file": "catalog-superjob_ru.png",
+      "domains": [
+        "superjob.ru"
+      ]
+    },
+    "thehrd_ru": {
+      "name": "TheHRD (бывший HR-TV)",
+      "file": "catalog-thehrd_ru.svg",
+      "domains": [
+        "thehrd.ru"
+      ]
+    },
+    "toldst_dk": {
+      "name": "Toldstyrelsen — Nyt om told",
+      "file": "catalog-toldst_dk.png",
+      "domains": [
+        "toldst.dk"
+      ]
+    },
+    "unctad_org": {
+      "name": "UNCTAD — News",
+      "file": "catalog-unctad_org.png",
+      "domains": [
+        "unctad.org"
+      ]
+    },
+    "vid_gov_lv": {
+      "name": "VID Latvia — Jaunumi",
+      "file": "catalog-vid_gov_lv.png",
+      "domains": [
+        "vid.gov.lv"
+      ]
+    },
+    "aebrus_ru": {
+      "name": "АЕБ — Комитет автопроизводителей / публичные пресс-релизы",
+      "file": "catalog-aebrus_ru.png",
+      "domains": [
+        "aebrus.ru"
+      ]
+    },
+    "acort_ru": {
+      "name": "АКОРТ — Ассоциация компаний омниканальной розничной торговли",
+      "file": "catalog-acort_ru.png",
+      "domains": [
+        "acort.ru"
+      ]
+    },
+    "alta_ru": {
+      "name": "Альта-Софт — новости ВЭД",
+      "file": "catalog-alta_ru.png",
+      "domains": [
+        "alta.ru"
+      ]
+    },
+    "antaltalent_ru": {
+      "name": "Антал Таланты — новости",
+      "file": "catalog-antaltalent_ru.svg",
+      "domains": [
+        "antaltalent.ru"
+      ]
+    },
+    "asmap_ru": {
+      "name": "АСМАП — оперативная информация",
+      "file": "catalog-asmap_ru.png",
+      "domains": [
+        "asmap.ru"
+      ]
+    },
+    "audit_it_ru": {
+      "name": "Аудит-ит — новости",
+      "file": "catalog-audit_it_ru.png",
+      "domains": [
+        "audit-it.ru"
+      ]
+    },
+    "baikalsr_ru": {
+      "name": "Байкал Сервис — новости",
+      "file": "catalog-baikalsr_ru.svg",
+      "domains": [
+        "baikalsr.ru"
+      ]
+    },
+    "banki_ru": {
+      "name": "Банки.ру — лента новостей",
+      "file": "catalog-banki_ru.png",
+      "domains": [
+        "banki.ru"
+      ]
+    },
+    "buhgalteria_ru": {
+      "name": "Бухгалтерия.ру — новости",
+      "file": "catalog-buhgalteria_ru.png",
+      "domains": [
+        "buhgalteria.ru"
+      ]
+    },
+    "vcot_info": {
+      "name": "ВНИИ труда",
+      "file": "catalog-vcot_info.png",
+      "domains": [
+        "vcot.info"
+      ]
+    },
+    "getsiz_ru": {
+      "name": "Гетсиз.ру",
+      "file": "catalog-getsiz_ru.png",
+      "domains": [
+        "getsiz.ru"
+      ]
+    },
+    "deloros_ru": {
+      "name": "Деловая Россия",
+      "file": "catalog-deloros_ru.png",
+      "domains": [
+        "deloros.ru"
+      ]
+    },
+    "taxation_customs_ec_europa_eu": {
+      "name": "Еврокомиссия — Taxation and Customs Union: News",
+      "file": "catalog-taxation_customs_ec_europa_eu.svg",
+      "domains": [
+        "taxation-customs.ec.europa.eu"
+      ]
+    },
+    "eec_eaeunion_org": {
+      "name": "ЕЭК — новости",
+      "file": "catalog-eec_eaeunion_org.png",
+      "domains": [
+        "eec.eaeunion.org"
+      ]
+    },
+    "ikar_ru": {
+      "name": "ИКАР — Институт конъюнктуры аграрного рынка",
+      "file": "catalog-ikar_ru.png",
+      "domains": [
+        "ikar.ru"
+      ]
+    },
+    "ipbr_org": {
+      "name": "ИПБ России — новости",
+      "file": "catalog-ipbr_org.png",
+      "domains": [
+        "ipbr.org"
+      ]
+    },
+    "roskazna_gov_ru": {
+      "name": "Казначейство России — новости",
+      "file": "catalog-roskazna_gov_ru.png",
+      "domains": [
+        "roskazna.gov.ru"
+      ]
+    },
+    "lesprominform_ru": {
+      "name": "ЛесПромИнформ — новости",
+      "file": "catalog-lesprominform_ru.png",
+      "domains": [
+        "lesprominform.ru"
+      ]
+    },
+    "metalinfo_ru": {
+      "name": "Металлоснабжение и сбыт",
+      "file": "catalog-metalinfo_ru.svg",
+      "domains": [
+        "metalinfo.ru"
+      ]
+    },
+    "minfin_gov_ru": {
+      "name": "Минфин России",
+      "file": "catalog-minfin_gov_ru.png",
+      "domains": [
+        "minfin.gov.ru"
+      ]
+    },
+    "ilo_org": {
+      "name": "МОТ — новости",
+      "file": "catalog-ilo_org.png",
+      "domains": [
+        "ilo.org"
+      ]
+    },
+    "nark_ru": {
+      "name": "Национальное агентство развития квалификаций",
+      "file": "catalog-nark_ru.png",
+      "domains": [
+        "nark.ru"
+      ]
+    },
+    "hse_ru": {
+      "name": "НИУ ВШЭ — новости",
+      "file": "catalog-hse_ru.png",
+      "domains": [
+        "hse.ru"
+      ]
+    },
+    "opora_ru": {
+      "name": "ОПОРА РОССИИ",
+      "file": "catalog-opora_ru.png",
+      "domains": [
+        "opora.ru"
+      ]
+    },
+    "pravovest_audit_ru": {
+      "name": "Правовест Аудит — новости экспертов",
+      "file": "catalog-pravovest_audit_ru.png",
+      "domains": [
+        "pravovest-audit.ru"
+      ]
+    },
+    "rzd_partner_ru": {
+      "name": "РЖД-Партнёр — новости логистики",
+      "file": "catalog-rzd_partner_ru.png",
+      "domains": [
+        "rzd-partner.ru"
+      ]
+    },
+    "rosgranstroy_ru": {
+      "name": "Росгранстрой — новости",
+      "file": "catalog-rosgranstroy_ru.png",
+      "domains": [
+        "rosgranstroy.ru"
+      ]
+    },
+    "rosstat_gov_ru": {
+      "name": "Росстат — новости",
+      "file": "catalog-rosstat_gov_ru.svg",
+      "domains": [
+        "rosstat.gov.ru"
+      ]
+    },
+    "fedsfm_ru": {
+      "name": "Росфинмониторинг — информационные сообщения",
+      "file": "catalog-fedsfm_ru.png",
+      "domains": [
+        "fedsfm.ru"
+      ]
+    },
+    "rusmet_ru": {
+      "name": "Русмет — новости пресс-центра",
+      "file": "catalog-rusmet_ru.png",
+      "domains": [
+        "rusmet.ru"
+      ]
+    },
+    "consilium_europa_eu": {
+      "name": "Совет ЕС — пресс-релизы",
+      "file": "catalog-consilium_europa_eu.svg",
+      "domains": [
+        "consilium.europa.eu"
+      ]
+    },
+    "souzmoloko_ru": {
+      "name": "Союзмолоко — Национальный союз производителей молока",
+      "file": "catalog-souzmoloko_ru.png",
+      "domains": [
+        "souzmoloko.ru"
+      ]
+    },
+    "soyuzcem_ru": {
+      "name": "СОЮЗЦЕМЕНТ — новости",
+      "file": "catalog-soyuzcem_ru.png",
+      "domains": [
+        "soyuzcem.ru"
+      ]
+    },
+    "stroygaz_ru": {
+      "name": "Строительная газета — новости",
+      "file": "catalog-stroygaz_ru.png",
+      "domains": [
+        "stroygaz.ru"
+      ]
+    },
+    "transportrussia_ru": {
+      "name": "Транспорт России — отрасль день за днём",
+      "file": "catalog-transportrussia_ru.png",
+      "domains": [
+        "transportrussia.ru"
+      ]
+    },
+    "nalog_gov_ru": {
+      "name": "ФНС России",
+      "file": "catalog-nalog_gov_ru.svg",
+      "domains": [
+        "nalog.gov.ru"
+      ]
+    },
+    "crpt_ru": {
+      "name": "ЦРПТ — новости маркировки",
+      "file": "catalog-crpt_ru.svg",
+      "domains": [
+        "crpt.ru"
+      ]
+    },
+    "raexpert_ru": {
+      "name": "Эксперт РА",
+      "file": "catalog-raexpert_ru.png",
+      "domains": [
+        "raexpert.ru"
+      ]
+    },
+    "unicon_ru": {
+      "name": "Юникон — новости",
+      "file": "catalog-unicon_ru.png",
+      "domains": [
+        "unicon.ru"
+      ]
+    },
+    "ancor_ru": {
+      "name": "ANCOR — новости",
+      "file": "catalog-ancor_ru.png",
+      "domains": [
+        "ancor.ru"
+      ]
+    },
+    "bimco_org": {
+      "name": "BIMCO — News & insights",
+      "file": "catalog-bimco_org.png",
+      "domains": [
+        "bimco.org"
+      ]
+    },
+    "cfo_russia_ru": {
+      "name": "CFO Russia — события и новости",
+      "file": "catalog-cfo_russia_ru.svg",
+      "domains": [
+        "cfo-russia.ru"
+      ]
+    },
+    "datainsight_ru": {
+      "name": "Data Insight — новости исследований",
+      "file": "catalog-datainsight_ru.png",
+      "domains": [
+        "datainsight.ru"
+      ]
+    },
+    "e_xecutive_ru": {
+      "name": "Executive.ru — новости",
+      "file": "catalog-e_xecutive_ru.png",
+      "domains": [
+        "e-xecutive.ru"
+      ]
+    },
+    "forbes_ru": {
+      "name": "Forbes Russia",
+      "file": "catalog-forbes_ru.png",
+      "domains": [
+        "forbes.ru"
+      ]
+    },
+    "getexperts_ru": {
+      "name": "Get Experts — публикации",
+      "file": "catalog-getexperts_ru.svg",
+      "domains": [
+        "getexperts.ru"
+      ]
+    },
+    "hr_media_ru": {
+      "name": "HR-Media",
+      "file": "catalog-hr_media_ru.png",
+      "domains": [
+        "hr-media.ru"
+      ]
+    },
+    "imo_org": {
+      "name": "IMO — Press Briefings",
+      "file": "catalog-imo_org.png",
+      "domains": [
+        "imo.org"
+      ]
+    },
+    "gov_pl": {
+      "name": "KAS Poland — Wiadomości",
+      "file": "catalog-gov_pl.png",
+      "domains": [
+        "gov.pl"
+      ],
+      "pathPrefixes": [
+        "/web/kas"
+      ]
+    },
+    "logistics_ru": {
+      "name": "Logistics.ru — новости логистики",
+      "file": "catalog-logistics_ru.png",
+      "domains": [
+        "logistics.ru"
+      ]
+    },
+    "gob_pe": {
+      "name": "MINCETUR Peru — Noticias",
+      "file": "catalog-gob_pe.png",
+      "domains": [
+        "gob.pe"
+      ],
+      "pathPrefixes": [
+        "/institucion/mincetur",
+        "/mincetur"
+      ]
+    },
+    "ofac_treasury_gov": {
+      "name": "OFAC — Recent Actions",
+      "file": "catalog-ofac_treasury_gov.png",
+      "domains": [
+        "ofac.treasury.gov"
+      ]
+    },
+    "retail_ru": {
+      "name": "Retail.ru",
+      "file": "catalog-retail_ru.svg",
+      "domains": [
+        "retail.ru"
+      ]
+    },
+    "georoad_gov_ge": {
+      "name": "Roads Department of Georgia — news and restrictions",
+      "file": "catalog-georoad_gov_ge.png",
+      "domains": [
+        "georoad.gov.ge"
+      ]
+    },
+    "ruscable_ru": {
+      "name": "RusCable.Ru — новости",
+      "file": "catalog-ruscable_ru.png",
+      "domains": [
+        "ruscable.ru"
+      ]
+    },
+    "sfera_fm": {
+      "name": "Sfera.fm",
+      "file": "catalog-sfera_fm.png",
+      "domains": [
+        "sfera.fm"
+      ]
+    },
+    "subrei_gob_cl": {
+      "name": "SUBREI Chile — Noticias",
+      "file": "catalog-subrei_gob_cl.svg",
+      "domains": [
+        "subrei.gob.cl"
+      ]
+    },
+    "swift_com": {
+      "name": "SWIFT — новости",
+      "file": "catalog-swift_com.png",
+      "domains": [
+        "swift.com"
+      ]
+    },
+    "middlecorridor_com": {
+      "name": "TITR — News",
+      "file": "catalog-middlecorridor_com.svg",
+      "domains": [
+        "middlecorridor.com"
+      ]
+    },
+    "trans_info": {
+      "name": "Trans.INFO — transport and logistics news",
+      "file": "catalog-trans_info.png",
+      "domains": [
+        "trans.info"
+      ]
+    },
+    "unece_org": {
+      "name": "UNECE — Recent Transport news",
+      "file": "catalog-unece_org.png",
+      "domains": [
+        "unece.org"
+      ]
+    },
+    "avtostat_info_ru": {
+      "name": "Автостат Инфо",
+      "file": "catalog-avtostat_info_ru.png",
+      "domains": [
+        "avtostat-info.ru"
+      ]
+    },
+    "akit_ru": {
+      "name": "АКИТ",
+      "file": "catalog-akit_ru.png",
+      "domains": [
+        "akit.ru"
+      ]
+    },
+    "acra_ratings_ru": {
+      "name": "АКРА",
+      "file": "catalog-acra_ratings_ru.png",
+      "domains": [
+        "acra-ratings.ru"
+      ]
+    },
+    "angi_ru": {
+      "name": "АНГИ — все новости",
+      "file": "catalog-angi_ru.png",
+      "domains": [
+        "angi.ru"
+      ]
+    },
+    "ascond_ru": {
+      "name": "АСКОНД — события и новости",
+      "file": "catalog-ascond_ru.png",
+      "domains": [
+        "ascond.ru"
+      ]
+    },
+    "asfact_ru": {
+      "name": "Ассоциация факторинговых компаний — новости",
+      "file": "catalog-asfact_ru.png",
+      "domains": [
+        "asfact.ru"
+      ]
+    },
+    "b1_ru": {
+      "name": "Б1 — новости налогов, права и персонала",
+      "file": "catalog-b1_ru.png",
+      "domains": [
+        "b1.ru"
+      ]
+    },
+    "bis_org": {
+      "name": "Банк международных расчетов — медиа-релизы",
+      "file": "catalog-bis_org.png",
+      "domains": [
+        "bis.org"
+      ]
+    },
+    "bankinform_ru": {
+      "name": "БанкИнформСервис — новости",
+      "file": "catalog-bankinform_ru.png",
+      "domains": [
+        "bankinform.ru"
+      ]
+    },
+    "buhonline_ru": {
+      "name": "Бухонлайн — новости",
+      "file": "catalog-buhonline_ru.png",
+      "domains": [
+        "buhonline.ru"
+      ]
+    },
+    "wciom_ru": {
+      "name": "ВЦИОМ — аналитические обзоры",
+      "file": "catalog-wciom_ru.svg",
+      "domains": [
+        "wciom.ru"
+      ]
+    },
+    "customs_gov_az": {
+      "name": "ГТК Азербайджана — новости",
+      "file": "catalog-customs_gov_az.png",
+      "domains": [
+        "customs.gov.az"
+      ]
+    },
+    "dellin_ru": {
+      "name": "Деловые Линии — новости",
+      "file": "catalog-dellin_ru.png",
+      "domains": [
+        "dellin.ru"
+      ]
+    },
+    "ecb_europa_eu": {
+      "name": "ЕЦБ — решения денежной политики",
+      "file": "catalog-ecb_europa_eu.png",
+      "domains": [
+        "ecb.europa.eu"
+      ]
+    },
+    "portnews_ru": {
+      "name": "ИАА «ПортНьюс»",
+      "file": "catalog-portnews_ru.svg",
+      "domains": [
+        "portnews.ru"
+      ]
+    },
+    "i_ias_ru": {
+      "name": "Информаудитсервис — пресс-центр",
+      "file": "catalog-i_ias_ru.png",
+      "domains": [
+        "i-ias.ru"
+      ]
+    },
+    "kadrovik_praktik_ru": {
+      "name": "Кадровик-практик — новости",
+      "file": "catalog-kadrovik_praktik_ru.svg",
+      "domains": [
+        "kadrovik-praktik.ru"
+      ]
+    },
+    "consultant_ru": {
+      "name": "КонсультантПлюс — новости",
+      "file": "catalog-consultant_ru.png",
+      "domains": [
+        "consultant.ru"
+      ]
+    },
+    "mzhsr_ru": {
+      "name": "Масложировой союз России — новости",
+      "file": "catalog-mzhsr_ru.png",
+      "domains": [
+        "mzhsr.ru"
+      ]
+    },
+    "mintrans_gov_ru": {
+      "name": "Минтранс России — новости",
+      "file": "catalog-mintrans_gov_ru.png",
+      "domains": [
+        "mintrans.gov.ru"
+      ]
+    },
+    "morvesti_ru": {
+      "name": "Морские вести России — лента новостей",
+      "file": "catalog-morvesti_ru.png",
+      "domains": [
+        "morvesti.ru"
+      ]
+    },
+    "nafi_ru": {
+      "name": "НАФИ — аналитика",
+      "file": "catalog-nafi_ru.png",
+      "domains": [
+        "nafi.ru"
+      ]
+    },
+    "oilcapital_ru": {
+      "name": "Нефть и капитал / НефтьКапитал (OilCapital)",
+      "file": "catalog-oilcapital_ru.png",
+      "domains": [
+        "oilcapital.ru"
+      ]
+    },
+    "nostroy_ru": {
+      "name": "НОСТРОЙ",
+      "file": "catalog-nostroy_ru.png",
+      "domains": [
+        "nostroy.ru"
+      ]
+    },
+    "spimex_com": {
+      "name": "Петербургская биржа — новости",
+      "file": "catalog-spimex_com.png",
+      "domains": [
+        "spimex.com"
+      ]
+    },
+    "rabota_ru": {
+      "name": "Работа.ру — пресс-служба",
+      "file": "catalog-rabota_ru.png",
+      "domains": [
+        "press.rabota.ru"
+      ]
+    },
+    "romir_ru": {
+      "name": "РОМИР — новости аналитики",
+      "file": "catalog-romir_ru.png",
+      "domains": [
+        "romir.ru"
+      ]
+    },
+    "rosmorport_ru": {
+      "name": "Росморпорт — новости предприятия",
+      "file": "catalog-rosmorport_ru.svg",
+      "domains": [
+        "rosmorport.ru"
+      ]
+    },
+    "rostrud_gov_ru": {
+      "name": "Роструд",
+      "file": "catalog-rostrud_gov_ru.png",
+      "domains": [
+        "rostrud.gov.ru"
+      ]
+    },
+    "rspp_ru": {
+      "name": "РСПП",
+      "file": "catalog-rspp_ru.png",
+      "domains": [
+        "rspp.ru"
+      ]
+    },
+    "rusprodsoyuz_ru": {
+      "name": "Руспродсоюз",
+      "file": "catalog-rusprodsoyuz_ru.png",
+      "domains": [
+        "rusprodsoyuz.ru"
+      ]
+    },
+    "sfr_gov_ru": {
+      "name": "Социальный фонд России",
+      "file": "catalog-sfr_gov_ru.png",
+      "domains": [
+        "sfr.gov.ru"
+      ]
+    },
+    "rossahar_ru": {
+      "name": "Союзроссахар — новости",
+      "file": "catalog-rossahar_ru.png",
+      "domains": [
+        "rossahar.ru"
+      ]
+    },
+    "sroaas_ru": {
+      "name": "СРО ААС — новости",
+      "file": "catalog-sroaas_ru.png",
+      "domains": [
+        "sroaas.ru"
+      ]
+    },
+    "tpprf_ru": {
+      "name": "ТПП России",
+      "file": "catalog-tpprf_ru.svg",
+      "domains": [
+        "news.tpprf.ru"
+      ]
+    },
+    "fnpr_ru": {
+      "name": "Федерация независимых профсоюзов России",
+      "file": "catalog-fnpr_ru.svg",
+      "domains": [
+        "fnpr.ru"
+      ]
+    },
+    "federalreserve_gov": {
+      "name": "ФРС США — пресс-релизы",
+      "file": "catalog-federalreserve_gov.png",
+      "domains": [
+        "federalreserve.gov"
+      ]
+    },
+    "expert_ru": {
+      "name": "Эксперт",
+      "file": "catalog-expert_ru.svg",
+      "domains": [
+        "expert.ru"
+      ]
+    },
+    "elec_ru": {
+      "name": "Элек.ру — новости электротехники",
+      "file": "catalog-elec_ru.png",
+      "domains": [
+        "elec.ru"
+      ]
+    }
+  },
+  "sourceAliases": {
+    "fishnews_ru": "fishnews",
+    "hr_portal_ru": "hr-portal",
+    "infranews_ru": "infranews",
+    "meatinfo_ru": "meatinfo",
+    "new_retail_ru": "new-retail",
+    "sostav_ru": "sostav",
+    "tks_ru": "tks",
+    "abreview_ru": "abreview",
+    "a_kt_ru": "auto-components",
+    "autostat_ru": "autostat",
+    "agroinvestor_ru": "agroinvestor",
+    "alfabank_ru": "alfabank",
+    "asninfo_ru": "asninfo",
+    "cbr_ru": "cbr",
+    "buh_ru": "buh",
+    "vedomosti_ru": "vedomosti",
+    "garant_ru": "garant",
+    "interfax_ru": "interfax",
+    "klerk_ru": "klerk",
+    "kommersant_ru": "kommersant",
+    "mintrud_gov_ru": "mintrud",
+    "moex_com": "moex",
+    "nopriz_ru": "nopriz",
+    "oborot_ru": "oborot",
+    "government_ru": "government",
+    "rbc_ru": "rbc",
+    "asroad_org": "road",
+    "tass_ru": "tass",
+    "akm_ru": "akm_ru",
+    "news_ati_su": "news_ati_su",
+    "tunisiaexport_tn": "tunisiaexport_tn",
+    "container_news_com": "container_news_com",
+    "dubaicustoms_gov_ae": "dubaicustoms_gov_ae",
+    "fiata_org": "fiata_org",
+    "frankmedia_ru": "frankmedia_ru",
+    "hh_ru": "hh_ru",
+    "iata_org": "iata_org",
+    "iru_org": "iru_org",
+    "logirus_ru": "logirus_ru",
+    "metaltorg_ru": "metaltorg_ru",
+    "english_mofcom_gov_cn": "english_mofcom_gov_cn",
+    "ofsi_blog_gov_uk": "ofsi_blog_gov_uk",
+    "rs_ge": "rs_ge",
+    "rupec_ru": "rupec_ru",
+    "sbercib_ru": "sbercib_ru",
+    "splash247_com": "splash247_com",
+    "superjob_ru": "superjob_ru",
+    "thehrd_ru": "thehrd_ru",
+    "toldst_dk": "toldst_dk",
+    "unctad_org": "unctad_org",
+    "vid_gov_lv": "vid_gov_lv",
+    "aebrus_ru": "aebrus_ru",
+    "acort_ru": "acort_ru",
+    "alta_ru": "alta_ru",
+    "antaltalent_ru": "antaltalent_ru",
+    "asmap_ru": "asmap_ru",
+    "audit_it_ru": "audit_it_ru",
+    "baikalsr_ru": "baikalsr_ru",
+    "banki_ru": "banki_ru",
+    "buhgalteria_ru": "buhgalteria_ru",
+    "vcot_info": "vcot_info",
+    "getsiz_ru": "getsiz_ru",
+    "deloros_ru": "deloros_ru",
+    "taxation_customs_ec_europa_eu": "taxation_customs_ec_europa_eu",
+    "eec_eaeunion_org": "eec_eaeunion_org",
+    "ikar_ru": "ikar_ru",
+    "ipbr_org": "ipbr_org",
+    "roskazna_gov_ru": "roskazna_gov_ru",
+    "lesprominform_ru": "lesprominform_ru",
+    "metalinfo_ru": "metalinfo_ru",
+    "minfin_gov_ru": "minfin_gov_ru",
+    "ilo_org": "ilo_org",
+    "nark_ru": "nark_ru",
+    "hse_ru": "hse_ru",
+    "opora_ru": "opora_ru",
+    "pravovest_audit_ru": "pravovest_audit_ru",
+    "rzd_partner_ru": "rzd_partner_ru",
+    "rosgranstroy_ru": "rosgranstroy_ru",
+    "rosstat_gov_ru": "rosstat_gov_ru",
+    "fedsfm_ru": "fedsfm_ru",
+    "rusmet_ru": "rusmet_ru",
+    "consilium_europa_eu": "consilium_europa_eu",
+    "souzmoloko_ru": "souzmoloko_ru",
+    "soyuzcem_ru": "soyuzcem_ru",
+    "stroygaz_ru": "stroygaz_ru",
+    "transportrussia_ru": "transportrussia_ru",
+    "nalog_gov_ru": "nalog_gov_ru",
+    "crpt_ru": "crpt_ru",
+    "raexpert_ru": "raexpert_ru",
+    "unicon_ru": "unicon_ru",
+    "ancor_ru": "ancor_ru",
+    "bimco_org": "bimco_org",
+    "cfo_russia_ru": "cfo_russia_ru",
+    "datainsight_ru": "datainsight_ru",
+    "e_xecutive_ru": "e_xecutive_ru",
+    "forbes_ru": "forbes_ru",
+    "getexperts_ru": "getexperts_ru",
+    "hr_media_ru": "hr_media_ru",
+    "imo_org": "imo_org",
+    "gov_pl": "gov_pl",
+    "logistics_ru": "logistics_ru",
+    "gob_pe": "gob_pe",
+    "ofac_treasury_gov": "ofac_treasury_gov",
+    "retail_ru": "retail_ru",
+    "georoad_gov_ge": "georoad_gov_ge",
+    "ruscable_ru": "ruscable_ru",
+    "sfera_fm": "sfera_fm",
+    "subrei_gob_cl": "subrei_gob_cl",
+    "swift_com": "swift_com",
+    "middlecorridor_com": "middlecorridor_com",
+    "trans_info": "trans_info",
+    "unece_org": "unece_org",
+    "avtostat_info_ru": "avtostat_info_ru",
+    "akit_ru": "akit_ru",
+    "acra_ratings_ru": "acra_ratings_ru",
+    "angi_ru": "angi_ru",
+    "ascond_ru": "ascond_ru",
+    "asfact_ru": "asfact_ru",
+    "b1_ru": "b1_ru",
+    "bis_org": "bis_org",
+    "bankinform_ru": "bankinform_ru",
+    "buhonline_ru": "buhonline_ru",
+    "wciom_ru": "wciom_ru",
+    "customs_gov_az": "customs_gov_az",
+    "dellin_ru": "dellin_ru",
+    "ecb_europa_eu": "ecb_europa_eu",
+    "portnews_ru": "portnews_ru",
+    "i_ias_ru": "i_ias_ru",
+    "kadrovik_praktik_ru": "kadrovik_praktik_ru",
+    "consultant_ru": "consultant_ru",
+    "mzhsr_ru": "mzhsr_ru",
+    "mintrans_gov_ru": "mintrans_gov_ru",
+    "morvesti_ru": "morvesti_ru",
+    "nafi_ru": "nafi_ru",
+    "oilcapital_ru": "oilcapital_ru",
+    "nostroy_ru": "nostroy_ru",
+    "spimex_com": "spimex_com",
+    "rabota_ru": "rabota_ru",
+    "romir_ru": "romir_ru",
+    "rosmorport_ru": "rosmorport_ru",
+    "rostrud_gov_ru": "rostrud_gov_ru",
+    "rspp_ru": "rspp_ru",
+    "rusprodsoyuz_ru": "rusprodsoyuz_ru",
+    "sfr_gov_ru": "sfr_gov_ru",
+    "rossahar_ru": "rossahar_ru",
+    "sroaas_ru": "sroaas_ru",
+    "tpprf_ru": "tpprf_ru",
+    "fnpr_ru": "fnpr_ru",
+    "federalreserve_gov": "federalreserve_gov",
+    "expert_ru": "expert_ru",
+    "elec_ru": "elec_ru"
+  },
+  "sources": [
+    {
+      "id": "akm_ru",
+      "name": "AK&M — новости",
+      "url": "https://www.akm.ru/news/"
+    },
+    {
+      "id": "ancor_ru",
+      "name": "ANCOR — новости",
+      "url": "https://ancor.ru/press/news/"
+    },
+    {
+      "id": "news_ati_su",
+      "name": "ATI.SU — новости автомобильных грузоперевозок",
+      "url": "https://news.ati.su/index/"
+    },
+    {
+      "id": "bimco_org",
+      "name": "BIMCO — News & insights",
+      "url": "https://www.bimco.org/news-insights/"
+    },
+    {
+      "id": "tunisiaexport_tn",
+      "name": "CEPEX Tunisia — Espace Médias",
+      "url": "https://tunisiaexport.tn/media"
+    },
+    {
+      "id": "cfo_russia_ru",
+      "name": "CFO Russia — события и новости",
+      "url": "https://www.cfo-russia.ru/novosti/"
+    },
+    {
+      "id": "container_news_com",
+      "name": "Container News — public news",
+      "url": "https://container-news.com/news/"
+    },
+    {
+      "id": "datainsight_ru",
+      "name": "Data Insight — новости исследований",
+      "url": "https://datainsight.ru/news"
+    },
+    {
+      "id": "dubaicustoms_gov_ae",
+      "name": "Dubai Customs — News",
+      "url": "https://www.dubaicustoms.gov.ae/en/mobile/Pages/news.aspx"
+    },
+    {
+      "id": "e_xecutive_ru",
+      "name": "Executive.ru — новости",
+      "url": "https://www.e-xecutive.ru/sections/hr-news/news"
+    },
+    {
+      "id": "fiata_org",
+      "name": "FIATA — News",
+      "url": "https://fiata.org/news/"
+    },
+    {
+      "id": "fishnews_ru",
+      "name": "Fishnews",
+      "url": "https://fishnews.ru/"
+    },
+    {
+      "id": "forbes_ru",
+      "name": "Forbes Russia",
+      "url": "https://www.forbes.ru/biznes"
+    },
+    {
+      "id": "frankmedia_ru",
+      "name": "Frank Media — новости",
+      "url": "https://frankmedia.ru/news"
+    },
+    {
+      "id": "getexperts_ru",
+      "name": "Get Experts — публикации",
+      "url": "https://getexperts.ru/blog/"
+    },
+    {
+      "id": "hh_ru",
+      "name": "hh.ru — рынок труда",
+      "url": "https://hh.ru/articles/labour-market"
+    },
+    {
+      "id": "hr_media_ru",
+      "name": "HR-Media",
+      "url": "https://hr-media.ru/"
+    },
+    {
+      "id": "hr_portal_ru",
+      "name": "HR-Portal — новости",
+      "url": "https://hr-portal.ru/"
+    },
+    {
+      "id": "iata_org",
+      "name": "IATA — Pressroom",
+      "url": "https://www.iata.org/en/pressroom/"
+    },
+    {
+      "id": "imo_org",
+      "name": "IMO — Press Briefings",
+      "url": "https://www.imo.org/en/mediacentre/pressbriefings/pages/default.aspx"
+    },
+    {
+      "id": "infranews_ru",
+      "name": "InfraNews",
+      "url": "https://www.infranews.ru/"
+    },
+    {
+      "id": "iru_org",
+      "name": "IRU — Newsroom",
+      "url": "https://www.iru.org/news-resources/newsroom"
+    },
+    {
+      "id": "gov_pl",
+      "name": "KAS Poland — Wiadomości",
+      "url": "https://www.gov.pl/web/kas/wiadomosci"
+    },
+    {
+      "id": "logirus_ru",
+      "name": "Logirus",
+      "url": "https://logirus.ru/news/"
+    },
+    {
+      "id": "logistics_ru",
+      "name": "Logistics.ru — новости логистики",
+      "url": "https://logistics.ru/"
+    },
+    {
+      "id": "meatinfo_ru",
+      "name": "Meatinfo.ru — новости мясного рынка",
+      "url": "https://meatinfo.ru/news"
+    },
+    {
+      "id": "metaltorg_ru",
+      "name": "MetalTorg.Ru — новости металлургии",
+      "url": "https://www.metaltorg.ru/news/"
+    },
+    {
+      "id": "gob_pe",
+      "name": "MINCETUR Peru — Noticias",
+      "url": "https://www.gob.pe/institucion/mincetur/noticias/"
+    },
+    {
+      "id": "english_mofcom_gov_cn",
+      "name": "MOFCOM China — News",
+      "url": "https://english.mofcom.gov.cn/News/"
+    },
+    {
+      "id": "new_retail_ru",
+      "name": "New Retail",
+      "url": "https://new-retail.ru/novosti/retail/"
+    },
+    {
+      "id": "ofac_treasury_gov",
+      "name": "OFAC — Recent Actions",
+      "url": "https://ofac.treasury.gov/recent-actions"
+    },
+    {
+      "id": "ofsi_blog_gov_uk",
+      "name": "OFSI — официальные новости и обновления",
+      "url": "https://ofsi.blog.gov.uk/"
+    },
+    {
+      "id": "retail_ru",
+      "name": "Retail.ru",
+      "url": "https://www.retail.ru/news/"
+    },
+    {
+      "id": "rs_ge",
+      "name": "Revenue Service Georgia — news and legal updates",
+      "url": "https://www.rs.ge/NewsArchive-en"
+    },
+    {
+      "id": "georoad_gov_ge",
+      "name": "Roads Department of Georgia — news and restrictions",
+      "url": "https://georoad.gov.ge/en/restriction"
+    },
+    {
+      "id": "rupec_ru",
+      "name": "RUPEC",
+      "url": "https://rupec.ru/news/"
+    },
+    {
+      "id": "ruscable_ru",
+      "name": "RusCable.Ru — новости",
+      "url": "https://www.ruscable.ru/news/"
+    },
+    {
+      "id": "sbercib_ru",
+      "name": "SberCIB — публичные финансовые новости",
+      "url": "https://sbercib.ru/publications/news"
+    },
+    {
+      "id": "sfera_fm",
+      "name": "Sfera.fm",
+      "url": "https://sfera.fm/news/"
+    },
+    {
+      "id": "sostav_ru",
+      "name": "Sostav",
+      "url": "https://www.sostav.ru/"
+    },
+    {
+      "id": "splash247_com",
+      "name": "Splash 24/7 — Ports and Logistics",
+      "url": "https://splash247.com/category/sector/ports-and-logistics/"
+    },
+    {
+      "id": "subrei_gob_cl",
+      "name": "SUBREI Chile — Noticias",
+      "url": "https://www.subrei.gob.cl/sala-de-prensa/noticias"
+    },
+    {
+      "id": "superjob_ru",
+      "name": "SuperJob — исследования",
+      "url": "https://www.superjob.ru/research/"
+    },
+    {
+      "id": "swift_com",
+      "name": "SWIFT — новости",
+      "url": "https://www.swift.com/insights/news"
+    },
+    {
+      "id": "thehrd_ru",
+      "name": "TheHRD (бывший HR-TV)",
+      "url": "https://thehrd.ru/"
+    },
+    {
+      "id": "middlecorridor_com",
+      "name": "TITR — News",
+      "url": "https://middlecorridor.com/en/press-center/news"
+    },
+    {
+      "id": "tks_ru",
+      "name": "TKS.RU — новости таможни",
+      "url": "https://www.tks.ru/news/nearby/"
+    },
+    {
+      "id": "toldst_dk",
+      "name": "Toldstyrelsen — Nyt om told",
+      "url": "https://toldst.dk/nyheder/nyt-om-told"
+    },
+    {
+      "id": "trans_info",
+      "name": "Trans.INFO — transport and logistics news",
+      "url": "https://trans.info/en"
+    },
+    {
+      "id": "unctad_org",
+      "name": "UNCTAD — News",
+      "url": "https://unctad.org/unctad-news"
+    },
+    {
+      "id": "unece_org",
+      "name": "UNECE — Recent Transport news",
+      "url": "https://unece.org/media/Transport/news/recent"
+    },
+    {
+      "id": "vid_gov_lv",
+      "name": "VID Latvia — Jaunumi",
+      "url": "https://www.vid.gov.lv/lv/jaunumi"
+    },
+    {
+      "id": "abreview_ru",
+      "name": "АвтоБизнесРевю",
+      "url": "https://abreview.ru/ab/news/"
+    },
+    {
+      "id": "a_kt_ru",
+      "name": "Автокомпоненты (a-kt.ru)",
+      "url": "https://a-kt.ru/"
+    },
+    {
+      "id": "autostat_ru",
+      "name": "АВТОСТАТ",
+      "url": "https://www.autostat.ru/news/"
+    },
+    {
+      "id": "avtostat_info_ru",
+      "name": "Автостат Инфо",
+      "url": "https://avtostat-info.ru/News/"
+    },
+    {
+      "id": "agroinvestor_ru",
+      "name": "Агроинвестор",
+      "url": "https://www.agroinvestor.ru/markets/"
+    },
+    {
+      "id": "aebrus_ru",
+      "name": "АЕБ — Комитет автопроизводителей / публичные пресс-релизы",
+      "url": "https://aebrus.ru/ru/media/press-releases/"
+    },
+    {
+      "id": "akit_ru",
+      "name": "АКИТ",
+      "url": "https://akit.ru/news"
+    },
+    {
+      "id": "acort_ru",
+      "name": "АКОРТ — Ассоциация компаний омниканальной розничной торговли",
+      "url": "https://www.acort.ru/media-tsentr/"
+    },
+    {
+      "id": "acra_ratings_ru",
+      "name": "АКРА",
+      "url": "https://www.acra-ratings.ru/research/"
+    },
+    {
+      "id": "alta_ru",
+      "name": "Альта-Софт — новости ВЭД",
+      "url": "https://www.alta.ru/news/"
+    },
+    {
+      "id": "alfabank_ru",
+      "name": "Альфа-Банк — публичная аналитика",
+      "url": "https://alfabank.ru/alfa-investor/category/t/analytics/"
+    },
+    {
+      "id": "angi_ru",
+      "name": "АНГИ — все новости",
+      "url": "https://www.angi.ru/"
+    },
+    {
+      "id": "antaltalent_ru",
+      "name": "Антал Таланты — новости",
+      "url": "https://antaltalent.ru/news/"
+    },
+    {
+      "id": "ascond_ru",
+      "name": "АСКОНД — события и новости",
+      "url": "https://ascond.ru/sobytiya/"
+    },
+    {
+      "id": "asmap_ru",
+      "name": "АСМАП — оперативная информация",
+      "url": "https://www.asmap.ru/novosti/novosti/"
+    },
+    {
+      "id": "asninfo_ru",
+      "name": "АСН-инфо — Агентство строительных новостей",
+      "url": "https://asninfo.ru/"
+    },
+    {
+      "id": "asfact_ru",
+      "name": "Ассоциация факторинговых компаний — новости",
+      "url": "https://asfact.ru/news/"
+    },
+    {
+      "id": "audit_it_ru",
+      "name": "Аудит-ит — новости",
+      "url": "https://www.audit-it.ru/news/"
+    },
+    {
+      "id": "b1_ru",
+      "name": "Б1 — новости налогов, права и персонала",
+      "url": "https://www.b1.ru/insights/tax-messenger/"
+    },
+    {
+      "id": "baikalsr_ru",
+      "name": "Байкал Сервис — новости",
+      "url": "https://www.baikalsr.ru/company/news/"
+    },
+    {
+      "id": "bis_org",
+      "name": "Банк международных расчетов — медиа-релизы",
+      "url": "https://www.bis.org/media/news"
+    },
+    {
+      "id": "cbr_ru",
+      "name": "Банк России",
+      "url": "https://www.cbr.ru/news/"
+    },
+    {
+      "id": "banki_ru",
+      "name": "Банки.ру — лента новостей",
+      "url": "https://www.banki.ru/news/lenta/"
+    },
+    {
+      "id": "bankinform_ru",
+      "name": "БанкИнформСервис — новости",
+      "url": "https://bankinform.ru/news"
+    },
+    {
+      "id": "buh_ru",
+      "name": "БУХ.1С — новости",
+      "url": "https://buh.ru/news/"
+    },
+    {
+      "id": "buhgalteria_ru",
+      "name": "Бухгалтерия.ру — новости",
+      "url": "https://www.buhgalteria.ru/news/"
+    },
+    {
+      "id": "buhonline_ru",
+      "name": "Бухонлайн — новости",
+      "url": "https://www.buhonline.ru/pub/news"
+    },
+    {
+      "id": "vedomosti_ru",
+      "name": "Ведомости",
+      "url": "https://www.vedomosti.ru/economics"
+    },
+    {
+      "id": "vcot_info",
+      "name": "ВНИИ труда",
+      "url": "https://vcot.info/news"
+    },
+    {
+      "id": "wciom_ru",
+      "name": "ВЦИОМ — аналитические обзоры",
+      "url": "https://wciom.ru/analytical-reviews"
+    },
+    {
+      "id": "garant_ru",
+      "name": "ГАРАНТ.РУ — новости",
+      "url": "https://www.garant.ru/news/"
+    },
+    {
+      "id": "getsiz_ru",
+      "name": "Гетсиз.ру",
+      "url": "https://getsiz.ru/"
+    },
+    {
+      "id": "customs_gov_az",
+      "name": "ГТК Азербайджана — новости",
+      "url": "https://customs.gov.az/en/faydali/xeberler"
+    },
+    {
+      "id": "deloros_ru",
+      "name": "Деловая Россия",
+      "url": "https://deloros.ru/press-centr/novosti/"
+    },
+    {
+      "id": "dellin_ru",
+      "name": "Деловые Линии — новости",
+      "url": "https://www.dellin.ru/news/"
+    },
+    {
+      "id": "taxation_customs_ec_europa_eu",
+      "name": "Еврокомиссия — Taxation and Customs Union: News",
+      "url": "https://taxation-customs.ec.europa.eu/news_en"
+    },
+    {
+      "id": "ecb_europa_eu",
+      "name": "ЕЦБ — решения денежной политики",
+      "url": "https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html"
+    },
+    {
+      "id": "eec_eaeunion_org",
+      "name": "ЕЭК — новости",
+      "url": "https://eec.eaeunion.org/news/"
+    },
+    {
+      "id": "portnews_ru",
+      "name": "ИАА «ПортНьюс»",
+      "url": "https://portnews.ru/"
+    },
+    {
+      "id": "ikar_ru",
+      "name": "ИКАР — Институт конъюнктуры аграрного рынка",
+      "url": "https://www.ikar.ru/1/press/"
+    },
+    {
+      "id": "interfax_ru",
+      "name": "Интерфакс — открытые новости",
+      "url": "https://www.interfax.ru/business/"
+    },
+    {
+      "id": "i_ias_ru",
+      "name": "Информаудитсервис — пресс-центр",
+      "url": "https://i-ias.ru/press/"
+    },
+    {
+      "id": "ipbr_org",
+      "name": "ИПБ России — новости",
+      "url": "https://www.ipbr.org/about/news/"
+    },
+    {
+      "id": "kadrovik_praktik_ru",
+      "name": "Кадровик-практик — новости",
+      "url": "https://www.kadrovik-praktik.ru/news/"
+    },
+    {
+      "id": "roskazna_gov_ru",
+      "name": "Казначейство России — новости",
+      "url": "https://roskazna.gov.ru/press"
+    },
+    {
+      "id": "klerk_ru",
+      "name": "Клерк — новости для бухгалтера",
+      "url": "https://www.klerk.ru/buh/news/"
+    },
+    {
+      "id": "kommersant_ru",
+      "name": "Коммерсантъ",
+      "url": "https://www.kommersant.ru/rubric/3"
+    },
+    {
+      "id": "consultant_ru",
+      "name": "КонсультантПлюс — новости",
+      "url": "https://www.consultant.ru/legalnews/"
+    },
+    {
+      "id": "lesprominform_ru",
+      "name": "ЛесПромИнформ — новости",
+      "url": "https://lesprominform.ru/news.html"
+    },
+    {
+      "id": "mzhsr_ru",
+      "name": "Масложировой союз России — новости",
+      "url": "https://mzhsr.ru/news/"
+    },
+    {
+      "id": "metalinfo_ru",
+      "name": "Металлоснабжение и сбыт",
+      "url": "https://www.metalinfo.ru/"
+    },
+    {
+      "id": "mintrans_gov_ru",
+      "name": "Минтранс России — новости",
+      "url": "https://www.mintrans.gov.ru/press-center/news"
+    },
+    {
+      "id": "mintrud_gov_ru",
+      "name": "Минтруд России",
+      "url": "https://mintrud.gov.ru/news/news/"
+    },
+    {
+      "id": "minfin_gov_ru",
+      "name": "Минфин России",
+      "url": "https://minfin.gov.ru/ru/press-center/"
+    },
+    {
+      "id": "morvesti_ru",
+      "name": "Морские вести России — лента новостей",
+      "url": "https://morvesti.ru/"
+    },
+    {
+      "id": "moex_com",
+      "name": "Московская биржа — новости и пресс-релизы",
+      "url": "https://www.moex.com/ru/news/"
+    },
+    {
+      "id": "ilo_org",
+      "name": "МОТ — новости",
+      "url": "https://www.ilo.org/newsroom"
+    },
+    {
+      "id": "nafi_ru",
+      "name": "НАФИ — аналитика",
+      "url": "https://nafi.ru/analytics/"
+    },
+    {
+      "id": "nark_ru",
+      "name": "Национальное агентство развития квалификаций",
+      "url": "https://nark.ru/news/news_nark/"
+    },
+    {
+      "id": "oilcapital_ru",
+      "name": "Нефть и капитал / НефтьКапитал (OilCapital)",
+      "url": "https://oilcapital.ru/news"
+    },
+    {
+      "id": "hse_ru",
+      "name": "НИУ ВШЭ — новости",
+      "url": "https://www.hse.ru/news/"
+    },
+    {
+      "id": "nopriz_ru",
+      "name": "НОПРИЗ",
+      "url": "https://www.nopriz.ru/news/"
+    },
+    {
+      "id": "nostroy_ru",
+      "name": "НОСТРОЙ",
+      "url": "https://nostroy.ru/company/news/"
+    },
+    {
+      "id": "oborot_ru",
+      "name": "Оборот.ру",
+      "url": "https://oborot.ru/news/"
+    },
+    {
+      "id": "opora_ru",
+      "name": "ОПОРА РОССИИ",
+      "url": "https://opora.ru/news/"
+    },
+    {
+      "id": "spimex_com",
+      "name": "Петербургская биржа — новости",
+      "url": "https://spimex.com/press_centre/news/"
+    },
+    {
+      "id": "government_ru",
+      "name": "Правительство России",
+      "url": "https://government.ru/news/"
+    },
+    {
+      "id": "pravovest_audit_ru",
+      "name": "Правовест Аудит — новости экспертов",
+      "url": "https://pravovest-audit.ru/nashi-statii-nalogi-i-buhuchet/novosti/"
+    },
+    {
+      "id": "rabota_ru",
+      "name": "Работа.ру — пресс-служба",
+      "url": "https://press.rabota.ru/"
+    },
+    {
+      "id": "rbc_ru",
+      "name": "РБК",
+      "url": "https://www.rbc.ru/economics/"
+    },
+    {
+      "id": "rzd_partner_ru",
+      "name": "РЖД-Партнёр — новости логистики",
+      "url": "https://www.rzd-partner.ru/logistics/news/"
+    },
+    {
+      "id": "asroad_org",
+      "name": "РОАД — Российские автомобильные дилеры",
+      "url": "https://asroad.org/news/"
+    },
+    {
+      "id": "romir_ru",
+      "name": "РОМИР — новости аналитики",
+      "url": "https://romir.ru/feed/analytics"
+    },
+    {
+      "id": "rosgranstroy_ru",
+      "name": "Росгранстрой — новости",
+      "url": "https://rosgranstroy.ru/press-center/news"
+    },
+    {
+      "id": "rosmorport_ru",
+      "name": "Росморпорт — новости предприятия",
+      "url": "https://www.rosmorport.ru/news/company/"
+    },
+    {
+      "id": "rosstat_gov_ru",
+      "name": "Росстат — новости",
+      "url": "https://www.rosstat.gov.ru/central-news"
+    },
+    {
+      "id": "rostrud_gov_ru",
+      "name": "Роструд",
+      "url": "https://rostrud.gov.ru/press_center/novosti/"
+    },
+    {
+      "id": "fedsfm_ru",
+      "name": "Росфинмониторинг — информационные сообщения",
+      "url": "https://fedsfm.ru/news"
+    },
+    {
+      "id": "rspp_ru",
+      "name": "РСПП",
+      "url": "https://rspp.ru/events/news/"
+    },
+    {
+      "id": "rusmet_ru",
+      "name": "Русмет — новости пресс-центра",
+      "url": "https://rusmet.ru/press-center/"
+    },
+    {
+      "id": "rusprodsoyuz_ru",
+      "name": "Руспродсоюз",
+      "url": "https://rusprodsoyuz.ru/news/"
+    },
+    {
+      "id": "consilium_europa_eu",
+      "name": "Совет ЕС — пресс-релизы",
+      "url": "https://www.consilium.europa.eu/en/press/press-releases/"
+    },
+    {
+      "id": "sfr_gov_ru",
+      "name": "Социальный фонд России",
+      "url": "https://sfr.gov.ru/press_center/news/"
+    },
+    {
+      "id": "souzmoloko_ru",
+      "name": "Союзмолоко — Национальный союз производителей молока",
+      "url": "https://souzmoloko.ru/news/"
+    },
+    {
+      "id": "rossahar_ru",
+      "name": "Союзроссахар — новости",
+      "url": "https://www.rossahar.ru/press-center/news/"
+    },
+    {
+      "id": "soyuzcem_ru",
+      "name": "СОЮЗЦЕМЕНТ — новости",
+      "url": "https://soyuzcem.ru/press-center/novosti/"
+    },
+    {
+      "id": "sroaas_ru",
+      "name": "СРО ААС — новости",
+      "url": "https://sroaas.ru/pc/actions/"
+    },
+    {
+      "id": "stroygaz_ru",
+      "name": "Строительная газета — новости",
+      "url": "https://stroygaz.ru/news/"
+    },
+    {
+      "id": "tass_ru",
+      "name": "ТАСС — экономика",
+      "url": "https://tass.ru/ekonomika"
+    },
+    {
+      "id": "tpprf_ru",
+      "name": "ТПП России",
+      "url": "https://news.tpprf.ru/ru/news/"
+    },
+    {
+      "id": "transportrussia_ru",
+      "name": "Транспорт России — отрасль день за днём",
+      "url": "https://www.transportrussia.ru/"
+    },
+    {
+      "id": "fnpr_ru",
+      "name": "Федерация независимых профсоюзов России",
+      "url": "https://fnpr.ru/events/novosti-fnpr/"
+    },
+    {
+      "id": "nalog_gov_ru",
+      "name": "ФНС России",
+      "url": "https://www.nalog.gov.ru/rn77/news/activities_fts/"
+    },
+    {
+      "id": "federalreserve_gov",
+      "name": "ФРС США — пресс-релизы",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm"
+    },
+    {
+      "id": "crpt_ru",
+      "name": "ЦРПТ — новости маркировки",
+      "url": "https://crpt.ru/news/"
+    },
+    {
+      "id": "expert_ru",
+      "name": "Эксперт",
+      "url": "https://expert.ru/"
+    },
+    {
+      "id": "raexpert_ru",
+      "name": "Эксперт РА",
+      "url": "https://raexpert.ru/researches/"
+    },
+    {
+      "id": "elec_ru",
+      "name": "Элек.ру — новости электротехники",
+      "url": "https://www.elec.ru/news/"
+    },
+    {
+      "id": "unicon_ru",
+      "name": "Юникон — новости",
+      "url": "https://www.unicon.ru/news/"
+    }
+  ]
+}

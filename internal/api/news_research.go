@@ -383,7 +383,7 @@ func (s *Server) researchItem(ctx context.Context, u User, newsID, storyID int64
 	err := s.db.QueryRow(ctx, `SELECT n.story_id,n.id,n.title,coalesce(n.summary,''),coalesce(n.site,src.name),src.id,n.url,coalesce(n.published_at,n.fetched_at),coalesce(f.score,0)::float8,f.score_breakdown,
         coalesce(e.factors,'{}'),coalesce(e.event_type,'other'),
         (SELECT count(*) FROM news nx JOIN sources sx ON sx.id=nx.source_id WHERE nx.story_id=n.story_id AND sx.kind IN ('rss','web')),
-        (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=n.story_id AND i.company_id=$3 AND i.user_role=$4 AND i.profile_hash=p.profile_hash AND (NOT $5::boolean OR i.model <> 'rules-stub') ORDER BY i.id DESC LIMIT 1)
+        (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=n.story_id AND i.company_id=$3 AND i.user_role=$4 AND i.profile_hash=p.profile_hash AND (NOT $5::boolean OR i.model <> 'rules-stub')`+s.insightContentSQL("n")+` ORDER BY i.id DESC LIMIT 1)
         FROM news n JOIN sources src ON src.id=n.source_id LEFT JOIN news_enrichment e ON e.news_id=n.id
         LEFT JOIN feed_items f ON f.story_id=n.story_id AND f.company_id=$3 AND f.user_role=$4
         WHERE n.id=$1 AND n.story_id=$2 AND src.kind IN ('rss','web') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, newsID, storyID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache).
@@ -548,7 +548,7 @@ func (s *Server) corpusPublication(ctx context.Context, key string) (newsID, sto
 // fetchCandidate загружает выбранную страницу на сервере. Недоступная или закрытая страница не мешает выбору:
 // сохраняется поисковый фрагмент с content_scope = snippet.
 func (s *Server) fetchCandidate(ctx context.Context, c webCandidateView) websearch.Page {
-	fallback := websearch.Page{URL: c.URL, FetchedAt: time.Now().UTC(), ContentScope: "snippet"}
+	fallback := websearch.Page{URL: c.URL, FetchedAt: time.Now().UTC(), ContentScope: "snippet", ContentReason: "source_unavailable"}
 	if s.cfg.Web.Fetch == nil {
 		return fallback
 	}
@@ -557,6 +557,10 @@ func (s *Server) fetchCandidate(ctx context.Context, c webCandidateView) websear
 	page, err := s.cfg.Web.Fetch.Fetch(ctx, c.URL)
 	if err != nil {
 		s.log.Warn("fetch selected page", "url", c.URL, "err", err)
+		if errors.Is(err, websearch.ErrRestricted) {
+			fallback.Restricted = true
+			fallback.ContentReason = "access_restricted"
+		}
 		return fallback
 	}
 	return page
@@ -577,9 +581,10 @@ func (s *Server) storeWebPublication(ctx context.Context, key string, c webCandi
 		return 0, 0, err
 	}
 	defer tx.Rollback(context.Background()) //nolint:errcheck
-	err = tx.QueryRow(ctx, `INSERT INTO news(source_id,url,title,summary,body,published_at,fetched_at,title_simhash,status,content_scope,site)
-        VALUES('web',$1,$2,$3,nullif($4,''),$5,$6,$7,'enriched',$8,nullif($9,'')) ON CONFLICT(url) DO NOTHING RETURNING id`,
-		key, title, summary, page.Text, nullTime(published), page.FetchedAt, news.SimHash(title), page.ContentScope, c.Source).Scan(&newsID)
+	err = tx.QueryRow(ctx, `INSERT INTO news(source_id,url,title,summary,body,published_at,fetched_at,title_simhash,status,content_scope,site,
+ content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated,content_retry_after)
+        VALUES('web',$1,$2,$3,nullif($4,''),$5,$6,$7,'enriched',$8,nullif($9,''),'web',$10,$11,$12,$6,$13,$14) ON CONFLICT(url) DO NOTHING RETURNING id`,
+		key, title, summary, page.Text, nullTime(published), page.FetchedAt, news.SimHash(title), page.ContentScope, c.Source, contentPageStatus(page), page.ContentReason, page.URL, page.Truncated, contentPageRetry(page)).Scan(&newsID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		tx.Rollback(ctx) //nolint:errcheck
 		return s.existingPublication(ctx, key)

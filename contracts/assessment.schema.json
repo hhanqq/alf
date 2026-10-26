@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ML preliminary relationship and impact response v3",
+  "type": "object",
+  "required": [
+    "results"
+  ],
+  "properties": {
+    "results": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "story_id",
+          "tone",
+          "reason",
+          "risks",
+          "opportunities",
+          "model",
+          "prompt_version",
+          "relation_status",
+          "relation_basis",
+          "uncertainty",
+          "missing_conditions"
+        ],
+        "properties": {
+          "story_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tone": {
+            "enum": [
+              "risk",
+              "opportunity",
+              "mixed",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prompt_version": {
+            "const": "impact-v3.1"
+          },
+          "relation_status": {
+            "enum": [
+              "confirmed",
+              "unconfirmed"
+            ]
+          },
+          "relation_basis": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "kind",
+                "sources",
+                "news_quote",
+                "feature_quote"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                },
+                "kind": {
+                  "const": "model"
+                },
+                "sources": {
+                  "type": "array",
+                  "minItems": 2,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "news_quote": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "feature_quote": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "uncertainty": {
+            "enum": [
+              "",
+              "relation_unconfirmed",
+              "conditions_unknown",
+              "evidence_unavailable"
+            ]
+          },
+          "missing_conditions": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "risks": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "kind",
+                "sources",
+                "news_quote"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                },
+                "kind": {
+                  "const": "model"
+                },
+                "sources": {
+                  "type": "array",
+                  "minItems": 2,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "news_quote": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "feature_quote": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "opportunities": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "kind",
+                "sources",
+                "news_quote"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                },
+                "kind": {
+                  "const": "model"
+                },
+                "sources": {
+                  "type": "array",
+                  "minItems": 2,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "news_quote": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "feature_quote": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "relation_status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "relation_basis": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "relation_status": {
+                  "const": "unconfirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "tone": {
+                  "const": "unknown"
+                },
+                "relation_basis": {
+                  "maxItems": 0
+                },
+                "risks": {
+                  "maxItems": 0
+                },
+                "opportunities": {
+                  "maxItems": 0
+                },
+                "uncertainty": {
+                  "enum": [
+                    "relation_unconfirmed",
+                    "evidence_unavailable"
+                  ]
+                },
+                "missing_conditions": {
+                  "maxItems": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "uncertainty": {
+                  "const": "conditions_unknown"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "tone": {
+                  "const": "unknown"
+                },
+                "relation_status": {
+                  "const": "confirmed"
+                },
+                "missing_conditions": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

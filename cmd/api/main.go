@@ -55,6 +55,7 @@ func main() {
 		Secret:          secret,
 		ToolsBaseURL:    cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
 		Web:             webSearch(log),
+		ContentFetch:    websearch.NewFetcher(webUserAgent),
 	}, pool,
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts),
 		webFS(), log)

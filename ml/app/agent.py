@@ -17,15 +17,18 @@ from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
-                     check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
+                     check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE, NEWS_CONTENT_RULES)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, canonical_role
 from .tools import ToolError, Tools
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "insight-v2"
-CHAT_PROMPT_VERSION = "chat-v2-inline-sources"
+PROMPT_VERSION = "insight-v3-fulltext"
+CHAT_PROMPT_VERSION = "chat-v3-fulltext"
+# Explicit bounds instead of silently discarding the end of an article/evidence.
+MAX_NEWS_CONTEXT_BYTES = 120_000
+MAX_LLM_CONTEXT_BYTES = 240_000
 
 FORECAST_INDICATORS = ["key_rate_eop", "key_rate_avg", "cpi_dec_dec", "usd_rub_eop", "cny_rub_eop", "gdp_yoy",
                        "investment_yoy", "consumption_yoy", "imports_yoy", "unemployment_eop", "nominal_wages_yoy",
@@ -183,6 +186,10 @@ class AgentError(Exception):
     pass
 
 
+class ContextExceeded(AgentError):
+    """Input was deliberately not truncated; the caller must report this limit."""
+
+
 @dataclass
 class AgentModels:
     plan: list[str]
@@ -244,6 +251,9 @@ class Agent:
     async def _llm(self, run: Run, models: list[str], system: str, user: str, max_tokens: int,
                    title: str) -> tuple[dict, Usage]:
         """JSON-вызов с запасной моделью; шаг llm с токенами и стоимостью уходит в журнал."""
+        if len((system + user).encode("utf-8")) > MAX_LLM_CONTEXT_BYTES:
+            raise ContextExceeded(f"контекст запроса превышает {MAX_LLM_CONTEXT_BYTES} UTF-8 байт; "
+                             "текст не обрезался, сократите историю или выбранные материалы")
         if self.budget.exhausted():
             raise AgentError("исчерпан дневной лимит на разборы")
         last: Exception | None = None
@@ -294,6 +304,28 @@ class Agent:
         if added:
             await run.say("tool", "Связанные публикации", f"Найдено публикаций для контекста: {added}")
 
+    async def _full_news(self, run: Run, cached: dict | None = None) -> dict | None:
+        """Explicit hydration; only an unsupported 404/None permits the legacy read-only tool."""
+        try:
+            news = await run.tools.get("news_fulltext")
+        except ToolError as e:
+            raise ToolError("Не удалось получить текст публикации через news_fulltext: " + str(e)) from e
+        if news is None:
+            news = cached if cached is not None else await run.tools.get("news")
+            if news is not None:
+                news = {**news, "_fulltext_tool_unsupported": True}
+        if news is None:
+            return None
+        if not isinstance(news, dict) or not isinstance(news.get("ref"), str):
+            raise ToolError("tool news_fulltext: expected a news object")
+        if cached and (news.get("id"), news["ref"]) != (cached.get("id"), cached.get("ref")):
+            raise ToolError("tool news_fulltext: news identity does not match the requested publication")
+        text = "\n".join(str(news.get(k) or "") for k in ("title", "summary", "body"))
+        if len(text.encode("utf-8")) > MAX_NEWS_CONTEXT_BYTES:
+            raise ContextExceeded(f"текст публикации превышает предел контекста {MAX_NEWS_CONTEXT_BYTES} UTF-8 байт; "
+                             "он не обрезался и не отправлялся модели")
+        return news
+
     # ---------- /v1/insight ----------
 
     async def insight(self, req: dict, emit: Emit, on_section: Emit | None = None) -> dict:
@@ -316,9 +348,12 @@ class Agent:
             section = published_news_section(news, run.sources)
             if section:
                 await on_section(section)
+        # The real published lead is already available to SSE; hydration precedes every LLM call.
+        news = await self._full_news(run, news)
+        run.sources.news(news)
         await self._related_news(run, news["ref"])
         await run.say("tool", "Прочитал новость",
-                      "" if (news.get("body") or "").strip() else "в ленте только заголовок и лид, полного текста нет")
+                      run.sources.limited.get(news["ref"], "Получен полный доступный текст публикации"))
         await run.say("tool", "Сверился с профилем компании", profile_brief(profile))
         factors = [m["factor"] for m in relevance.get("matched") or []]
         enr = news.get("enrichment") or {}
@@ -455,7 +490,7 @@ class Agent:
         """Отбор кандидатов LLM. None — модель недоступна (лимит и бюджет пробрасываются)."""
         catalog = self.index.catalog()
         user = (f"РАУНД {rnd} из {SEARCH_ROUNDS}\n"
-                f"<news>\n{news['title']}\n{news.get('summary') or ''}\n</news>\n"
+                f"<news>\n{run.sources.text.get(news['ref'], '')}\n</news>\n"
                 f"МЕХАНИЗМ ВЛИЯНИЯ НА КОМПАНИЮ: {plan['mechanism'] or '—'}\n"
                 f"ЗАПРОСЫ ЭТОГО РАУНДА: {'; '.join(queries)}\n"
                 "КАТАЛОГ:\n" + "\n".join(f"- {d['doc_id']}: «{d['title']}», {d['published_on']}" for d in catalog)
@@ -466,7 +501,7 @@ class Agent:
         try:
             raw, _ = await self._llm(run, self.models.plan, SELECT_SYSTEM, user, 500, f"Отбор фрагментов, раунд {rnd}")
         except AgentError as e:
-            if "лимит" in str(e) or "бюджет" in str(e):
+            if isinstance(e, ContextExceeded) or "лимит" in str(e) or "бюджет" in str(e):
                 raise
             await run.log("check", "Отбор фрагментов пропущен", str(e))
             return None
@@ -513,7 +548,7 @@ class Agent:
                 f"факторы события: {', '.join(FACTOR_TITLE.get(f, f) for f in factors[:3]) or '—'}; "
                 f"товары и сырьё: {', '.join(commodities) or '—'}\n"
                 f"КОРПУС — документы аналитики Альфа-Банка, новые сверху:\n{corpus or '—'}\n"
-                f"<news>\n{news['title']}\n{news.get('summary') or ''}\n"
+                f"<news>\n{run.sources.text.get(news['ref'], '')}\n"
                 + "".join(f"- {x}\n" for x in enr.get("key_facts") or []) + "</news>")
         if run.sources.unverified:
             user += "\n" + MANUAL_NEWS_NOTE + " Анализируй как допущение пользователя."
@@ -521,7 +556,7 @@ class Agent:
             await run.say("llm", "Составляю план")
             raw, _ = await self._llm(run, self.models.plan, PLAN_SYSTEM, user, 600, "Планирование")
         except AgentError as e:
-            if "лимит" in str(e) or "бюджет" in str(e):
+            if isinstance(e, ContextExceeded) or "лимит" in str(e) or "бюджет" in str(e):
                 raise
             await run.log("plan", "План анализа (по факторам, LLM недоступна)", "; ".join(fallback["steps"]))
             await run.say("plan", "Составил план по факторам события", plan_brief(fallback))
@@ -564,7 +599,7 @@ class Agent:
                 + "".join(f"- {r}\n" for r in relevance.get("reasons") or [])
                 + f"ФАКТОРЫ СОБЫТИЯ: {', '.join(FACTOR_TITLE.get(x, x) for x in factors[:3]) or '—'}\n"
                 f"МЕХАНИЗМ ВЛИЯНИЯ (гипотеза планировщика, проверь по источникам): {mechanism or '—'}\n"
-                f"НОВОСТЬ: [{news['ref']}] — полный текст в списке источников.")
+                f"НОВОСТЬ: [{news['ref']}] — доступный текст и сведения о его полноте в списке источников.")
 
     @staticmethod
     def _sources_block(run: Run) -> str:
@@ -589,15 +624,18 @@ class Agent:
         if not claims:
             return ins
         lines = []
+        refs = dict.fromkeys(r for _, _, c in claims for r in c["sources"])
         for n, (block, _, c) in enumerate(claims):
-            src = "\n".join(f"    [{r}] {run.sources.text[r][:1500]}" for r in c["sources"])
-            lines.append(f"#{n} ({block}, {c['kind']}): {c['text']}\n{src}")
+            lines.append(f"#{n} ({block}, {c['kind']}): {c['text']}\n"
+                         + " ".join(f"[{r}]" for r in c["sources"]))
+        # Each full source is supplied once, including qualifiers at the end of long articles.
+        lines.append("ИСТОЧНИКИ:\n" + "\n".join(f"[{r}] {run.sources.text[r]}" for r in refs))
         await run.say("llm", "Сверяю каждое утверждение с источником")
         try:
             raw, _ = await self._llm(run, self.models.verify, VERIFY_SYSTEM, "\n\n".join(lines), 1500,
                                      "Самопроверка утверждений по источникам")
         except AgentError as e:
-            if "лимит" in str(e) or "бюджет" in str(e):
+            if isinstance(e, ContextExceeded) or "лимит" in str(e) or "бюджет" in str(e):
                 raise
             await run.log("check", "LLM-проверка пропущена", str(e))
             await run.say("check", "Перепроверку по источникам пропустил", "модель недоступна, ссылки проверены кодом")
@@ -648,8 +686,9 @@ class Agent:
             note = f"Материал Альфа-Банка {title} устарел и использован только как исторический контекст."
             if ref in used and note not in lim:
                 lim.append(note)
-        if not (news.get("body") or "").strip():
-            lim.append("Лента отдала только заголовок и лид — полный текст новости не анализировался.")
+        for ref, note in run.sources.limited.items():
+            if (ref == news["ref"] or ref in used) and note not in lim:
+                lim.append(note)
         if run.sources.related and RELATED_NEWS_NOTE not in lim:
             lim.append(RELATED_NEWS_NOTE)
         if run.sources.unverified and MANUAL_NEWS_NOTE not in lim:
@@ -686,7 +725,7 @@ class Agent:
             run.sources.profile(profile)
         news = None
         if req.get("news_id"):
-            news = await run.tools.get("news")
+            news = await self._full_news(run)
             if news:
                 run.sources.news(news)
         await self._related_news(run, news["ref"] if news else "")
@@ -695,11 +734,12 @@ class Agent:
         history = "\n".join(f"{m['role']}: {m['content']}" for m in (req.get("history") or [])[-6:])
         brief = (f"Разбор: {insight.get('headline', '')}\n"
                  + "\n".join(f"- {c.get('text', '')}" for b in BLOCKS for c in (insight.get(b) or [])[:3]))
-        plan_user = f"{brief}\n\nИстория:\n{history or '—'}\n\nВопрос: {req.get('question', '')}"
+        plan_user = (f"{brief}\n\nИстория:\n{history or '—'}\n\nВопрос: {req.get('question', '')}\n\n"
+                     + self._sources_block(run))
         try:
             raw, _ = await self._llm(run, self.models.plan, CHAT_PLAN_SYSTEM, plan_user, 400, "Выбор инструментов")
         except AgentError as e:
-            if "лимит" in str(e) or "бюджет" in str(e):
+            if isinstance(e, ContextExceeded) or "лимит" in str(e) or "бюджет" in str(e):
                 raise
             raw = {"analytics_query": req.get("question", "")}
         if any(x in FORECAST_INDICATORS for x in raw.get("forecast_indicators") or []):
@@ -740,8 +780,16 @@ class Agent:
         claims = [x for x in (check_claim(c, run.sources, "chat") for c in raw.get("claims") or []) if x]
         await run.log("check", "Проверка источников ответа", f"утверждений с источниками: {len(claims)}")
         answer = str(raw.get("answer") or "").strip() or "Не удалось подготовить ответ по имеющимся данным."
+        used = {ref for claim in claims for ref in claim["sources"]}
+        limitations = [note for ref, note in run.sources.limited.items()
+                       if ref in used or news and ref == news["ref"]]
+        if run.sources.unverified:
+            limitations.append(MANUAL_NEWS_NOTE)
+        if limitations:
+            answer += "\n\n" + " ".join(dict.fromkeys(limitations))
         suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
-        return {"answer": answer, "claims": claims, "suggested_questions": suggested}
+        return {"answer": answer, "claims": claims, "suggested_questions": suggested,
+                "limitations": list(dict.fromkeys(limitations)), "prompt_version": CHAT_PROMPT_VERSION}
 
 
 # ---------- промпты ----------
@@ -880,5 +928,12 @@ fact — ссылки news:, market:, counterparty:; alfa_analytics — толь
 помечай «Если исходить из вашего допущения…», kind=model. Прогноз ключевой ставки — не ставка по кредитам компании;
 ущерб или выгоду в рублях не считай. Обращайся на «вы», без вступлений. Даты — как «11 сентября 2026» (число
 и год цифрами). В прозе не показывай названия полей, JSON, внутренние веса и скоры. Технический ref допускается только внутри ссылки [ref], которую оформит интерфейс."""
+
+PLAN_SYSTEM += NEWS_CONTENT_RULES
+SELECT_SYSTEM += NEWS_CONTENT_RULES
+DRAFT_SYSTEM += NEWS_CONTENT_RULES
+VERIFY_SYSTEM += NEWS_CONTENT_RULES
+CHAT_PLAN_SYSTEM += NEWS_CONTENT_RULES
+CHAT_SYSTEM += NEWS_CONTENT_RULES
 
 assert set(FACTOR_FORECASTS) <= set(FACTORS)

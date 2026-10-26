@@ -1,5 +1,6 @@
 import { CSSProperties, useState } from 'react';
 import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
+import catalog from './catalog-source-brands.json';
 import './source-logo.css';
 
 export type SourceLogoProps = {
@@ -10,7 +11,7 @@ export type SourceLogoProps = {
     className?: string;
 };
 
-const BRANDS = {
+const KNOWN_BRANDS = {
     rbc: { name: 'РБК', file: 'rbc.png', domains: ['rbc.ru', 'rbk.ru'] },
     interfax: { name: 'Интерфакс', file: 'interfax.png', domains: ['interfax.ru', 'interfax-russia.ru'] },
     kommersant: { name: 'Коммерсантъ', file: 'kommersant.svg', domains: ['kommersant.ru'] },
@@ -51,6 +52,10 @@ const BRANDS = {
     alfabank: { name: 'Альфа-Банк', file: null, domains: ['alfabank.ru', 'alfa-bank.ru', 'alfabank.com'] },
 } as const;
 
+type BrandDefinition = { name: string; file: string | null; domains: readonly string[]; pathPrefixes?: readonly string[] };
+const BRANDS: Readonly<Record<string, BrandDefinition>> = { ...KNOWN_BRANDS, ...catalog.brands };
+const SOURCE_ALIASES: Readonly<Record<string, string>> = catalog.sourceAliases;
+
 type BrandKey = keyof typeof BRANDS;
 
 /** Resolve publisher identity, not a topic icon. Synthetic material always wins over a URL. */
@@ -62,10 +67,15 @@ export function getSourceBrand({ source, sourceId, url }: Pick<SourceLogoProps, 
     }
     if (id === 'manual' || id.startsWith('manual:')) return {key:'manual',name:source.trim()||'Добавлено вами',file:null};
     const keys = Object.keys(BRANDS) as BrandKey[];
-    const byId = id === 'alfa' || id.startsWith('alfa-') ? 'alfabank' : keys.find((key) => id === key || id.startsWith(`${key}-`));
+    const byId = id === 'alfa' || id.startsWith('alfa-') ? 'alfabank' : SOURCE_ALIASES[id] ?? keys.find((key) => id === key || id.startsWith(`${key}-`));
     let hostname = '';
-    try { hostname = url ? new URL(url).hostname.toLowerCase() : ''; } catch { /* Non-web references have no publisher domain. */ }
-    const byDomain = keys.find((key) => BRANDS[key].domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)));
+    let pathname = '';
+    try { const parsed = url ? new URL(url) : null; hostname = parsed?.hostname.toLowerCase() ?? ''; pathname = parsed?.pathname ?? ''; } catch { /* Non-web references have no publisher domain. */ }
+    const byDomain = keys.find((key) => {
+        const brand = BRANDS[key];
+        return brand.domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`))
+            && (!brand.pathPrefixes || brand.pathPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)));
+    });
     const byName = keys.find((key) => {
         const brandName = BRANDS[key].name.toLowerCase();
         return name === brandName || name.startsWith(`${brandName}.`) || name.startsWith(`${brandName} `);

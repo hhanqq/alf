@@ -1,6 +1,7 @@
 package websearch
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -30,12 +31,15 @@ const (
 
 // Page — загруженная страница. Text — фактически доступный текст; ContentScope: full или snippet.
 type Page struct {
-	URL          string    `json:"url"` // итоговый адрес после редиректов
-	Title        string    `json:"title"`
-	Text         string    `json:"text"`
-	PublishedAt  time.Time `json:"published_at,omitzero"`
-	FetchedAt    time.Time `json:"fetched_at"`
-	ContentScope string    `json:"content_scope"`
+	URL           string    `json:"url"` // итоговый адрес после редиректов
+	Title         string    `json:"title"`
+	Text          string    `json:"text"`
+	PublishedAt   time.Time `json:"published_at,omitzero"`
+	FetchedAt     time.Time `json:"fetched_at"`
+	ContentScope  string    `json:"content_scope"`
+	Truncated     bool      `json:"truncated"`
+	Restricted    bool      `json:"restricted"`
+	ContentReason string    `json:"content_reason"`
 }
 
 // Fetcher загружает публичные страницы: только http(s), порты 80 и 443, публичные адреса.
@@ -143,8 +147,8 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Page, error) {
 	if err := CheckURL(u); err != nil {
 		return Page{}, err
 	}
-	if !f.allowed(ctx, u) {
-		return Page{}, fmt.Errorf("%w: запрещено robots.txt", ErrRestricted)
+	if err := f.checkRobots(ctx, u); err != nil {
+		return Page{}, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
@@ -153,10 +157,22 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Page, error) {
 	req.Header.Set("User-Agent", f.ua)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
 	req.Header.Set("Accept-Language", "ru,en;q=0.7")
-	resp, err := f.client.Do(req)
+	// A redirect may change host or enter a disallowed path. Check its policy
+	// before issuing the redirected article request, preserving dial-time SSRF checks.
+	client := *f.client
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("%w: redirect limit", ErrUnavailable)
+		}
+		if err := CheckURL(req.URL); err != nil {
+			return err
+		}
+		return f.checkRobots(ctx, req.URL)
+	}
+	resp, err := client.Do(req)
 	if err != nil {
-		if errors.Is(err, ErrBlocked) {
-			return Page{}, fmt.Errorf("%w: %s", ErrBlocked, u.Host)
+		if errors.Is(err, ErrBlocked) || errors.Is(err, ErrRestricted) {
+			return Page{}, err
 		}
 		return Page{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
@@ -170,14 +186,22 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Page, error) {
 	default:
 		return Page{}, fmt.Errorf("%w: %d", ErrUnavailable, resp.StatusCode)
 	}
-	page := Page{URL: resp.Request.URL.String(), FetchedAt: time.Now().UTC(), ContentScope: "snippet"}
+	page := Page{URL: resp.Request.URL.String(), FetchedAt: time.Now().UTC(), ContentScope: "snippet", ContentReason: "unsupported_content_type"}
 	contentType := resp.Header.Get("Content-Type")
 	media, _, _ := mime.ParseMediaType(contentType)
 	if media != "text/html" && media != "application/xhtml+xml" {
 		// PDF, изображения и прочее не разбираем: доступна только ссылка и поисковый фрагмент.
 		return page, nil
 	}
-	body, err := charset.NewReader(io.LimitReader(resp.Body, maxBody), contentType)
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err != nil {
+		return Page{}, fmt.Errorf("%w: read body: %v", ErrUnavailable, err)
+	}
+	page.Truncated = len(raw) > maxBody
+	if page.Truncated {
+		raw = raw[:maxBody]
+	}
+	body, err := charset.NewReader(bytes.NewReader(raw), contentType)
 	if err != nil {
 		return Page{}, fmt.Errorf("%w: кодировка: %v", ErrUnavailable, err)
 	}
@@ -185,35 +209,67 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Page, error) {
 	if err != nil {
 		return Page{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
-	page.Title, page.Text, page.PublishedAt = doc.Title, clip(doc.Text, maxText), doc.PublishedAt
-	if !doc.Restricted && utf8.RuneCountInString(doc.Text) >= minFullText {
+	page.Title, page.Text, page.PublishedAt = doc.Title, doc.Text, doc.PublishedAt
+	page.Truncated = page.Truncated || doc.Truncated || utf8.RuneCountInString(doc.Text) > maxText
+	if utf8.RuneCountInString(page.Text) > maxText {
+		page.Text = string([]rune(page.Text)[:maxText])
+	}
+	page.Restricted, page.ContentReason = doc.Restricted, doc.ContentReason
+	if page.Truncated {
+		page.ContentReason = "text_or_response_limit"
+	}
+	if doc.Article && !doc.Restricted && !page.Truncated {
 		page.ContentScope = "full"
 	}
 	return page, nil
 }
 
-// allowed проверяет robots.txt хоста (кэш на час). Нет robots.txt или он недоступен — разрешено,
-// ответ 5xx библиотека трактует как запрет.
-func (f *Fetcher) allowed(ctx context.Context, u *url.URL) bool {
+// checkRobots fails closed on network/read/parse errors. A real 404/410 permits
+// access; unavailable policy never becomes a cached allow-all entry.
+func (f *Fetcher) checkRobots(ctx context.Context, u *url.URL) error {
+	allowed, err := f.allowed(ctx, u)
+	if err != nil {
+		if errors.Is(err, ErrBlocked) {
+			return err
+		}
+		return fmt.Errorf("%w: robots.txt unavailable: %v", ErrRestricted, err)
+	}
+	if !allowed {
+		return fmt.Errorf("%w: запрещено robots.txt", ErrRestricted)
+	}
+	return nil
+}
+func (f *Fetcher) allowed(ctx context.Context, u *url.URL) (bool, error) {
 	key := u.Scheme + "://" + u.Host
 	f.mu.Lock()
 	entry, ok := f.robots[key]
 	f.mu.Unlock()
 	if !ok || time.Since(entry.checked) > time.Hour {
-		entry = robotsEntry{group: (&robotstxt.RobotsData{}).FindGroup(f.ua), checked: time.Now()}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, key+"/robots.txt", nil)
 		if err != nil {
-			return false
+			return false, err
 		}
 		req.Header.Set("User-Agent", f.ua)
-		if resp, err := f.client.Do(req); err == nil {
-			body := resp.Body
-			resp.Body = io.NopCloser(io.LimitReader(body, 512<<10))
-			if data, err := robotstxt.FromResponse(resp); err == nil {
-				entry.group = data.FindGroup(f.ua)
-			}
-			body.Close()
+		resp, err := f.client.Do(req)
+		if err != nil {
+			return false, err
 		}
+		defer resp.Body.Close()
+		raw, err := io.ReadAll(io.LimitReader(resp.Body, (512<<10)+1))
+		if err != nil {
+			return false, err
+		}
+		if len(raw) > 512<<10 {
+			return false, fmt.Errorf("robots response too large")
+		}
+		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusGone {
+			return false, fmt.Errorf("robots status %d", resp.StatusCode)
+		}
+		data, err := robotstxt.FromStatusAndBytes(resp.StatusCode, raw)
+		if err != nil {
+			return false, err
+		}
+		entry = robotsEntry{group: data.FindGroup(f.ua), checked: time.Now()}
 		f.mu.Lock()
 		if len(f.robots) > 1000 {
 			clear(f.robots)
@@ -221,5 +277,16 @@ func (f *Fetcher) allowed(ctx context.Context, u *url.URL) bool {
 		f.robots[key] = entry
 		f.mu.Unlock()
 	}
-	return entry.group.Test(u.RequestURI())
+	return entry.group.Test(robotsPath(u)), nil
+}
+
+func robotsPath(u *url.URL) string {
+	path := u.EscapedPath()
+	if path == "" {
+		path = "/"
+	}
+	if u.RawQuery != "" {
+		path += "?" + u.RawQuery
+	}
+	return path
 }

@@ -1,0 +1,139 @@
+{
+  "roles": 13,
+  "source_records": 25,
+  "offline": true,
+  "javascript_errors": [],
+  "svg_export_button": "owner-mindmap.svg",
+  "checked": [
+    {
+      "role": "owner",
+      "svg_bytes": 20037,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "ceo",
+      "svg_bytes": 20727,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "cfo",
+      "svg_bytes": 19558,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "chief-accountant",
+      "svg_bytes": 20248,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "treasury",
+      "svg_bytes": 21156,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "commercial",
+      "svg_bytes": 20282,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "operations",
+      "svg_bytes": 20686,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "procurement",
+      "svg_bytes": 19738,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "logistics",
+      "svg_bytes": 20477,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "cio",
+      "svg_bytes": 20618,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "hr",
+      "svg_bytes": 20213,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "legal",
+      "svg_bytes": 20480,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    },
+    {
+      "role": "pm",
+      "svg_bytes": 20478,
+      "tabs": [
+        "workflow",
+        "time",
+        "loss",
+        "sources"
+      ]
+    }
+  ]
+}

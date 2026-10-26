@@ -379,6 +379,8 @@ func (s *Server) reply(u User, insightID, convID, questionID, answerID int64, qu
 		switch {
 		case s.bg.Err() != nil:
 			msg = replyInterrupted
+		case errors.Is(err, errChatContext):
+			msg = errChatContext.Error()
 		case errors.Is(err, errChatML):
 			msg = "ML-сервис не ответил. Задайте вопрос ещё раз позже."
 		default:

@@ -15,6 +15,7 @@ from .agent import Agent, AgentError, AgentModels
 from .assessment import QuickAssessment
 from .analytics import AnalyticsIndex, QdrantAnalytics
 from .classifier import Classifier
+from .collection import CollectionAgent
 from .config import Settings
 from .dedup import DedupConfig, Deduper
 from .embed import Embedder
@@ -185,6 +186,18 @@ async def assess(request: Request) -> Response:
         return JSONResponse({"error": str(e)}, status_code=400)
     except AgentError as e:
         log.error("assess: %s", e)
+        return JSONResponse({"error": str(e)}, status_code=502)
+
+
+@app.post("/v1/collection")
+async def collection(request: Request) -> Response:
+    try:
+        req = await request.json()
+        return JSONResponse(await CollectionAgent(request.app.state.c["agent"]).respond(req))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except AgentError as e:
+        log.error("collection: %s", e)
         return JSONResponse({"error": str(e)}, status_code=502)
 
 

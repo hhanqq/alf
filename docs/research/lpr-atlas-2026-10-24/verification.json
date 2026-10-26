@@ -1,0 +1,317 @@
+{
+  "revision": "v2-fact-audit",
+  "date": "2026-10-24",
+  "roles": 13,
+  "source_cards_reviewed": 25,
+  "original_pages_with_body_reobtained": 23,
+  "source_access_exceptions": [
+    "LEAD-02",
+    "FUNC-03"
+  ],
+  "pains_with_statuses": 65,
+  "jtbd_candidates": 39,
+  "workflow_steps_reconstructed": 74,
+  "possible_loss_chains": 26,
+  "figma": {
+    "pageId": "21:2",
+    "frames": [
+      {
+        "id": "21:3",
+        "name": "00 · Общее ядро и персонализация",
+        "x": 120,
+        "y": 120,
+        "width": 1920,
+        "height": 964
+      },
+      {
+        "id": "21:28",
+        "name": "01 · Время, потери и важность",
+        "x": 2200,
+        "y": 120,
+        "width": 1920,
+        "height": 975
+      },
+      {
+        "id": "21:62",
+        "name": "02 · Pipeline и охват ролей",
+        "x": 4280,
+        "y": 120,
+        "width": 1920,
+        "height": 934
+      },
+      {
+        "id": "21:730",
+        "name": "05 · Финансовый директор",
+        "x": 120,
+        "y": 4482,
+        "width": 1920,
+        "height": 2349,
+        "roleId": "cfo"
+      },
+      {
+        "id": "22:2",
+        "name": "03 · Собственник",
+        "x": 120,
+        "y": 1780,
+        "width": 1920,
+        "height": 2399,
+        "roleId": "owner"
+      },
+      {
+        "id": "22:56",
+        "name": "04 · Генеральный директор",
+        "x": 2200,
+        "y": 1780,
+        "width": 1920,
+        "height": 2424,
+        "roleId": "ceo"
+      },
+      {
+        "id": "22:110",
+        "name": "06 · Главный бухгалтер",
+        "x": 2200,
+        "y": 4482,
+        "width": 1920,
+        "height": 2374,
+        "roleId": "chief-accountant"
+      },
+      {
+        "id": "22:161",
+        "name": "07 · Руководитель казначейства",
+        "x": 120,
+        "y": 6934,
+        "width": 1920,
+        "height": 2424,
+        "roleId": "treasury"
+      },
+      {
+        "id": "22:214",
+        "name": "08 · Коммерческий директор",
+        "x": 2200,
+        "y": 6934,
+        "width": 1920,
+        "height": 2424,
+        "roleId": "commercial"
+      },
+      {
+        "id": "22:266",
+        "name": "09 · Операционный директор",
+        "x": 120,
+        "y": 9636,
+        "width": 1920,
+        "height": 2424,
+        "roleId": "operations"
+      },
+      {
+        "id": "22:408",
+        "name": "10 · Руководитель закупок",
+        "x": 2200,
+        "y": 9636,
+        "width": 1920,
+        "height": 2549,
+        "roleId": "procurement"
+      },
+      {
+        "id": "22:459",
+        "name": "11 · Руководитель логистики",
+        "x": 120,
+        "y": 12338,
+        "width": 1920,
+        "height": 2599,
+        "roleId": "logistics"
+      },
+      {
+        "id": "22:511",
+        "name": "12 · ИТ-директор",
+        "x": 2200,
+        "y": 12338,
+        "width": 1920,
+        "height": 2599,
+        "roleId": "cio"
+      },
+      {
+        "id": "22:563",
+        "name": "13 · Руководитель HR",
+        "x": 120,
+        "y": 15040,
+        "width": 1920,
+        "height": 2549,
+        "roleId": "hr"
+      },
+      {
+        "id": "22:615",
+        "name": "14 · Руководитель юридической функции",
+        "x": 2200,
+        "y": 15040,
+        "width": 1920,
+        "height": 2599,
+        "roleId": "legal"
+      },
+      {
+        "id": "22:666",
+        "name": "15 · Руководитель проекта",
+        "x": 120,
+        "y": 17717,
+        "width": 1920,
+        "height": 2574,
+        "roleId": "pm"
+      }
+    ],
+    "text_nodes_checked": 379,
+    "text_outside": [],
+    "red_text_nodes": [],
+    "frame_overlaps": []
+  },
+  "browser": {
+    "roles": 13,
+    "source_records": 25,
+    "offline": true,
+    "javascript_errors": [],
+    "svg_export_button": "owner-mindmap.svg",
+    "checked": [
+      {
+        "role": "owner",
+        "svg_bytes": 20037,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "ceo",
+        "svg_bytes": 20727,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "cfo",
+        "svg_bytes": 19558,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "chief-accountant",
+        "svg_bytes": 20248,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "treasury",
+        "svg_bytes": 21156,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "commercial",
+        "svg_bytes": 20282,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "operations",
+        "svg_bytes": 20686,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "procurement",
+        "svg_bytes": 19738,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "logistics",
+        "svg_bytes": 20477,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "cio",
+        "svg_bytes": 20618,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "hr",
+        "svg_bytes": 20213,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "legal",
+        "svg_bytes": 20480,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      },
+      {
+        "role": "pm",
+        "svg_bytes": 20478,
+        "tabs": [
+          "workflow",
+          "time",
+          "loss",
+          "sources"
+        ]
+      }
+    ]
+  },
+  "pdf": {
+    "pages": 17,
+    "all_pages_rendered": true,
+    "cyrillic_extracted": true,
+    "removed_headers": true,
+    "review": "17-page contact sheet; native CEO/CFO; final source page checked"
+  },
+  "unmeasured": [
+    "Готовность пользоваться сервисом",
+    "Фактическая экономия времени",
+    "Фактический денежный эффект"
+  ],
+  "fact_audit": "fact-audit.md"
+}

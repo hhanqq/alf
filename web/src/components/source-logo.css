@@ -27,6 +27,7 @@
 .source-logo--finam > img { padding: 0; }
 .source-logo--alfabank { background: #ef3124; color: #fff; }
 .source-logo--alfabank > svg { width: 70%; height: 70%; }
+.source-logo--crpt_ru { background: #20232a; }
 .source-logo--demo,
 .source-logo--unknown { background: #edf0f3; color: #555962; }
 .source-logo__fallback {

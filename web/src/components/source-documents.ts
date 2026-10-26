@@ -1,4 +1,5 @@
-export interface ResponseSource {
+import type {NewsContentMetadata} from "./source-content";
+export interface ResponseSource extends NewsContentMetadata {
     ref: string;
     kind: 'news' | 'analytics' | 'forecast' | 'market' | 'counterparty' | 'feature';
     title: string;

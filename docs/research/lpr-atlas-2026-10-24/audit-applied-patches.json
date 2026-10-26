@@ -1,0 +1,552 @@
+{
+  "date": "2026-10-24",
+  "applied": [
+    {
+      "id": "F01",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/pains/1/text",
+      "op": "replace"
+    },
+    {
+      "id": "F02",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/0/cards/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "F03",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/sources/2/what_verified",
+      "op": "replace"
+    },
+    {
+      "id": "F04",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/pains/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "F05",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/pains/0/caveat",
+      "op": "replace"
+    },
+    {
+      "id": "F06",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/sources/3/what_verified",
+      "op": "replace"
+    },
+    {
+      "id": "F07",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/sources/3/limitations",
+      "op": "replace"
+    },
+    {
+      "id": "F08",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/pains/2/text",
+      "op": "replace"
+    },
+    {
+      "id": "F09",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/pains/2/caveat",
+      "op": "replace"
+    },
+    {
+      "id": "F10",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/pains/2/status",
+      "op": "replace"
+    },
+    {
+      "id": "F11",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/alternatives/1/text",
+      "op": "replace"
+    },
+    {
+      "id": "F12",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/workflow/1/status",
+      "op": "replace"
+    },
+    {
+      "id": "F13",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/loss_chains/1/friction_or_delay",
+      "op": "replace"
+    },
+    {
+      "id": "F14",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/loss_chains/1/status",
+      "op": "replace"
+    },
+    {
+      "id": "F15",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/needed_functions/3/reason",
+      "op": "replace"
+    },
+    {
+      "id": "F16",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/sources/5/limitations",
+      "op": "replace"
+    },
+    {
+      "id": "F17",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/pains/3/source_ids",
+      "op": "replace"
+    },
+    {
+      "id": "F18",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/jobs/2/source_ids",
+      "op": "replace"
+    },
+    {
+      "id": "F19",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/2/cards/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "F20",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/0/cards/7/text",
+      "op": "replace"
+    },
+    {
+      "id": "F21",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/importance_logic/medium",
+      "op": "replace"
+    },
+    {
+      "id": "F22",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/1/importance_logic/medium",
+      "op": "replace"
+    },
+    {
+      "id": "F23",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/importance_logic/medium",
+      "op": "replace"
+    },
+    {
+      "id": "F24",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/importance_logic/verification_axis",
+      "op": "add"
+    },
+    {
+      "id": "F25",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/1/importance_logic/verification_axis",
+      "op": "add"
+    },
+    {
+      "id": "F26",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/importance_logic/verification_axis",
+      "op": "add"
+    },
+    {
+      "id": "F27",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/importance_logic/status",
+      "op": "add"
+    },
+    {
+      "id": "F28",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/1/importance_logic/status",
+      "op": "add"
+    },
+    {
+      "id": "F29",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/importance_logic/status",
+      "op": "add"
+    },
+    {
+      "id": "F30",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/0/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "F31",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/1/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "F32",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/2/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "F33",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/0/cards/1/text",
+      "op": "replace"
+    },
+    {
+      "id": "F34",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/1/cards/1/text",
+      "op": "replace"
+    },
+    {
+      "id": "F35",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/2/cards/1/text",
+      "op": "replace"
+    },
+    {
+      "id": "F36",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/0/cards/6/text",
+      "op": "replace"
+    },
+    {
+      "id": "F37",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/1/cards/6/text",
+      "op": "replace"
+    },
+    {
+      "id": "F38",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/2/cards/6/text",
+      "op": "replace"
+    },
+    {
+      "id": "F39",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/0/cards/3/text",
+      "op": "replace"
+    },
+    {
+      "id": "F40",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/1/cards/3/text",
+      "op": "replace"
+    },
+    {
+      "id": "F41",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-finance.json",
+      "path": "/roles/2/cards/3/text",
+      "op": "replace"
+    },
+    {
+      "id": "F42",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/importance_logic/high",
+      "op": "replace"
+    },
+    {
+      "id": "F43",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/1/importance_logic/high",
+      "op": "replace"
+    },
+    {
+      "id": "F44",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/importance_logic/high",
+      "op": "replace"
+    },
+    {
+      "id": "F45",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/importance_logic/low_or_noise",
+      "op": "replace"
+    },
+    {
+      "id": "F46",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/1/importance_logic/low_or_noise",
+      "op": "replace"
+    },
+    {
+      "id": "F47",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/importance_logic/low_or_noise",
+      "op": "replace"
+    },
+    {
+      "id": "F48",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/0/importance_logic/urgent_vs_important",
+      "op": "replace"
+    },
+    {
+      "id": "F49",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/1/importance_logic/urgent_vs_important",
+      "op": "replace"
+    },
+    {
+      "id": "F50",
+      "file": "research/lpr-product-analysis-2026-10-24/finance-roles.json",
+      "path": "/roles/2/importance_logic/urgent_vs_important",
+      "op": "replace"
+    },
+    {
+      "id": "FP-01",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/2/published_date_or_unknown",
+      "op": "replace"
+    },
+    {
+      "id": "FP-02",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/2/what_verified",
+      "op": "replace"
+    },
+    {
+      "id": "FP-03",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/2/limitations",
+      "op": "replace"
+    },
+    {
+      "id": "FP-04",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/2/verified_companions",
+      "op": "add"
+    },
+    {
+      "id": "FP-05",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/9/published_date_or_unknown",
+      "op": "replace"
+    },
+    {
+      "id": "FP-06",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/9/what_verified",
+      "op": "replace"
+    },
+    {
+      "id": "FP-07",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/9/limitations",
+      "op": "replace"
+    },
+    {
+      "id": "FP-08",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/8/verified_companions",
+      "op": "add"
+    },
+    {
+      "id": "FP-09",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/sources/8/limitations",
+      "op": "replace"
+    },
+    {
+      "id": "FP-10",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/2/pains/3/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-11",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/3/pains/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-12",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/3/pains/0/status",
+      "op": "replace"
+    },
+    {
+      "id": "FP-13",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/4/pains/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-14",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/4/pains/0/consequence",
+      "op": "replace"
+    },
+    {
+      "id": "FP-15",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/1/pains/2/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-16",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/1/pains/3/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-17",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/0/pains/0/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-18",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/2/pains/0/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-19",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/3/pains/0/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-20",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/3/pains/1/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-21",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/3/pains/2/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-22",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/4/pains/0/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-23",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/4/pains/1/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-24",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/5/pains/0/consequence_status",
+      "op": "add"
+    },
+    {
+      "id": "FP-25",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/0/importance_logic",
+      "op": "replace"
+    },
+    {
+      "id": "FP-26",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/0/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-27",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/1/importance_logic",
+      "op": "replace"
+    },
+    {
+      "id": "FP-28",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/1/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-29",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/2/importance_logic",
+      "op": "replace"
+    },
+    {
+      "id": "FP-30",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/2/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-31",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/3/importance_logic",
+      "op": "replace"
+    },
+    {
+      "id": "FP-32",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/3/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-33",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/4/importance_logic",
+      "op": "replace"
+    },
+    {
+      "id": "FP-34",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/4/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-35",
+      "file": "research/lpr-product-analysis-2026-10-24/functional-roles.json",
+      "path": "/roles/5/importance_logic",
+      "op": "replace"
+    },
+    {
+      "id": "FP-36",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/5/cards/5/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-37",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/0/cards/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-38",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/1/cards/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-39",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/2/cards/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-40",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/3/cards/0/text",
+      "op": "replace"
+    },
+    {
+      "id": "FP-41",
+      "file": "research/lpr-product-analysis-2026-10-24/plain-functional.json",
+      "path": "/roles/4/cards/0/text",
+      "op": "replace"
+    }
+  ],
+  "note": "One meaning can require several atomic edits. Additional integration: explicit loss/consequence status, source access and readable metadata; leadership edits in audit-leadership-patches.json."
+}

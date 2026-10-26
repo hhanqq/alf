@@ -42,6 +42,8 @@ def tool_api(log_steps: list, *, related=None, news=None):
         if name == "log_step":
             log_steps.append(json.loads(req.content))
             return httpx.Response(204)
+        if name == "news_fulltext":
+            return httpx.Response(404)
         if name == "related_news":
             return httpx.Response(404) if related is None else httpx.Response(200, json=related)
         data = {"news": news or NEWS, "company_profile": PROFILE, "relevance": RELEVANCE, "analytics_corpus": CORPUS,
@@ -162,7 +164,7 @@ def test_insight(setup, monkeypatch):
     # bank_view: model принудительно стал alfa_analytics (ссылка forecast:), выдуманные 10% удалены проверкой.
     assert ins["bank_view"] == [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics",
                                  "sources": ["forecast:1"]}]
-    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v2" and 0 < ins["confidence"] <= 0.95
+    assert ins["model"] == "d" and ins["prompt_version"] == agent_mod.PROMPT_VERSION and 0 < ins["confidence"] <= 0.95
     kinds = [s["kind"] for s in steps]
     assert kinds[0] == "tool" and {"plan", "search", "check"} <= set(kinds)
     assert [s["seq"] for s in steps] == list(range(1, len(steps) + 1))
@@ -312,7 +314,7 @@ def test_manual_warning_without_flag_is_unverified(field):
     claim = check_claim({"text": "Ставка 14%.", "kind": "fact", "sources": ["news:7"]}, sources, "what_happened")
     assert claim["kind"] == "model"
     assert sources.text["news:7"].startswith(MANUAL_NEWS_NOTE)
-    assert "ссылка не загружалась" in sources.text["news:7"]
+    assert "ссылка сама по себе" in sources.text["news:7"]
 
 
 def test_manual_context_reaches_llm(setup, monkeypatch):
@@ -343,6 +345,8 @@ def test_related_tool_failure_is_not_silenced(setup, monkeypatch):
     a, _, _, _ = setup
 
     async def get(self, name, **params):
+        if name == "news_fulltext":
+            return None
         if name == "related_news":
             raise agent_mod.ToolError("tool related_news: status 403")
         return {"news": NEWS, "company_profile": PROFILE, "relevance": RELEVANCE}[name]
