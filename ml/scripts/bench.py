@@ -20,6 +20,10 @@ contracts — сценарии ранжирования без LLM (роли, с
 Разборы и чат v2 тоже идут в этом процессе: агент ML вызывает инструменты у локального сервера со снимком данных
 кейса (scripts/bench_tools.py) — кейсы не зависят от живой ленты. Кейсы v1 без снимков идут через API backend.
 
+Ответы модели для ранжирования: прогон с разметкой пишет bench/frozen/rank-<время>.json — разметку и сюжеты пула,
+косинусы новость × профиль. --frozen <файл> берёт их оттуда: разделы rank, classify, links и всё, что строится на пуле,
+идут без вызовов LLM — для экспериментов со скорингом (scripts/rank_lab.py).
+
 Стоимость: перед запуском печатается смета; --max-rub — жёсткий потолок на весь запуск (с учётом --repeat):
 при его достижении разделы и кейсы дальше не запускаются, отчёт помечает остановку. Судья по умолчанию — офлайн:
 прогон пишет bench/judge-queue-<время>.jsonl, оценки ставит слепой разметчик по labeling/rubric_judge.md,
@@ -54,7 +58,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.agent import Agent, AgentError, AgentModels  # noqa: E402
 from app.assessment import MAX_ITEMS as ASSESS_MAX_ITEMS, QuickAssessment  # noqa: E402
 from app.analytics import COLLECTION, QdrantAnalytics  # noqa: E402
-from app.classifier import Classifier  # noqa: E402
+from app.classifier import PROMPT_VERSION as RANK_VERSION, Classifier, ClassifyUnavailable  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.dedup import DedupConfig, Deduper  # noqa: E402
 from app.embed import MAX_CHARS, Embedder  # noqa: E402
@@ -408,12 +412,15 @@ class Bench:
         self._init_lock = asyncio.Lock()  # дорожки разделов не должны создать агента и индекс аналитики дважды
         self._tools: ToolServer | None = None
         self._shared: dict | None = None
+        self.frozen: dict | None = None  # замороженные ответы модели пула (--frozen)
+        self.started = ""
         self.reset()
 
     def reset(self) -> None:
         """Перед повтором: индексы и разборы заново, расход копится."""
         self.ranked: dict | None = None
         self.insights: dict[str, dict] = {}
+        self.frozen_out: Path | None = None
 
     # --- расход
     def spent(self) -> float:
@@ -560,13 +567,66 @@ class Bench:
                             SemanticRange(self.s.semantic_low, self.s.semantic_high))
             news = sorted((self.item(i) for i in self.pool_ids()), key=lambda n: n["published_at"])
             t = time.monotonic()
-            resp = await ranker.rank({"news": news, "profiles": self.data["profiles"]})
-            by_news = {r["news_id"]: r for r in resp["results"]}
-            budget_stop = sum(r["enrichment"].get("prompt_version", "").endswith(":budget") for r in resp["results"])
-            self.ranked = {"by_news": by_news, "seconds": round(time.monotonic() - t, 1), "budget_stop": budget_stop}
+            if self.frozen:
+                by_news = await self.rank_frozen(ranker, news)
+            else:
+                try:
+                    resp = await ranker.rank({"news": news, "profiles": self.data["profiles"]})
+                except ClassifyUnavailable as e:  # нет ключа или кончился потолок прогона: разметки правилами нет
+                    raise RuntimeError(f"разметка пула недоступна: {e}") from e
+                by_news = {r["news_id"]: r for r in resp["results"]}
+            failed = sum(r["status"] == "failed" for r in by_news.values())
+            self.ranked = {"by_news": by_news, "seconds": round(time.monotonic() - t, 1), "failed": failed,
+                           "frozen": bool(self.frozen)}
             self._stories = ranker.dedup.stories  # векторы пула — поиску публикации (как в ML: из индекса сюжетов)
+            if not self.frozen:
+                await self.save_frozen(ranker, by_news)
             self.embedder.save()
         return self.ranked
+
+    async def rank_frozen(self, ranker: Ranker, news: list[dict]) -> dict:
+        """Пул по замороженным ответам модели: разметка и сюжеты — из файла, скоринг — текущим кодом. Нерелевантные
+        и неразмеченные новости не скорятся, как в ML."""
+        stored = self.frozen["news"]
+        missing = [n["id"] for n in news if str(n["id"]) not in stored]
+        if missing:
+            raise RuntimeError(f"в замороженных ответах нет новостей пула: {missing[:10]}")
+        live = [{**n, "enrichment": stored[str(n["id"])]["enrichment"]} for n in news
+                if stored[str(n["id"])]["status"] == "ranked"]
+        resp = await ranker.rank({"news": live, "profiles": self.data["profiles"]})
+        by_news = {}
+        for r in resp["results"]:
+            r["duplicate_of"] = stored[str(r["news_id"])].get("duplicate_of", 0)
+            by_news[r["news_id"]] = r
+        for n in news:
+            rec = stored[str(n["id"])]
+            if rec["status"] != "ranked":
+                by_news[n["id"]] = {"news_id": n["id"], "status": rec["status"], "duplicate_of": 0, "matches": [],
+                                    **({"enrichment": rec["enrichment"]} if rec.get("enrichment") else {}),
+                                    **({"error": rec["error"]} if rec.get("error") else {})}
+        return by_news
+
+    async def save_frozen(self, ranker: Ranker, by_news: dict) -> None:
+        """Ответы модели пула для экспериментов без LLM: разметка, сюжеты, косинусы новость × профиль (bge-m3)."""
+        ids = list(by_news)
+        vecs = await ranker.dedup.stories.vectors(ids)
+        missing = [i for i in ids if i not in vecs]
+        if missing:
+            for i, v in zip(missing, await self.embedder.embed([news_text(self.news[i]) for i in missing])):
+                vecs[i] = v
+        profiles = {p["company_id"]: ranker.profiles[p["hash"]][0] for p in self.data["profiles"]
+                    if p["hash"] in ranker.profiles}
+        out = {"version": 1, "benchmark": self.data["version"], "as_of": self.data["as_of"],
+               "rank_prompt_version": RANK_VERSION, "embeddings": "BAAI/bge-m3", "created": self.started,
+               "news": {str(nid): {k: r[k] for k in ("status", "enrichment", "duplicate_of", "error") if k in r}
+                        for nid, r in by_news.items()},
+               "cosine": {cid: {str(nid): round(float(np.dot(vecs[nid], pv)), 6) for nid in ids}
+                          for cid, pv in profiles.items()}}
+        path = BENCH / "frozen" / f"rank-{self.started}.json"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        self.frozen_out = path
+        print(f"ответы модели для ранжирования сохранены: {path.name}", flush=True)
 
     async def rank(self) -> dict:
         ranked = await self.rank_pool()
@@ -581,6 +641,11 @@ class Bench:
                 if s:
                     scores[nid] = max(s)
             feed = sorted(scores, key=lambda n: -scores[n])
+            # Порядок, который видит пользователь: SQL ленты backend сначала поднимает события с «ролевым»
+            # первым фактором или типом (internal/api/feed.go), потом сортирует по скору.
+            product = sorted(scores, key=lambda n: (role_priority(case["role"],
+                                                                  ranked["by_news"][n].get("enrichment") or {}),
+                                                    -scores[n]))
             row = {"id": case["id"], "company_id": case["company_id"], "role": case["role"],
                    "feed_size": len(feed), "meta": meta(case)}
             for mode, grades in (("agreed", agreed), ("with_pending", {**agreed, **pending})):
@@ -588,10 +653,12 @@ class Bench:
                 hold = {n: g for n, g in grades.items() if self.news[n].get("split") == "holdout_time"}
                 if hold:
                     row[mode]["holdout_time"] = self.rank_metrics(case, hold, feed, scores, brief=True)
+            row["product"] = self.rank_metrics(case, agreed, product, scores, brief=True)
             row["pass"] = row["agreed"]["ndcg@5"] >= 0.7 and row["agreed"]["precision"] >= 0.5
             row["unjudged_in_feed"] = sum(n not in agreed and n not in pending for n in feed)
             cases.append(row)
-        summary = {"seconds": ranked["seconds"], "budget_stop_news": ranked["budget_stop"]}
+        summary = {"seconds": ranked["seconds"], "failed_news": ranked["failed"], "frozen": ranked["frozen"],
+                   "product_order": {k: mean(c["product"][k] for c in cases) for k in ("ndcg@5", "precision", "recall")}}
         for mode in ("agreed", "with_pending"):
             summary[mode] = {k: mean(c[mode][k] for c in cases)
                              for k in ("ndcg@5", "ndcg@10", "precision", "recall", "recall_direct")}
@@ -679,7 +746,12 @@ class Bench:
         ranked = await self.rank_pool()
         cases = []
         for case in self.cases("classify"):
-            e = ranked["by_news"][case["news_id"]]["enrichment"]
+            r = ranked["by_news"][case["news_id"]]
+            if r["status"] == "failed":
+                cases.append({"id": case["id"], "news_id": case["news_id"], "pass": False, "checks": {},
+                              "status": "failed", "error": r.get("error", ""), "meta": meta(case)})
+                continue
+            e = r["enrichment"]
             exp = case.get("proposal") if case.get("status") == "pending" and case.get("proposal") else case
             checks = {}
             if exp["relevant"] is not None:
@@ -1437,6 +1509,25 @@ class Bench:
             await h.aclose()
 
 
+# Ролевой приоритет ленты в SQL backend (internal/api/feed.go): первый фактор или тип события → 0, иначе 1.
+ROLE_PRIORITY = {
+    "chief_accountant": ({"tax_regulation"}, {"tax", "regulation"}),
+    "treasurer": ({"key_rate", "fx", "finance"}, {"monetary_policy", "fx", "markets"}),
+    "cfo": ({"key_rate", "fx", "tax_regulation", "inflation", "finance"}, {"monetary_policy", "fx", "tax", "markets"}),
+    "hr_director": ({"labor_market"}, {"labor"}),
+    "logistics_head": ({"logistics"}, set()),
+    "foreign_trade_head": ({"trade_sanctions", "fx"}, {"trade", "tariffs"}),
+    "commercial_director": ({"consumer_demand"}, {"demand"}),
+    "procurement_head": ({"logistics", "trade_sanctions"}, {"commodity_prices"}),
+}
+
+
+def role_priority(role: str, e: dict) -> int:
+    factors, types = ROLE_PRIORITY.get(role, (set(), set()))
+    first = (e.get("factors") or [None])[0]
+    return 0 if first in factors or e.get("event_type") in types else 1
+
+
 def pool_ids(data: dict, limit: int = 0) -> list[int]:
     """Общий пул новостей для разметки и лент: v2 — data["pool"], v1 — пул лент. С --limit — новости первых кейсов
     разметки и первые 15·limit новостей пула: пробный прогон не размечает весь пул."""
@@ -1560,6 +1651,7 @@ async def main() -> None:
     ap.add_argument("--estimate", action="store_true", help="только смета, без прогона")
     ap.add_argument("--fresh", action="store_true",
                     help="ленты без затухания по свежести: все новости — часовой давности (релевантность отдельно от свежести)")
+    ap.add_argument("--frozen", default="", help="файл bench/frozen/rank-*.json: разметка и сюжеты пула без LLM")
     ap.add_argument("--parallel", type=int, default=4, help="разборов и вопросов чата одновременно")
     ap.add_argument("--llm-concurrency", type=int, default=12, help="одновременных вызовов LLM при разметке пула")
     ap.add_argument("--sequential", action="store_true",
@@ -1584,6 +1676,7 @@ async def main() -> None:
         sys.exit(2)
 
     b = Bench(data, judge, args.max_rub, args.limit, args.fresh, args.parallel, args.llm_concurrency)
+    b.frozen = json.loads((BENCH / "frozen" / args.frozen).read_text(encoding="utf-8")) if args.frozen else None
     started = datetime.now(timezone.utc)
     b.started = started.strftime("%Y%m%d-%H%M%S")
     report = {"started": started.isoformat(), "benchmark": data["version"], "file": args.file, "only": only,
