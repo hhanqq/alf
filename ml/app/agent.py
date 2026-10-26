@@ -90,9 +90,17 @@ FIELD_WORDS = {"bank_view": "оценка банка", "alfa_analytics": "ана
 _FIELD_RE = re.compile(r"\b(" + "|".join(FIELD_WORDS) + r")\b")
 
 
+_ISO_DATE = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
+_DOT_DATE = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b")
+
+
 def plain(text: str) -> str:
-    """Убирает из пользовательского текста служебные названия полей: «bank_view пуст» → «оценка банка пуст»."""
-    return _FIELD_RE.sub(lambda m: FIELD_WORDS[m.group()], text)
+    """Убирает из пользовательского текста служебные названия полей («bank_view пуст» → «оценка банка пуст») и
+    приводит даты источников (2026-10-24 в данных ЦБ, 23.10.2026 в заголовках) к виду «24 октября 2026»."""
+    text = _FIELD_RE.sub(lambda m: FIELD_WORDS[m.group()], text)
+    text = _ISO_DATE.sub(lambda m: human_date(m.group()), text)
+    return _DOT_DATE.sub(lambda m: human_date(f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}")
+                         if 1 <= int(m.group(2)) <= 12 else m.group(), text)
 
 # ---------- тексты прогресса для пользователя ----------
 
@@ -1108,7 +1116,7 @@ class Agent:
                        if ref in used or (news and ref == news["ref"])]
         if run.sources.unverified:
             limitations.append(MANUAL_NEWS_NOTE)
-        limitations = list(dict.fromkeys(limitations))
+        limitations = list(dict.fromkeys(plain(x) for x in limitations))
         if limitations and claims:
             answer += "\n\n" + " ".join(limitations)
         suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
