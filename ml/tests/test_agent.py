@@ -194,7 +194,7 @@ def test_insight(setup):
     # bank_view: model принудительно стал alfa_analytics (ссылка forecast:), выдуманные 10% удалены проверкой.
     assert ins["bank_view"] == [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics",
                                  "sources": ["forecast:1"]}]
-    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v3" and 0 < ins["confidence"] <= 0.95
+    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v4" and 0 < ins["confidence"] <= 0.95
     kinds = [s["kind"] for s in steps]
     assert kinds[0] == "tool" and {"plan", "search", "check"} <= set(kinds)
     assert [s["seq"] for s in steps] == list(range(1, len(steps) + 1))
@@ -528,10 +528,9 @@ def test_related_context_insight_and_chat(setup, monkeypatch):
         assert user.count("Дополнительная публикация по теме.") == 1
 
 
-@pytest.mark.parametrize("field", ["title", "summary", "body"])
-def test_manual_warning_without_flag_is_unverified(field):
+def test_manual_flag_makes_news_unverified():
     sources = Sources()
-    sources.news({**NEWS, field: MANUAL_NEWS_NOTE + " " + NEWS[field], "url": "https://example.org/statement"})
+    sources.news({**NEWS, "is_manual": True, "url": "https://example.org/statement"})
     assert sources.unverified == {"news:7"}
     claim = check_claim({"text": "Ставка 14%.", "kind": "fact", "sources": ["news:7"]}, sources, "what_happened")
     assert claim["kind"] == "model"
@@ -539,9 +538,19 @@ def test_manual_warning_without_flag_is_unverified(field):
     assert "ссылка не загружалась" in sources.text["news:7"]
 
 
+@pytest.mark.parametrize("field", ["title", "summary", "body"])
+def test_manual_words_without_flag_stay_published(field):
+    """Фраза о ручном вводе в тексте настоящей статьи не делает её непроверенной: признак — только флаг ToolNews."""
+    sources = Sources()
+    sources.news({**NEWS, field: MANUAL_NEWS_NOTE + " " + NEWS[field]})
+    assert sources.unverified == set()
+    claim = check_claim({"text": "Ставка 14%.", "kind": "fact", "sources": ["news:7"]}, sources, "what_happened")
+    assert claim["kind"] == "fact"
+
+
 def test_manual_context_reaches_llm(setup, monkeypatch):
     a, llm, _, log_steps, _ = setup
-    manual = {**NEWS, "body": MANUAL_NEWS_NOTE + " " + NEWS["body"]}
+    manual = {**NEWS, "is_manual": True, "body": MANUAL_NEWS_NOTE + " " + NEWS["body"]}  # как отдаёт backend
     client = tool_api(log_steps, news=manual)
     monkeypatch.setattr(agent_mod, "Tools", lambda access: Tools(access, client))
 
@@ -663,3 +672,12 @@ def test_chat_short_path(setup):
     assert not any(name in ("market_data", "bank_forecasts") for name, _ in tool_calls)
     data = next(s for s in log_steps if s["title"] == "Данные для ответа")["detail"]
     assert data.startswith("короткий путь")
+
+
+def test_profile_source_has_no_scoring_weight():
+    """Вес фактора — служебное число скоринга: в источнике его нет, иначе модель пишет «вес 0,9» в ответе."""
+    sources = Sources()
+    sources.profile({"text": "", "features": {"exposures": [
+        {"factor": "fx", "weight": 0.9, "reasons": ["внешняя торговля по данным ФТС"]}]}})
+    text = sources.text["feature:exposure.fx"]
+    assert "0,9" not in text and "вес" not in text and "ФТС" in text

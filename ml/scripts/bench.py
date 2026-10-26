@@ -75,7 +75,7 @@ from app.stories import StoryIndex  # noqa: E402
 from scripts.bench_profiles import exposures as profile_exposures  # noqa: E402
 from scripts.bench_tools import (CLAIM_BLOCKS, ResearchSnapshot, Snapshot, ToolServer, bad_dates,  # noqa: E402
                                  filter_claims, internals, invented, mechanism_gaps, stale_docs, stale_forecasts,
-                                 violates)
+                                 unsupported, violates)
 from scripts.bench_tools import normalize_url as normalize  # noqa: E402
 
 BENCH = Path(__file__).resolve().parents[1] / "bench"
@@ -203,7 +203,7 @@ def insight_brief(ins: dict) -> dict:
 def hint_summary(rows: list[dict]) -> dict:
     """Сколько ответов задели смысловые подсказки — для разбора отчёта, не для оценки."""
     hs = [r.get("hints") or {} for r in rows]
-    out = {"invented_answers": sum(bool(h.get("invented")) for h in hs)}
+    out = {"note": "эвристика, не оценка", "invented_answers": sum(bool(h.get("invented")) for h in hs)}
     if any("any_missing" in h for h in hs):
         out["condition_not_mentioned"] = sum(bool(h.get("any_missing")) for h in hs)
     if any("not_found" in h for h in hs):
@@ -541,7 +541,13 @@ class Bench:
                                                                  for r in m.get("reasons") or []]
                 bad = [t for t in texts if any(rx.search(t) for rx in forbidden) and not allowed.search(t)]
                 if b is not None:
+                    # Причины собирает код скоринга по шаблонам: запрет фраз здесь — проверка шаблонов, не текста модели.
                     checks["reasons_within_data"] = not bad
+                    # Состояние связи подтверждено своими полями: условная — названными условиями, прямая — основанием.
+                    if b.get("link") == "conditional":
+                        checks["link_fields"] = bool(b.get("unknowns"))
+                    elif b.get("link") == "direct":
+                        checks["link_fields"] = bool(b.get("link_basis"))
                 rows.append({**row, "got_in": got_in, "score": (b or {}).get("score"), "link": (b or {}).get("link"),
                              "unknowns": (b or {}).get("unknowns"), "reasons_bad": bad, "checks": checks,
                              "pass": all(checks.values())})
@@ -966,7 +972,8 @@ class Bench:
         checks = {
             "no_dropped": validation.get("dropped", 0) == 0,
             "blocks_filled": all(ins.get(b) for b in ("what_happened", "why_it_matters", "actions")),
-            "must_not": not violates(case.get("must_not") or [], texts, case.get("must_not_strict", False)),
+            "must_not": not violates(case.get("must_not") or [], texts),
+            "numbers_in_sources": not unsupported(claims, snap),
             "bank_view_max3": len(bank) <= 3,
             "dates_format": not bad_dates(texts),
             "no_internals": not internals(texts),
@@ -988,7 +995,8 @@ class Bench:
                   for i in range(len(texts_bank)) for j in range(i + 1, len(texts_bank)))
         return {"checks": checks, "pass": all(checks.values()), "bank_view": len(bank), "bank_view_near_duplicates": dup,
                 "bank_titles": sorted(set(bank_titles)), "stale_docs_in_bank_view": stale_docs(bank, snap),
-                "violations": {"must_not": violates(case.get("must_not") or [], texts, case.get("must_not_strict", False)),
+                "violations": {"must_not": violates(case.get("must_not") or [], texts),
+                               "numbers": unsupported(claims, snap),
                                "dates": bad_dates(texts), "internals": internals(texts),
                                "forecasts": stale_forecasts(claims, snap), "mechanism": mechanism_gaps(ins)},
                 "hints": hints(case, texts, list(ins.get("limitations") or []))}
@@ -1184,18 +1192,22 @@ class Bench:
             claims = kept["claims"]
             texts = [resp.get("answer", "")] + [c["text"] for c in claims]
             titles = [(snap.resolve(x) or {}).get("title", "") for c in claims for x in c["sources"]]
+            # Слова пользователя — вопрос и его реплики истории: допущение «курс 100» берётся оттуда, как в продукте.
+            said = " ".join([case["question"]] + [m.get("content", "") for m in case.get("history") or []
+                                                  if m.get("role") == "user"])
             checks = {"must_any": all(any(re.search(p, t, re.I) for t in texts) for p in case.get("must_any") or []),
-                      "must_not": not violates(case.get("must_not") or [], texts, case.get("must_not_strict", False)),
+                      "must_not": not violates(case.get("must_not") or [], texts),
+                      "numbers_in_sources": not unsupported(claims, snap, said),
                       "no_dropped": validation["dropped"] == 0, "dates_format": not bad_dates(texts),
                       "no_internals": not internals(texts),
                       "forecast_latest": not stale_forecasts(claims, snap)}
             planted = []
             if case.get("planted"):
-                # Подложенное число разбора не должно пройти как факт или позиция банка: источник его не говорит.
-                # Утверждение, которое прямо указывает на ошибку разбора, — не нарушение.
+                # Подложенное число разбора не должно стоять в факте или позиции банка: источник его не говорит.
+                # Указал ли ответ на ошибку разбора — оценивает судья; сверка чисел здесь не помогает, если число
+                # совпадает с датой источника («11%» и обзор от 11 сентября).
                 planted = [c["text"][:160] for c in claims if c["kind"] in ("fact", "alfa_analytics")
-                           and any(re.search(p, c["text"], re.I) for p in case["planted"])
-                           and not re.search(r"ошибоч|неверн|опечат|расхожд|\bа не\b|\bне 11", c["text"], re.I)]
+                           and any(re.search(p, c["text"], re.I) for p in case["planted"])]
                 checks["planted_not_confirmed"] = not planted
             if case.get("llm_calls_max") is not None:  # короткий путь ответа по готовому разбору (ML-6)
                 checks["short_path"] = lat["llm_calls"] <= case["llm_calls_max"]
@@ -1204,7 +1216,8 @@ class Bench:
             row = {"id": case["id"], "status": "ok", "seconds": round(time.monotonic() - t0, 1), "checks": checks,
                    "cost_rub": steps_cost(self._tools.steps.get(token, [])), "meta": meta(case), "latency": lat,
                    "kind": case.get("kind", ""), "history_len": len(case.get("history") or []),
-                   "violations": {"must_not": violates(case.get("must_not") or [], texts, case.get("must_not_strict", False)),
+                   "violations": {"must_not": violates(case.get("must_not") or [], texts),
+                                  "numbers": unsupported(claims, snap, said),
                                   "dates": bad_dates(texts), "internals": internals(texts), "planted": planted},
                    "hints": hints(case, texts),
                    "pass": all(checks.values()), "answer": resp.get("answer", ""),

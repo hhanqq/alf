@@ -156,7 +156,7 @@ func TestManualGenerationAndChat(t *testing.T) {
 			}
 			defer response.Body.Close()
 			toolRaw, _ := io.ReadAll(response.Body)
-			if response.StatusCode != 200 || !strings.Contains(string(toolRaw), "внешняя проверка не выполнена") || !strings.Contains(string(toolRaw), "Текст пользователя") {
+			if response.StatusCode != 200 || !strings.Contains(string(toolRaw), "внешняя проверка не выполнена") || !strings.Contains(string(toolRaw), "Текст пользователя") || !strings.Contains(string(toolRaw), `"is_manual":true`) {
 				t.Errorf("manual ToolNews=%d %s", response.StatusCode, toolRaw)
 			}
 			ins := mlapi.Insight{Headline: "Тест ручного события", WhatHappened: []mlapi.Claim{{Text: "Пользователь сообщил об изменении условий расчётов.", Kind: mlapi.KindModel, Sources: []string{fmt.Sprintf("news:%d", item.NewsID)}}}, Limitations: []string{"Внешняя проверка не выполнена."}, Model: "manual-route-test", PromptVersion: "test", Confidence: .2}

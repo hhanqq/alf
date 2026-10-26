@@ -41,19 +41,6 @@ def empty_enrichment(model: str, prompt_version: str) -> dict:
     }
 
 
-def sentences(text: str, n: int) -> list[str]:
-    """Первые n предложений текста."""
-    out = []
-    text = text.strip()
-    while text and len(out) < n:
-        m = re.search(r"[.!?]", text)
-        if not m:
-            out.append(text)
-            break
-        out.append(text[: m.end()].strip())
-        text = text[m.end():].strip()
-    return out
-
 _FACTOR_LINES = "\n".join(f"- {f}: {t}" for f, t in FACTOR_TITLE.items())
 
 _ROLE = """Ты — аналитик корпоративного банка. Размечаешь новость для ленты руководителей крупного бизнеса
@@ -229,11 +216,8 @@ class Classifier:
             if budget_hit:
                 raise ClassifyUnavailable("исчерпан дневной лимит разметки")
             raise ClassifyFailed("ответ модели разметки не разобрать")
-        e = validate(raw, model)
-        if e["relevant"] and not e["key_facts"]:
-            # модель не выписала факты — первые предложения лида
-            e["key_facts"] = sentences(news.get("summary") or news.get("title") or "", 2)
-        return e
+        # Пустые key_facts остаются пустыми: копия лида выдавала себя за факты, выписанные моделью.
+        return validate(raw, model)
 
     async def _call(self, news: dict, system: str, prompt: str, schema: dict,
                     max_tokens: int) -> tuple[dict | None, str, bool]:

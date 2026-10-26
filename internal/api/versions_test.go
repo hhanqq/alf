@@ -35,7 +35,7 @@ func TestInsightCacheFollowsMLPromptVersion(t *testing.T) {
 	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/versions" {
 			versionCalls.Add(1)
-			fmt.Fprint(w, `{"insight":["insight-v3","insight-template-v1"],"chat":"chat-v2","impact":"impact-v2","rank":"rank-v5"}`)
+			fmt.Fprint(w, `{"insight":["insight-v4","insight-template-v1"],"chat":"chat-v2","impact":"impact-v2","rank":"rank-v5"}`)
 			return
 		}
 		insightCalls.Add(1)
@@ -46,7 +46,7 @@ func TestInsightCacheFollowsMLPromptVersion(t *testing.T) {
 			return
 		}
 		payload, _ := json.Marshal(mlapi.Insight{
-			Headline: "Новый разбор", Model: "deepseek/test", PromptVersion: "insight-v3",
+			Headline: "Новый разбор", Model: "deepseek/test", PromptVersion: "insight-v4",
 			WhatHappened: []mlapi.Claim{{Text: "Ставка сохранена.", Kind: mlapi.KindFact,
 				Sources: []string{fmt.Sprintf("news:%d", req.NewsID)}}},
 		})

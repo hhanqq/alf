@@ -5,7 +5,6 @@
 """
 
 import json
-import re
 from collections import Counter
 from time import monotonic
 
@@ -125,8 +124,6 @@ def profile_sources(profile: dict) -> Sources:
         sources.text.pop("feature:profile", None)
     if not any(f.get(k) for k in ("okved_code", "okved_name", "okved_section", "okved_section_name")):
         sources.text.pop("feature:okved", None)
-    # Numeric sensitivity weights are internal scoring data, not user-facing evidence.
-    sources.text = {ref: re.sub(r" \(вес [^)]+\)", "", text) for ref, text in sources.text.items()}
     return sources
 
 

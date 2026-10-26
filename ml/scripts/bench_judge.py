@@ -9,6 +9,9 @@ python -m scripts.bench_judge requeue report-<время>.json   # пересо�
 
 Скрипт дописывает оценки в кейсы отчёта (judge: score, critical, details), считает judge_score и critical по
 разделам и по повторам и сохраняет отчёт на месте. Оценка кейса — сумма баллов / (2 × число критериев очереди).
+
+Два «пройдено»: pass — проверки кодом (формальные, сразу после прогона), pass_final — проверки кодом, у судьи нет
+критических ошибок и оценка не ниже JUDGE_PASS. Смысл (выдумки, старые прогнозы, честный отказ) — только в pass_final.
 """
 import argparse
 import json
@@ -17,6 +20,7 @@ import sys
 from pathlib import Path
 
 BENCH = Path(__file__).resolve().parents[1] / "bench"
+JUDGE_PASS = 0.7  # большинство критериев выполнено полностью, а не частично
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -94,12 +98,17 @@ def main() -> None:
                 c["judge"] = {"queued": key, "by": args.by, "score": round(sum(scores) / (2 * n), 3) if n else 0.0,
                               "critical": j.get("critical") or [], "details": j.get("scores"), "criteria": n,
                               "scored": len(scores)}
+                c["pass_final"] = bool(c.get("pass")) and not c["judge"]["critical"] and \
+                    c["judge"]["score"] >= JUDGE_PASS
                 used += 1
             ok = [c for c in sec["cases"] if "score" in (c.get("judge") or {})]
             if ok:
                 sec["summary"]["judge_score"] = round(statistics.mean(c["judge"]["score"] for c in ok), 3)
                 sec["summary"]["critical"] = sum(len(c["judge"]["critical"]) for c in ok)
                 sec["summary"]["judged"] = len(ok)
+                # Кейс без ответа (ошибка, бюджет) — не пройден и в итоговой строке.
+                sec["summary"]["pass_final"] = round(statistics.mean(bool(c.get("pass_final"))
+                                                                     for c in sec["cases"]), 3)
     for name in ("insight", "chat"):
         vals = [r["sections"][name]["summary"].get("judge_score") for r in report["runs"] if name in r["sections"]]
         vals = [v for v in vals if v is not None]
@@ -111,6 +120,11 @@ def main() -> None:
                 "sd": round(statistics.pstdev(vals), 3) if len(vals) > 1 else 0.0}
             report["summary"][name]["critical"] = {"mean": round(statistics.mean(crit), 2), "min": min(crit),
                                                    "max": max(crit)}
+            fin = [r["sections"][name]["summary"].get("pass_final") for r in report["runs"] if name in r["sections"]]
+            fin = [v for v in fin if v is not None]
+            if fin:
+                report["summary"][name]["pass_final"] = {"mean": round(statistics.mean(fin), 3), "min": min(fin),
+                                                         "max": max(fin)}
     # Группы согласованности ролей (v3, ML-4): оценка группы — критерии S1–S3 по всем ответам группы сразу.
     for run in report["runs"]:
         sec = run["sections"].get("insight") or {}
@@ -136,7 +150,8 @@ def main() -> None:
     for name in ("insight", "chat"):
         s = report.get("summary", {}).get(name, {})
         if "judge_score" in s:
-            print(f"  {name}: judge_score {s['judge_score']}, critical {s['critical']}")
+            print(f"  {name}: judge_score {s['judge_score']}, critical {s['critical']}, "
+                  f"pass_final {s.get('pass_final')}")
 
 
 if __name__ == "__main__":

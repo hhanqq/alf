@@ -26,6 +26,8 @@ type ToolNews struct {
 	URL         string      `json:"url"`
 	PublishedAt time.Time   `json:"published_at"`
 	Enrichment  *Enrichment `json:"enrichment,omitzero"`
+	// IsManual — событие введено пользователем: описание не проверено, не факт из внешнего источника.
+	IsManual bool `json:"is_manual,omitzero"`
 }
 
 type ToolProfile struct {

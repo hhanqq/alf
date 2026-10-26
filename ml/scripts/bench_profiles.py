@@ -38,6 +38,43 @@ PRODUCT_EXPOSURE = {
                                             "в данных не указаны"),
 }
 
+# taxonomy.CountryCurrency: страна ФТС → предполагаемая валюта расчётов; "" — рубли. Страны вне таблицы валюты
+# не дают (раньше — доллар). При изменении в Go поменять и здесь.
+COUNTRY_CURRENCY = {
+    "КИТАЙ": "CNY", "ГОНКОНГ": "CNY", "МАКАО": "CNY", "ТАЙВАНЬ": "TWD", "ТУРЦИЯ": "TRY", "ОАЭ": "AED",
+    "ИНДИЯ": "INR", "КАЗАХСТАН": "KZT", "УЗБЕКИСТАН": "UZS", "КИРГИЗИЯ": "KGS", "БЕЛАРУСЬ": "BYN",
+    "БЕЛОРУССИЯ": "BYN", "АРМЕНИЯ": "AMD", "ТАДЖИКИСТАН": "TJS", "АЗЕРБАЙДЖАН": "AZN", "ГРУЗИЯ": "GEL",
+    "МОНГОЛИЯ": "MNT", "ТУРКМЕНИСТАН": "TMT", "МОЛДОВА": "MDL", "АБХАЗИЯ": "", "ЮЖНАЯ ОСЕТИЯ": "", "США": "USD",
+    "ВЕЛИКОБРИТАНИЯ": "GBP", "ЯПОНИЯ": "JPY", "КОРЕЯ, РЕСПУБЛИКА": "KRW", "ЮЖНАЯ КОРЕЯ": "KRW",
+    "СЕВЕРНАЯ КОРЕЯ": "KPW", "КАНАДА": "CAD", "АВСТРАЛИЯ": "AUD", "ШВЕЙЦАРИЯ": "CHF", "ЛИХТЕНШТЕЙН": "CHF",
+    "НОРВЕГИЯ": "NOK", "СЕРБИЯ": "RSD", "БОСНИЯ И ГЕРЦЕГОВИНА": "BAM", "СЕВЕРНАЯ МАКЕДОНИЯ": "MKD",
+    "ГЕРМАНИЯ": "EUR", "ИТАЛИЯ": "EUR", "ФРАНЦИЯ": "EUR", "ИСПАНИЯ": "EUR", "НИДЕРЛАНДЫ": "EUR", "ЛАТВИЯ": "EUR",
+    "ЛИТВА": "EUR", "ЭСТОНИЯ": "EUR", "ФИНЛЯНДИЯ": "EUR", "АВСТРИЯ": "EUR", "БЕЛЬГИЯ": "EUR", "ПОЛЬША": "EUR",
+    "ЧЕХИЯ": "EUR", "СЛОВАКИЯ": "EUR", "ГРЕЦИЯ": "EUR", "КИПР": "EUR", "ДАНИЯ": "EUR", "БОЛГАРИЯ": "EUR",
+    "ВЕНГРИЯ": "EUR", "СЛОВЕНИЯ": "EUR", "ПОРТУГАЛИЯ": "EUR", "ШВЕЦИЯ": "EUR", "РУМЫНИЯ": "EUR", "ХОРВАТИЯ": "EUR",
+    "ИРЛАНДИЯ": "EUR", "ЛЮКСЕМБУРГ": "EUR", "АНДОРРА": "EUR", "САН-МАРИНО": "EUR", "ВЬЕТНАМ": "VND",
+    "ТАИЛАНД": "THB", "МАЛАЙЗИЯ": "MYR", "ИНДОНЕЗИЯ": "IDR", "СИНГАПУР": "SGD", "ФИЛИППИНЫ": "PHP", "МЬЯНМА": "MMK",
+    "ЛАОС": "LAK", "КАМБОДЖА": "KHR", "БАНГЛАДЕШ": "BDT", "ПАКИСТАН": "PKR", "ШРИ-ЛАНКА": "LKR", "НЕПАЛ": "NPR",
+    "БУТАН": "BTN", "МАЛЬДИВЫ": "MVR", "АФГАНИСТАН": "AFN", "ИРАН": "IRR", "ИРАК": "IQD", "ИЗРАИЛЬ": "ILS",
+    "ЛИВАН": "LBP", "ИОРДАНИЯ": "JOD", "САУДОВСКАЯ АРАВИЯ": "SAR", "КАТАР": "QAR", "КУВЕЙТ": "KWD", "БАХРЕЙН": "BHD",
+    "ОМАН": "OMR", "ЙЕМЕН": "YER", "ЕГИПЕТ": "EGP", "ЛИВИЯ": "LYD", "ТУНИС": "TND", "АЛЖИР": "DZD", "МАРОККО": "MAD",
+    "ЭФИОПИЯ": "ETB", "КЕНИЯ": "KES", "ТАНЗАНИЯ": "TZS", "УГАНДА": "UGX", "РУАНДА": "RWF", "ЗАМБИЯ": "ZMW",
+    "НАМИБИЯ": "NAD", "ЮЖНАЯ АФРИКА": "ZAR", "НИГЕРИЯ": "NGN", "ГАНА": "GHS", "ГВИНЕЯ": "GNF", "ДЖИБУТИ": "DJF",
+    "СЕЙШЕЛЫ": "SCR", "МАЛИ": "XOF", "НИГЕР": "XOF", "СЕНЕГАЛ": "XOF", "БУРКИНА-ФАСО": "XOF", "КОТ Д'ИВУАР": "XOF",
+    "КАМЕРУН": "XAF", "ГАБОН": "XAF", "КОНГО": "XAF", "БРАЗИЛИЯ": "BRL", "АРГЕНТИНА": "ARS", "ЧИЛИ": "CLP",
+    "ПЕРУ": "PEN", "КОЛУМБИЯ": "COP", "ЭКВАДОР": "USD", "БОЛИВИЯ": "BOB", "ПАРАГВАЙ": "PYG", "УРУГВАЙ": "UYU",
+    "МЕКСИКА": "MXN", "КОСТА-РИКА": "CRC", "ПАНАМА": "USD", "ОСТРОВА КАЙМАН": "KYD", "МАРШАЛЛОВЫ ОСТРОВА": "USD",
+}
+
+
+def currencies(countries: list[str]) -> list[str]:
+    """taxonomy.Currencies: валюты без повторов, страны вне таблицы и рубли пропускаются."""
+    out = []
+    for c in countries:
+        if (cur := COUNTRY_CURRENCY.get(c, "")) and cur not in out:
+            out.append(cur)
+    return out
+
 
 def okved_factors(code: str) -> list[str]:
     out = []
@@ -130,6 +167,7 @@ def convert(p: dict) -> dict:
     """Профиль выгрузки стенда → профиль формата main: exposures и text пересчитаны, hash — от новых признаков."""
     f = p["features"] if isinstance(p["features"], dict) else json.loads(p["features"])
     f = {**f, "products": sorted(f.get("products") or [])}
+    f["assumed_currencies"] = currencies(f.get("fts_countries") or [])
     f["exposures"] = exposures(f)
     raw = json.dumps(f, ensure_ascii=False, sort_keys=True).encode()
     return {"company_id": p["company_id"], "hash": "b3" + hashlib.sha256(raw).hexdigest()[:14], "text": text(f),
@@ -149,6 +187,7 @@ def _self_check() -> None:
     assert not by["key_rate"].get("generic") and by["key_rate"]["basis"] == ["product", "product"], by["key_rate"]
     assert not by["fx"].get("generic") and by["fx"]["basis"] == ["fts"], by["fx"]
     assert not by["tax_regulation"].get("generic"), by["tax_regulation"]
+    assert currencies(["ЕГИПЕТ", "АТЛАНТИДА", "ДАНИЯ", "ПОЛЬША", "АБХАЗИЯ"]) == ["EGP", "EUR"]
     soft = {e["factor"]: e for e in exposures({"okved_code": "62.01", "okved_section": "J"})}
     assert soft["tax_regulation"].get("generic"), soft["tax_regulation"]
 

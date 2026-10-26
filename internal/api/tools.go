@@ -228,6 +228,7 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		return n, err
 	}
 	if isManual {
+		n.IsManual = true
 		n.Body = "Сведения введены пользователем; внешняя проверка не выполнена. Не считайте их независимо подтверждёнными фактами.\n\n" + n.Body
 	}
 	n.Ref = fmt.Sprintf("news:%d", n.ID)

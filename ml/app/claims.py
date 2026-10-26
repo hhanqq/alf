@@ -40,22 +40,13 @@ RELATED_NEWS_NOTE = ("Связанные публикации найдены п�
 
 
 def unverified_news(n: dict) -> bool:
-    """Распознаёт происхождение ввода, включая предупреждение старого ToolNews без отдельного флага."""
-    if n.get("is_manual") is True or n.get("source_id") == "manual":
+    """Новость введена пользователем — по служебным признакам ToolNews, не по тексту: слова «добавлено вами»
+    в настоящей статье не делают её непроверенной."""
+    if n.get("is_manual") is True:
         return True
     if (n.get("enrichment") or {}).get("model") == "manual-input":
         return True
-    if str(n.get("url") or "").startswith("urn:manual-event:"):
-        return True
-    provenance = n.get("provenance")
-    if isinstance(provenance, dict):
-        provenance = provenance.get("kind") or provenance.get("type")
-    if provenance in ("manual", "manual-input", "user_input", "unverified"):
-        return True
-    text = "\n".join(str(n.get(k) or "") for k in ("title", "summary", "body", "source")).lower()
-    return n.get("source") == "manual" or any(marker in text for marker in (
-        "введены пользователем", "добавлен пользователем", "добавлено пользователем", "добавлено вами",
-        "внешняя проверка не выполнена"))
+    return str(n.get("url") or "").startswith("urn:manual-event:")
 
 
 class Sources:
@@ -100,8 +91,9 @@ class Sources:
                      + ", ".join(f["fts_countries"]))
         for e in f.get("exposures") or []:
             self.add(f"feature:exposure.{e['factor']}",
-                     f"Чувствительность к фактору «{FACTOR_TITLE.get(e['factor'], e['factor'])}» "
-                     f"(вес {num(e['weight'])}): " + "; ".join(e.get("reasons") or []))
+                     # Без веса: это служебное число скоринга, в ответ пользователю оно попадало как «вес 0,9».
+                     f"Чувствительность к фактору «{FACTOR_TITLE.get(e['factor'], e['factor'])}»: "
+                     + "; ".join(e.get("reasons") or []))
 
     def counterparty(self, c: dict, direction: str) -> None:
         who = "получатель платежей компании" if direction == "recipients" else "отправитель платежей компании"

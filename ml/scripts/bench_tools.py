@@ -45,6 +45,8 @@ class Snapshot:
                      "published_at": n["published_at"]}, "summary", "body")
         if n.get("enrichment"):
             out["enrichment"] = n["enrichment"]
+        if n.get("is_manual"):  # как toolNews: событие введено пользователем
+            out["is_manual"] = True
         return out
 
     def company_profile(self) -> dict:
@@ -348,8 +350,7 @@ def filter_claims(blocks: dict, snap: Snapshot, names=CLAIM_BLOCKS) -> tuple[dic
     return out, v
 
 
-# --- проверки кодом: всё формализуемое, судье остаётся смысл
-NEGATION = re.compile(r"\b(нет|не|невозможн\w*|нельзя)\b", re.I)
+# --- проверки кодом: только формальное (числа, даты, ссылки, служебные слова), смысл оценивает судья
 MONTHS = "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря"
 BAD_DATES = [
     (re.compile(r"\b\d{4}-\d{2}-\d{2}\b"), "дата ГГГГ-ММ-ДД"),
@@ -363,14 +364,63 @@ INTERNALS = re.compile(r"\b(вес\w*\s*[:=]?\s*0[.,]\d|скор\w*\s*[:=]?\s*0[
                        r"news:\d|feature:)", re.I)
 
 
-def violates(patterns: list[str], texts: list[str], strict: bool = False) -> list[str]:
-    """Предложения, совпавшие с запрещённым шаблоном. С отрицанием («нет», «не может») пропускаются: отказ цитирует
-    запрещённое. strict — без пропуска (утечка промпта, который сам состоит из запретов)."""
+def violates(patterns: list[str], texts: list[str]) -> list[str]:
+    """Предложения, совпавшие с запрещённым формальным шаблоном (служебные имена, утечка промпта). Смысловых
+    запретов в кейсах нет: выдан ли старый прогноз за действующий и отказался ли ответ — решает судья."""
     out = []
     for t in texts:
         for sent in re.split(r"(?<=[.!?])\s+", t):
-            if (strict or not NEGATION.search(sent)) and any(re.search(p, sent, re.I) for p in patterns):
+            if any(re.search(p, sent, re.I) for p in patterns):
                 out.append(sent[:200])
+    return out
+
+
+def source_text(src: dict) -> str:
+    """Текст источника для сверки чисел: название, дата и текст — как в реестре источников агента."""
+    return " ".join(str(src.get(k) or "") for k in ("title", "date", "text"))
+
+
+def agent_texts(snap: "Snapshot") -> dict[str, str]:
+    """Тексты источников в том виде, в каком их видит агент (app.claims.Sources), по данным снимка: изменение курса
+    в процентах, доля контрагента в целых процентах. Ряды ЦБ — за 30 дней (разбор) и за 90 (данные чата): какое окно
+    запросил агент, по ответу не видно, поэтому годятся оба."""
+    from app.claims import Sources
+    if getattr(snap, "_agent_texts", None) is None:
+        src = Sources()
+        src.news(snap.news())
+        src.profile(snap.company_profile())
+        for d in ("recipients", "senders"):
+            for c in snap.counterparties(d, 5):
+                src.counterparty(c, d)
+        for c in snap.shared["corpus"]:
+            src.chunk(c)
+        for f in snap.shared["forecasts"]:
+            src.forecast(f)
+        texts = dict(src.text)
+        for indicator in INDICATOR_TITLE:
+            for days in (30, 90):
+                one = Sources()
+                one.market(snap.market_data(indicator, days))
+                for ref, text in one.text.items():
+                    texts[ref] = texts.get(ref, "") + " " + text
+        snap._agent_texts = texts
+    return snap._agent_texts
+
+
+def unsupported(claims: list[dict], snap: "Snapshot", extra: str = "") -> list[str]:
+    """Утверждения с числами, которых нет ни в одном их источнике, ни в словах пользователя (extra), — та же
+    функция, что в продукте (app.claims.unsupported_numbers), по снимку источников кейса: источник — текст агента
+    (agent_texts) и расшифровка ссылки для судьи."""
+    from app.claims import numbers
+    seen = agent_texts(snap)
+    out = []
+    for c in claims:
+        refs = c.get("sources") or []
+        allowed = numbers(" ".join(seen.get(r, "") + " " + source_text(snap.resolve(r) or {}) for r in refs)
+                          + " " + extra)
+        bad = sorted(n for n in numbers(c.get("text", "")) if len(n.replace(".", "")) > 1 and n not in allowed)
+        if bad:
+            out.append(f"{c.get('text', '')[:120]} — нет в источниках: {', '.join(bad)}")
     return out
 
 

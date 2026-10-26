@@ -2,7 +2,6 @@
 
 from datetime import datetime, timedelta, timezone
 
-from app.classifier import sentences
 from app.scoring import ScoreInput, SemanticRange, score
 
 E5 = SemanticRange(0.75, 0.90)  # шкала заглушки, на ней написаны исходные тесты
@@ -69,10 +68,6 @@ def test_payment_reasons():
     # Контрагенты и валюта стран ФТС — только условная связь, с названным условием (ML-2).
     assert b["link"] == "conditional"
     assert any("EUR" in u for u in b["unknowns"]) and len(b["unknowns"]) == 3
-
-
-def test_sentences():
-    assert sentences("Первое. Второе! Третье?", 2) == ["Первое.", "Второе!"]
 
 
 def test_profile_vectors_not_recomputed():

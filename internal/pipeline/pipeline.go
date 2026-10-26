@@ -329,6 +329,9 @@ func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64, 
 			}
 			if news.Hamming(sh, it.simhash) <= 6 {
 				storyID = sid
+				// Видно, как часто сюжет собирается по словам заголовка, а не по проверке ML: с настоящим ML это
+				// только отклонённая ссылка duplicate_of.
+				p.log.Info("story joined by title simhash", "news", it.ID, "story", sid, "dedup_checked", dedupChecked)
 				break
 			}
 		}

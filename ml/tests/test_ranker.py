@@ -229,7 +229,7 @@ def test_analysis_context_keeps_concrete_role(role, title, topic):
     assert title in context and topic in context
 
 
-def test_full_text_and_facts_fallback():
+def test_full_text_and_no_facts_fallback():
     llm = FakeLLM(no_facts=True)
     r, _, _ = make(llm)
     n = news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)
@@ -247,8 +247,8 @@ def test_full_text_and_facts_fallback():
     assert len(sent) == 1 and "КОНЕЦ_ТЕКСТА" in sent[0]  # один вызов, новость целиком
     e = res["enrichment"]
     assert res["status"] == "ranked" and e["factors"] == ["key_rate"] and e["model"] == "m1"
-    # Модель не выписала факты — первые предложения лида.
-    assert e["key_facts"] == ["Регулятор оставил ставку без изменений.", "Следующее заседание в декабре."]
+    # Модель не выписала факты — фактов нет: копия лида выдавала бы себя за выписанные моделью.
+    assert e["key_facts"] == []
 
 
 def test_rank_budget_exhausted():

@@ -114,15 +114,14 @@ class PublishedSectionTests(unittest.TestCase):
         news = {**NEWS, "summary": "x" * 800}
         self.assertEqual(self.section(news)["claims"][0]["text"], news["summary"])
 
-    def test_manual_provenance_and_legacy_warnings_are_skipped(self):
-        variants = [{"is_manual": True}, {"source_id": "manual"}, {"source": "manual"},
-                    {"enrichment": {"model": "manual-input"}}, {"url": "urn:manual-event:7"},
-                    *({"provenance": p} for p in ("manual", "manual-input", "user_input", "unverified",
-                                                  {"kind": "manual"}, {"type": "unverified"})),
-                    *({field: MANUAL_NEWS_NOTE + " " + NEWS[field]} for field in ("title", "summary", "body"))]
-        for variant in variants:
+    def test_manual_news_is_skipped(self):
+        for variant in ({"is_manual": True}, {"enrichment": {"model": "manual-input"}}, {"url": "urn:manual-event:7"}):
             with self.subTest(variant=variant):
                 self.assertIsNone(self.section({**NEWS, **variant}))
+        # Ручной ввод определяется служебными полями, а не словами: статья с такой фразой остаётся публикацией.
+        for field in ("title", "summary", "body"):
+            with self.subTest(field=field):
+                self.assertIsNotNone(self.section({**NEWS, field: MANUAL_NEWS_NOTE + " " + NEWS[field]}))
         sources = Sources()
         sources.news(NEWS)
         sources.unverified.add("news:7")
