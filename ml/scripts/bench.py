@@ -42,6 +42,7 @@ import re
 import statistics
 import sys
 import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -50,6 +51,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.agent import Agent, AgentError, AgentModels  # noqa: E402
+from app.assessment import MAX_ITEMS as ASSESS_MAX_ITEMS, QuickAssessment  # noqa: E402
 from app.analytics import COLLECTION, QdrantAnalytics  # noqa: E402
 from app.classifier import Classifier  # noqa: E402
 from app.config import Settings  # noqa: E402
@@ -88,7 +90,7 @@ SECTION_BUDGET = {"rank": "rank", "dedup": "dedup", "insight": "agent", "chat": 
 # Цены для сметы, ₽ за вызов (DeepSeek V4.1 Flash, замер на стенде 25.10.2026: пул 396 новостей — 452 вызова,
 # 7,61 ₽). Дубли: доля новостей пула, у которых есть кандидат с косинусом ≥ STORY_SIM_LOW и нужна проверка LLM.
 PRICE = {"classify": 0.0185, "dedup_check": 0.006, "insight": 0.44, "insight_p90": 0.52, "chat": 0.14,
-         "judge_kimi": 0.64, "impact": 0.06}  # impact — оценка краткой оценки (ML-5): один вызов, в 2–3 раза дороже разметки
+         "judge_kimi": 0.64, "impact": 0.15}  # impact — пачка краткой оценки /v1/assess (ML-5): один вызов на 12 событий
 DEDUP_CHECKS_PER_NEWS = 0.15
 
 JUDGE_SYSTEM = (
@@ -1175,30 +1177,7 @@ class Bench:
                 proxy.append({"case": case_id, "company_id": key[0], "news_id": key[1], "role": snap.case["role"],
                               "expected": labels[key], "got": got, "relevance_score": score,
                               "pass": got == labels[key]})
-        agent = await self.agent()
-        endpoint = []
-        supported = hasattr(agent, "impact")
-        for case in self.cases("impact"):
-            row = {"id": case["id"], "company_id": case["company_id"], "news_id": case["news_id"],
-                   "expected": case["tone"], "meta": meta(case)}
-            if not supported:
-                endpoint.append({**row, "status": "not_supported", "pass": False})
-                continue
-            snap = self.snapshot(case["snapshot"]) if case.get("snapshot") else None
-            if snap is None or self.remaining() < PRICE["impact"]:
-                endpoint.append({**row, "status": "budget_stop" if snap else "no_snapshot", "pass": False})
-                continue
-            token = f"{case['id']}-{run}"
-            req = {"run_id": 0, "company_id": case["company_id"], "user_role": "", "story_id": 0,
-                   "news_id": case["news_id"], "tools": self._tools.access(token, snap)}
-            try:
-                res = await agent.impact(req)  # контракт будет согласован с backend (BE-6)
-            except AgentError as e:
-                endpoint.append({**row, "status": "error", "error": str(e), "pass": False})
-                continue
-            got = tone_of(res)
-            endpoint.append({**row, "status": "ok", "got": got, "pass": got == case["tone"],
-                             "mechanism": not mechanism_gaps(res)})
+        endpoint = await self.assess_endpoint(run)
         # Высокий балл релевантности не должен превращаться в положительное направление (10.3, раздел 11).
         risky_high = [p for p in proxy if p["relevance_score"] >= 0.4 and p["expected"] == "risk"]
         summary = {"proxy": {"n": len(proxy), "accuracy": mean(p["pass"] for p in proxy),
@@ -1206,12 +1185,78 @@ class Bench:
                                              for t in sorted({p["expected"] for p in proxy})},
                              "high_score_risk_not_positive": mean(p["got"] != "opportunity" for p in risky_high)
                              if risky_high else None},
-                   "endpoint": {"supported": supported, "n": len(endpoint),
-                                "accuracy": mean(p["pass"] for p in endpoint) if supported else None}}
+                   "endpoint": {"n": len(endpoint), "accuracy": mean(p["pass"] for p in endpoint),
+                                "by_expected": {t: mean(p["pass"] for p in endpoint if p["expected"] == t)
+                                                for t in sorted({p["expected"] for p in endpoint})},
+                                "unknown_share": mean(p.get("got") == "unknown" for p in endpoint),
+                                "statuses": dict(Counter(p["status"] for p in endpoint))}}
         cases = [{"id": f"proxy:{p['case']}", **p, "meta": {"status": "agreed", "split": "main", "synthetic": False}}
                  for p in proxy] + endpoint
         summary["pass"] = mean(c["pass"] for c in cases)
         return {"summary": summary, "cases": cases}
+
+    def live_relevance(self, snap: Snapshot) -> dict:
+        """Разложение скоринга текущим кодом ML на дату бенчмарка: в снимке — разложение на момент сборки, без связи
+        с компанией. Близость — из нормированной компоненты снимка обратно в косинус."""
+        sem = SemanticRange(self.s.semantic_low, self.s.semantic_high)
+        rel = snap.relevance()
+        cos = sem.low + float((rel.get("components") or {}).get("semantic") or 0) * (sem.high - sem.low)
+        n = snap.case["news"]
+        inp = ScoreInput(n.get("enrichment") or {}, cos, float(n.get("trust") or 1), parse_time(n["published_at"]))
+        b, _ = ml_scoring.score(inp, snap.features, snap.case["role"], parse_time(self.data["as_of"]), sem)
+        return b
+
+    async def assess_endpoint(self, run: int) -> list[dict]:
+        """Краткая оценка /v1/assess (ML-5) так, как её зовёт backend: пачки до 12 событий одной компании и роли,
+        разложение релевантности — текущим скорингом. Направление против метки кейса."""
+        qa = QuickAssessment(await self.agent())
+        groups: dict[tuple, list] = {}
+        out = []
+        for case in self.cases("impact"):
+            row = {"id": case["id"], "company_id": case["company_id"], "news_id": case["news_id"],
+                   "expected": case["tone"], "meta": meta(case)}
+            if not case.get("snapshot"):
+                out.append({**row, "status": "no_snapshot", "pass": False})
+                continue
+            snap = self.snapshot(case["snapshot"])
+            groups.setdefault((case["company_id"], snap.case["role"]), []).append((row, snap))
+
+        async def batch(key: tuple, part: list, k: int) -> list[dict]:
+            if not self.reserve(PRICE["impact"]):
+                return [{**row, "status": "budget_stop", "pass": False} for row, _ in part]
+            try:
+                rels = {row["id"]: self.live_relevance(snap) for row, snap in part}
+                req = {"run_id": 1, "company_id": key[0], "user_role": key[1],
+                       "profile": part[0][1].company_profile(),
+                       "tools": self._tools.access(f"impact-{key[0]}-{key[1]}-{k}-{run}", part[0][1]),
+                       "items": [{"story_id": row["news_id"], "news": snap.news(), "relevance": rels[row["id"]]}
+                                 for row, snap in part]}
+                t0 = time.monotonic()
+                try:
+                    res = await qa.assess(req)
+                except (AgentError, ValueError) as e:
+                    return [{**row, "status": "error", "error": str(e)[:300], "pass": False} for row, _ in part]
+                wall = round(time.monotonic() - t0, 2)
+                by_story = {r["story_id"]: r for r in res.get("results") or []}
+                rows = []
+                for row, _ in part:
+                    r = by_story.get(row["news_id"]) or {}
+                    got = r.get("tone")
+                    rows.append({**row, "status": "ok" if r else "missing", "got": got, "reason": r.get("reason", ""),
+                                 "link": rels[row["id"]].get("link"), "batch_s": wall, "batch_n": len(part),
+                                 "risks": len(r.get("risks") or []), "opportunities": len(r.get("opportunities") or []),
+                                 "pass": got == row["expected"]})
+                return rows
+            finally:
+                self.release(PRICE["impact"])
+
+        jobs = []
+        for key, items in groups.items():
+            for k in range(0, len(items), ASSESS_MAX_ITEMS):
+                jobs.append(batch(key, items[k:k + ASSESS_MAX_ITEMS], k // ASSESS_MAX_ITEMS))
+        for rows in await asyncio.gather(*jobs):
+            out.extend(rows)
+        return out
 
     # --- поиск публикации по описанию пользователя (ML-8)
     async def research(self) -> dict:
@@ -1412,7 +1457,12 @@ def estimate(data: dict, only: list[str], judge: str, limit: int) -> dict:
                            "rub_p90": n("insight") * PRICE["insight_p90"]}
     if "chat" in only:
         rows["chat"] = {"calls": n("chat") * 2, "rub": n("chat") * PRICE["chat"]}
-    # contracts, research и fallback LLM не вызывают; impact до появления краткой оценки в ML — тоже.
+    if "impact" in only:  # пачки по 12 событий на компанию и роль, как у backend
+        groups = Counter((c["company_id"], (data["tool_snapshots"]["cases"].get(c.get("snapshot") or "") or {}).get("role"))
+                         for c in (data.get("impact") or [])[:limit or None])
+        k = sum(math.ceil(v / ASSESS_MAX_ITEMS) for v in groups.values())
+        rows["impact"] = {"calls": k, "rub": k * PRICE["impact"]}
+    # contracts, research и fallback LLM не вызывают.
     if judge == "kimi":
         k = (n("insight") if "insight" in only else 0) + (n("chat") if "chat" in only else 0)
         rows["judge_kimi"] = {"calls": k, "rub": k * PRICE["judge_kimi"]}
