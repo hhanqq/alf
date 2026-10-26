@@ -33,3 +33,5 @@ export {HomeGreeting,getHomeBriefing,personalGreetingName,briefingHref,parseBrie
 export {NewsSectionNav,type NewsSection} from './components/NewsSectionNav';
 
 export {NewsCardPreview,validCardPreview,CARD_PREVIEW_MAX_CHARS,type CardPreviewStatus} from './components/NewsCardPreview';
+
+export {ModeOptions,ModeSelection,ModeControl,WORKSPACE_MODES,type WorkspaceMode} from './components/ModeSelection';

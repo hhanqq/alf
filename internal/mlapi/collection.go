@@ -47,6 +47,7 @@ type CollectionRequest struct {
 }
 
 type CollectionResponse struct {
+	Model string `json:"model,omitempty"`
 	ChatResponse
 	Summary       []Claim  `json:"summary"`
 	Connections   []Claim  `json:"connections"`

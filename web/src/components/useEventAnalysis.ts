@@ -1,3 +1,4 @@
+import {canGenerate,modeCacheKey,ModeUnavailableError} from '../runtime-mode';
 import { useEffect, useRef, useState } from 'react';
 import { api, runInsight, type FeedItem, type InsightView } from '../api';
 import { useSession } from '../App';
@@ -5,7 +6,8 @@ import {partialInsight} from './analysis-progress-model';
 
 /** One preparation owner for the initial report and every question in this workspace. */
 export function useEventAnalysis(story: FeedItem) {
-    const { reloadFeed } = useSession();
+    const { reloadFeed,me } = useSession();
+    const live=canGenerate(me),modeKey=modeCacheKey(me);
     const [view, setView] = useState<InsightView | null>(null);
     const [partial,setPartial]=useState<InsightView|null>(null);
     const [preparing, setPreparing] = useState(true);
@@ -21,6 +23,10 @@ export function useEventAnalysis(story: FeedItem) {
     function prepare(refresh = false): Promise<InsightView> {
         if (pending.current) return pending.current;
         const regenerate = refresh || retryRefresh.current;
+        if(!live&&(!insightId.current||regenerate)){
+            setPreparing(false);setStage('');
+            return Promise.reject(new ModeUnavailableError(me));
+        }
         if (cached.current && !regenerate) return Promise.resolve(cached.current);
         // Retain the visible old report while retrying the failed refresh stage.
         cached.current = null;
@@ -62,11 +68,13 @@ export function useEventAnalysis(story: FeedItem) {
 
     useEffect(() => {
         active.current = true;
+        cached.current=null;pending.current=null;insightId.current=story.insight_id;retryRefresh.current=false;
+        setView(null);setPartial(null);setError('');
         // Defer side effects until after StrictMode's setup/cleanup replay.
         const timer = window.setTimeout(() => { void prepare().catch(() => undefined); }, 0);
         return () => { window.clearTimeout(timer); active.current = false; controller.current?.abort(); };
         // The conversation is keyed by company/user/story, not by mutable feed metadata.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    return { view, partial, preparing, error, stage, prepare };
+    }, [modeKey]);
+    return { view, partial, preparing, error, stage, prepare,readOnly:!live };
 }

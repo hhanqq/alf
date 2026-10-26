@@ -1,0 +1,288 @@
+{
+  "verified_at_utc": "2026-10-26T14:17:43.205286+00:00",
+  "status": "focused_checks_passed",
+  "artifact_dir": "/private/tmp/alfa-modes-release",
+  "artifacts": {
+    "api": {
+      "path": "/private/tmp/alfa-modes-release/api",
+      "sha256": "25f31deeedb59668b4a2ccfdc7de28f43ce0e347d74594cdebfd4fee6a87c708",
+      "bytes": 29541788
+    },
+    "collector": {
+      "path": "/private/tmp/alfa-modes-release/collector",
+      "sha256": "7de582184d0113a3b2817d64a0e2f73fe7cdbe795d8389cc1897da47a86a4b6b",
+      "bytes": 16123331
+    },
+    "pipeline": {
+      "path": "/private/tmp/alfa-modes-release/pipeline",
+      "sha256": "eab1d0278fbbab8050632e49d2a7bab523540e382fecb88e24827a9e1b0a9dd5",
+      "bytes": 14901025
+    },
+    "prepareddata": {
+      "path": "/private/tmp/alfa-modes-release/prepareddata",
+      "sha256": "f48324265dcd48bbb2d976d311f698e6821907adaf368847a619960ef36245bd",
+      "bytes": 13281669
+    }
+  },
+  "prepared_bundle": {
+    "manifest_path": "/private/tmp/alfa-modes-release/seed/prepared/manifest.json",
+    "snapshot_path": "/private/tmp/alfa-modes-release/seed/prepared/snapshot.json",
+    "manifest_sha256": "ddf8c97a3db0c3ca89531ddc208da3412e4ec24fe0fb505290f6dcaceac775b7",
+    "snapshot_sha256": "7f75606253617d925b24a57d55623e75684d1854fe6eefb65ccdd6718b1190bd",
+    "captured_at": "2026-10-26T13:48:21.570625+00:00",
+    "contexts": [
+      {
+        "assessments": 15,
+        "company_id": "U_102920",
+        "insights": 1,
+        "news": 20,
+        "user_role": "ceo"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_102920",
+        "insights": 2,
+        "news": 20,
+        "user_role": "commercial_director"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_102920",
+        "insights": 0,
+        "news": 20,
+        "user_role": "hr_director"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_102920",
+        "insights": 10,
+        "news": 20,
+        "user_role": "logistics_head"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_2222",
+        "insights": 0,
+        "news": 20,
+        "user_role": "commercial_director"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_2222",
+        "insights": 0,
+        "news": 20,
+        "user_role": "foreign_trade_head"
+      },
+      {
+        "assessments": 2,
+        "company_id": "U_2222",
+        "insights": 7,
+        "news": 20,
+        "user_role": "owner"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_2222",
+        "insights": 0,
+        "news": 20,
+        "user_role": "procurement_head"
+      },
+      {
+        "assessments": 19,
+        "company_id": "U_26030",
+        "insights": 0,
+        "news": 20,
+        "user_role": "cfo"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_26030",
+        "insights": 0,
+        "news": 20,
+        "user_role": "foreign_trade_head"
+      },
+      {
+        "assessments": 15,
+        "company_id": "U_26030",
+        "insights": 1,
+        "news": 20,
+        "user_role": "procurement_head"
+      },
+      {
+        "assessments": 19,
+        "company_id": "U_26030",
+        "insights": 2,
+        "news": 20,
+        "user_role": "treasurer"
+      },
+      {
+        "assessments": 6,
+        "company_id": "U_3263",
+        "insights": 0,
+        "news": 20,
+        "user_role": "cfo"
+      },
+      {
+        "assessments": 8,
+        "company_id": "U_3263",
+        "insights": 2,
+        "news": 20,
+        "user_role": "hr_director"
+      },
+      {
+        "assessments": 0,
+        "company_id": "U_3263",
+        "insights": 0,
+        "news": 20,
+        "user_role": "logistics_head"
+      },
+      {
+        "assessments": 7,
+        "company_id": "U_3263",
+        "insights": 1,
+        "news": 20,
+        "user_role": "owner"
+      },
+      {
+        "assessments": 15,
+        "company_id": "U_9250",
+        "insights": 1,
+        "news": 20,
+        "user_role": "ceo"
+      },
+      {
+        "assessments": 14,
+        "company_id": "U_9250",
+        "insights": 2,
+        "news": 20,
+        "user_role": "cfo"
+      },
+      {
+        "assessments": 17,
+        "company_id": "U_9250",
+        "insights": 5,
+        "news": 20,
+        "user_role": "chief_accountant"
+      },
+      {
+        "assessments": 16,
+        "company_id": "U_9250",
+        "insights": 2,
+        "news": 20,
+        "user_role": "procurement_head"
+      }
+    ],
+    "no_live_import": true
+  },
+  "qa": {
+    "main": {
+      "internal/api_focused_seconds": 0.772
+    },
+    "canonical": {
+      "internal/api_focused_seconds": 0.813,
+      "pipeline_production_focused_seconds": 0.443
+    },
+    "main_pipeline_full_seconds": 43.052,
+    "production_policy": "passed",
+    "ml_focused": {
+      "passed": 52,
+      "elapsed_seconds": 2.29,
+      "session": 15119
+    },
+    "prepared_cold": {
+      "main_seconds": 13.9,
+      "canonical_schema22_seconds": 11.6,
+      "reported_by": "priority_summary_ml"
+    }
+  },
+  "mode_contract": {
+    "modes": [
+      "saved",
+      "live"
+    ],
+    "login_payload": "mode optional; legacy missing field is live",
+    "read_user": "GET /api/me always has mode; saved_at only for saved",
+    "switch": "POST /api/session/mode {mode}; company/role retained",
+    "context_headers": [
+      "X-Alfa-Mode",
+      "X-Alfa-Saved-At"
+    ],
+    "saved_errors": {
+      "http": 409,
+      "code": "mode_unavailable"
+    },
+    "saved_allowed_local_writes": [
+      "session changes",
+      "feedback",
+      "create collection snapshot",
+      "create conversation metadata"
+    ],
+    "saved_no_external_work": [
+      "ML preparation and generation",
+      "research and source selection",
+      "fulltext retrieval, including GET-triggered helper via actor/context mode"
+    ],
+    "saved_cutoff": "Signed timestamp excludes new feed/news/insight rows; no immutable-score/order snapshot promised.",
+    "saved_order": "real stored ready insights first; then existing relevance ordering",
+    "default_stub_cache_guard": "New always forces IgnoreStubCache=true, cmd/api also passes true; explicit zero-config saved test passed."
+  },
+  "production_policy": {
+    "synthetic": "Exact source_id=demo and demo: URLs excluded; kind=demo is not blanket-banned because manual uses it.",
+    "legacy_models": "stub/mock/demo/fallback/prefilter/rules labels never become usable model results; stored fake replies withheld/read as unavailable.",
+    "collector": "No automatic synthetic seed load; explicit test/reference flags retained.",
+    "pipeline": "Synthetic claim/rescore/duplicate targets excluded; missing or legacy model metadata rejected; queue preserved on unavailable ML.",
+    "markets": "348 observed runtime points all source=cbr; public market/source API now requires cbr provenance.",
+    "case_preserved": [
+      "existing accounts and access roles",
+      "anonymized case profiles/payments",
+      "real bank documents/forecasts",
+      "test mocks and Storybook fixtures",
+      "stored database history, no live deletes"
+    ]
+  },
+  "cold_compose_closure": [
+    "api",
+    "analytics",
+    "prepareddata",
+    "profiler",
+    "importer",
+    "migrate",
+    "postgres",
+    "searxng"
+  ],
+  "cold_excluded_services": [
+    "ml",
+    "embeddings",
+    "qdrant"
+  ],
+  "commands": {
+    "saved_start": "docker compose up -d --build api; or make demo",
+    "live_start": "docker compose up -d --build; or make live",
+    "focused_go": "go test -p2 ./internal/api -run TestSessionMode|TestProductionGuard|TestNotifications|TestIgnoreStubCache -count=1",
+    "build": "CGO_ENABLED=0 go build -p2 -o /out/modes-release/ ./cmd/api ./cmd/collector ./cmd/pipeline ./cmd/prepareddata"
+  },
+  "qa_scope_limits": [
+    "A single broad main API run exposed historical synthetic/missing-model test fixtures and timed out awaiting ML on a now-rejected synthetic fixture. Common fixtures were corrected; broad API was not repeatedly rerun. Focused mode/production/notifications and stub-cache checks passed.",
+    "No live database mutations, imports, service restarts or paid LLM requests by backend subagent.",
+    "Runtime image deployment and 8080 live UI/HTTP smoke belong to coordinating root chat.",
+    "Migrations26/main and22/canonical are preserved independently; mode/production policy added without migrations."
+  ],
+  "keeper": "Removed after coordinating root reported deployment and live8080 smoke passed.",
+  "cleanup": {
+    "status": "complete",
+    "completed_at_utc": "2026-10-26T14:26:46.947388+00:00",
+    "removed_containers": [
+      "alf-modes-go",
+      "alf-modes-tests-db"
+    ],
+    "removed_network": "alf-modes-tests",
+    "other_temporary_names_removed": [],
+    "preserved": [
+      "/private/tmp/alf-sse-go-cache",
+      "/private/tmp/alfa-modes-release",
+      "runtime containers",
+      "public database",
+      "ML budget/cache volumes"
+    ]
+  }
+}

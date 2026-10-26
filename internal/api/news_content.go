@@ -21,6 +21,12 @@ func (s *Server) fulltextNews(ctx context.Context, id int64, actor run) (mlapi.T
 	if err != nil {
 		return n, err
 	}
+	if actor.Mode == modeSaved || ctx.Value(requestModeKey{}) == modeSaved {
+		if n.ContentReason == "" && n.ContentScope != "full" {
+			n.ContentReason = "saved_mode_no_fetch"
+		}
+		return s.recordNewsRead(ctx, n, actor)
+	}
 	if n.ContentOrigin == "user" || n.ContentScope == "full" {
 		return s.recordNewsRead(ctx, n, actor)
 	}
@@ -134,7 +140,7 @@ func (s *Server) currentNewsHash(ctx context.Context, id int64, actor run) (stri
 	return hash, err
 }
 
-func actorForUser(u User) run { return run{CompanyID: u.CompanyID, Role: u.Role} }
+func actorForUser(u User) run { return run{CompanyID: u.CompanyID, Role: u.Role, Mode: u.Mode} }
 
 func contentPageStatus(p websearch.Page) string {
 	if p.Restricted {

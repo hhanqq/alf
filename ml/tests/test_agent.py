@@ -251,6 +251,7 @@ def test_chat(setup):
                                                            "sources": ["news:7"]}]}}
     resp = asyncio.run(a.chat(req))
     assert resp["answer"].startswith("Ставка 14%")
+    assert resp["model"] == "c"
     assert [c["sources"] for c in resp["claims"]] == [["market:key_rate"], ["forecast:1"]]
     assert resp["suggested_questions"] == ["Что с курсом?"]
 

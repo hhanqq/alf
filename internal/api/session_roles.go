@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"time"
 
 	"alf/internal/demo"
 	"alf/internal/taxonomy"
@@ -15,10 +16,12 @@ import (
 // The signed session contains personalization only. Identity and company are
 // reloaded from users and cannot be changed by a role selection.
 type sessionState struct {
-	Login     string `json:"login"`
-	CompanyID string `json:"company_id"`
-	Role      string `json:"role,omitempty"`
-	Selected  bool   `json:"selected"`
+	Login     string     `json:"login"`
+	CompanyID string     `json:"company_id"`
+	Role      string     `json:"role,omitempty"`
+	Selected  bool       `json:"selected"`
+	Mode      string     `json:"mode,omitempty"`
+	SavedAt   *time.Time `json:"saved_at,omitempty"`
 }
 
 // decodeSession разбирает сессию формата v1 — часть cookie после префикса «v1:».
@@ -28,11 +31,18 @@ func decodeSession(encoded string) (sessionState, error) {
 	if err != nil || json.Unmarshal(raw, &state) != nil || state.Login == "" || state.CompanyID == "" || (state.Selected && state.Role == "") {
 		return state, errors.New("bad session context")
 	}
+	var valid bool
+	state.Mode, valid = sessionMode(state.Mode)
+	if !valid || (state.Mode == modeSaved && state.SavedAt == nil) {
+		return state, errors.New("bad session mode")
+	}
 	return state, nil
 }
 
 func (s *Server) setSession(w http.ResponseWriter, u User) {
-	raw, _ := json.Marshal(sessionState{Login: u.Login, CompanyID: u.CompanyID, Role: u.Role, Selected: u.RoleSelected})
+	mode, _ := sessionMode(u.Mode)
+	setUserMode(&u, mode)
+	raw, _ := json.Marshal(sessionState{Login: u.Login, CompanyID: u.CompanyID, Role: u.Role, Selected: u.RoleSelected, Mode: u.Mode, SavedAt: u.SavedAt})
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: s.seal(purposeSession, "v1:"+base64.RawURLEncoding.EncodeToString(raw)), Path: "/",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 30 * 24 * 3600,

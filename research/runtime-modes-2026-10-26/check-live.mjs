@@ -1,0 +1,24 @@
+import {createRequire} from 'node:module';import {writeFile} from 'node:fs/promises';import {execFileSync} from 'node:child_process';
+const {chromium,expect}=createRequire(process.cwd()+'/prototype/alf-git/ui-kit/package.json')('@playwright/test');const dir=process.cwd()+'/research/runtime-modes-2026-10-26';const result={passed:false,errors:[],startedAt:new Date().toISOString()};
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),req=context.request;
+ let res=await req.post('http://localhost:8080/api/session',{data:{login:'alfa-demo',password:'alfa-demo-2026',mode:'saved'},timeout:60000});expect(res.ok()).toBe(true);
+ res=await req.post('http://localhost:8080/api/session/role',{data:{role:'ceo'},timeout:60000});expect(res.ok()).toBe(true);
+ const me=await(await req.get('http://localhost:8080/api/me')).json();expect(me.mode).toBe('saved');expect(me.saved_at).toBeTruthy();expect(Number.isSafeInteger(me.id)).toBe(true);
+ const runs=()=>Number(execFileSync('docker',['exec','alfa-prototype-20261024-postgres-1','psql','-U','alf','-d','alf','-Atc',`select count(*) from agent_runs where user_id=${me.id}`],{encoding:'utf8'}).trim());const before=runs();
+ const feed=await(await req.get('http://localhost:8080/api/feed?limit=100',{timeout:60000})).json();expect(feed.length).toBeGreaterThan(0);expect(feed.every(n=>n.source_id!=='demo'&&!/^demo:/i.test(n.url))).toBe(true);expect(feed[0].insight_id).toBeTruthy();
+ const ready=feed[0];res=await req.get(`http://localhost:8080/api/insights/${ready.insight_id}`,{timeout:60000});expect(res.ok()).toBe(true);const insight=await res.json();expect(insight.story_id).toBe(ready.story_id);expect(/stub|mock|demo|fallback/i.test(insight.insight.model)).toBe(false);
+ const blocked=[];for(const path of ['/api/home/prepare',`/api/stories/${ready.story_id}/insight`,'/api/news/research']){const response=await req.post('http://localhost:8080'+path,{data:{query:'Проверочный вопрос, который нельзя отправлять модели в готовом режиме.',request_id:'mode-smoke-no-model'}});expect(response.status()).toBe(409);const body=await response.json();expect(body.code).toBe('mode_unavailable');blocked.push(path);}
+ const uiMutations=[];context.on('request',request=>{if(request.method()==='POST')uiMutations.push(new URL(request.url()).pathname);});
+ const page=await context.newPage();page.on('pageerror',error=>result.errors.push(error.stack??error.message));await page.goto('http://localhost:8080/#/analytics');await expect(page.locator('.workspace-mode-control')).toHaveText('Готовые данные',{timeout:60000});
+ await expect(page.locator('.home-priority-title')).toHaveText(ready.title,{timeout:60000});
+ for(const width of [1440,390,320]){await page.setViewportSize({width,height:1000});await expect(page.locator('.workspace-mode-control')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);await page.screenshot({path:dir+`/live-home-${width}.png`,fullPage:true});}
+ await page.setViewportSize({width:1440,height:1000});await page.goto(`http://localhost:8080/#/assistant/${ready.story_id}`);await expect(page.getByRole('region',{name:'Разбор и переписка'})).toContainText('Разбор события',{timeout:60000});await expect(page.getByPlaceholder('Что хотите узнать об этом событии?')).toBeDisabled();await page.screenshot({path:dir+'/live-ready-analysis.png',fullPage:true});
+ expect(uiMutations.filter(path=>!/^\/api\/(conversations|collections)$/.test(path))).toHaveLength(0);const after=runs();expect(after).toBe(before);
+ await page.close();
+ res=await req.post('http://localhost:8080/api/session/mode',{data:{mode:'live'}});expect(res.ok()).toBe(true);expect((await res.json()).mode).toBe('live');res=await req.post('http://localhost:8080/api/session/mode',{data:{mode:'saved'}});expect(res.ok()).toBe(true);expect((await res.json()).mode).toBe('saved');
+ result.me={company_id:me.company_id,role:me.role,mode:me.mode};result.realFeed={count:feed.length,ready:firstReady(feed),noSynthetic:true};result.savedForbiddenPaths=blocked;result.uiMutations=uiMutations;result.agentRunsBefore=before;result.agentRunsAfter=after;result.modeSwitch=true;result.passed=!result.errors.length;
+ function firstReady(feed){return feed.filter(n=>n.insight_id).length;}
+}catch(error){result.error=error.stack??String(error);for(const page of browser.contexts().flatMap(c=>c.pages())){result.body=(await page.locator('body').innerText()).slice(0,3500);await page.screenshot({path:dir+'/live-failure.png',fullPage:true}).catch(()=>{});}}finally{await browser.close();result.finishedAt=new Date().toISOString();await writeFile(dir+'/live-verification.json',JSON.stringify(result,null,2)+'\n');}
+console.log(JSON.stringify(result));if(!result.passed)process.exitCode=1;

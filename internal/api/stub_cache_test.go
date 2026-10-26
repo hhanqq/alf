@@ -98,11 +98,10 @@ func TestIgnoreStubCacheOnOrdinaryOpen(t *testing.T) {
 		}
 	}
 
-	// Нулевое значение Config сохраняет прежний режим заглушки.
-	checkVisible(true, true)
-	open(publication.story, true)
-	if calls.Load() != 0 {
-		t.Fatal("default mode regenerated the stub cache")
+	// Production never exposes the old stub cache, even with a zero-value Config.
+	checkVisible(false, false)
+	if !f.srv.cfg.IgnoreStubCache {
+		t.Fatal("production allowed stub cache")
 	}
 	f.srv.cfg.IgnoreStubCache = true
 	checkVisible(false, false)

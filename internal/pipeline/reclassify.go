@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"alf/internal/mlapi"
+	"alf/internal/production"
 )
 
 const legacyBatchLimit = 8
@@ -21,8 +21,6 @@ const legacyBatchLimit = 8
 type ReclassifyStats struct {
 	Taken, Ranked, Irrelevant, FeedItems, Batches int
 }
-
-var nonGenerativeModel = regexp.MustCompile(`(?i)(^|[-_:/])(stub|mock|demo|fallback|prefilter|rules)([-_:/]|$)`)
 
 // ReclassifyLegacy explicitly upgrades old stub labels, including skipped RSS news. This never runs
 // automatically: ordinary Rescore intentionally reuses labels and does not incur classification costs.
@@ -77,7 +75,7 @@ func (p *Pipeline) reclassifyBatch(ctx context.Context, profiles []mlapi.RankPro
 		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), n.source_id,
 			n.published_at, s.trust::float8, coalesce(n.story_id, 0)
 		FROM news n JOIN sources s ON s.id=n.source_id JOIN news_enrichment e ON e.news_id=n.id
-		WHERE s.kind='rss' AND n.published_at > $1 AND n.published_at <= $2
+		WHERE `+production.NewsSQL("n")+` AND s.kind='rss' AND n.published_at > $1 AND n.published_at <= $2
 			AND n.status IN ('matched', 'skipped') AND n.claimed_at IS NULL
 			AND (lower(coalesce(e.model, '')) ~ '(^|[-_:])(stub|mock|demo)([-_:]|$)'
 				OR (e.model='prefilter' AND e.prompt_version LIKE 'max_sim=%'))
@@ -186,8 +184,7 @@ func (p *Pipeline) reclassifyBatch(ctx context.Context, profiles []mlapi.RankPro
 func requireGenerativeResult(r mlapi.RankResult) error {
 	e := r.Enrichment
 	if (r.Status != mlapi.RankRanked && r.Status != mlapi.RankIrrelevant) ||
-		strings.TrimSpace(e.Model) == "" || strings.TrimSpace(e.PromptVersion) == "" ||
-		nonGenerativeModel.MatchString(e.Model) || nonGenerativeModel.MatchString(e.PromptVersion) ||
+		!production.ModelAllowed(e.Model) || !production.ModelAllowed(e.PromptVersion) ||
 		strings.Contains(strings.ToLower(e.PromptVersion), "budget") ||
 		strings.Contains(strings.ToLower(e.PromptVersion), "llm_error") {
 		return fmt.Errorf("classification is not a generative result (status=%s model=%s prompt=%s); batch unchanged", r.Status, e.Model, e.PromptVersion)
@@ -209,7 +206,7 @@ func legacyStoryPublications(ctx context.Context, tx pgx.Tx, stories []int64) ([
 		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), n.source_id,
 			coalesce(n.published_at, n.fetched_at), s.trust::float8, n.story_id, to_jsonb(e)
 		FROM news n JOIN sources s ON s.id=n.source_id JOIN news_enrichment e ON e.news_id=n.id
-		WHERE n.story_id=ANY($1) AND n.status='matched' AND e.relevant ORDER BY n.id`, stories)
+		WHERE `+production.NewsSQL("n")+` AND `+production.ModelSQL("e.model")+` AND `+production.ModelSQL("e.prompt_version")+` AND n.story_id=ANY($1) AND n.status='matched' AND e.relevant ORDER BY n.id`, stories)
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +230,7 @@ func legacyStoryPublications(ctx context.Context, tx pgx.Tx, stories []int64) ([
 func (p *Pipeline) legacyStory(ctx context.Context, tx pgx.Tx, it item, duplicate int64) (int64, error) {
 	var story int64
 	if duplicate != 0 && duplicate != it.ID {
-		err := tx.QueryRow(ctx, `SELECT story_id FROM news WHERE id=$1 AND story_id IS NOT NULL AND status='matched'
+		err := tx.QueryRow(ctx, `SELECT n.story_id FROM news n WHERE `+production.NewsSQL("n")+` AND n.id=$1 AND n.story_id IS NOT NULL AND status='matched'
 			AND abs(extract(epoch FROM coalesce(published_at, fetched_at)-$2::timestamptz)) <= $3`, duplicate, it.PublishedAt, p.cfg.StoryWindow.Seconds()).Scan(&story)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return 0, err

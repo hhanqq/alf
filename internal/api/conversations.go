@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -29,7 +30,8 @@ type conversationView struct {
 	RoleTitle   string    `json:"role_title"`
 	Title       string    `json:"title"`
 	LastMessage string    `json:"last_message,omitzero"`
-	Pending     bool      `json:"pending"` // есть вопрос, ответ на который ещё готовится
+	Pending     bool      `json:"pending"`
+	Unavailable bool      `json:"unavailable,omitempty"` // есть вопрос, ответ на который ещё готовится
 	Messages    int       `json:"messages"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
@@ -52,7 +54,7 @@ const (
 
 const selectConversation = `
 	SELECT c.id, c.story_id, coalesce(st.title, ''), c.insight_id, c.user_role, c.title,
-		coalesce((SELECT left(m.text, 200) FROM messages m WHERE m.conversation_id = c.id AND m.status <> 'pending'
+		coalesce((SELECT left(m.text, 200) FROM messages m WHERE m.conversation_id = c.id AND m.status <> 'pending' AND (m.author='user' OR coalesce(m.payload->'response'->>'model','') !~* '` + production.LegacyModelPattern + `')
 			ORDER BY m.id DESC LIMIT 1), ''),
 		EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.status = 'pending'),
 		(SELECT count(*) FROM messages m WHERE m.conversation_id = c.id),
@@ -91,6 +93,12 @@ func (s *Server) listConversations(w http.ResponseWriter, r *http.Request, u Use
 		s.serverError(w, r, err)
 		return
 	}
+	for i := range list {
+		if err = s.guardConversation(r.Context(), u, &list[i]); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
 	writeJSON(w, list)
 }
 
@@ -111,8 +119,8 @@ func (s *Server) createConversation(w http.ResponseWriter, r *http.Request, u Us
 	// Событие должно быть доступно в этом контексте: в ленте компании и роли (включая выбранное в поиске
 	// и добавленное вручную), разбор — этой же компании и роли.
 	var title string
-	err := s.db.QueryRow(ctx, `SELECT st.title FROM feed_items f JOIN stories st ON st.id = f.story_id
-		WHERE f.company_id = $1 AND f.user_role = $2 AND f.story_id = $3`, u.CompanyID, u.Role, req.StoryID).Scan(&title)
+	err := s.db.QueryRow(ctx, `SELECT n.title FROM feed_items f JOIN news n ON n.id=f.news_id
+		WHERE f.company_id = $1 AND f.user_role = $2 AND f.story_id = $3 AND `+production.NewsSQL("n")+savedNewsSQL("n", u)+savedCreatedSQL("f", u)+``, u.CompanyID, u.Role, req.StoryID).Scan(&title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpError(w, http.StatusNotFound, "событие не найдено")
 		return
@@ -123,7 +131,7 @@ func (s *Server) createConversation(w http.ResponseWriter, r *http.Request, u Us
 	}
 	if req.InsightID != nil {
 		var ok bool
-		err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM insights WHERE id = $1 AND company_id = $2 AND user_role = $3 AND story_id = $4)`,
+		err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM insights WHERE id = $1 AND company_id = $2 AND user_role = $3 AND story_id = $4 AND `+production.ModelSQL("model")+`)`,
 			*req.InsightID, u.CompanyID, u.Role, req.StoryID).Scan(&ok)
 		if err != nil {
 			s.serverError(w, r, err)
@@ -155,8 +163,11 @@ func (s *Server) createConversation(w http.ResponseWriter, r *http.Request, u Us
 }
 
 func (s *Server) conversation(ctx context.Context, u User, id int64) (conversationView, error) {
-	return scanConversation(s.db.QueryRow(ctx, selectConversation+` WHERE c.id = $1 AND c.user_id = $2 AND c.company_id = $3`,
-		id, u.ID, u.CompanyID))
+	v, err := scanConversation(s.db.QueryRow(ctx, selectConversation+` WHERE c.id=$1 AND c.user_id=$2 AND c.company_id=$3`, id, u.ID, u.CompanyID))
+	if err == nil {
+		err = s.guardConversation(ctx, u, &v)
+	}
+	return v, err
 }
 
 // conversationMessages — сообщения диалога по возрастанию; before=<id сообщения> загружает более ранние частями.
@@ -186,6 +197,15 @@ func (s *Server) conversationMessages(w http.ResponseWriter, r *http.Request, u 
 		s.serverError(w, r, err)
 		return
 	}
+	if conv.Unavailable {
+		for i := range msgs {
+			if msgs[i].Author == "assistant" {
+				msgs[i].Text = legacyUnavailable
+				msgs[i].Status = "error"
+				msgs[i].Answer = nil
+			}
+		}
+	}
 	more := len(msgs) > limit
 	msgs = msgs[:min(len(msgs), limit)]
 	slices.Reverse(msgs)
@@ -199,6 +219,7 @@ func scanMessage(row pgx.CollectableRow) (messageView, error) {
 	)
 	err := row.Scan(&m.ID, &m.Author, &m.Text, &m.Status, &m.ReplyTo, &payload, &m.CreatedAt)
 	m.Answer = payload
+	redactLegacyMessage(&m)
 	return m, err
 }
 
@@ -281,7 +302,7 @@ func (s *Server) conversationInsight(ctx context.Context, u User, conv conversat
 	var id int64
 	err := s.db.QueryRow(ctx, `
 		SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = i.company_id AND p.profile_hash = i.profile_hash
-		WHERE i.story_id = $1 AND i.company_id = $2 AND i.user_role = $3 AND (NOT $4::boolean OR i.model <> 'rules-stub')
+		WHERE i.story_id = $1 AND i.company_id = $2 AND i.user_role = $3 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)
 		ORDER BY i.id DESC LIMIT 1`, *conv.StoryID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache).Scan(&id)
 	if err != nil {
 		return 0, err
@@ -352,7 +373,7 @@ func (s *Server) acceptQuestion(ctx context.Context, convID, insightID int64, te
 func (s *Server) chatHistory(ctx context.Context, convID, upTo int64) ([]mlapi.ChatMessage, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT author, text FROM (
-			SELECT id, author, text FROM messages WHERE conversation_id = $1 AND id < $2 AND status = 'done' AND text <> ''
+			SELECT id, author, text FROM messages WHERE conversation_id = $1 AND id < $2 AND status = 'done' AND text <> '' AND (author='user' OR coalesce(payload->'response'->>'model','') !~* '`+production.LegacyModelPattern+`')
 			ORDER BY id DESC LIMIT $3) last
 		ORDER BY id`, convID, upTo, historyForML)
 	if err != nil {

@@ -49,9 +49,8 @@ func main() {
 	}
 	defer pool.Close()
 
-	ignoreStubCache, _ := strconv.ParseBool(os.Getenv("ML_IGNORE_STUB_CACHE"))
 	srv := api.New(api.Config{
-		IgnoreStubCache: ignoreStubCache,
+		IgnoreStubCache: true,
 		Secret:          secret,
 		ToolsBaseURL:    cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
 		Web:             webSearch(log),

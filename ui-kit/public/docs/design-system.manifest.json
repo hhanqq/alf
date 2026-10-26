@@ -1166,5 +1166,32 @@
     ],
     "backend": "GET/POST /api/stories/{id}/preview; RSS bypasses cache/model/hydration; AI card-preview-v2 content-hash cache, explicit retry; origin:rss|ai",
     "story": "project-news-card-preview"
+  },
+  "runtimeModes": {
+    "components": [
+      "ModeSelection",
+      "ModeOptions",
+      "ModeControl"
+    ],
+    "modes": [
+      "saved",
+      "live"
+    ],
+    "saved": "Real prepared sources and existing analyses only; no inference or external retrieval",
+    "live": "Connected parser/search/model work; explicit errors, no fabricated fallback",
+    "cache": "signed session mode + saved_at; context and cache isolation",
+    "startup": "preloaded portable dataset for a clean installation without a model key"
+  },
+  "bankResearchIndependent": {
+    "updatedAt": "2026-10-26",
+    "retrieval": "company exposures × role weights; no news insight prerequisite",
+    "cache": "5 minutes, user/company/role/mode scoped",
+    "provenance": [
+      "ocr verbatim excerpt",
+      "digest explicitly labelled team summary"
+    ],
+    "discussionRoute": "#/bank-material/{id}",
+    "generation": "explicit question in live mode only",
+    "history": "current tab, scoped by context and corpus version"
   }
 }

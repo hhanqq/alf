@@ -54,7 +54,7 @@ func (m *fakeChatML) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"answer": "Ответ на: %s", "claims": [], "suggested_questions": []}`, req.Question)
+	fmt.Fprintf(w, `{"model":"test-model","answer": "Ответ на: %s", "claims": [], "suggested_questions": []}`, req.Question)
 }
 
 // hold задерживает следующие ответы ML до закрытия возвращённого канала; started сигналит о каждом вызове.
@@ -95,7 +95,7 @@ func newConversationFixture(t *testing.T) conversationFixture {
 			('c1_cfo', 'Финдиректор', 'cfo', '{cfo,treasurer}', 'C1'), ('c1_ceo', 'Гендиректор', 'ceo', '{}', 'C1');
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (1, 'Ставка');
 		INSERT INTO news (id, source_id, url, title, story_id, status) OVERRIDING SYSTEM VALUE
-			VALUES (7, 'demo', 'demo://7', 'новость', 1, 'matched');
+			VALUES (7, 'rbc', 'https://test.invalid/7', 'новость', 1, 'matched');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES
 			('C1', 'cfo', 1, 7, 0.5, '{}'), ('C1', 'ceo', 1, 7, 0.5, '{}')`)
 	if err != nil {
@@ -586,7 +586,7 @@ func TestCreateConversationValidation(t *testing.T) {
 	_, err := f.srv.db.Exec(ctx, `
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (2, 'Курс');
 		INSERT INTO news (id, source_id, url, title, story_id, status) OVERRIDING SYSTEM VALUE
-			VALUES (8, 'demo', 'demo://8', 'курс', 2, 'matched');
+			VALUES (8, 'rbc', 'https://test.invalid/8', 'курс', 2, 'matched');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES ('C1', 'ceo', 2, 8, 0.5, '{}')`)
 	if err != nil {
 		t.Fatal(err)

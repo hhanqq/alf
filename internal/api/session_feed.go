@@ -35,6 +35,7 @@ func (s *Server) sessionFeed(w http.ResponseWriter, r *http.Request, u User) {
 			selected.Role = u.Role
 			selected.RoleTitle = roleTitle(u.Role)
 		}
+		selected.Mode, selected.SavedAt = u.Mode, u.SavedAt
 		items, err := s.feedItems(r.Context(), selected, queryInt(r, "limit", 20, 100), 0)
 		if err != nil {
 			s.serverError(w, r, err)

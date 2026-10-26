@@ -62,3 +62,9 @@
 .overview-research>header,.overview-research .overview-research-thought,.overview-research-no-excerpt,.overview-material-fragments{position:relative;z-index:1;background:#fff}
 .overview-material-fragments{isolation:isolate}
 @container(max-width:600px){.overview-research-bottom{padding-right:0}.overview-research-object{width:110px;height:72px;max-height:calc(100% + 10px);right:-16px;bottom:-10px}.overview-research-actions{margin-top:16px}}
+
+.overview-research-origin{display:block;font-size:12px;line-height:18px;color:#6c6872;font-weight:400;margin-bottom:6px}
+.overview-research-selection,.overview-research-notice{font-size:12px;line-height:18px;color:#6c6872;margin:8px 0 0;overflow-wrap:anywhere}
+.overview-material-fragments section>small{display:block;font-size:12px;line-height:18px;color:#6c6872;margin-top:16px}
+
+.overview-research-selection summary{cursor:pointer;color:#695779;padding:4px 0}.overview-research-selection summary:focus-visible{outline:2px solid #7753b4;outline-offset:3px;border-radius:4px}.overview-research-selection ul{margin:8px 0 0;padding-left:18px}.overview-research-selection li+li{margin-top:6px}

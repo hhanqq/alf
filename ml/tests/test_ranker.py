@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from app.classifier import Classifier, validate
-from app.llm import Budget, LLMError, Usage
+from app.llm import Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
 from app.dedup import SYSTEM as DEDUP_SYSTEM
 from app.dedup import DedupConfig, Deduper
 from app.ranker import Ranker
@@ -116,12 +116,12 @@ def test_rank_llm():
     assert budget.calls == 4
 
 
-def test_rank_llm_down_falls_back_to_rules():
+def test_rank_invalid_model_answers_fail_without_rules_success():
     llm = FakeLLM(fail=True)
     r, _, budget = make(llm)
     req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)]}
-    (res,) = run(r.rank(req))["results"]
-    assert res["status"] == "ranked" and res["enrichment"]["model"] == "rules-fallback"
+    with pytest.raises(LLMUnavailable, match="корректную разметку"):
+        run(r.rank(req))
     assert llm.calls == 2  # основная и запасная модель
     assert budget.spent_rub == pytest.approx(0.02)  # деньги за неудачные попытки учтены
 
@@ -218,7 +218,7 @@ def test_analysis_context_keeps_concrete_role(role, title, topic):
     assert title in context and topic in context
 
 
-def test_full_text_and_facts_fallback():
+def test_full_text_without_inventing_missing_key_facts():
     llm = FakeLLM(no_facts=True)
     r, _, _ = make(llm)
     n = news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)
@@ -236,8 +236,8 @@ def test_full_text_and_facts_fallback():
     assert len(sent) == 1 and "КОНЕЦ_ТЕКСТА" in sent[0]  # один вызов, новость целиком
     e = res["enrichment"]
     assert res["status"] == "ranked" and e["factors"] == ["key_rate"] and e["model"] == "m1"
-    # Модель не выписала факты — первые предложения лида.
-    assert e["key_facts"] == ["Регулятор оставил ставку без изменений.", "Следующее заседание в декабре."]
+    # Модель не выписала факты: лид не превращается в якобы извлечённые LLM факты.
+    assert e["key_facts"] == []
 
 
 def test_rank_budget_exhausted():
@@ -245,10 +245,9 @@ def test_rank_budget_exhausted():
     r, _, budget = make(llm, budget_rub=0)
     req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку", 1),
                                            news(2, "Сборная выиграла матч по футболу", 1)]}
-    rate, football = run(r.rank(req))["results"]
-    assert llm.calls == 0
-    assert rate["status"] == "ranked" and rate["enrichment"]["prompt_version"] == "rules-v1:budget"
-    assert football["status"] == "prefiltered" and football["enrichment"]["factors"] == []
+    with pytest.raises(LLMUnavailable, match="лимит разметки исчерпан"):
+        run(r.rank(req))
+    assert llm.calls == 0 and budget.spent_rub == 0
 
 
 def test_validate_irrelevant_drops_factors():
@@ -397,5 +396,92 @@ def test_llm_unavailable_returns_503():
         async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
             raise LLMError("bad json")
 
-    e = run(Classifier(BadJSON(), Budget(100), "m1", "m2").classify(news(1, "Банк России сохранил ставку", 1)))
-    assert e["prompt_version"] == "rules-v1:llm_error"  # ответ не разобрать — правила с видимой меткой
+    with pytest.raises(LLMUnavailable, match="корректную разметку"):
+        run(Classifier(BadJSON(), Budget(100), "m1", "m2").classify(news(1, "Банк России сохранил ставку", 1)))
+
+
+@pytest.mark.parametrize("marker", ["rules-fallback", "rules-stub", "mock", "demo", "prefilter", "provider/legacy-mocked-model", "provider/prefilter-v1"])
+def test_rescore_rejects_legacy_template_enrichment_before_external_work(marker):
+    llm = FakeLLM()
+    ranker, embedder, budget = make(llm)
+    item = cached_rate_news()
+    item["enrichment"]["model"] = marker
+    with pytest.raises(LLMUnavailable, match="Сохранённая разметка"):
+        run(ranker.rank({"profiles": [PROFILE], "news": [item]}))
+    assert llm.calls == 0 and embedder.texts == [] and budget.calls == 0
+
+
+def test_rescore_rejects_legacy_prompt_version_with_real_model_name():
+    ranker, embedder, budget = make(FakeLLM())
+    item = cached_rate_news()
+    item["enrichment"].update(model="provider/real-model", prompt_version="rules-v1:llm_error")
+    with pytest.raises(LLMUnavailable, match="Сохранённая разметка"):
+        run(ranker.rank({"profiles": [PROFILE], "news": [item]}))
+    assert embedder.texts == [] and budget.calls == 0
+
+
+def test_missing_llm_key_fails_without_rules_or_paid_calls():
+    llm = FakeLLM()
+    llm.configured = False
+    budget = Budget(100)
+    with pytest.raises(LLMUnavailable, match="LLM_API_KEY"):
+        run(Classifier(llm, budget, "m1", "m2").classify(news(1, "ЦБ сохранил ставку", 1)))
+    assert llm.calls == 0 and budget.calls == 0
+
+
+@pytest.mark.parametrize("answer", [None, [], {}, {"relevant": "true"}, {"relevant": 1}])
+def test_malformed_classification_response_cannot_be_success(answer):
+    class Malformed:
+        configured = True
+        calls = 0
+
+        async def chat_json(self, model, system, user, **kwargs):
+            self.calls += 1
+            return answer, Usage(model, 10, 1, 0.01)
+
+    llm = Malformed()
+    budget = Budget(100)
+    with pytest.raises(LLMUnavailable, match="корректную разметку"):
+        run(Classifier(llm, budget, "m1", "m2").classify(news(1, "ЦБ сохранил ставку", 1)))
+    assert llm.calls == 2 and budget.calls == 2 and budget.spent_rub == pytest.approx(0.02)
+
+
+def test_gateway_budget_exceeded_preserves_accounting_and_never_returns_rules():
+    class Exhausted:
+        configured = True
+        calls = 0
+
+        async def chat_json(self, model, system, user, **kwargs):
+            self.calls += 1
+            error = BudgetExceeded("gateway budget exhausted")
+            error.usage = Usage(model, 20, 0, 0.03)
+            raise error
+
+    llm = Exhausted()
+    budget = Budget(100)
+    with pytest.raises(LLMUnavailable, match="лимит разметки исчерпан"):
+        run(Classifier(llm, budget, "m1", "m2").classify(news(1, "ЦБ сохранил ставку", 1)))
+    assert llm.calls == 1 and budget.exhausted() and budget.calls == 1
+    assert budget.spent_rub >= 0.03
+
+
+@pytest.mark.parametrize("failure", ["missing_key", "budget", "invalid_answer", "legacy_cache"])
+def test_rank_endpoint_returns_503_without_fake_results(monkeypatch, failure):
+    import httpx
+    from app.main import app
+
+    llm = FakeLLM(fail=failure == "invalid_answer")
+    llm.configured = failure != "missing_key"
+    ranker, _, budget = make(llm, budget_rub=0 if failure == "budget" else 100)
+    item = cached_rate_news() if failure == "legacy_cache" else news(1, "ЦБ сохранил ставку", 1)
+    if failure == "legacy_cache":
+        item["enrichment"]["model"] = "rules-stub"
+    monkeypatch.setattr(app.state, "c", {"ranker": ranker, "rank_budget": budget}, raising=False)
+
+    async def request():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            return await client.post("/v1/rank", json={"profiles": [PROFILE], "news": [item]})
+
+    response = run(request())
+    assert response.status_code == 503
+    assert "error" in response.json() and "results" not in response.json()

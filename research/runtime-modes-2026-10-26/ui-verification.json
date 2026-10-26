@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "startupTwoChoices": true,
+      "savedDefault": true,
+      "noFakeBalances": true,
+      "savedRssImmediate": true,
+      "readyAnalysisReadable": true,
+      "newQuestionDisabled": true,
+      "savedZeroGenerationRequests": true
+    },
+    {
+      "uncachedEventHonest": true,
+      "noSilentGeneration": true
+    },
+    {
+      "modeSwitchPersistsOnServer": true
+    },
+    {
+      "modeAfterReload": true
+    }
+  ],
+  "errors": []
+}

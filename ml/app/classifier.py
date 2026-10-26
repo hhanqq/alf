@@ -180,21 +180,18 @@ class Classifier:
         self.body_chars = body_chars
 
     async def classify(self, news: dict) -> dict:
-        """Разметка новости.
+        """Only an actual model response may classify a publication.
 
-        Обе модели недоступны (сеть, таймаут, 429, 5xx) — LLMUnavailable: /v1/rank ответит 503, backend вернёт пачку
-        в очередь без списания попытки, и новость разметит LLM, когда шлюз оживёт. Правила вместо LLM — только
-        по исчерпании дневного лимита (prompt_version …:budget) и при ответе модели, который не разобрать
-        (…:llm_error): так плохая новость не застрянет в очереди навсегда. Обе метки видны в разметке."""
+        Missing credentials, an exhausted budget or invalid model output leave the batch
+        unavailable (HTTP503), so backend can retry later without saving a rules substitute.
+        """
         if not self.llm.configured:
-            return rules.enrich(news)
+            raise LLMUnavailable("LLM_API_KEY не задан: разметка недоступна")
         raw, model, budget_hit = await self._call(news, SYSTEM, user_prompt(news, self.body_chars), SCHEMA, 900)
         if raw is None:
-            return self._by_rules(news, "budget" if budget_hit else "llm_error")
-        e = validate(raw, model)
-        if e["relevant"] and not e["key_facts"]:
-            e["key_facts"] = rules.enrich(news)["key_facts"]  # модель не выписала факты — первые предложения лида
-        return e
+            reason = "Дневной лимит разметки исчерпан" if budget_hit else "Модель не вернула корректную разметку"
+            raise LLMUnavailable(reason)
+        return validate(raw, model)
 
     async def _call(self, news: dict, system: str, prompt: str, schema: dict,
                     max_tokens: int) -> tuple[dict | None, str, bool]:
@@ -207,6 +204,8 @@ class Classifier:
             try:
                 raw, usage = await self.llm.chat_json(model, system, prompt, max_tokens=max_tokens, schema=schema)
                 self.budget.add(usage)
+                if not isinstance(raw, dict) or type(raw.get("relevant")) is not bool:
+                    raise LLMError("Ответ разметки должен содержать relevant: bool")
                 return raw, model, False
             except BudgetExceeded as err:
                 self._spend(err)
@@ -223,18 +222,12 @@ class Classifier:
                 log.warning("news %s with %s: %s", news.get("id"), model, err)
             except BudgetStorageError:
                 raise  # ошибки учёта нельзя превращать в платный повтор запасной моделью
-            except Exception:  # неожиданный ответ шлюза не должен ронять всю пачку
+            except Exception:  # попробуем настоящую запасную модель, но не подменяем ответ правилами
                 log.exception("news %s with %s", news.get("id"), model)
-            unavailable = None  # модель ответила, но ответ не разобрать — дело в новости, а не в шлюзе
+            unavailable = None  # ни один некорректный ответ не считается успешной разметкой
         if unavailable is not None:
             raise unavailable
         return None, "", False
-
-    @staticmethod
-    def _by_rules(news: dict, reason: str) -> dict:
-        e = rules.enrich(news)
-        e["prompt_version"] = f"{rules.PROMPT_VERSION}:{reason}"
-        return e
 
     def _spend(self, err: LLMError) -> None:
         if err.usage and err.usage.cost_rub:

@@ -3,13 +3,14 @@
 import asyncio
 import json
 import logging
+import re
 from datetime import datetime, timezone
 
 import numpy as np
 
-from . import rules
 from .classifier import Classifier
 from .embed import Embedder
+from .llm import LLMUnavailable
 from .scoring import ScoreInput, SemanticRange, score
 from .vectors import ProfileVectors
 from .dedup import Deduper
@@ -24,7 +25,7 @@ def parse_time(s: str) -> datetime:
 
 
 def news_text(n: dict) -> str:
-    """Текст новости для эмбеддинга: заголовок и лид, как у заглушки. По нему ищутся дубли и semantic."""
+    """Текст новости для эмбеддинга: исходные заголовок и лид для дублей и semantic."""
     return ". ".join(x for x in (n.get("title"), n.get("summary")) if x)
 
 
@@ -39,6 +40,14 @@ def requested_roles(req: dict) -> list[str]:
     if len(set(roles)) != len(roles):
         raise ValueError("roles must contain unique codes")
     return roles
+
+
+_TEMPLATE_MARKER = re.compile(r"stub|mock|demo|fallback|prefilter|(^|[/:_-])rules([/:_-]|$)", re.I)
+
+
+def template_enrichment(enrichment: dict) -> bool:
+    return any(_TEMPLATE_MARKER.search(str(enrichment.get(key) or ""))
+               for key in ("model", "prompt_version"))
 
 
 class Ranker:
@@ -80,6 +89,12 @@ class Ranker:
         news = req.get("news") or []
         if not news:
             return {"results": []}
+        # Cached classification may be reused only when it came from a real model.
+        # Legacy rules/stub records require an explicit real reclassification, never a silent success.
+        for item in news:
+            cached = item.get("enrichment")
+            if cached and template_enrichment(cached):
+                raise LLMUnavailable("Сохранённая разметка выполнена заглушкой; требуется реальная разметка")
         # Сначала эмбеддинги — дёшево и локально. Если сервер эмбеддингов лежит, отдаём ошибку до трат на LLM:
         # backend вернёт пачку в очередь без списания попытки.
         profiles = await self._profiles(req.get("profiles") or [])
@@ -103,14 +118,8 @@ class Ranker:
                 else:
                     e = enrichment[i]
                     if not e["relevant"]:
-                        # Правила по исчерпании бюджета не нашли ни одного фактора — отсев без разметки.
-                        no_signal = e["prompt_version"].endswith(":budget") and not e["factors"]
-                        if no_signal:
-                            res["status"] = "prefiltered"
-                            res["enrichment"] = rules.empty_enrichment(rules.MODEL, "budget_exhausted:no_factors")
-                        else:
-                            res["status"] = "irrelevant"
-                            res["enrichment"] = e
+                        res["status"] = "irrelevant"
+                        res["enrichment"] = e
                         results.append(res)
                         continue
                     res["duplicate_of"] = await self.dedup.assign(n, published, vecs[i], news_text(n), find_duplicate=True)

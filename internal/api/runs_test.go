@@ -95,7 +95,7 @@ func newInsightFixture(t *testing.T) insightFixture {
 		INSERT INTO users (login, display_name, role, company_id) VALUES ('c1_cfo', 'Финдиректор', 'cfo', 'C1');
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (1, 'сюжет');
 		INSERT INTO news (id, source_id, url, title, story_id, status) OVERRIDING SYSTEM VALUE
-			VALUES (7, 'demo', 'demo://7', 'новость', 1, 'matched');
+			VALUES (7, 'rbc', 'https://test.invalid/7', 'новость', 1, 'matched');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
 			VALUES ('C1', 'cfo', 1, 7, 0.5, '{}')`)
 	if err != nil {

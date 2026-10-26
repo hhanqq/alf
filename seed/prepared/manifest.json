@@ -1,0 +1,214 @@
+{
+  "captured_at": "2026-10-26T13:48:21.570625+00:00",
+  "contexts": [
+    {
+      "assessments": 15,
+      "company_id": "U_102920",
+      "insights": 1,
+      "news": 20,
+      "user_role": "ceo"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_102920",
+      "insights": 2,
+      "news": 20,
+      "user_role": "commercial_director"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_102920",
+      "insights": 0,
+      "news": 20,
+      "user_role": "hr_director"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_102920",
+      "insights": 10,
+      "news": 20,
+      "user_role": "logistics_head"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_2222",
+      "insights": 0,
+      "news": 20,
+      "user_role": "commercial_director"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_2222",
+      "insights": 0,
+      "news": 20,
+      "user_role": "foreign_trade_head"
+    },
+    {
+      "assessments": 2,
+      "company_id": "U_2222",
+      "insights": 7,
+      "news": 20,
+      "user_role": "owner"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_2222",
+      "insights": 0,
+      "news": 20,
+      "user_role": "procurement_head"
+    },
+    {
+      "assessments": 19,
+      "company_id": "U_26030",
+      "insights": 0,
+      "news": 20,
+      "user_role": "cfo"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_26030",
+      "insights": 0,
+      "news": 20,
+      "user_role": "foreign_trade_head"
+    },
+    {
+      "assessments": 15,
+      "company_id": "U_26030",
+      "insights": 1,
+      "news": 20,
+      "user_role": "procurement_head"
+    },
+    {
+      "assessments": 19,
+      "company_id": "U_26030",
+      "insights": 2,
+      "news": 20,
+      "user_role": "treasurer"
+    },
+    {
+      "assessments": 6,
+      "company_id": "U_3263",
+      "insights": 0,
+      "news": 20,
+      "user_role": "cfo"
+    },
+    {
+      "assessments": 8,
+      "company_id": "U_3263",
+      "insights": 2,
+      "news": 20,
+      "user_role": "hr_director"
+    },
+    {
+      "assessments": 0,
+      "company_id": "U_3263",
+      "insights": 0,
+      "news": 20,
+      "user_role": "logistics_head"
+    },
+    {
+      "assessments": 7,
+      "company_id": "U_3263",
+      "insights": 1,
+      "news": 20,
+      "user_role": "owner"
+    },
+    {
+      "assessments": 15,
+      "company_id": "U_9250",
+      "insights": 1,
+      "news": 20,
+      "user_role": "ceo"
+    },
+    {
+      "assessments": 14,
+      "company_id": "U_9250",
+      "insights": 2,
+      "news": 20,
+      "user_role": "cfo"
+    },
+    {
+      "assessments": 17,
+      "company_id": "U_9250",
+      "insights": 5,
+      "news": 20,
+      "user_role": "chief_accountant"
+    },
+    {
+      "assessments": 16,
+      "company_id": "U_9250",
+      "insights": 2,
+      "news": 20,
+      "user_role": "procurement_head"
+    }
+  ],
+  "counts": {
+    "analytics_chunks": 217,
+    "analytics_docs": 9,
+    "bank_forecasts": 17,
+    "feed_items": 400,
+    "impact_assessments": 153,
+    "insights": 36,
+    "market_data": 348,
+    "news": 129,
+    "news_card_previews": 4,
+    "news_enrichment": 129,
+    "sources": 29,
+    "stories": 128
+  },
+  "excluded": [
+    "synthetic/demo/manual news",
+    "stub/mock/fallback model output",
+    "users/passwords/sessions",
+    "private chats/conversations/collections",
+    "agent runs/steps/LLM logs/budgets",
+    "embeddings/vector indexes"
+  ],
+  "format": "alf-prepared-business-v1",
+  "limitations": [
+    "A dated fallback dataset, not a live news feed or a new verification of past model output.",
+    "Some roles have no prepared full analysis; no role or profile hash was reassigned.",
+    "Source snapshots describe saved material at export time; historical model inputs and private agent traces are not exported.",
+    "Partial, inaccessible or restricted source content remains explicitly labelled as such."
+  ],
+  "market_dates": {
+    "from": "2026-06-26",
+    "to": "2026-10-26"
+  },
+  "news_dates": {
+    "from": "2026-10-20T06:41:41+00:00",
+    "to": "2026-10-26T13:31:00+00:00"
+  },
+  "prerequisites": [
+    {
+      "path": "seed/analytics.json",
+      "sha256": "aff1f54e8acc53b24995e37e0a96475426b32950599a610502d5ef52efcfba04"
+    },
+    {
+      "path": "data/analytics/chunks.json",
+      "sha256": "4f409f311844e31b4abb10eda8e48a3c3166def6af771a77a36533f3bfbf0c19"
+    },
+    {
+      "path": "data/df_Fid_Uid_link_hack.csv.gz",
+      "sha256": "80559c74c8e776d2113b5360f996b707a574c67a22ed29a2d59d19e3352474b7"
+    },
+    {
+      "path": "data/df_Uid_data_hack.csv.gz",
+      "sha256": "5b57d5847af7f03f8362fa223dcb3f88142ff6264fac7771b0d04e81e04c366b"
+    },
+    {
+      "path": "data/df_Uid_payment_hack.csv.gz",
+      "sha256": "514e95083377ef32443049e42f90eba55183f121895fc87608e7e72f7a9064b5"
+    }
+  ],
+  "provenance": [
+    "Public RSS/web publications saved by the application; original URLs and content completeness retained.",
+    "Previously completed real-model analyses and current-profile preliminary assessments; no new model calls.",
+    "Bank analytics from bundled case documents and OCR; official CBR market data already stored locally.",
+    "Case company/profile facts come only from existing importer/profiler, checked by profile_hash."
+  ],
+  "snapshot_bytes": 2491933,
+  "snapshot_file": "snapshot.json",
+  "snapshot_sha256": "7f75606253617d925b24a57d55623e75684d1854fe6eefb65ccdd6718b1190bd",
+  "source_snapshots": 449
+}

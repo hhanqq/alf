@@ -33,7 +33,7 @@ import (
 
 type Config struct {
 	ContentFetch    *websearch.Fetcher // selected article retrieval, independent of search availability
-	IgnoreStubCache bool               // при настоящем ML старые rules-stub разборы не считаются готовыми
+	IgnoreStubCache bool               // legacy compatibility field; production always rejects test model caches
 	Secret          string             // подпись cookie и токенов запусков
 	ToolsBaseURL    string             // адрес Tool API, по которому ML обращается к backend
 	Web             websearch.Web      // нулевое значение — поиск только по корпусу
@@ -56,6 +56,7 @@ type Server struct {
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
+	cfg.IgnoreStubCache = true
 	bg, stop := context.WithCancel(context.Background())
 	return &Server{cfg: cfg, db: db, ml: ml, web: web, log: log, bg: bg, stopBg: stop}
 }
@@ -104,7 +105,11 @@ func (s *Server) Handler() http.Handler {
 				writeJSON(w, map[string]string{"code": "session_context_changed", "error": "Компания, роль или пользователь изменились в другой вкладке. Обновите контекст."})
 				return
 			}
-			h(w, r, u)
+			if u.Mode == modeSaved && !savedModeAllows(r) {
+				modeUnavailable(w)
+				return
+			}
+			h(w, r.WithContext(context.WithValue(r.Context(), requestModeKey{}, u.Mode)), u)
 		}
 	}
 	user := func(h func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
@@ -117,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 		})
 	}
 	mux.HandleFunc("GET /api/me", session(s.me))
+	mux.HandleFunc("POST /api/session/mode", session(s.selectSessionMode))
 	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))
 	mux.HandleFunc("POST /api/session/role", session(s.selectSessionRole))
 	mux.HandleFunc("GET /api/session/companies", session(s.sessionCompanies))
@@ -125,6 +131,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/session/feed", user(s.sessionFeed))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
 	mux.HandleFunc("GET /api/runs", user(s.listRuns))
+	mux.HandleFunc("GET /api/notifications", user(s.notifications))
 	mux.HandleFunc("GET /api/backdrop", user(s.backdrop))
 	mux.HandleFunc("POST /api/home/prepare", user(s.prepareHome))
 	mux.HandleFunc("GET /api/home/preparation", user(s.homePreparationStatus))
@@ -150,6 +157,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/insights/{id}/feedback", user(s.feedback))
 	mux.HandleFunc("GET /api/market", user(s.market))
 	mux.HandleFunc("GET /api/analytics/docs", user(s.analyticsDocs))
+	mux.HandleFunc("GET /api/analytics/recommended", user(s.recommendedBankMaterial))
+	mux.HandleFunc("GET /api/analytics/docs/{id}", user(s.bankMaterialDetail))
+	mux.HandleFunc("POST /api/analytics/docs/{id}/chat", user(s.handleBankMaterialChat))
 	mux.HandleFunc("GET /api/sources", user(s.resolveSources))
 	mux.HandleFunc("GET /api/metrics", user(s.metrics))
 
@@ -176,6 +186,8 @@ type User struct {
 	RoleTitle    string       `json:"role_title"`
 	Roles        []RoleOption `json:"roles"`
 	RoleSelected bool         `json:"role_selected"`
+	Mode         string       `json:"mode"`
+	SavedAt      *time.Time   `json:"saved_at,omitempty"`
 	// Companies — сколько компаний доступно пользователю; больше одной — компания выбирается в сессии
 	// (GET /api/session/companies, POST /api/session/company).
 	Companies int    `json:"companies"`
@@ -252,6 +264,7 @@ func (s *Server) currentUser(r *http.Request) (User, error) {
 				return User{}, err
 			}
 		}
+		u.Mode, u.SavedAt = state.Mode, state.SavedAt
 		u.RoleSelected = state.Selected
 		if state.Selected {
 			if !u.allows(state.Role) {
@@ -290,6 +303,7 @@ func (s *Server) userByLogin(ctx context.Context, login, role string) (User, err
 	}
 	u.RoleTitle = roleTitle(u.Role)
 	u.RoleSelected = true
+	u.Mode = modeLive
 	if c, ok := demo.CompanyByID(u.CompanyID); ok {
 		u.Company = c.Title
 	}
@@ -330,6 +344,12 @@ func httpError(w http.ResponseWriter, status int, msg string) {
 
 // serverError логирует причину и не раскрывает её клиенту.
 func (s *Server) serverError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, errLegacyOutput) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusConflict)
+		writeJSON(w, map[string]string{"code": "legacy_unavailable", "error": legacyUnavailable})
+		return
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpError(w, http.StatusNotFound, "не найдено")
 		return
@@ -384,9 +404,11 @@ func logRequests(log *slog.Logger, next http.Handler) http.Handler {
 
 func matchesSessionContext(r *http.Request, u User) bool {
 	for name, expected := range map[string]string{
-		"X-Alfa-Company": u.CompanyID,
-		"X-Alfa-Role":    u.Role,
-		"X-Alfa-User":    strconv.FormatInt(u.ID, 10),
+		"X-Alfa-Company":  u.CompanyID,
+		"X-Alfa-Role":     u.Role,
+		"X-Alfa-User":     strconv.FormatInt(u.ID, 10),
+		"X-Alfa-Mode":     u.Mode,
+		"X-Alfa-Saved-At": savedAtHeader(u),
 	} {
 		if values := r.Header.Values(name); len(values) > 0 && (len(values) != 1 || values[0] != expected) {
 			return false
