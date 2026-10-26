@@ -96,7 +96,7 @@ func TestResearchPublicCandidatesSelectionAndEvidence(t *testing.T) {
 				t.Error("private or demo entered public corpus")
 			}
 		}
-		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Ambiguous: true, Matches: []mlapi.ResearchMatch{
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Ambiguous: true, Matches: []mlapi.ResearchMatch{
 			{NewsID: private.NewsID, StoryID: private.StoryID, Score: .99}, {NewsID: demo.news, StoryID: demo.story, Score: .98},
 			{NewsID: 999999, StoryID: 999999, Score: .97}, {NewsID: first.news, StoryID: related.story, Score: .96},
 			{NewsID: first.news, StoryID: first.story, Score: .9}, {NewsID: first.news, StoryID: first.story, Score: .8},
@@ -197,7 +197,7 @@ func TestResearchNotFoundAndRetry(t *testing.T) {
 			http.Error(w, "test error", 503)
 			return
 		}
-		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{}, Ambiguous: false})
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{}, Ambiguous: false})
 	}))
 	defer ml.Close()
 	f.srv.ml = mlapi.NewClient(ml.URL)
@@ -242,7 +242,7 @@ func TestResearchWeakCandidateAndRemovedPrimaryNeedConfirmation(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: test.matches, Ambiguous: test.ambiguous})
+				json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Matches: test.matches, Ambiguous: test.ambiguous})
 			}))
 			defer ml.Close()
 			f.srv.ml = mlapi.NewClient(ml.URL)
@@ -333,7 +333,7 @@ func researchMLServer(t *testing.T, match mlapi.ResearchMatch, calls *atomic.Int
 				return
 			}
 		}
-		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{match}}) //nolint:errcheck
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{match}}) //nolint:errcheck
 	}))
 	t.Cleanup(srv.Close)
 	return srv

@@ -1,3 +1,5 @@
+import {useSession} from '../App';
+import {canGenerate,modeCacheKey} from '../runtime-mode';
 import {useEffect,useRef,useState} from 'react';
 import {api,type FeedItem,type PreparationView} from '../api';
 
@@ -6,15 +8,18 @@ type State={key:string;value?:PreparationView;error?:string;starting:boolean};
 
 /** Starts a bounded server job. Polling and cached insight updates never retry generation. */
 export function useHomePreparation(scope:string,feed:FeedItem[],attempt:number,onProgress:()=>Promise<void>|void) {
+    const {me}=useSession();
+    const live=canGenerate(me);
     const topId=feed[0]?.story_id;
     // Cache IDs change as preparation finishes; only a changed event set starts new work.
     const storyKey=[...new Set(feed.map(item=>item.story_id))].sort((a,b)=>a-b).join(',');
-    const key=`${scope}:${topId??''}:${storyKey}:${attempt}`;
+    const key=`${scope}:${modeCacheKey(me)}:${topId??''}:${storyKey}:${attempt}`;
     const lastAttempt=useRef(attempt);
     const onProgressRef=useRef(onProgress);
     onProgressRef.current=onProgress;
     const [state,setState]=useState<State>({key:'',starting:true});
     useEffect(()=>{
+        if(!live){setState({key,starting:false});return;}
         const retry=lastAttempt.current!==attempt;
         lastAttempt.current=attempt;
         const controller=new AbortController();
@@ -41,7 +46,7 @@ export function useHomePreparation(scope:string,feed:FeedItem[],attempt:number,o
         };
         void read(true);
         return()=>{controller.abort();window.clearTimeout(timer);};
-    },[key,topId,attempt]);
-    const current=state.key===key?state:{key,starting:true};
+    },[key,topId,attempt,live]);
+    const current=state.key===key?state:{key,starting:live};
     return {...current,preparing:!current.error&&(current.starting||current.value?.status==='preparing')};
 }

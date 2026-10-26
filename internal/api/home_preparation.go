@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -78,7 +79,7 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 	}
 	if req.StoryID > 0 {
 		var allowed bool
-		err = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM feed_items WHERE company_id=$1 AND user_role=$2 AND story_id=$3)`, u.CompanyID, u.Role, req.StoryID).Scan(&allowed)
+		err = s.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM feed_items f JOIN news n ON n.id=f.news_id WHERE company_id=$1 AND user_role=$2 AND f.story_id=$3 AND `+production.NewsSQL("n")+`)`, u.CompanyID, u.Role, req.StoryID).Scan(&allowed)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -94,7 +95,7 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
   FROM feed_items f JOIN news n ON n.id=f.news_id
   WHERE f.company_id=$1 AND f.user_role=$2 AND n.published_at<=now()
    AND (f.story_id=$3 OR n.published_at>now()-interval '24 hours')
-   AND n.source_id<>'demo' AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)
+   AND `+production.NewsSQL("n")+` AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)
   ORDER BY (f.story_id=$3) DESC,n.published_at DESC`, u.CompanyID, u.Role, req.StoryID)
 	if err != nil {
 		s.serverError(w, r, err)

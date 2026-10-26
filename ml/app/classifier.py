@@ -254,7 +254,7 @@ class Classifier:
         self.body_chars = body_chars
 
     async def classify(self, news: dict) -> dict:
-        """Разметка новости.
+        """Only an actual model response may classify a publication.
 
         Обе модели недоступны (сеть, таймаут, 429, 5xx) — LLMUnavailable, нет ключа или исчерпан лимит —
         ClassifyUnavailable: /v1/rank ответит 503, backend вернёт пачку в очередь без списания попытки, и новость
@@ -282,6 +282,8 @@ class Classifier:
             try:
                 raw, usage = await self.llm.chat_json(model, system, prompt, max_tokens=max_tokens, schema=schema)
                 self.budget.add(usage)
+                if not isinstance(raw, dict) or type(raw.get("relevant")) is not bool:
+                    raise LLMError("Ответ разметки должен содержать relevant: bool")
                 return raw, model, False
             except BudgetExceeded as err:
                 self._spend(err)
@@ -298,9 +300,9 @@ class Classifier:
                 log.warning("news %s with %s: %s", news.get("id"), model, err)
             except BudgetStorageError:
                 raise  # ошибки учёта нельзя превращать в платный повтор запасной моделью
-            except Exception:  # неожиданный ответ шлюза не должен ронять всю пачку
+            except Exception:  # попробуем настоящую запасную модель, но не подменяем ответ правилами
                 log.exception("news %s with %s", news.get("id"), model)
-            unavailable = None  # модель ответила, но ответ не разобрать — дело в новости, а не в шлюзе
+            unavailable = None  # ни один некорректный ответ не считается успешной разметкой
         if unavailable is not None:
             raise unavailable
         return None, "", False

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -45,6 +46,10 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		return
 	}
 
+	if err = s.requireProductionNews(ctx, newsID, u); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Accel-Buffering", "no")
@@ -67,7 +72,7 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		}
 		requireContent := s.cfg.ContentFetch != nil || s.cfg.Web.Fetch != nil
 		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
-			AND company_id = $5 AND (NOT $4::boolean OR model <> 'rules-stub')
+			AND company_id = $5 AND ($4::boolean AND `+production.ModelSQL("model")+`)
 			AND (coalesce(cardinality($8::text[]), 0) = 0 OR prompt_version = ANY($8::text[]))
 			AND (NOT $7::boolean OR (news_content_hash=$6 AND NOT EXISTS(SELECT 1 FROM news WHERE id=$9 AND content_scope<>'full' AND content_retry_after<=now())))
 			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache, u.CompanyID, hash, requireContent,
@@ -120,6 +125,10 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 		return
 	}
 
+	if !production.ModelAllowed(ins.Model) {
+		fail(runID, errLegacyOutput, legacyUnavailable)
+		return
+	}
 	// Разбор уже оплачен: проверку и сохранение доводим до конца, даже если api останавливается.
 	saveCtx, cancelSave := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancelSave()
@@ -376,10 +385,19 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
 		LEFT JOIN feed_items f ON f.company_id = i.company_id AND f.user_role = i.user_role AND f.story_id = i.story_id
 		LEFT JOIN manual_events m ON m.story_id=i.story_id
-		WHERE i.id = $1 AND i.company_id = $2 AND i.user_role = $4 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
+		WHERE i.id = $1 AND i.company_id = $2 AND i.user_role = $4 `+savedCreatedSQL("i", u)+` AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
 		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &validation, &runID, &newsID, &v.Feedback)
 	if err != nil {
 		s.serverError(w, r, err)
+		return
+	}
+	var storedModel string
+	if err = s.db.QueryRow(ctx, `SELECT model FROM insights WHERE id=$1`, id).Scan(&storedModel); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if !production.ModelAllowed(storedModel) || unsafeStoredPayload(payload) {
+		s.serverError(w, r, errLegacyOutput)
 		return
 	}
 	if err := json.Unmarshal(payload, &v.Insight); err != nil {
@@ -406,6 +424,14 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 	if v.Sources, err = s.resolve(ctx, refs, f, u.Role); err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	for _, ref := range refs {
+		if strings.HasPrefix(ref, "news:") {
+			if _, ok := v.Sources[ref]; !ok {
+				s.serverError(w, r, errLegacyOutput)
+				return
+			}
+		}
 	}
 
 	v.Trace = []traceStep{}
@@ -488,6 +514,13 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 	if err != nil {
 		return chatResult{}, err
 	}
+	var storedModel string
+	if err = s.db.QueryRow(ctx, `SELECT model FROM insights WHERE id=$1`, insightID).Scan(&storedModel); err != nil {
+		return chatResult{}, err
+	}
+	if !production.ModelAllowed(storedModel) || unsafeStoredPayload(payload) {
+		return chatResult{}, errLegacyOutput
+	}
 	json.Unmarshal(payload, &ins) //nolint:errcheck
 	if newsID == 0 {
 		err = s.db.QueryRow(ctx, `SELECT n.id FROM news n LEFT JOIN manual_events m ON m.news_id=n.id
@@ -497,6 +530,9 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 		if err != nil {
 			return chatResult{}, err
 		}
+	}
+	if err = s.requireProductionNews(ctx, newsID, u); err != nil {
+		return chatResult{}, err
 	}
 	var res chatResult
 	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, user_role, story_id, news_id, kind)
@@ -509,6 +545,9 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 		Question: question, History: history,
 		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(res.RunID)},
 	})
+	if err == nil && !production.ModelAllowed(resp.Model) {
+		err = errLegacyOutput
+	}
 	s.finishRun(res.RunID, err)
 	if err != nil {
 		s.log.Error("chat", "run", res.RunID, "err", err)
@@ -657,7 +696,7 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features,
 		case "market":
 			src.Kind = "market"
 			var date string
-			err = s.db.QueryRow(ctx, `SELECT date::text, value::float8 FROM market_data WHERE indicator = $1 ORDER BY date DESC LIMIT 1`, id).
+			err = s.db.QueryRow(ctx, `SELECT date::text, value::float8 FROM market_data WHERE indicator = $1 AND source='cbr' ORDER BY date DESC LIMIT 1`, id).
 				Scan(&date, &src.Value)
 			src.Title = "Банк России: " + marketTitle(id)
 			src.Date = date

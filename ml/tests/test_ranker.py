@@ -423,3 +423,23 @@ def test_story_candidates_within_window_both_ways():
     run(idx.add(2, 2, now - timedelta(hours=40), v, "ранняя"))
     got = run(idx.candidates(3, now - timedelta(hours=100), v, 0.5, 3))
     assert [c.id for c in got] == [2]  # 60 ч позже — в окне; 99 ч позже — нет
+
+
+@pytest.mark.parametrize("marker", ["rules-fallback", "rules-stub", "mock", "demo", "prefilter", "provider/legacy-mocked-model", "provider/prefilter-v1"])
+def test_rescore_rejects_legacy_template_enrichment_before_external_work(marker):
+    llm = FakeLLM()
+    ranker, embedder, budget = make(llm)
+    item = cached_rate_news()
+    item["enrichment"]["model"] = marker
+    with pytest.raises(LLMUnavailable, match="Сохранённая разметка"):
+        run(ranker.rank({"profiles": [PROFILE], "news": [item]}))
+    assert llm.calls == 0 and embedder.texts == [] and budget.calls == 0
+
+
+def test_rescore_rejects_legacy_prompt_version_with_real_model_name():
+    ranker, embedder, budget = make(FakeLLM())
+    item = cached_rate_news()
+    item["enrichment"].update(model="provider/real-model", prompt_version="rules-v1:llm_error")
+    with pytest.raises(LLMUnavailable, match="Сохранённая разметка"):
+        run(ranker.rank({"profiles": [PROFILE], "news": [item]}))
+    assert embedder.texts == [] and budget.calls == 0

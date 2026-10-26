@@ -77,6 +77,14 @@ services:
       importer:
         condition: service_completed_successfully
 
+  # Сохранённые реальные материалы: без ключа/ML, только в пустую предметную БД.
+  prepareddata:
+    <<: *go
+    command: ["/app/prepareddata", "-manifest", "/app/seed/prepared/manifest.json"]
+    depends_on:
+      profiler:
+        condition: service_completed_successfully
+
   # Аналитика Альфа-Банка: каталог, прогнозы, тезисы; распознанный текст от ML — data/analytics/chunks.json.
   analytics:
     <<: *go
@@ -84,13 +92,17 @@ services:
     volumes:
       - ./data:/data:ro
     depends_on:
+      prepareddata:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
 
   collector:
     <<: *go
-    command: ["/app/collector", "-demo", "/app/seed/demo_news.json"]
+    command: ["/app/collector"]
     depends_on:
+      prepareddata:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
     restart: unless-stopped
@@ -152,6 +164,8 @@ services:
     <<: *go
     command: ["/app/pipeline"]
     depends_on:
+      prepareddata:
+        condition: service_completed_successfully
       profiler:
         condition: service_completed_successfully
       ml:
@@ -187,6 +201,10 @@ services:
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
+      analytics:
+        condition: service_completed_successfully
+      prepareddata:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
       searxng:

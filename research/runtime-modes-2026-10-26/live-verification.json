@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "errors": [],
+  "startedAt": "2026-10-26T14:22:46.783Z",
+  "me": {
+    "company_id": "U_9250",
+    "role": "ceo",
+    "mode": "saved"
+  },
+  "realFeed": {
+    "count": 50,
+    "ready": 1,
+    "noSynthetic": true
+  },
+  "savedForbiddenPaths": [
+    "/api/home/prepare",
+    "/api/stories/1140/insight",
+    "/api/news/research"
+  ],
+  "uiMutations": [],
+  "agentRunsBefore": 114,
+  "agentRunsAfter": 114,
+  "modeSwitch": true,
+  "finishedAt": "2026-10-26T14:22:50.892Z"
+}

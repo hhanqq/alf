@@ -1,0 +1,113 @@
+{
+  "verified_at": "2026-10-26T14:28:48.519806+00:00",
+  "status": "passed_targeted_and_live",
+  "requirements": "requirements.md",
+  "prepared": {
+    "news": 129,
+    "insights": 36,
+    "assessments": 153,
+    "contexts": 20,
+    "contexts_with_full_insight": 12,
+    "snapshot_bytes": 2491933,
+    "captured_at": "2026-10-26T13:48:21.570625+00:00",
+    "tests": "prepared-verification.json",
+    "runtime_image_check": "passed with --network none, without DB and ML"
+  },
+  "ui": {
+    "passed": true,
+    "cases": [
+      {
+        "startupTwoChoices": true,
+        "savedDefault": true,
+        "noFakeBalances": true,
+        "savedRssImmediate": true,
+        "readyAnalysisReadable": true,
+        "newQuestionDisabled": true,
+        "savedZeroGenerationRequests": true
+      },
+      {
+        "uncachedEventHonest": true,
+        "noSilentGeneration": true
+      },
+      {
+        "modeSwitchPersistsOnServer": true
+      },
+      {
+        "modeAfterReload": true
+      }
+    ],
+    "errors": []
+  },
+  "live": {
+    "passed": true,
+    "errors": [],
+    "startedAt": "2026-10-26T14:22:46.783Z",
+    "me": {
+      "company_id": "U_9250",
+      "role": "ceo",
+      "mode": "saved"
+    },
+    "realFeed": {
+      "count": 50,
+      "ready": 1,
+      "noSynthetic": true
+    },
+    "savedForbiddenPaths": [
+      "/api/home/prepare",
+      "/api/stories/1140/insight",
+      "/api/news/research"
+    ],
+    "uiMutations": [],
+    "agentRunsBefore": 114,
+    "agentRunsAfter": 114,
+    "modeSwitch": true,
+    "finishedAt": "2026-10-26T14:22:50.892Z"
+  },
+  "builds": {
+    "canonical_web_types_vite": "passed",
+    "main_web_types_vite": "passed before last external bank/notification frontend refinements; external owners confirmed their final targeted builds",
+    "ui_kit_types": "passed",
+    "storybook_build": "passed"
+  },
+  "backend": {
+    "report": "../startup-modes-2026-10-26/backend-verification.json",
+    "targeted_both_copies": "passed",
+    "python_focused": 52,
+    "pipeline_full": "passed43.052s",
+    "notifications_focused_both": "passed"
+  },
+  "deployment": {
+    "url": "http://localhost:8080",
+    "updated": [
+      "api",
+      "ml",
+      "collector",
+      "pipeline",
+      "canonical web/dist"
+    ],
+    "healthy": true,
+    "new_migrations": false,
+    "main_schema": 26,
+    "runtime_schema": 22,
+    "live_data_imported_or_deleted": false,
+    "push": false,
+    "final_assets": [
+      "/assets/index-hTtkMznd.js",
+      "/assets/index-ay1-zaHO.css"
+    ],
+    "parallel_bank_card_refinement": "owner confirmed types/build and source disclosure on live8080"
+  },
+  "limitations": [
+    "Prepared full reports exist for12 of20company-role contexts; other contexts show real news and a clear missing-analysis state.",
+    "Signed cutoff filters new data, but does not freeze existing relevance scores.",
+    "No fresh paid LLM query was sent for this acceptance test; live provider failures are tested as explicit errors.",
+    "A broad API run encountered historical synthetic fixtures and timeout; targeted production/mode/notification checks passed after fixture fixes.",
+    "Bank balances/payment integrations remain unavailable; invented balances and counters removed.",
+    "Test accounts, anonymized case profiles and Storybook/testfixtures remain intentionally."
+  ],
+  "test_environment_cleanup": "temporary keeper/database/network removed; runtime and host cache retained",
+  "secret_scan": {
+    "credential_matches": 0,
+    "false_positive_review": "Two substring matches in public gkgz.ru article URL slugs; not token boundaries, credentials or query parameters. Original sources preserved."
+  }
+}

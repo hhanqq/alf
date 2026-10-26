@@ -2,15 +2,17 @@ import {FormEvent,useState} from 'react';
 import {Button} from '@alfalab/core-components/button';
 import {Input} from '@alfalab/core-components/input';
 import {Brand} from '../App';
+import {ModeOptions,type WorkspaceMode} from '../components/ModeSelection';
 import '../login-company.css';
 
-export function Login({onLogin,notice}:{notice?:string;onLogin:(login:string,password:string)=>Promise<void>}) {
+export function Login({onLogin,notice}:{notice?:string;onLogin:(login:string,password:string,mode:WorkspaceMode)=>Promise<void>}) {
+    const [mode,setMode]=useState<WorkspaceMode>('saved');
     const [login,setLogin]=useState('alfa-demo'),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
-    async function submit(event:FormEvent){event.preventDefault();if(!login.trim()||!password){setError('Введите логин и пароль');return}setBusy(true);setError(null);try{await onLogin(login.trim(),password)}catch(err){setError((err as Error).message);setBusy(false)}}
+    async function submit(event:FormEvent){event.preventDefault();if(!login.trim()||!password){setError('Введите логин и пароль');return}setBusy(true);setError(null);try{await onLogin(login.trim(),password,mode)}catch(err){setError((err as Error).message);setBusy(false)}}
     return <div className='login'><div className='login-box'>
         <Brand/>
         <div className='login-grid company-login-grid'>
-            <section className='login-hero company-login-hero' aria-label='О сервисе'><div><span>Альфа-Бизнес</span><h2>Ваш бизнес.<br/>Всё важное — рядом.</h2><p>Интернет-банк и персональная новостная аналитика для ваших компаний.</p></div></section>
+            <section className='login-hero company-login-hero' aria-label='Выбор режима'><div><h2>Как открыть кабинет?</h2><p>Выберите готовые данные или работу со свежими публикациями.</p><ModeOptions value={mode} onSelect={setMode} disabled={busy}/></div></section>
             <section className='card company-login-form'><h1>Вход в интернет-банк</h1>{notice&&<p className='login-session-notice' role='status'>{notice}</p>}
                 <form onSubmit={submit} noValidate aria-busy={busy}>
                     <Input block size={56} label='Логин' value={login} autoComplete='username' disabled={busy} onChange={(_,data)=>{setLogin(data.value);setError(null)}}/>

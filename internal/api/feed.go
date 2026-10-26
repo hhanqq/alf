@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -59,9 +60,15 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Login    string `json:"login"`
 		Password string `json:"password"`
+		Mode     string `json:"mode"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
 		httpError(w, http.StatusBadRequest, "неверный запрос")
+		return
+	}
+	mode, validMode := sessionMode(req.Mode)
+	if !validMode {
+		httpError(w, 400, "Выберите доступный режим")
 		return
 	}
 	var hash *string
@@ -87,6 +94,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if c, ok := demo.CompanyByID(u.CompanyID); (ok && c.Login == u.Login) || u.Companies > 1 || u.Login == demo.BankLogin {
 		u.RoleSelected = false
 	}
+	setUserMode(&u, mode)
 	s.setSession(w, u)
 	writeJSON(w, u)
 }
@@ -181,10 +189,10 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
 			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
 			e.factors, coalesce(e.event_type, ''),
-			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id), m.story_id IS NOT NULL,
+			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id AND `+production.NewsSQL("x")+`), m.story_id IS NOT NULL,
 			(SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = f.company_id
 			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
-			 AND (NOT $4::boolean OR i.model <> 'rules-stub')`+s.insightContentSQL("n")+` AND `+insightVersionSQL("6")+`
+			 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+savedCreatedSQL("i", u)+` AND `+insightVersionSQL("6")+`
 			 ORDER BY i.id DESC LIMIT 1),
 			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
 			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
@@ -194,9 +202,9 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 		JOIN news_enrichment e ON e.news_id = n.id
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
-			AND n.source_id <> 'demo' AND coalesce(n.published_at, n.fetched_at) <= now()
- AND ($5::bigint=0 OR f.story_id=$5)
-		ORDER BY f.score + CASE
+			AND `+production.NewsSQL("n")+` AND coalesce(n.published_at, n.fetched_at) <= now()
+ AND ($5::bigint=0 OR f.story_id=$5) `+savedNewsSQL("n", u)+savedCreatedSQL("f", u)+`
+		ORDER BY `+savedReadyOrder(u)+` f.score + CASE
 			WHEN $2='chief_accountant' AND (e.factors[1]='tax_regulation' OR e.event_type IN ('tax','regulation')) THEN 0.15
 			WHEN $2='treasurer' AND (e.factors[1] IN ('key_rate','fx','finance') OR e.event_type IN ('monetary_policy','fx','markets')) THEN 0.15
 			WHEN $2='cfo' AND (e.factors[1] IN ('key_rate','fx','tax_regulation','inflation','finance') OR e.event_type IN ('monetary_policy','fx','tax','markets')) THEN 0.15
@@ -251,7 +259,7 @@ func (s *Server) story(w http.ResponseWriter, r *http.Request, u User) {
 		SELECT n.id, n.title, coalesce(n.summary, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END, coalesce(n.published_at, n.fetched_at)
 		FROM news n JOIN sources src ON src.id = n.source_id
 		LEFT JOIN manual_events m ON m.story_id=n.story_id
-		WHERE n.story_id = $1 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3)) ORDER BY n.published_at`, id, u.CompanyID, u.Role)
+		WHERE n.story_id = $1 AND `+production.NewsSQL("n")+` `+savedNewsSQL("n", u)+` AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3)) ORDER BY n.published_at`, id, u.CompanyID, u.Role)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

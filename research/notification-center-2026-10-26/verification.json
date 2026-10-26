@@ -1,0 +1,42 @@
+{
+  "status": "passed",
+  "verified_at": "2026-10-26T14:38:57.312348+00:00",
+  "frontend_tests": 10,
+  "typecheck": "both passed",
+  "browser_widths": [
+    1280,
+    390,
+    320
+  ],
+  "browser_checks": [
+    "click without navigation",
+    "unread filter and persisted read marks",
+    "Escape focus return",
+    "new completion becomes unread",
+    "report prepare -> leave -> notification -> reload restores dates/composition/PDF",
+    "missing report explained",
+    "25 notifications with accessible list end",
+    "empty/error/retry"
+  ],
+  "backend": {
+    "command": "go test -p2 ./internal/api -run TestSessionMode|TestProductionGuard|TestNotifications|TestIgnoreStubCache -count=1",
+    "main_seconds": 0.772,
+    "canonical_seconds": 0.813,
+    "scope": "focused only; full API not claimed",
+    "proof": "../startup-modes-2026-10-26/backend-verification.json"
+  },
+  "live": {
+    "url": "http://localhost:8080/",
+    "ready_stories": [
+      4,
+      158
+    ],
+    "load_error": false,
+    "new_models_for_notification_test": 0,
+    "screenshot": "panel-live.png"
+  },
+  "limitations": [
+    "Read marks are browser-local",
+    "Up to3 report snapshots per current tab/sessionStorage, memory fallback if unavailable"
+  ]
+}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -22,6 +23,7 @@ import (
 
 // run — запуск агента, к которому привязан токен Tool API.
 type run struct {
+	Mode      string
 	ID        int64
 	CompanyID string
 	Role      string
@@ -222,7 +224,7 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		FROM news n JOIN sources src ON src.id = n.source_id
 		LEFT JOIN news_enrichment e ON e.news_id = n.id
 		LEFT JOIN manual_events m ON m.news_id=n.id
-		WHERE n.id = $1 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, id, actor.CompanyID, actor.Role).
+		WHERE n.id = $1 AND `+production.NewsSQL("n")+` AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, id, actor.CompanyID, actor.Role).
 		Scan(&n.ID, &n.Title, &n.Summary, &n.Body, &n.Source, &n.URL, &n.PublishedAt,
 			&relevant, &event, &e.Factors, &e.OkvedSections, &divisions, &e.Countries, &e.Currencies,
 			&e.Commodities, &entities, &facts, &imp, &model, &isManual, &e.Markets, &e.Impact, &e.EffectiveDate,
@@ -255,7 +257,9 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		if model != nil {
 			e.Model = *model
 		}
-		n.Enrichment = &e
+		if production.ModelAllowed(e.Model) {
+			n.Enrichment = &e
+		}
 	}
 	return n, nil
 }
@@ -312,7 +316,7 @@ func (s *Server) toolCounterparties(r *http.Request, rn run) (any, error) {
 // ML перестраивает индекс, только если она изменилась.
 func (s *Server) toolAnalyticsCorpus(r *http.Request, _ run) (any, error) {
 	rows, err := s.db.Query(r.Context(), `
-		SELECT c.id, d.id, d.title, d.factors, d.published_on::text, d.stale, c.page, c.kind, c.content
+		SELECT c.id, d.id, d.title, d.factors, d.published_on::text, d.stale, c.page, c.kind, c.origin, c.content
 		FROM analytics_chunks c JOIN analytics_docs d ON d.id = c.doc_id
 		ORDER BY c.id`)
 	if err != nil {
@@ -323,7 +327,7 @@ func (s *Server) toolAnalyticsCorpus(r *http.Request, _ run) (any, error) {
 			c  mlapi.ToolChunk
 			id int64
 		)
-		err := row.Scan(&id, &c.DocID, &c.DocTitle, &c.DocFactors, &c.PublishedOn, &c.Stale, &c.Page, &c.Kind, &c.Content)
+		err := row.Scan(&id, &c.DocID, &c.DocTitle, &c.DocFactors, &c.PublishedOn, &c.Stale, &c.Page, &c.Kind, &c.Origin, &c.Content)
 		c.Ref = fmt.Sprintf("chunk:%d", id)
 		return c, err
 	})
@@ -360,7 +364,7 @@ func (s *Server) marketData(ctx context.Context, indicator string, days int) (ml
 	m := mlapi.ToolMarket{Ref: "market:" + indicator, Indicator: indicator, Points: []mlapi.MarketPoint{}}
 	rows, err := s.db.Query(ctx, `
 		SELECT date::text, value::float8 FROM market_data
-		WHERE indicator = $1 AND date > current_date - $2::int ORDER BY date`, indicator, days)
+		WHERE indicator = $1 AND source='cbr' AND date > current_date - $2::int ORDER BY date`, indicator, days)
 	if err != nil {
 		return m, err
 	}

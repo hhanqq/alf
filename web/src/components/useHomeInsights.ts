@@ -1,9 +1,13 @@
+import {useSession} from '../App';
+import {modeCacheKey} from '../runtime-mode';
 import {useEffect,useMemo,useState} from 'react';
 import {api,type FeedItem,type InsightView} from '../api';
 import {inBackdropWindow} from './NewsBackdrop';
 
 /** Read cached analyses only. Bound parallelism; never generate analyses from Home. */
-export function useHomeInsights(feed:FeedItem[],now:Date,attempt:number,scope:string) {
+export function useHomeInsights(feed:FeedItem[],now:Date,attempt:number,baseScope:string) {
+    const {me}=useSession();
+    const scope=`${baseScope}:${modeCacheKey(me)}`;
     const ready=useMemo(()=>feed.filter(item=>item.insight_id),[feed]);
     const windowKey=ready.filter(item=>inBackdropWindow(item.published_at,now,item.is_manual)).map(item=>`${item.story_id}:${item.insight_id}`).join(',');
     const wanted=useMemo(()=>[...new Map([...ready.slice(0,4),...ready.filter(item=>inBackdropWindow(item.published_at,now,item.is_manual))].map(item=>[item.story_id,item])).values()],[ready,windowKey]);

@@ -145,7 +145,7 @@ func TestOldInsightChatRecoversNewsAndUsesFulltext(t *testing.T) {
 		if n.ContentScope != "full" {
 			t.Errorf("old chat did not hydrate: %+v", n)
 		}
-		json.NewEncoder(w).Encode(mlapi.ChatResponse{Answer: "Подробный ответ", Claims: []mlapi.Claim{{Kind: mlapi.KindFact, Text: "Банк России объявил о новых требованиях к проверке платежей.", Sources: []string{n.Ref}}}})
+		json.NewEncoder(w).Encode(mlapi.ChatResponse{Model: "test", Answer: "Подробный ответ", Claims: []mlapi.Claim{{Kind: mlapi.KindFact, Text: "Банк России объявил о новых требованиях к проверке платежей.", Sources: []string{n.Ref}}}})
 	}))
 	defer ml.Close()
 	f.srv.ml = mlapi.NewClient(ml.URL)

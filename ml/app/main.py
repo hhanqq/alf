@@ -89,7 +89,7 @@ async def lifespan(app: FastAPI):
     if app.state.c["qdrant"]:
         await setup_qdrant(app.state.c)
     if not settings.llm_api_key:
-        log.warning("LLM_API_KEY не задан: разметка правилами, разборы по шаблонам, чат без ответов по существу")
+        log.warning("LLM_API_KEY не задан: новая разметка и разборы недоступны; правила не подменяют ML")
     yield
 
 

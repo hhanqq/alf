@@ -23,6 +23,7 @@ import (
 
 	"alf/internal/mlapi"
 	"alf/internal/news"
+	"alf/internal/production"
 	"alf/internal/taxonomy"
 )
 
@@ -126,6 +127,9 @@ func (p *Pipeline) rank(ctx context.Context, items []item, profiles []mlapi.Rank
 	}
 	out := make(map[int64]mlapi.RankResult, len(resp.Results))
 	for _, r := range resp.Results {
+		if err := requireGenerativeResult(r); err != nil {
+			return nil, fmt.Errorf("rank news %d: %w", r.NewsID, err)
+		}
 		out[r.NewsID] = r
 	}
 	for _, it := range items {
@@ -140,14 +144,7 @@ func (p *Pipeline) rank(ctx context.Context, items []item, profiles []mlapi.Rank
 func (p *Pipeline) process(ctx context.Context, it item, res mlapi.RankResult, known map[string]bool, st *Stats) error {
 	switch res.Status {
 	case mlapi.RankPrefiltered:
-		if res.Enrichment.Model == "" {
-			res.Enrichment.Model = "prefilter"
-		}
-		if err := p.saveEnrichment(ctx, it.ID, res.Enrichment, false); err != nil {
-			return err
-		}
-		st.Prefiltered++
-		return nil
+		return errors.New("rank: heuristic prefiltered result is not an actual model classification")
 	case mlapi.RankIrrelevant:
 		if err := p.saveEnrichment(ctx, it.ID, res.Enrichment, false); err != nil {
 			return err
@@ -198,8 +195,8 @@ func (p *Pipeline) claim(ctx context.Context) ([]item, error) {
 		UPDATE news n SET claimed_at = now(), attempts = attempts + 1
 		FROM sources s
 		WHERE s.id = n.source_id AND n.id IN (
-			SELECT id FROM news
-			WHERE status = 'new' AND attempts < $2
+			SELECT candidate.id FROM news candidate
+			WHERE `+production.NewsSQL("candidate")+` AND status = 'new' AND attempts < $2
 				AND (claimed_at IS NULL OR claimed_at < now() - interval '5 minutes')
 			ORDER BY published_at DESC NULLS LAST
 			LIMIT $1 FOR UPDATE SKIP LOCKED)
@@ -251,6 +248,10 @@ type enrichmentWriter interface {
 }
 
 func saveEnrichmentWith(ctx context.Context, db enrichmentWriter, newsID int64, e mlapi.Enrichment, relevant bool) error {
+	if !production.ModelAllowed(e.Model) || !production.ModelAllowed(e.PromptVersion) {
+		return errors.New("refusing template or unattributed news enrichment")
+	}
+
 	entities, _ := json.Marshal(nonNil(e.Entities))
 	facts, _ := json.Marshal(nonNil(e.KeyFacts))
 	divisions := make([]int16, len(e.OkvedDivisions))
@@ -301,8 +302,8 @@ func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64, 
 	var storyID int64
 	if duplicateOf != 0 && duplicateOf != it.ID {
 		err := p.db.QueryRow(ctx, `
-			SELECT story_id FROM news
-			WHERE id = $1 AND story_id IS NOT NULL AND status = 'matched'
+			SELECT n.story_id FROM news n
+			WHERE `+production.NewsSQL("n")+` AND n.id = $1 AND story_id IS NOT NULL AND status = 'matched'
 				AND abs(extract(epoch FROM coalesce(published_at, fetched_at) - $2::timestamptz)) <= $3`,
 			duplicateOf, it.PublishedAt, p.cfg.StoryWindow.Seconds()).Scan(&storyID)
 		switch {
@@ -316,8 +317,8 @@ func (p *Pipeline) assignStory(ctx context.Context, it item, duplicateOf int64, 
 	if storyID == 0 && it.simhash != 0 && !(dedupChecked && duplicateOf == 0) {
 		// Запасной путь без векторов: почти одинаковые заголовки за последние двое суток.
 		rows, err := p.db.Query(ctx, `
-			SELECT story_id, title_simhash FROM news
-			WHERE story_id IS NOT NULL AND fetched_at > now() - interval '48 hours' AND title_simhash IS NOT NULL`)
+			SELECT n.story_id, n.title_simhash FROM news n
+			WHERE `+production.NewsSQL("n")+` AND n.story_id IS NOT NULL AND fetched_at > now() - interval '48 hours' AND title_simhash IS NOT NULL`)
 		if err != nil {
 			return 0, err
 		}
@@ -417,9 +418,9 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 		FROM news n
 		JOIN sources s ON s.id = n.source_id
 		JOIN news_enrichment e ON e.news_id = n.id
-		WHERE n.status = 'matched' AND n.story_id IN (
-			SELECT story_id FROM news
-			WHERE status = 'matched' AND story_id IS NOT NULL
+		WHERE `+production.NewsSQL("n")+` AND `+production.ModelSQL("e.model")+` AND `+production.ModelSQL("e.prompt_version")+` AND n.status = 'matched' AND n.story_id IN (
+			SELECT recent.story_id FROM news recent
+			WHERE `+production.NewsSQL("recent")+` AND status = 'matched' AND story_id IS NOT NULL
 				AND coalesce(published_at, fetched_at) > now() - $1::interval)
 		ORDER BY n.id`, since.String())
 	if err != nil {

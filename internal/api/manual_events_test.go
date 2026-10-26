@@ -165,7 +165,7 @@ func TestManualGenerationAndChat(t *testing.T) {
 			fmt.Fprintf(w, "event: insight\ndata: %s\n\n", payload)
 		case "/v1/chat":
 			chatCalls.Add(1)
-			json.NewEncoder(w).Encode(mlapi.ChatResponse{Answer: "Тестовый ответ по пользовательскому тексту.", Claims: []mlapi.Claim{{Text: "Проверьте действующие условия договора.", Kind: mlapi.KindModel, Sources: []string{fmt.Sprintf("news:%d", item.NewsID)}}}, SuggestedQuestions: []string{}})
+			json.NewEncoder(w).Encode(mlapi.ChatResponse{Model: "test", Answer: "Тестовый ответ по пользовательскому тексту.", Claims: []mlapi.Claim{{Text: "Проверьте действующие условия договора.", Kind: mlapi.KindModel, Sources: []string{fmt.Sprintf("news:%d", item.NewsID)}}}, SuggestedQuestions: []string{}})
 		default:
 			http.NotFound(w, r)
 		}
