@@ -42,11 +42,11 @@ export function getHomeBriefing({items,now,previousVisitAt,firstVisitToday}:{ite
     return {state:'today',count,text:count?`Сегодня в подборке — ${count} ${events(count)}`:'Сегодня новых событий в подборке нет',range:{kind:'today',startAt:today.getTime()-1,endAt:end}};
 }
 
-export function HomeGreeting({name,briefing,now=new Date(),updating=false,onRefresh}:{name?:string;briefing:HomeBriefing;now?:Date;updating?:boolean;onRefresh?:()=>void}) {
+export function HomeGreeting({name,briefing,now=new Date(),updating=false,onRefresh,showEmptyAction=true}:{showEmptyAction?:boolean;name?:string;briefing:HomeBriefing;now?:Date;updating?:boolean;onRefresh?:()=>void}) {
     return <header className='home-greeting'>
         <h2>{greeting(now)}{name?`, ${name}`:''}</h2>
         <div className='home-greeting-briefing'><h1 tabIndex={-1} aria-live='polite' aria-atomic='true'>{updating?'Обновляем подборку событий…':briefing.text}</h1>
-            {briefing.state==='empty'&&onRefresh?<ButtonDesktop className='home-greeting-action' view='outlined' shape='rounded' size={40} loading={updating} onClick={onRefresh}>Обновить</ButtonDesktop>:<ButtonDesktop className='home-greeting-action' view='outlined' shape='rounded' size={40} href={briefingHref(briefing)} disabled={updating} aria-label={briefing.count?'Посмотреть новые события':'Открыть всю подборку'}>{briefing.count?'Посмотреть':'Вся подборка'}</ButtonDesktop>}
+            {briefing.state==='empty'&&!showEmptyAction?null:briefing.state==='empty'&&onRefresh?<ButtonDesktop className='home-greeting-action' view='outlined' shape='rounded' size={40} loading={updating} onClick={onRefresh}>Обновить</ButtonDesktop>:<ButtonDesktop className='home-greeting-action' view='outlined' shape='rounded' size={40} href={briefingHref(briefing)} disabled={updating} aria-label={briefing.count?'Посмотреть новые события':'Открыть всю подборку'}>{briefing.count?'Посмотреть':'Вся подборка'}</ButtonDesktop>}
         </div>
     </header>;
 }

@@ -1,34 +1,29 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Notification } from '@alfalab/core-components/notification';
 import { Button } from '@alfalab/core-components/button';
 import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
-import { NavigationHomeMIcon } from '@alfalab/icons-glyph/NavigationHomeMIcon';
-import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
-import { NavigationChatMIcon } from '@alfalab/icons-glyph/NavigationChatMIcon';
-import { OfficeMIcon } from '@alfalab/icons-glyph/OfficeMIcon';
-import { ChartLineAscMIcon } from '@alfalab/icons-glyph/ChartLineAscMIcon';
 import { BurgerMIcon } from '@alfalab/icons-glyph/BurgerMIcon';
-import { CalendarLineMIcon } from '@alfalab/icons-glyph/CalendarLineMIcon';
 import { LogOutMIcon } from '@alfalab/icons-glyph/LogOutMIcon';
-import { DocumentCheckmarkMIcon } from '@alfalab/icons-glyph/DocumentCheckmarkMIcon';
-import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
-import { api, FeedItem, Profile, SESSION_EXPIRED_EVENT, UnauthorizedError, User } from './api';
+import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type SessionCompany } from './api';
 import { Login } from './pages/Login';
 import { Home } from './pages/Home';
 import { News } from './pages/News';
 import { CompanyProfile } from './pages/CompanyProfile';
 import { Metrics } from './pages/Metrics';
 import { AssistantPage } from './pages/Assistant';
+import {CollectionAssistantPage} from './pages/CollectionAssistant';
 import { ReportPage } from './pages/Report';
 import { CalendarPage, CalendarNotificationBell } from './pages/Calendar';
-import { CountBadge } from './components/CountBadge';
+import {AnalyticsNavigation,BankDemoPage,BankHome,BankSidebar,CompanySwitcher} from './components/BankShell';
+import {Portfolio} from './pages/Portfolio';
+import {routeAfterContextChange} from './context-routes';
 import { Welcome } from './components/Welcome';
 import {RoleSelection,RoleSwitcher,OnboardingProgress,type RoleChoice} from './components/RoleSelection';
 import {personalGreetingName} from './components/HomeGreeting';
 
 export interface Session {
-    me: User; profile: Profile; feed: FeedItem[];
+    me: User; profile: Profile; feed: FeedItem[]; feedUpdatedAt:number|null;
     reloadFeed: () => Promise<void>;
     notify: (title: string, text?: string) => void;
     savedIds: number[]; toggleSaved: (id: number) => void;
@@ -62,10 +57,16 @@ export function App() {
     const [me, setMe] = useState<User|null>(null);
     const [profile, setProfile] = useState<Profile|null>(null);
     const [feed, setFeed] = useState<FeedItem[]>([]);
+    const [feedUpdatedAt,setFeedUpdatedAt]=useState<number|null>(null);
     const [savedIds, setSavedIds] = useState<number[]>([]);
     const [error, setError] = useState<string|null>(null);
     const [note, setNote] = useState<{title:string;text?:string}|null>(null);
     const [menu, setMenu] = useState(false);
+    const [companies,setCompanies]=useState<SessionCompany[]>([]);
+    const [allCompanies,setAllCompanies]=useState(false);
+    const [companyPending,setCompanyPending]=useState(false);
+    const [companyRequest,setCompanyRequest]=useState<{page:string;title:string}|null>(null);
+    const closeCompanyRequest=useCallback(()=>setCompanyRequest(null),[]);
     const [welcome,setWelcome]=useState(false);
     const [sessionNotice,setSessionNotice]=useState('');
     const [roles,setRoles]=useState<RoleChoice[]>([]);
@@ -76,12 +77,13 @@ export function App() {
     const loadSequence=useRef(0);
     const returnAfterLogin=useRef<string|null>(null);
     const returnRole=useRef<string|null>(null);
+    const destinationAfterRole=useRef<string|null>(null);
     useEffect(() => {
         const expire = () => {
             if (state !== 'ready') return;
             returnAfterLogin.current = window.location.hash;
             returnRole.current=me?.role??null;loadSequence.current+=1;
-            setMe(null); setProfile(null); setFeed([]); setSavedIds([]); setNote(null);
+            setMe(null); setProfile(null); setFeed([]);setFeedUpdatedAt(null); setSavedIds([]); setNote(null);
             setWelcome(false); setError(null); setMenu(false);
             setSessionNotice('Сессия завершилась. Войдите снова, чтобы продолжить.');
             setState('login');
@@ -97,31 +99,60 @@ export function App() {
             const user = await api.me();
             if(sequence!==loadSequence.current)return;
             setLoadingLabel('Загружаем роли');
-            const [available,companies]=await Promise.all([api.sessionRoles(),api.companies().catch(()=>[])]);
+            const [available,permitted]=await Promise.all([api.sessionRoles(),api.sessionCompanies()]);
             if(sequence!==loadSequence.current)return;
-            setMe(user);setRoles(available.roles);setRoleCompany(companies.find(company=>company.id===user.company_id)?.title??user.company);setRoleError(null);
-            if(user.role_selected===false||!available.roles.some(role=>role.id===user.role)){setProfile(null);setFeed([]);setSavedIds([]);setState('roles');return}
+            setMe(user);setRoles(available.roles);setCompanies(permitted);setRoleCompany(permitted.find(company=>company.id===user.company_id)?.title??user.company);setRoleError(null);
+            let all=false;try{all=localStorage.getItem(`alfa-ui5:company-scope:${user.id}`)==='all';}catch{}
+            setAllCompanies(permitted.length>1&&(all||window.location.hash.startsWith('#/companies')));
+            if(user.role_selected===false||!available.roles.some(role=>role.id===user.role)){setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setState('roles');return}
             setLoadingLabel('Готовим вашу подборку');
             const [p, f] = await Promise.all([api.profile(), api.feed(100)]);
             if(sequence!==loadSequence.current)return;
-            setMe(user); setProfile(p); setFeed(f); setSavedIds(readSaved(user)); setState('ready');
+            setMe(user); setProfile(p); setFeed(f); setFeedUpdatedAt(Date.now()); setSavedIds(readSaved(user)); setState('ready');
         } catch (e) { if(sequence!==loadSequence.current)return;if (e instanceof UnauthorizedError) setState('login'); else setError((e as Error).message); }
     }, []);
     useEffect(() => { void load(); }, [load]);
+    useEffect(()=>{
+        if(state!=='ready'||companyPending||rolePending)return;
+        let checking=false,active=true,reloading=false;
+        const changed=()=>{if(!active||reloading)return;reloading=true;loadSequence.current+=1;setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(false);setMenu(false);setLoadingLabel('Обновляем контекст кабинета');setState('loading');window.location.hash=routeAfterContextChange(window.location.hash);setNote({title:'Контекст кабинета обновлён',text:'Компания или роль изменились в другой вкладке.'});void load();};
+        const check=async()=>{if(checking||document.visibilityState==='hidden')return;checking=true;try{const current=await api.me();if(active&&(current.id!==me?.id||current.company_id!==me?.company_id||current.role!==me?.role||current.role_selected!==me?.role_selected))changed();}catch{}finally{checking=false;}};
+        const visible=()=>{if(document.visibilityState==='visible')void check();};
+        window.addEventListener(SESSION_CONTEXT_CHANGED_EVENT,changed);window.addEventListener('focus',check);document.addEventListener('visibilitychange',visible);
+        return()=>{active=false;window.removeEventListener(SESSION_CONTEXT_CHANGED_EVENT,changed);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',visible);};
+    },[state,me?.id,me?.company_id,me?.role,me?.role_selected,companyPending,rolePending,load]);
     useEffect(() => { setMenu(false); }, [page, arg]);
-    const reloadFeed = useCallback(async () => setFeed(await api.feed(100)), []);
+    useEffect(()=>{if(page==='companies'){setAllCompanies(companies.length>1);return;}if(['','bank'].includes(page))return;setAllCompanies(false);if(me)try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}},[page,me?.id,companies.length]);
+    useEffect(()=>{if(!menu)return;const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setMenu(false);document.querySelector<HTMLButtonElement>('.u5-mobile-menu')?.focus();}};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[menu]);
+    const reloadFeed = useCallback(async () => {const sequence=loadSequence.current;const next=await api.feed(100);if(sequence===loadSequence.current){setFeed(next);setFeedUpdatedAt(Date.now());}}, []);
     const notify = useCallback((title:string,text?:string) => setNote({title,text}), []);
-    const logout = async () => { loadSequence.current+=1;await api.logout().catch(() => undefined);setRoles([]);setRolePending(null);setRoleError(null);setWelcome(false);returnAfterLogin.current=null;returnRole.current=null;setMe(null); setProfile(null); setFeed([]); setSavedIds([]); setNote(null); setState('login'); };
+    const logout = async () => { loadSequence.current+=1;await api.logout().catch(() => undefined);setRoles([]);setRolePending(null);setRoleError(null);setWelcome(false);returnAfterLogin.current=null;returnRole.current=null;destinationAfterRole.current=null;setMe(null); setProfile(null); setFeed([]);setFeedUpdatedAt(null); setSavedIds([]); setNote(null); setState('login'); };
     const selectRole=async(role:string)=>{
         if(rolePending)return;const initial=state==='roles';setRolePending(role);setRoleError(null);
         try{
             await api.selectRole(role);
-            const destination=initial&&returnRole.current===role?returnAfterLogin.current:null;
+            const destination=initial?(destinationAfterRole.current??(returnRole.current===role?returnAfterLogin.current:null)):null;
+            destinationAfterRole.current=null;
             returnAfterLogin.current=null;returnRole.current=null;
-            setMenu(false);setNote(null);setProfile(null);setFeed([]);setSavedIds([]);setWelcome(initial&&!destination);
-            setLoadingLabel('Готовим вашу подборку');setState('loading');window.location.hash=destination||'#/';await load();
+            setMenu(false);setNote(null);setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(initial&&!destination);
+            setLoadingLabel('Готовим вашу подборку');setState('loading');window.location.hash=destination||(initial?'#/':window.location.hash);await load();
         }catch(e){const message=(e as Error).message;if(initial)setRoleError(message);else notify('Не удалось сменить роль',message)}
         finally{setRolePending(null)}
+    };
+    const selectAllCompanies=()=>{if(!me||companies.length<2)return;try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'all');}catch{}setAllCompanies(true);setMenu(false);window.location.hash='#/companies';};
+    const selectCompany=async(id:string,destination?:string)=>{
+        if(companyPending||!me)return;
+        const target=destination??(companyRequest?`#/${companyRequest.page}`:routeAfterContextChange(window.location.hash));
+        setCompanyPending(true);setCompanyRequest(null);setMenu(false);setWelcome(false);setNote(null);loadSequence.current+=1;
+        setLoadingLabel('Меняем компанию');setState('loading');
+        try{
+            const previousRole=me.role;const updated=await api.switchCompany(id);
+            destinationAfterRole.current=updated.role_selected===false?target:null;
+            try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}
+            setAllCompanies(false);setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);window.location.hash=target;
+            await load();if(updated.role!==previousRole)notify('Компания изменена',`Подборка открыта для роли «${updated.role_title}».`);
+        }catch(e){notify('Не удалось сменить компанию',(e as Error).message);await load();}
+        finally{setCompanyPending(false);}
     };
     const toggleSaved = (id:number) => {
         if (!me || !feed.some(item => item.story_id === id)) return;
@@ -138,45 +169,44 @@ export function App() {
     if (welcome) return <Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>;
     const fresh = feed.filter(item => !item.insight_id).length;
     const isAssistant = page === 'assistant';
-    return <SessionContext.Provider value={{me,profile,feed,reloadFeed,notify,savedIds,toggleSaved}}>
-        <div className={`shell ab5-theme ${isAssistant?'shell--assistant':''} ${menu?'shell--menu-open':''}`}>
+    const isAnalytics=['analytics','companies','news','saved','assistant','report','profile','metrics','calendar'].includes(page);
+    const analyticsHref=allCompanies?'#/companies':'#/analytics';
+    const companyName=allCompanies?'Мои компании':companies.find(company=>company.id===me.company_id)?.title??me.company;
+    const routeParams=new URLSearchParams(query),rawCollectionId=Number(routeParams.get('collection'));
+    const collectionId=Number.isSafeInteger(rawCollectionId)&&rawCollectionId>0?rawCollectionId:undefined;
+    const collectionMode=Boolean(collectionId)||routeParams.get('select')==='collection';
+    const overviewPage=page==='analytics'||page==='companies';
+    const analyticsNavigation=<AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
+    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved}}>
+        <div className={`shell ab5-theme bank-shell ${isAssistant?'shell--assistant':''} ${menu?'shell--menu-open':''}`}>
             <header className='topbar'>
                 <Brand/>
-                <RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={Boolean(rolePending)}/>
                 <div className='u5-header-tools'>
-                    <CalendarNotificationBell fresh={fresh}/>
-                    <a className='company-switch' href='#/profile'><span className='company-logo' aria-hidden='true'>{me.company.replace(/[«»"\s]/g,'').slice(0,1)}</span><span className='company-switch-text'><strong>{me.company}</strong><small>{me.display_name}</small></span></a>
-                    <IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={Boolean(rolePending)} aria-label='Выйти'/>
+                    {!allCompanies&&<span className='bank-header-notifications'><CalendarNotificationBell fresh={fresh}/></span>}
+                    <CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={me.display_name} pending={companyPending||Boolean(rolePending)} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>
+                    <RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={companyPending||Boolean(rolePending)}/>
+                    <span className='bank-header-logout'><IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={companyPending||Boolean(rolePending)} aria-label='Выйти'/></span>
                     <button className='u5-mobile-menu' aria-label='Открыть меню' aria-expanded={menu} onClick={()=>setMenu(!menu)}><BurgerMIcon/></button>
                 </div>
             </header>
-            <aside className='sidebar' aria-label='Разделы интернет-банка'>
-                <nav className='menu'>
-                    <MenuItem href='#/' current={page===''} icon={<NavigationHomeMIcon/>}>Главная</MenuItem>
-                    <MenuItem href='#/news' current={page==='news'} icon={<NavigationNewsMIcon/>}>События для бизнеса</MenuItem>
-                    <MenuItem href='#/calendar' current={page==='calendar'} icon={<CalendarLineMIcon/>}>Календарь</MenuItem>
-                    <MenuItem href='#/saved' current={page==='saved'} icon={<BookOpenCheckMIcon/>} count={savedIds.length}>Сохранённое</MenuItem>
-                    <hr className='menu-divider'/>
-                    <MenuItem href='#/report' current={page==='report'} icon={<DocumentCheckmarkMIcon/>}>Отчёт за период</MenuItem>
-                    <MenuItem href='#/profile' current={page==='profile'} icon={<OfficeMIcon/>}>Профиль компании</MenuItem>
-                    <MenuItem href='#/metrics' current={page==='metrics'} icon={<ChartLineAscMIcon/>}>Качество сервиса</MenuItem>
-                </nav>
-                <a className='u5-sidebar-assistant' href='#/assistant' aria-current={isAssistant?'page':undefined}><span className='u5-orb' aria-hidden='true'/><strong>Помощник</strong><span>Задать вопрос о бизнесе</span><NavigationChatMIcon aria-hidden='true'/></a>
-            </aside>
-            <div className='main'><main className='page' key={`${me.id}:${me.company_id}:${me.role}`}>
+            {menu&&<button className='bank-menu-backdrop' aria-label='Закрыть меню' onClick={()=>setMenu(false)}/>}
+            <BankSidebar analytics={isAnalytics} bankPage={page==='bank'?arg:undefined} analyticsHref={analyticsHref} onNavigate={()=>setMenu(false)}/>
+            <div className='main'>
+            {isAnalytics&&!overviewPage&&analyticsNavigation}
+            <main className={`page ${isAnalytics?'page--analytics':'page--bank'} ${overviewPage?'page--overview':''}`} key={`${me.id}:${me.company_id}:${me.role}`}>
+                {!isAnalytics&&page!=='bank'&&<BankHome company={companyName} companyCount={allCompanies?companies.length:1} analyticsHref={analyticsHref} feedCount={allCompanies?0:feed.length}/>}
+                {page==='bank'&&<BankDemoPage id={arg} analyticsHref={analyticsHref}/>}
+                {page==='companies'&&<Portfolio navigation={analyticsNavigation} onOpenCompany={(id,storyId)=>{void selectCompany(id,storyId?`#/assistant/${storyId}`:'#/analytics');}}/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
                 {page==='saved' && <News key='saved' savedOnly/>}
-                {page==='assistant' && <AssistantPage storyId={arg?Number(arg):undefined} returnTo={new URLSearchParams(query).get('returnTo')??undefined}/>}
-                {page==='report' && <ReportPage/>}
+                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage storyId={arg?Number(arg):undefined} returnTo={routeParams.get('returnTo')??undefined}/>)}
+                {page==='report' && <ReportPage key={`report:${collectionId??'new'}`} collectionId={collectionId}/>}
                 {page==='calendar' && <CalendarPage eventId={arg} initialFilter={new URLSearchParams(query).get('filter')??'company'}/>}
                 {page==='profile' && <CompanyProfile/>}
                 {page==='metrics' && <Metrics/>}
-                {!['news','saved','assistant','report','profile','metrics','calendar'].includes(page) && <Home/>}
+                {page==='analytics' && <Home navigation={analyticsNavigation}/>}
             </main></div>
         </div>
         {note && <Notification visible title={note.title} onClose={()=>setNote(null)} onCloseTimeout={()=>setNote(null)} autoCloseDelay={4500}>{note.text}</Notification>}
     </SessionContext.Provider>;
-}
-function MenuItem({href,current,icon,children,count}:{href:string;current:boolean;icon:ReactNode;children:ReactNode;count?:number}) {
-    return <a className='menu-item' href={href} aria-current={current?'page':undefined}><span className='menu-item-icon'>{icon}</span><span className='menu-item-text'>{children}</span>{Boolean(count)&&<CountBadge className='u5-nav-count' value={count!}/>}</a>;
 }

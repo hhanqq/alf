@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "updated_on": "2026-10-26",
   "scope": "Проверенные публичные RSS для сбора; это не полный каталог151сайта. Основные/условные роли описывают покрытие, не обходят проверку применимости новости.",
-  "collection_policy": "Только заголовок, первый абзац RSS и исходная ссылка. Полные статьи/кабинеты не загружаются. Недатированные и будущие записи исключаются.",
+  "collection_policy": "Сохраняется текст, явно переданный публичным RSS (description/content:encoded/full-text), с признаком полноты и обрезки. HTML статей и кабинеты постоянным коллектором не загружаются. Недатированные и будущие записи исключаются.",
   "sources": [
     {
       "id": "rbc",
@@ -11,7 +11,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.28569647Z",
@@ -25,7 +25,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Публичная лента требует отдельного основания для коммерческого повторного использования.",
       "publisher_key": "interfax.ru"
@@ -37,7 +37,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком.",
       "publisher_key": "kommersant.ru"
@@ -49,7 +49,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком.",
       "publisher_key": "kommersant.ru"
@@ -61,7 +61,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком.",
       "publisher_key": "kommersant.ru"
@@ -73,7 +73,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.28559072Z",
@@ -87,7 +87,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.285629012Z",
@@ -101,7 +101,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.285768845Z",
@@ -115,7 +115,7 @@
       "kind": "rss",
       "trust": 0.8,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Сохраняется прежнее отключение при защите автоматического доступа.",
       "publisher_key": "tass.ru"
@@ -127,7 +127,7 @@
       "kind": "rss",
       "trust": 1.0,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.285738803Z",
@@ -141,7 +141,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.285581845Z",
@@ -155,7 +155,7 @@
       "kind": "rss",
       "trust": 0.8,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:05.012596345Z",
@@ -169,7 +169,7 @@
       "kind": "rss",
       "trust": 1.2,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:05.088162387Z",
@@ -183,7 +183,7 @@
       "kind": "rss",
       "trust": 1.2,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:04.980291887Z",
@@ -197,7 +197,7 @@
       "kind": "rss",
       "trust": 1.1,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется.",
       "collector_verified_at": "2026-10-25T20:25:05.091014095Z",
@@ -211,7 +211,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage": "existing_business_or_official",
       "notes": "Нестабильный XML/кодировка текущего endpoint; не обходить ошибку подменой данных.",
       "publisher_key": "moex.com"
@@ -223,7 +223,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director",
         "procurement_head"
@@ -245,7 +245,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director"
       ],
@@ -266,7 +266,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director",
         "procurement_head",
@@ -289,7 +289,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "ceo",
         "commercial_director",
@@ -313,7 +313,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "owner",
         "ceo",
@@ -336,7 +336,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director"
       ],
@@ -357,7 +357,7 @@
       "kind": "rss",
       "trust": 1.1,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "ceo",
         "hr_director",
@@ -381,7 +381,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "hr_director",
         "cfo",
@@ -405,7 +405,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "chief_accountant",
         "hr_director",
@@ -431,7 +431,7 @@
       "kind": "rss",
       "trust": 1.1,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "hr_director",
         "chief_accountant"
@@ -455,7 +455,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "hr_director"
       ],
@@ -478,7 +478,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "procurement_head",
         "commercial_director"
@@ -502,7 +502,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "procurement_head",
         "ceo",
@@ -528,7 +528,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": false,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "ceo",
         "commercial_director",
@@ -556,7 +556,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director",
         "procurement_head",
@@ -582,7 +582,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "logistics_head"
       ],
@@ -607,7 +607,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director",
         "procurement_head"
@@ -632,7 +632,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "procurement_head",
         "commercial_director"
@@ -657,7 +657,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "procurement_head",
         "commercial_director",
@@ -682,7 +682,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "procurement_head",
         "commercial_director"
@@ -707,7 +707,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "procurement_head",
         "commercial_director"
@@ -732,7 +732,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "owner",
         "ceo"
@@ -751,7 +751,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "ceo"
       ],
@@ -769,7 +769,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "cfo",
         "chief_accountant"
@@ -788,7 +788,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [],
       "latest_verified_publication": null,
       "verified_at": null,
@@ -804,7 +804,7 @@
       "kind": "rss",
       "trust": 0.9,
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "commercial_director"
       ],
@@ -822,7 +822,7 @@
       "trust": 0.9,
       "kind": "rss",
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "foreign_trade_head",
         "procurement_head",
@@ -841,7 +841,7 @@
       "trust": 0.9,
       "kind": "rss",
       "enabled": true,
-      "content_mode": "lead_only",
+      "content_mode": "rss_export",
       "coverage_roles": [
         "foreign_trade_head",
         "procurement_head",

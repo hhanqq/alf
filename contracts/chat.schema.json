@@ -8,6 +8,8 @@
     "answer": {"type": "string"},
     "claims": {"type": "array", "items": {"$ref": "insight.schema.json#/$defs/claim"}},
     "suggested_questions": {"type": "array", "items": {"type": "string"}},
+    "limitations": {"type": "array", "items": {"type": "string"},
+                    "description": "Оговорки о полноте использованных материалов: неполный текст, ручной ввод"},
     "prompt_version": {"type": "string", "description": "Версия промпта чата"}
   }
 }

@@ -1,0 +1,58 @@
+{
+  "updated_on": "2026-10-24",
+  "project": "Альфа Хак — новостная аналитика",
+  "sources": [
+    {
+      "kind": "brief",
+      "original_path": "/Users/sergejlebedev/Downloads/Альфа Хак_Новостная аналитика (1).pdf",
+      "project_copy": "knowledge/sources/brief.pdf",
+      "size_bytes": 4465534,
+      "sha256": "e9dcd7e0f68ff8664e2fcc5b3124632acb7accc671a29fcdd971daf6353143ef",
+      "pages": 19
+    },
+    {
+      "kind": "qa_webinar",
+      "original_path": "/Users/sergejlebedev/Downloads/Новостная аналитика для принятия бизнес-решений Альфа Хакатон.mp4",
+      "project_copy": "knowledge/sources/qa-webinar.mp4",
+      "size_bytes": 105472832,
+      "sha256": "1713e5f973cb744f50e32f382c9a97ce6b4129e0c42069ae3796765a02b18c25",
+      "duration_seconds": 3775.3813125,
+      "transcript_segments": 1009
+    },
+    {
+      "kind": "prototype_source_archive",
+      "received_on": "2026-10-22",
+      "original_path": "/Users/sergejlebedev/Downloads/alf-main.zip",
+      "project_copy": "knowledge/sources/alf-main-2026-10-22.zip",
+      "size_bytes": 229789,
+      "sha256": "7b480db0b1fac85eba257773322ecefd36958f8c8c940d4938f307ff4670b727",
+      "archive_comment": "84b4c1de931b1975f8d5a6cf2d313f6bd850485d",
+      "review": "research/prototype-review.md",
+      "verification": "Static source inspection; no build, runtime or visual verification"
+    },
+    {
+      "kind": "prototype_source_archive",
+      "received_on": "2026-10-23",
+      "original_path": "/Users/sergejlebedev/Downloads/alf-main (1).zip",
+      "project_copy": "knowledge/sources/alf-main-2026-10-23.zip",
+      "size_bytes": 17172802,
+      "sha256": "207a7009c03d9d5a2c5f9e626a784f8e862f6285fc3ddc09596e1f7a84917d0a",
+      "archive_comment": "9a6bc81b32c8f47949b04de022bf427647a472fd",
+      "review": "research/prototype-review.md",
+      "verification": "Built with TypeScript/Vite and Go; gzip test passed; 12 demo sessions, profiles and non-empty feeds checked; one insight and chat checked with rules-stub; desktop UI inspected.",
+      "runtime_path": "prototype/alf"
+    },
+    {
+      "kind": "prototype_source_archive",
+      "received_on": "2026-10-24",
+      "original_path": "/Users/sergejlebedev/Downloads/alf-main.zip",
+      "project_copy": "knowledge/sources/alf-main-2026-10-24.zip",
+      "size_bytes": 17275318,
+      "sha256": "68562881ffb49232c7dbe7f252f70d737e6bc3954d2bfc5d5ef414463252556f",
+      "archive_comment": "0d406b61498e02fe671710226c0fd7ce10873b9c",
+      "review": "research/prototype-review.md",
+      "verification": "Docker build (Go + TypeScript/Vite), health, wrong-password rejection, all 12 demo logins/profiles/non-empty feeds, insight with 11 sources and chat with 5 sources; desktop UI inspected. rules-stub.",
+      "runtime_path": "prototype/alf-2026-10-24"
+    }
+  ]
+}

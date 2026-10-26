@@ -14,8 +14,10 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response, Streami
 from .agent import CHAT_PROMPT_VERSION, PROMPT_VERSION as INSIGHT_VERSION, TEMPLATE_VERSION
 from .agent import Agent, AgentError, AgentModels, request_role
 from .assessment import PROMPT_VERSION as IMPACT_VERSION, QuickAssessment
+from .card_preview import CardPreview
 from .analytics import AnalyticsIndex, QdrantAnalytics
 from .classifier import PROMPT_VERSION as RANK_VERSION, Classifier
+from .collection import CollectionAgent
 from .config import Settings
 from .dedup import DedupConfig, Deduper
 from .embed import Embedder
@@ -202,6 +204,30 @@ async def assess(request: Request) -> Response:
         return JSONResponse({"error": str(e)}, status_code=400)
     except AgentError as e:
         log.error("assess: %s", e)
+        return JSONResponse({"error": str(e)}, status_code=502)
+
+
+@app.post("/v1/collection")
+async def collection(request: Request) -> Response:
+    try:
+        req = await request.json()
+        return JSONResponse(await CollectionAgent(request.app.state.c["agent"]).respond(req))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except AgentError as e:
+        log.error("collection: %s", e)
+        return JSONResponse({"error": str(e)}, status_code=502)
+
+
+@app.post("/v1/preview")
+async def preview(request: Request) -> Response:
+    try:
+        req = await request.json()
+        return JSONResponse(await CardPreview(request.app.state.c["agent"]).preview(req))
+    except (ValueError, UnicodeDecodeError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except AgentError as e:
+        log.error("preview: %s", e)
         return JSONResponse({"error": str(e)}, status_code=502)
 
 

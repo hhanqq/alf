@@ -13,7 +13,7 @@ from .claims import Sources, check_claim, unverified_news
 from .taxonomy import ROLES, canonical_role
 from .tools import Tools
 
-PROMPT_VERSION = "impact-v2"
+PROMPT_VERSION = "impact-v3.1"
 MAX_ITEMS = 12
 MAX_CLAIM_CHARS = 800  # промпт просит до 220; длиннее — ещё не повод терять вывод
 
@@ -37,7 +37,42 @@ SYSTEM = """Ты выполняешь предварительную оценк�
 Близкий родительский рынок, общий фактор или совпадение названия темы не доказывают
 предметную связь. Даже существующая feature:exposure.* и высокая релевантность не
 заменяют конкретного основания из профиля. Косвенное влияние допускай только при
-подтверждённом канале передачи именно на деятельность этой компании. Иначе unknown.
+подтверждённом канале передачи именно на деятельность этой компании. Иначе связь unconfirmed.
+Для confirmed назови в relation_basis конкретный канал: закупка, сбыт, стоимость долга,
+регуляторная обязанность или другая подтверждённая операция. Новость не обязана называть
+саму компанию: рыночное событие может затрагивать её подтверждённую деятельность без
+прямого договора с участником новости. Не требуй прямой контракт для рыночного канала,
+но не выдумывай его. Например, рост оптовой цены топлива связан с закупками продавца
+топлива; общий рынок продовольствия не связывает торговца рыбой с ценами цитрусовых.
+Совпадение страны само по себе не подтверждает ни поставку этого товара, ни валюту расчётов.
+Разделяй два вида неизвестных условий, проверяя ПРИМЕНИМОСТЬ до знака:
+1. Условия применимости определяют САМУ СВЯЗЬ: участвует ли компания в чужом проекте,
+есть ли нужный товар в её ассортименте, распространяется ли на неё специальный режим,
+работает ли она на затронутой территории и есть ли специальные допуски к такой операции.
+Если без этих сведений нельзя связать событие с компанией, верни relation_status=unconfirmed,
+tone=unknown, uncertainty=relation_unconfirmed, relation_basis=[], missing_conditions=[].
+Не маскируй отсутствие связи под confirmed+conditions_unknown. Общий ОКВЭД не подтверждает
+участие в каждом отраслевом проекте или действие каждого специального режима.
+Пример: компания с ОКВЭД 42.99 из Иркутской области и новость о строительстве метро в Москве.
+Один строительный ОКВЭД не подтверждает её участие в этом локальном проекте: unconfirmed,
+а не confirmed с условием «участвует ли компания в подряде». Новость об АЭС в Узбекистане
+тоже не связывается с ней по одной строительной отрасли: без участия/специализации/допусков
+это unconfirmed, а не confirmed с условием «есть ли допуски к атомному строительству».
+Новость о специальном экспортном режиме не применяется ко всем компаниям той же отрасли;
+новость о неизвестном товаре не применяется ко всему ассортименту широкого ОКВЭД.
+2. Условия последствий определяют знак или наличие/изменение денежного эффекта УЖЕ
+ПОДТВЕРЖДЁННОЙ операции: тип ставки действующего кредита, срок её пересмотра, валюта
+подтверждённых расчётов, возможность переложить рост закупочной цены на покупателя.
+Тогда relation_status=confirmed, tone=unknown, uncertainty=conditions_unknown и 1–3 условия.
+Рыночное изменение цены товара, которым компания подтверждённо торгует, может иметь
+связь через закупку/сбыт без прямого договора с участником новости. Общая норма, уже
+применимая к подтверждённой деятельности компании, может иметь связь через обязанность
+без доказательства участия в отдельном проекте. Эти каналы не путай с чужим локальным проектом.
+relation_basis — ровно одно основание для confirmed, иначе пустой массив. Основание:
+text (до 220 символов) объясняет канал между конкретным событием и профилем, kind=model,
+sources содержит свою news:<id> и существующую feature:*, news_quote — дословно из своей
+новости, feature_quote — дословно из одной указанной feature профиля. Пересказ и цитата
+чужой feature недопустимы. Общая тема, страна и вес чувствительности не заменяют канал.
 Отсутствие подтверждения предметной связи не означает подтверждённого отсутствия связи.
 Когда конкретный ассортимент или операция не указаны, reason должен назвать этот пробел:
 «Ассортимент компании не указан; влияние на закупки или продажи этого товара не подтверждено».
@@ -48,10 +83,23 @@ SYSTEM = """Ты выполняешь предварительную оценк�
 валюты не обосновывает риск её ослабления. Направление торговли и валюта обязательств
 не выводятся из стран ФТС. Если неизвестное условие может перевернуть знак влияния,
 верни unknown с указанием недостающего условия, а не два условных вывода.
+Ключевая ставка и обслуживание долга: чувствительность feature:exposure.key_rate сама
+по себе не доказывает существующий кредит/лизинг, плавающую ставку и изменение платежей.
+Не утверждай «удорожает обслуживание кредита/лизинга», если суммы, ставки, сроки долга
+и условия лизинга неизвестны. Сначала проверь, подтверждён ли профильным источником
+сам канал заёмного финансирования; при подтверждённом канале, но неизвестных условиях
+изменения платежей предпочитай confirmed+unknown, uncertainty=conditions_unknown,
+missing_conditions=[«Тип ставки и её привязка к ключевой», «Срок пересмотра ставки»].
+Сумма долга влияет на масштаб эффекта, но сама по себе не меняет его знак. Ключевая ставка
+может менять условия нового/рефинансируемого долга, не меняя платежи по текущему договору;
+не переноси вывод о новом финансировании на обслуживание существующего кредита/лизинга.
+Если сам канал заёмного финансирования не подтверждён, связь unconfirmed.
 mixed означает разные подтверждённые последствия ОДНОГО фактически описанного события
 для известных сторон бизнеса. mixed не означает незнание знака, альтернативные
 неподтверждённые роли компании или симметричные сценарии «если курс вырастет/упадёт».
-Если reason говорит, что знак нельзя определить, tone обязан быть unknown, списки пусты.
+Если знак нельзя определить, tone=unknown, списки пусты. При подтверждённой связи
+используй uncertainty=conditions_unknown и missing_conditions из 1–3 конкретных условий,
+которые нужны для определения знака. Не считай отсутствие связи неизвестным условием.
 Условия из unknowns оставляй рядом с выводом; если без неизвестного условия нельзя
 обосновать знак влияния, верни unknown. Не натягивай второй знак.
 Выводы короткие (до 220 символов), максимум один риск и одна возможность; допускаются
@@ -61,9 +109,19 @@ title, summary или body именно этой новости. Цитату н
 объясни связь факта новости с признаком компании, существенное допущение укажи явно.
 Не показывай внутренние веса, баллы или технические названия полей. reason — короткое
 объяснение, при unknown — каких оснований не хватает. При unknown оба списка пусты.
-Ответ JSON: {"results":[{"story_id":1,"tone":"risk|opportunity|mixed|unknown",
-"reason":"...","risks":[{"text":"...","kind":"model","sources":["news:7",
-"feature:products"],"news_quote":"..."}],"opportunities":[]}]}.
+Для risk/opportunity/mixed: relation_status=confirmed, uncertainty="", missing_conditions=[].
+Для confirmed+unknown: uncertainty=conditions_unknown с условиями или evidence_unavailable
+с пустыми условиями, когда не подтверждены выводы, но сама связь подтверждена.
+Для unconfirmed: tone=unknown, relation_basis=[], risks=[], opportunities=[],
+uncertainty=relation_unconfirmed (связь не установлена) или evidence_unavailable
+(нет проверяемых оснований); missing_conditions=[]. Классифицируй uncertainty явно,
+не перекладывай различие отсутствия связи и неизвестных условий в один reason.
+Ответ JSON: {"results":[{"story_id":1,"relation_status":"confirmed|unconfirmed",
+"relation_basis":[{"text":"...","kind":"model","sources":["news:101","feature:products"],
+"news_quote":"...","feature_quote":"..."}],"tone":"risk|opportunity|mixed|unknown",
+"uncertainty":"|relation_unconfirmed|conditions_unknown|evidence_unavailable",
+"missing_conditions":[],"reason":"...","risks":[{"text":"...","kind":"model",
+"sources":["news:101","feature:products"],"news_quote":"..."}],"opportunities":[]}]}.
 """
 
 
@@ -127,8 +185,13 @@ def profile_sources(profile: dict) -> Sources:
     return sources
 
 
-def unknown(story_id: int, reason: str, model: str = "source-check") -> dict:
+def unknown(story_id: int, reason: str, model: str = "source-check", *,
+            uncertainty: str = "evidence_unavailable", relation_basis: list | None = None,
+            missing_conditions: list | None = None) -> dict:
+    basis = relation_basis or []
     return {"story_id": story_id, "tone": "unknown", "reason": reason,
+            "relation_status": "confirmed" if basis else "unconfirmed", "relation_basis": basis,
+            "uncertainty": uncertainty, "missing_conditions": missing_conditions or [],
             "risks": [], "opportunities": [], "model": model, "prompt_version": PROMPT_VERSION}
 
 
@@ -151,6 +214,25 @@ def checked_claim(raw, sources: Sources, news: dict, block: str) -> dict | None:
     if claim is not None:
         claim["news_quote"] = quote
     return claim
+
+
+def checked_relation(raw, sources: Sources, news: dict) -> dict | None:
+    """Связь должна иметь собственные проверенные news и дословную цитату указанной feature.
+
+    Наличие цитат проверяется кодом; смысл канала проверяет модель в том же batch.
+    Ни тематическая метка, ни reason не заменяют структурированное основание.
+    """
+    if unverified_news(news) or news["ref"] in sources.unverified:
+        return None
+    basis = checked_claim(raw, sources, news, "why_it_matters")
+    if basis is None or not _string(raw.get("feature_quote")):
+        return None
+    quote = normalized(raw["feature_quote"])
+    if not any(quote in normalized(sources.text[ref]) for ref in basis["sources"]
+               if ref.startswith("feature:")):
+        return None
+    basis["feature_quote"] = quote
+    return basis
 
 
 class QuickAssessment:
@@ -179,7 +261,8 @@ class QuickAssessment:
             if unverified_news(news):
                 guarded[sid] = unknown(sid, "Событие введено пользователем; внешняя проверка не выполнена.")
             elif rel.get("link") == "none":
-                guarded[sid] = unknown(sid, "Связь события с признаками компании не подтверждена.")
+                guarded[sid] = unknown(sid, "Связь события с признаками компании не подтверждена.",
+                                       uncertainty="relation_unconfirmed")
             elif not run.sources.text:
                 guarded[sid] = unknown(sid, "В профиле недостаточно данных для оценки влияния.")
             else:
@@ -197,7 +280,7 @@ class QuickAssessment:
             user = json.dumps({"role": ROLE_FOCUS[role], "profile_sources": run.sources.text,
                                "items": eligible}, ensure_ascii=False)
             raw, usage = await self.agent._llm(run, self.agent.models.draft, SYSTEM, user,
-                                              250 + 430 * len(eligible), "Быстрая оценка новостей")
+                                              300 + 900 * len(eligible), "Быстрая оценка новостей")
             rows = raw.get("results") if isinstance(raw, dict) else None
             if not isinstance(rows, list):
                 raise AgentError("неверный формат быстрой оценки")
@@ -224,22 +307,57 @@ class QuickAssessment:
     @staticmethod
     def _result(row: dict, sources: Sources, news: dict, model: str) -> dict:
         sid = row["story_id"]
-        if row.get("tone") not in ("risk", "opportunity", "mixed", "unknown") or not _string(row.get("reason")):
-            raise AgentError("неверный формат быстрой оценки")
-        if any(not isinstance(row.get(k), list) or len(row[k]) > 1 for k in ("risks", "opportunities")):
-            raise AgentError("неверный формат выводов быстрой оценки")
+        reason = row["reason"].strip()[:300] if _string(row.get("reason")) else "Не удалось проверить оценку влияния."
+        unavailable = "Не удалось подтвердить связь события цитатами новости и профиля компании."
+        basis = row.get("relation_basis")
+        status = row.get("relation_status")
+        # Missing v3 fields are not inferred from old claims or wording of reason.
+        if status == "unconfirmed":
+            if (basis != [] or row.get("tone") != "unknown"
+                    or row.get("uncertainty") not in ("relation_unconfirmed", "evidence_unavailable")
+                    or row.get("missing_conditions") != []
+                    or row.get("risks") != [] or row.get("opportunities") != []):
+                return unknown(sid, unavailable, model)
+            return unknown(sid, reason, model, uncertainty=row["uncertainty"])
+        if status != "confirmed" or not isinstance(basis, list) or len(basis) != 1:
+            return unknown(sid, unavailable, model)
+        checked = checked_relation(basis[0], sources, news)
+        if checked is None:
+            return unknown(sid, unavailable, model)
+        relation_basis = [checked]
+
+        def unavailable_consequences():
+            return unknown(sid, "Не удалось подтвердить вывод цитатой новости и данными профиля компании.",
+                           model, relation_basis=relation_basis)
+
+        if (row.get("tone") not in ("risk", "opportunity", "mixed", "unknown")
+                or not _string(row.get("reason"))
+                or any(not isinstance(row.get(k), list) or len(row[k]) > 1 for k in ("risks", "opportunities"))):
+            return unavailable_consequences()
+        conditions = row.get("missing_conditions")
+        if (not isinstance(conditions, list) or len(conditions) > 3
+                or any(not _string(value) for value in conditions)):
+            return unavailable_consequences()
         if row["tone"] == "unknown":
-            if row["risks"] or row["opportunities"]:
-                raise AgentError("unknown не должен содержать выводы о знаке влияния")
-            return unknown(sid, row["reason"].strip()[:300], model)
+            uncertainty = row.get("uncertainty")
+            if (row["risks"] or row["opportunities"]
+                    or uncertainty not in ("conditions_unknown", "evidence_unavailable")
+                    or (uncertainty == "conditions_unknown") != bool(conditions)):
+                return unavailable_consequences()
+            return unknown(sid, reason, model, relation_basis=relation_basis, uncertainty=uncertainty,
+                           missing_conditions=[value.strip() for value in conditions])
+        if row.get("uncertainty") != "" or conditions:
+            return unavailable_consequences()
         kept = {block: [c for raw in row[block]
                         if (c := checked_claim(raw, sources, news, block)) is not None]
                 for block in ("risks", "opportunities")}
         if any(len(kept[k]) != len(row[k]) for k in kept):
-            return unknown(sid, "Не удалось подтвердить вывод цитатой новости и данными профиля компании.", model)
+            return unavailable_consequences()
         tone = "mixed" if kept["risks"] and kept["opportunities"] else (
             "risk" if kept["risks"] else "opportunity" if kept["opportunities"] else "unknown")
         if tone != row["tone"]:
-            raise AgentError("знак оценки не соответствует выводам")
-        return {"story_id": sid, "tone": tone, "reason": row["reason"].strip()[:300], **kept,
+            return unavailable_consequences()
+        return {"story_id": sid, "tone": tone, "reason": reason, **kept,
+                "relation_status": "confirmed", "relation_basis": relation_basis,
+                "uncertainty": "", "missing_conditions": [],
                 "model": model, "prompt_version": PROMPT_VERSION}

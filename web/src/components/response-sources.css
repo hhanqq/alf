@@ -21,3 +21,6 @@
 .assistant-source-preview .assistant-source-note{font-size:12px;line-height:19px;color:#75523d;margin:12px 0 0}
 .assistant-source-pill:focus-visible,.assistant-source-preview button:focus-visible{outline:2px solid #7555a7;outline-offset:3px}
 @media(max-width:760px){.assistant-source-preview{padding:14px}.assistant-source-title{max-width:200px}}
+
+.assistant-source-excerpt .assistant-source-article{max-height:320px;overflow:auto;scrollbar-gutter:stable;padding-right:8px}
+.assistant-source-article:focus-visible{outline:2px solid #7753b4;outline-offset:3px}

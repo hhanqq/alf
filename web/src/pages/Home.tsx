@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Text } from '@alfalab/core-components/typography';
-import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
-import { DocumentCheckmarkMIcon } from '@alfalab/icons-glyph/DocumentCheckmarkMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { ArrowsCwMIcon } from '@alfalab/icons-glyph/ArrowsCwMIcon';
@@ -10,8 +8,10 @@ import { useSession } from '../App';
 import { FeedItem } from '../api';
 import { HomeMarket } from '../components/HomeMarket';
 import {BankResearchWidget} from '../components/OverviewWidgets';
+import {bankResearchExcerpt} from '../components/bank-research';
 import {NewsImpact,getNewsImpact} from '../components/NewsImpact';
 import {HomeGreeting,personalGreetingName} from '../components/HomeGreeting';
+import {RefreshStatus} from '../components/RefreshStatus';
 import {useHomeBriefing} from '../components/useHomeBriefing';
 import {useHomeInsights} from '../components/useHomeInsights';
 import {useHomePreparation} from '../components/useHomePreparation';
@@ -19,6 +19,8 @@ import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {NewsBackdrop,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
 import { UpcomingCalendarEntry } from './Calendar';
 import '../home-widgets.css';
+import {NewsCardPreview} from '../components/NewsCardPreview';
+import {useCardPreview} from '../components/useCardPreview';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { type ActivityDay } from '../design-system/business-widgets';
 import { capitalize, fmtDateTime, fmtNum } from '../format';
@@ -41,13 +43,8 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
         return {date:key,label:new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'}).format(date).replace('.',''),events:items.length,ready:items.filter(item=>item.insight_id).length};
     });
 }
-/** Only display a complete short sentence; longer source text stays in disclosure. */
-function shortExcerpt(text:string|undefined){
-    if(!text)return undefined;
-    return text.split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/).map(x=>x.trim()).find(x=>x.length>=45&&x.length<=200&&!x.includes('\n'));
-}
-export function Home() {
-    const {me,profile,feed,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+export function Home({navigation}:{navigation?:ReactNode}) {
+    const {me,profile,feed,feedUpdatedAt,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
     const [readAttempt,setReadAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
@@ -70,10 +67,10 @@ export function Home() {
         ?'Не удалось проверить подготовку оценок. Нажмите «Обновить».'
         :preparation.value?.status==='failed'||preparation.value?.failed?'Часть оценок не подготовлена. Нажмите «Обновить», чтобы повторить.':undefined;
     const backdrop={...backdropSnapshot,
-        ...(preparation.preparing?{tone:'unknown' as const,preparing:true,label:'Проверяем новости'}:{}),
-        ...(preparationFailed?{tone:'unknown' as const}:{}),
+        ...(preparation.preparing?{preparing:true,...(!backdropSnapshot.related&&!backdropSnapshot.error?{tone:'unknown' as const,label:'Проверяем новости'}:{})}:{}),
         failed:Math.max(backdropSnapshot.failed,preparation.value?.failed??0),
         error:backdropSnapshot.error??preparationError,
+        ...(!backdropSnapshot.related&&preparationError&&!backdropSnapshot.error?{label:'Оценки не готовы'}:{}),
     };
     useEffect(()=>{setBackdropFilter(null);backdropOpener.current=null;},[scope]);
     const selectBackdrop=(filter:BackdropFilter)=>{
@@ -85,11 +82,18 @@ export function Home() {
     },[backdropFilter]);
     const closeBackdrop=()=>{setBackdropFilter(null);backdropOpener.current?.focus({preventScroll:true});};
     const materials=Object.entries(insights).flatMap(([storyId,view])=>Object.values(view.sources).filter(source=>source.kind==='analytics').map(source=>({source,storyId:Number(storyId)}))).sort((a,b)=>(b.source.date??'').localeCompare(a.source.date??''));
-    const first=materials[0];
-    const material=first?{id:first.source.ref,title:first.source.title,date:first.source.date?new Date(first.source.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Дата не указана',excerpt:shortExcerpt(first.source.text),fragments:[...new Set(materials.filter(({source})=>source.title===first.source.title&&source.date===first.source.date).map(({source})=>source.text).filter((text):text is string=>!!text))],discussionHref:`#/assistant/${first.storyId}`,stale:first.source.stale}:undefined;
+    const documents=[...new Map(materials.map(({source})=>[JSON.stringify([source.title,source.date??'']),source])).values()].map(source=>{
+        const entries=materials.filter(entry=>entry.source.title===source.title&&entry.source.date===source.date);
+        const fragments=[...new Set(entries.map(entry=>entry.source.text).filter((text):text is string=>!!text?.trim()))];
+        return {source,entries,fragments,excerpt:bankResearchExcerpt(fragments)};
+    });
+    // Prefer the most recent available document with a self-contained quotation; never invent one from a table.
+    const selected=documents.find(document=>document.excerpt)??documents[0];
+    const material=selected?{id:JSON.stringify([selected.source.title,selected.source.date??'']),title:selected.source.title,date:selected.source.date?new Date(selected.source.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Дата оценки не указана',dateISO:selected.source.date,excerpt:selected.excerpt,fragments:selected.fragments,discussionHref:`#/assistant/${selected.entries.find(entry=>selected.excerpt&&bankResearchExcerpt([entry.source.text??''])===selected.excerpt)?.storyId??selected.entries[0].storyId}`,stale:selected.entries.some(entry=>entry.source.stale)}:undefined;
+
 
     const refresh=async()=>{if(busy)return;setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
-    const preview=top?.summary?.trim();
+    const preview=useCardPreview(scope,top,attempt);
     const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
     const quick=top?.assessment;
     const quickImpact=quick?getNewsImpact({insight:quick,sources:quick.sources}):undefined;
@@ -104,12 +108,8 @@ export function Home() {
             ?{...initialImpact,label:'Оценка не готова',explanation:'Не удалось подготовить или проверить оценку. Нажмите «Обновить», чтобы повторить.'}
             :initialImpact;
     return <div className='u5-home home-widgets-page'>
-        <HomeGreeting name={personalGreetingName(me.display_name,me.role_title)} now={now} briefing={briefing} updating={busy} onRefresh={refresh}/>
-        <nav className='u5-quick-actions home-widgets-tools' aria-label='Быстрые действия'>
-            <Button view='secondary' size={40} href='#/news' leftAddons={<NavigationNewsMIcon/>}>Найти событие</Button>
-            <Button view='secondary' size={40} href='#/report' leftAddons={<DocumentCheckmarkMIcon/>}>Собрать отчёт</Button>
-            <Button view='secondary' size={40} loading={busy} onClick={refresh} leftAddons={<ArrowsCwMIcon/>}>Обновить</Button>
-        </nav>
+        <div className='home-heading-row'><HomeGreeting name={personalGreetingName(me.display_name,me.role_title)} now={now} briefing={briefing} updating={busy} showEmptyAction={false}/><div className='home-refresh-controls'><Button className='home-refresh-button' view='secondary' size={40} loading={busy} onClick={refresh} aria-label='Обновить подборку' leftAddons={<ArrowsCwMIcon/>}><span className='home-refresh-label'>Обновить</span></Button><RefreshStatus updatedAt={feedUpdatedAt}/></div></div>
+        {navigation}
         <div className='home-overview-layout'><div className='home-overview-main'>
             <div className='home-lead-row'>
             <section className='home-priority overview-widget' aria-label='Главное для компании' data-impact={impact.tone}>
@@ -119,12 +119,15 @@ export function Home() {
                     <div className='home-priority-source'><SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/><span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span></div>
                     <NewsImpact key={`${top.story_id}:${top.insight_id??'pending'}`} value={impact}/>
                     <a className='home-priority-title' href={`#/assistant/${top.story_id}`}>{top.title}</a>
-                    {preview&&preview!==top.title&&<p className='home-priority-preview'>{preview}</p>}
+                    <NewsCardPreview status={preview.value.status} summary={preview.value.summary} origin={preview.value.origin} reason={preview.value.reason} sourceUrl={top.url} onRetry={preview.retry}/>
                     </div>
                     <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
                 </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
             </section>
-            <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop}/>
+            <div className='home-support-column'>
+                <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop} compact/>
+                <a className='home-assistant-entry' href='#/assistant' aria-label='Помощник: задать вопрос о бизнесе'><header><h2>Помощник</h2><span className='u5-orb' aria-hidden='true'/></header><p>Обсудите новости и возможное влияние на вашу компанию.</p><span>Задать вопрос<ChevronRightMIcon/></span></a>
+            </div>
             {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>{void refresh();}}/>}
             </div>
             <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
@@ -136,7 +139,7 @@ export function Home() {
             </div>
             <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
             {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
-            {tab!=='payments'&&<BankResearchWidget artSrc='/assets/ui5/research-report-object.png' key={material?.id??'empty'} material={material} loading={loading} failed={failed} onRetry={()=>setReadAttempt(x=>x+1)}/>}
+            {tab!=='payments'&&<BankResearchWidget key={material?.id??'empty'} material={material} loading={loading} failed={failed} onRetry={()=>setReadAttempt(x=>x+1)}/>}
             {tab==='payments'&&<Payments/>}
             </div>
         </div>

@@ -1,0 +1,511 @@
+{
+  "revision": "v2-fact-audit",
+  "date": "2026-10-24",
+  "files": [
+    {
+      "path": "FIGMA-LINK.txt",
+      "size": 68,
+      "sha256": "d90f710811f526d91fa476298cf8251be8b984666fbcb4ab8ddfeebb73a15b88"
+    },
+    {
+      "path": "README.md",
+      "size": 4269,
+      "sha256": "15af34a2e2ebe106d9cf88892cd8f1058519d353c75ffdbbc0799d1118fb3f81"
+    },
+    {
+      "path": "alfa-roles-decisions-atlas-2026.pdf",
+      "size": 209035,
+      "sha256": "4daea82c826df1043724c1f170f3608e3f1d8ed924a7f13c22d70310779b620c"
+    },
+    {
+      "path": "analysis.json",
+      "size": 464091,
+      "sha256": "cc676976a5a32bd7d4fbc15147dc62729576b7ed93af1f792a8b82f06a74234e"
+    },
+    {
+      "path": "assets/AntV-LICENSE",
+      "size": 1061,
+      "sha256": "cacec99fa5f02241b33906689924718962f4991cd6eada3624f56c6bd4f3ff28"
+    },
+    {
+      "path": "assets/antv-provenance.json",
+      "size": 552,
+      "sha256": "e5a2af131eaddbf1552b866c98475658b3b30c40f03571eb2be79b71b02824d3"
+    },
+    {
+      "path": "assets/block-map.js",
+      "size": 4554,
+      "sha256": "c83f1616d1ca8c55a3f6fa333f40c79086b2b7855a6898c74156bd0defe05d38"
+    },
+    {
+      "path": "assets/infographic.min.js",
+      "size": 877984,
+      "sha256": "69572be87e5b9f92257694b69455e0a6c17b332b0081c3dc2cc91fe35644feba"
+    },
+    {
+      "path": "audit-applied-patches.json",
+      "size": 16423,
+      "sha256": "8fc882a4e62292c098ceaa5f86c88bd6309556a483ae6e1b71c126db56557aad"
+    },
+    {
+      "path": "audit-finance-deep.md",
+      "size": 59739,
+      "sha256": "2e648f99022f15c40474fdef1c7f34152ca333d5efc327c2dccccad5f6dfe811"
+    },
+    {
+      "path": "audit-finance-patches.json",
+      "size": 93030,
+      "sha256": "87a3b847146833c87f139259d8affdee330aa9876b7f7edb8a9acb45934c4756"
+    },
+    {
+      "path": "audit-functional-deep-patches.json",
+      "size": 101945,
+      "sha256": "2bca15fb3848b74253ad5b5209874c87c2078229248fac484ba656c9aee1524a"
+    },
+    {
+      "path": "audit-functional-deep.md",
+      "size": 56727,
+      "sha256": "12910005aa8f5fc13fb82d8d5ebc964d2fc114413188a68f75211f1e67258ffa"
+    },
+    {
+      "path": "audit-leadership-deep.md",
+      "size": 12687,
+      "sha256": "2ec5852017b7a598f9b5f35347ae361eca4ed930535291e6e1ad12d6d141b86c"
+    },
+    {
+      "path": "audit-leadership-patches.json",
+      "size": 36480,
+      "sha256": "dea8953c5532f70ca2c159c0f98c3a61641a33c2c7829ecb69abc35d77e4f1c3"
+    },
+    {
+      "path": "browser-verification.json",
+      "size": 2201,
+      "sha256": "90d0d325afeac0b59678c2ddfbc7fe869f923f7532b042a9c7d4dde24ec7bb4b"
+    },
+    {
+      "path": "diagrams/ceo.infographic",
+      "size": 2317,
+      "sha256": "f3f4d137ab6c8df35c9ce329946150820a92a3521270923ed624f51dff6ab5cd"
+    },
+    {
+      "path": "diagrams/cfo.infographic",
+      "size": 2371,
+      "sha256": "e38592521dc228b1a49eee42cf8d7981b8b35909cdbc46ae681f0f36d0774d2c"
+    },
+    {
+      "path": "diagrams/chief-accountant.infographic",
+      "size": 2354,
+      "sha256": "8eb1e5cd16c2817698a46352681b5f365fc3b4fdae6145064159934436878a26"
+    },
+    {
+      "path": "diagrams/cio.infographic",
+      "size": 2335,
+      "sha256": "20f2aab75088b12f8c781d94dc998b859360534aa7d8eb8392c9d9e5a25fcfb6"
+    },
+    {
+      "path": "diagrams/commercial.infographic",
+      "size": 2347,
+      "sha256": "d1dca64aa3da4c6c63525c814a995aaaab6ece0273c4b326eeb963617c5b8255"
+    },
+    {
+      "path": "diagrams/hr.infographic",
+      "size": 2259,
+      "sha256": "78901c5bb43b9571ed1f82bbe18963378ed79414ea36a316eb29df06091fcaa6"
+    },
+    {
+      "path": "diagrams/legal.infographic",
+      "size": 2217,
+      "sha256": "66375c406e32447a63d95c18e09779be23bd2a332c8a9564a877a38855cc137c"
+    },
+    {
+      "path": "diagrams/logistics.infographic",
+      "size": 2188,
+      "sha256": "d8de139ac7a7e5da3b8775b78e3ef000e9f397cbb6b4c3d64f1ec704a21a5f3d"
+    },
+    {
+      "path": "diagrams/operations.infographic",
+      "size": 2313,
+      "sha256": "7b88cda80b28ddf5c7f58e041cec41a7a0e3aff19957a4aa44f558038d636900"
+    },
+    {
+      "path": "diagrams/owner.infographic",
+      "size": 2325,
+      "sha256": "6c0ac92f2c1f8497d1e0e59087e63269c39e0f2dba53c08af7de55c094f6f7d1"
+    },
+    {
+      "path": "diagrams/pm.infographic",
+      "size": 2246,
+      "sha256": "08825f272a5b4ec3a9c27bccff454048e4fb0e867aed0fa24bf34a8a1fba26b7"
+    },
+    {
+      "path": "diagrams/procurement.infographic",
+      "size": 2233,
+      "sha256": "d0ad6b41ae4fcb33472d796323a66240c96c2b75c645569500418789a210b089"
+    },
+    {
+      "path": "diagrams/treasury.infographic",
+      "size": 2363,
+      "sha256": "df067fc6e9c89d9f8e73ab398f30436fc362a77c3161c2e72db64f41d666a2b5"
+    },
+    {
+      "path": "evidence-audit.md",
+      "size": 26569,
+      "sha256": "3e793a81cf306331644df45c89708e36a60cce830cf1c2becacf3700be6618b6"
+    },
+    {
+      "path": "fact-audit-ledger.json",
+      "size": 194655,
+      "sha256": "071f8bea5d03a93f770d08325a9f4ecff4aae2d7b2452b8b21e2f0cc1fd019d3"
+    },
+    {
+      "path": "fact-audit.md",
+      "size": 20643,
+      "sha256": "7ca6e584a4121d122dd78d9f328a289c3831c5b91dbd1173b6caa320effbd4d1"
+    },
+    {
+      "path": "figma-fact-audit-verification.json",
+      "size": 13104,
+      "sha256": "7c5f89f5e185e5234c87dcf826b08a5251edf85ee849d5b3e7ae5ed29781ee8f"
+    },
+    {
+      "path": "finance-evidence.md",
+      "size": 36400,
+      "sha256": "adf4009042221387d6e03581211b8f549438814cb4dc2a6b6d20aed65cf9ece9"
+    },
+    {
+      "path": "finance-roles.json",
+      "size": 139300,
+      "sha256": "6b210864054a16846fe4b5727a784e0a10497333000f423d8866b88e0c53c024"
+    },
+    {
+      "path": "functional-evidence.md",
+      "size": 25899,
+      "sha256": "b482fa96e5605fb18c1d404c1eca60eb1d9a9360a0356228821a3298e102af5e"
+    },
+    {
+      "path": "functional-roles.json",
+      "size": 190478,
+      "sha256": "22cf559f0c46176ced041731927cecb841b4f9494c579fb3519aab025f3d5589"
+    },
+    {
+      "path": "index.html",
+      "size": 594757,
+      "sha256": "37e08a1db7895c363bea437d9b1fd039bd89b5d83c1291ab44adfee1b15eb5d4"
+    },
+    {
+      "path": "leadership-evidence.md",
+      "size": 29315,
+      "sha256": "fa495c9b8edc288b42d15ff62e41b8a03d285a73bf40ec21366eb42fc23bc7c6"
+    },
+    {
+      "path": "leadership-roles.json",
+      "size": 135334,
+      "sha256": "64cb8ebe4f71c751d8bc11fed3f0b504c4f1d16501465e32d7f5bd748a1ffeab"
+    },
+    {
+      "path": "methodology.md",
+      "size": 15823,
+      "sha256": "40417478c35730ec564b673d90a3eb03922f36425e02d77ace3dbeb7a89dad31"
+    },
+    {
+      "path": "plain-language.json",
+      "size": 159892,
+      "sha256": "0451ee261e794dd005629ab3832dc2dfe692ab50cac5274b34b605c4496ca128"
+    },
+    {
+      "path": "previews/ceo.png",
+      "size": 696004,
+      "sha256": "98465a39f105c3eafeb248288c7bf0fe36e13ca7695e5b3980d2e3e46bbf5cee"
+    },
+    {
+      "path": "previews/cfo.png",
+      "size": 667662,
+      "sha256": "d43a59e4b9051808e2a2dcf0fca1e1559b6b5d388311339c50f9c1d6c03d762d"
+    },
+    {
+      "path": "previews/chief-accountant.png",
+      "size": 682009,
+      "sha256": "006c6e200eef91b703dcf103eba563d77ab23a8fd26f376e212cde314eb34fdb"
+    },
+    {
+      "path": "previews/cio.png",
+      "size": 715682,
+      "sha256": "78c4bc8a816748cc122e0af15ba1daa876ccf31099403eb6c9d17b7719c27477"
+    },
+    {
+      "path": "previews/commercial.png",
+      "size": 681897,
+      "sha256": "72dfa0ff59addfbe8baba303e93eb35d7415d36fdb0df053fd93738ac1981365"
+    },
+    {
+      "path": "previews/hr.png",
+      "size": 699479,
+      "sha256": "a4d03b17b403adb9ed8d6e5fa6107fb4e113891065fb3d5705935e7f0393498f"
+    },
+    {
+      "path": "previews/legal.png",
+      "size": 703994,
+      "sha256": "970b176bfd5ad4e50adc6fce02359f4a94026b895371281f629c4ab2e01e1725"
+    },
+    {
+      "path": "previews/logistics.png",
+      "size": 715247,
+      "sha256": "2c273f475f597de148f30c247abe2fd4bbbc4fd2ac3944865c7ce13cc229cc0e"
+    },
+    {
+      "path": "previews/operations.png",
+      "size": 713950,
+      "sha256": "93b79cede23128a7ea6c8f76ae825e7ccb58b3ef1a91764cd1d5328b0df070f4"
+    },
+    {
+      "path": "previews/overview.png",
+      "size": 340736,
+      "sha256": "21e85546d194862e3e477f3276d554dae81f93ba1a4949cb14e46f8852fd7ee3"
+    },
+    {
+      "path": "previews/owner.png",
+      "size": 679012,
+      "sha256": "adcfea4d89100492d7af2ff2a67758898ea1422d2b008aef829af229c2a02d40"
+    },
+    {
+      "path": "previews/pm.png",
+      "size": 694817,
+      "sha256": "1ed06c3618528f93a233abecd131f3a8a4509b1da5b8c967f500e09aa3df5415"
+    },
+    {
+      "path": "previews/procurement.png",
+      "size": 696780,
+      "sha256": "28b0645b6b89db3563c906d69919b11fc6429345d22c1873965bc664d384c0f1"
+    },
+    {
+      "path": "previews/treasury.png",
+      "size": 716511,
+      "sha256": "22e9b517cbb5d41941028170630d48ace11ba21bbe6ee140ebc68f3a69a79577"
+    },
+    {
+      "path": "project-context.md",
+      "size": 1327,
+      "sha256": "948fa13040213e8c5dc1be5fb7fbaeddfe052e868ce06be17f9dabf747d39de4"
+    },
+    {
+      "path": "report.md",
+      "size": 25604,
+      "sha256": "2eb7831fbbfa14507f35fbc6ac533bf313fca238413458b57df7925ecd76eaba"
+    },
+    {
+      "path": "roles/ceo.md",
+      "size": 12940,
+      "sha256": "836f73b0276fee31f5ae35df85b405320948bc0c883f6dabccad4ecf9007760c"
+    },
+    {
+      "path": "roles/cfo.md",
+      "size": 11979,
+      "sha256": "30d4afeaf955334693043ed7ae22102c0d33b3ea1501909276eec48fda3691e9"
+    },
+    {
+      "path": "roles/chief-accountant.md",
+      "size": 12456,
+      "sha256": "c7c5caa694da19bcc6f35379d6a9d79c2911cb801e7a2f70639dec0f0cff0ace"
+    },
+    {
+      "path": "roles/cio.md",
+      "size": 12589,
+      "sha256": "1f9199ec519d450a432bdff56bf1b56808716b3b09fd833938039631f6f0570a"
+    },
+    {
+      "path": "roles/commercial.md",
+      "size": 12504,
+      "sha256": "cc3d5b96ea5bba742d343377036de38d65ea75a69f2de7dc79d52f7877ae8ab2"
+    },
+    {
+      "path": "roles/hr.md",
+      "size": 12224,
+      "sha256": "c88a3b0907ceb2e3a29a76cfb03a54aa19ad50b29bd9af2e048c4ae0bbcdfb24"
+    },
+    {
+      "path": "roles/legal.md",
+      "size": 12385,
+      "sha256": "96f6020b700ba37d82992765fe9c90767d26dfadddfcae8c9cfda0cfb73531e1"
+    },
+    {
+      "path": "roles/logistics.md",
+      "size": 12447,
+      "sha256": "c4f5a624ad20ba89880345241097bf224f67d0df80c48caf0a00b5cab860e6e6"
+    },
+    {
+      "path": "roles/operations.md",
+      "size": 12809,
+      "sha256": "c47a10ca733eb8f15f02358af147267962064f6b9773963543d13ae48197392c"
+    },
+    {
+      "path": "roles/owner.md",
+      "size": 12503,
+      "sha256": "1bf0b084a72800236bb6b3b7c367a3d0a98cfb30b24feb64e16e815dcb22ec09"
+    },
+    {
+      "path": "roles/pm.md",
+      "size": 12351,
+      "sha256": "9a6de616094a3c866ff1f047973d4d1b9e549eb007e07efa2146e1e116cdb9bf"
+    },
+    {
+      "path": "roles/procurement.md",
+      "size": 11790,
+      "sha256": "592ef4c843a100f6ca13b36113f1479358ecf29853c665e8ce9c50be88983121"
+    },
+    {
+      "path": "roles/treasury.md",
+      "size": 13153,
+      "sha256": "62ce0b0e24cfbd61a4fe0c0bd2ef8fc8ecd789e2e4000c1c5ebab03faa8ee516"
+    },
+    {
+      "path": "skills-provenance.json",
+      "size": 916,
+      "sha256": "f091f397329908a5d1b10ddbd5a2e5f9dac3dbff16aa4ab2a7e9399a1c568335"
+    },
+    {
+      "path": "sources/audience-clarification.md",
+      "size": 17744,
+      "sha256": "abb5528eb2d368c5ab6c51a9ba7b9b83e389bea4473a6e2106c4a32f30df491a"
+    },
+    {
+      "path": "sources/brief.pdf",
+      "size": 4465534,
+      "sha256": "e9dcd7e0f68ff8664e2fcc5b3124632acb7accc671a29fcdd971daf6353143ef"
+    },
+    {
+      "path": "svg/ceo.svg",
+      "size": 20727,
+      "sha256": "fc55451f41cccdf33dfef33af99cef247a3c50a2db16020798481dbb10a62742"
+    },
+    {
+      "path": "svg/cfo.svg",
+      "size": 19558,
+      "sha256": "58012469e11ecd55ba290611dc109cf4beac53b4182c9be1816e6a209e0cbe4e"
+    },
+    {
+      "path": "svg/chief-accountant.svg",
+      "size": 20248,
+      "sha256": "18e375eb2efb08803b63880647717d2f81761714c9af7565079ab74dfd92bd9e"
+    },
+    {
+      "path": "svg/cio.svg",
+      "size": 20618,
+      "sha256": "af0b344cfab1219c42c58b1b7b346fd92311118fd77f96fa74ce16998cbb9142"
+    },
+    {
+      "path": "svg/commercial.svg",
+      "size": 20282,
+      "sha256": "e22d949d328e70e61b63704bc273a285147141cf4e093a76d3ec22fc5773e49f"
+    },
+    {
+      "path": "svg/hr.svg",
+      "size": 20213,
+      "sha256": "f1cbacb96b729021f350a85607d0155e718fe47b8a89eb05d464cd72a0c769bb"
+    },
+    {
+      "path": "svg/legal.svg",
+      "size": 20480,
+      "sha256": "f53fc0c22dcd584bb629a76cd4f218883db4738da7be108984f0a79c26126dfa"
+    },
+    {
+      "path": "svg/logistics.svg",
+      "size": 20477,
+      "sha256": "70541de703f4fa487915645533e4d342ad0a9f38c3ebfb7804a6eeac9bddd2a0"
+    },
+    {
+      "path": "svg/operations.svg",
+      "size": 20686,
+      "sha256": "6e213dcc2ba711d62a10e929df2d7ab150d10ede7a1ce09f0c7ab0a34c2fff5f"
+    },
+    {
+      "path": "svg/owner.svg",
+      "size": 20037,
+      "sha256": "7dbb51461250f306e16f067d2695eb7bf7c4be64bfcf80e247833f0a8f886045"
+    },
+    {
+      "path": "svg/pm.svg",
+      "size": 20478,
+      "sha256": "6c872fec8f4abb41c54979b5e1bd0840f89e391abb50b22456b08470a28e3a58"
+    },
+    {
+      "path": "svg/procurement.svg",
+      "size": 19738,
+      "sha256": "51cd2e098bee27bb3d981e72d4ea1c011ca0faaf3943aa8e02d566819572bb81"
+    },
+    {
+      "path": "svg/treasury.svg",
+      "size": 21156,
+      "sha256": "e048188c433a167bae2e923dfb72cbb2ba60b6be0c7973f95ff4714c05768d0b"
+    },
+    {
+      "path": "technical-roles/ceo.md",
+      "size": 33046,
+      "sha256": "45b41a37391e900a7d5bb3eca133b3db038f090185bcc32fd9a0f2fff7ac057d"
+    },
+    {
+      "path": "technical-roles/cfo.md",
+      "size": 43458,
+      "sha256": "4011cbeee241bb17c0f7b47141ea25d9a48155cd15bf611970a0fdecaedc20e2"
+    },
+    {
+      "path": "technical-roles/chief-accountant.md",
+      "size": 43948,
+      "sha256": "4da81200e0993ab4370679e2d16a88d46e330515d7e21d51a4f9d519fe1261d6"
+    },
+    {
+      "path": "technical-roles/cio.md",
+      "size": 31055,
+      "sha256": "1bfdb24b6221beaa0227160c97089b552c4cb57e63ea89bb3bbf2da0a05a428a"
+    },
+    {
+      "path": "technical-roles/commercial.md",
+      "size": 30681,
+      "sha256": "082bc11e78e37d510fa40805a4010443fc1d7a2548d8bbe2d933b0998e559011"
+    },
+    {
+      "path": "technical-roles/hr.md",
+      "size": 31306,
+      "sha256": "53ebd5cf12fab38c6da6cb5dc0f4513fa9edf66eef6741f7a54e82362f9b5625"
+    },
+    {
+      "path": "technical-roles/legal.md",
+      "size": 30867,
+      "sha256": "e1803991675fa92f55b4d1c9d01a3f2173359c6c6ce5566b2ac5e8efcb3ad6f0"
+    },
+    {
+      "path": "technical-roles/logistics.md",
+      "size": 29856,
+      "sha256": "8e8d9632859400ee4ee039115e088909974399fe9c57e57392b6bbc51bc7ddac"
+    },
+    {
+      "path": "technical-roles/operations.md",
+      "size": 33119,
+      "sha256": "0324a6a88eb4900dbf3a706a4bc51504b7beed22c0e348d6c34ac9a875dcb745"
+    },
+    {
+      "path": "technical-roles/owner.md",
+      "size": 33991,
+      "sha256": "07b71dd9c2ca719a457244bc46501f73b18a6b89feb342222f768b21addeb1b0"
+    },
+    {
+      "path": "technical-roles/pm.md",
+      "size": 29693,
+      "sha256": "8711619aef768f027b84e594b7d08f8f69fd870d8c1a0b1dedc0fbe33672cae3"
+    },
+    {
+      "path": "technical-roles/procurement.md",
+      "size": 29665,
+      "sha256": "5fd092e43ca4dd08326fdf4c37269f2e557817dccf4ca946d40d242fcd494a6d"
+    },
+    {
+      "path": "technical-roles/treasury.md",
+      "size": 44822,
+      "sha256": "9e30354bfb386ad97ba0b9a5e40bf2f6eaa27e2121faad371d79af02ab486b41"
+    },
+    {
+      "path": "verification.json",
+      "size": 6844,
+      "sha256": "f23631f16a4c0a90aeda9fd00cf4a1d85512ddf792232751208a4a781ce7f31f"
+    }
+  ]
+}

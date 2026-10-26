@@ -1,5 +1,6 @@
+import {sourceContentLabel} from "./source-content";
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
-import { displaySourceName, SourceLogo } from './SourceLogo';
+import { SourceLogo } from './SourceLogo';
 import './response-sources.css';
 
 import {getResponseSourceDocuments, type ResponseSource} from './source-documents';
@@ -47,7 +48,8 @@ export function ResponseSources({ sources, activeRef, onSelect, panelId, order }
             {selected.source.date ? <time dateTime={selected.source.date}>{fmtDay(selected.source.date)}</time> : <span className='assistant-source-note'>Дата не передана</span>}
             {selected.excerpts.map((source, index) => <div className='assistant-source-excerpt' key={index}>
                 {source.page && <span>Страница {source.page}</span>}
-                {source.text && <p>{source.kind === 'news' ? displaySourceName({source:source.text}) : source.text}</p>}
+                {sourceContentLabel(source) && <span data-content-scope={source.content_scope}>{sourceContentLabel(source)}</span>}
+                {source.text && <p className={source.kind === 'news' ? 'assistant-source-article' : undefined} tabIndex={source.kind === 'news' ? 0 : undefined}>{source.text}</p>}
             </div>)}
             {!selected.excerpts.some(source => source.text?.trim()) && <p className='assistant-source-note'>Фрагмент не передан. Название и ссылка сами по себе не подтверждают вывод.</p>}
             {selected.excerpts.some(source => source.stale) && <p className='assistant-source-note'>Материал может быть устаревшим — проверьте дату и условия применимости.</p>}

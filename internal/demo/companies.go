@@ -4,6 +4,9 @@ package demo
 
 import "slices"
 
+const BankLogin = "alfa-demo"
+const BankCompanyID = "U_9250"
+
 type Company struct {
 	ID, Login, Title string
 	Roles            []string

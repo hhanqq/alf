@@ -31,3 +31,5 @@ export type {RoleChoice} from './components/RoleSelection';
 export {NewsBackdrop,NewsBackdropDetails,getNewsBackdrop,type NewsBackdropValue,type BackdropItem,type BackdropFilter} from './components/NewsBackdrop';
 export {HomeGreeting,getHomeBriefing,personalGreetingName,briefingHref,parseBriefingRange,inBriefingRange,type HomeBriefing,type BriefingItem,type BriefingRange} from './components/HomeGreeting';
 export {NewsSectionNav,type NewsSection} from './components/NewsSectionNav';
+
+export {NewsCardPreview,validCardPreview,CARD_PREVIEW_MAX_CHARS,type CardPreviewStatus} from './components/NewsCardPreview';

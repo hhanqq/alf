@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -16,37 +17,44 @@ import (
 // Новостной фон — сводка направления возможного влияния событий подборки компании и роли за период.
 // Считается по готовым полным или предварительным оценкам с источниками:
 // тон заголовка и балл релевантности направление влияния не задают.
-// Один сюжет учитывается один раз; смешанный входит и в риски, и в возможности. Неполная оценка не даёт цвета.
+// Один сюжет учитывается один раз; смешанный входит и в риски, и в возможности. Цвет описывает только события с определённым влиянием; охват передаётся отдельно.
 
 type backdropEntry struct {
-	StoryID         int64     `json:"story_id"`
-	NewsID          int64     `json:"news_id"`
-	Title           string    `json:"title"`
-	PublishedAt     time.Time `json:"published_at"`
-	InsightID       *int64    `json:"insight_id"`
-	State           string    `json:"state"` // ready, insufficient, preparing, missing, failed, template
-	Tone            string    `json:"tone"`  // risk, opportunity, mixed, unknown
-	Reason          string    `json:"reason,omitzero"`
-	Risks           []string  `json:"risks"`
-	Opportunities   []string  `json:"opportunities"`
-	AssessmentKind  string    `json:"assessment_kind,omitempty"`
-	EvidenceSources []Source  `json:"evidence_sources"`
+	RelationStatus    string    `json:"relation_status"`
+	Uncertainty       string    `json:"uncertainty"`
+	MissingConditions []string  `json:"missing_conditions"`
+	StoryID           int64     `json:"story_id"`
+	NewsID            int64     `json:"news_id"`
+	Title             string    `json:"title"`
+	PublishedAt       time.Time `json:"published_at"`
+	InsightID         *int64    `json:"insight_id"`
+	State             string    `json:"state"` // ready, insufficient, preparing, missing, failed, template
+	Tone              string    `json:"tone"`  // risk, opportunity, mixed, unknown
+	Reason            string    `json:"reason,omitzero"`
+	Risks             []string  `json:"risks"`
+	Opportunities     []string  `json:"opportunities"`
+	AssessmentKind    string    `json:"assessment_kind,omitempty"`
+	EvidenceSources   []Source  `json:"evidence_sources"`
 }
 
 type backdropView struct {
-	PeriodHours   int             `json:"period_hours"`
-	From          time.Time       `json:"from"`
-	To            time.Time       `json:"to"`
-	Total         int             `json:"total"`
-	Assessed      int             `json:"assessed"`
-	Risks         int             `json:"risks"`         // сюжетов с рисками
-	Opportunities int             `json:"opportunities"` // сюжетов с возможностями
-	Unknown       int             `json:"unknown"`
-	Preparing     int             `json:"preparing"`
-	Failed        int             `json:"failed"`
-	Tone          string          `json:"tone"`
-	Label         string          `json:"label"`
-	Entries       []backdropEntry `json:"entries"`
+	Related            int             `json:"related"`
+	NeedsClarification int             `json:"needs_clarification"`
+	Unconfirmed        int             `json:"unconfirmed"`
+	Unchecked          int             `json:"unchecked"`
+	PeriodHours        int             `json:"period_hours"`
+	From               time.Time       `json:"from"`
+	To                 time.Time       `json:"to"`
+	Total              int             `json:"total"`
+	Assessed           int             `json:"assessed"`
+	Risks              int             `json:"risks"`         // сюжетов с рисками
+	Opportunities      int             `json:"opportunities"` // сюжетов с возможностями
+	Unknown            int             `json:"unknown"`
+	Preparing          int             `json:"preparing"`
+	Failed             int             `json:"failed"`
+	Tone               string          `json:"tone"`
+	Label              string          `json:"label"`
+	Entries            []backdropEntry `json:"entries"`
 }
 
 // templateModel — шаблонные разборы (заглушка, демо) направление влияния не оценивают.
@@ -102,7 +110,7 @@ func (s *Server) backdrop(w http.ResponseWriter, r *http.Request, u User) {
 		if c.entry.InsightID == nil || json.Unmarshal(c.payload, &ins) != nil {
 			continue
 		}
-		for _, claim := range slices.Concat(ins.Risks, ins.Opportunities) {
+		for _, claim := range slices.Concat(ins.WhyItMatters, ins.Risks, ins.Opportunities) {
 			if strings.TrimSpace(claim.Text) != "" {
 				refs = append(refs, claim.Sources...)
 			}
@@ -135,19 +143,30 @@ func (s *Server) backdrop(w http.ResponseWriter, r *http.Request, u User) {
 		e := c.entry
 		assessImpact(&e, c.model, c.payload, c.runStatus, known)
 		e.EvidenceSources = []Source{}
+		fullEntry := e
 		var full mlapi.Insight
-		fullReal := e.InsightID != nil && e.State == "ready" && c.model != nil &&
-			strings.TrimSpace(*c.model) != "" && !templateModel.MatchString(*c.model) && json.Unmarshal(c.payload, &full) == nil
+		fullReal := e.InsightID != nil && e.State == "ready" && c.model != nil && strings.TrimSpace(*c.model) != "" && !templateModel.MatchString(*c.model) && json.Unmarshal(c.payload, &full) == nil
+		// An old report remains readable, but it has no v3 applicability decision.
+		// A literal news+feature citation alone cannot establish applicability.
+		e.RelationStatus = "unchecked"
 		if fullReal {
 			e.AssessmentKind = "full"
-			refs := []string{}
-			for _, claim := range slices.Concat(full.Risks, full.Opportunities) {
-				refs = append(refs, claim.Sources...)
-			}
-			e.EvidenceSources = orderedEvidenceSources(refs, known)
-		} else if a := quick[e.StoryID]; a != nil {
-			applyQuickImpact(&e, a)
 		}
+		if a := quick[e.StoryID]; a != nil {
+			applyQuickImpact(&e, a)
+			// Reuse richer full consequences only when both grounded analyses
+			// agree on a determined direction. Never erase explicit unknowns.
+			if a.RelationStatus == "confirmed" && a.Tone != "unknown" && fullReal && fullEntry.RelationStatus == "confirmed" && fullEntry.Tone == a.Tone {
+				e.Tone, e.Risks, e.Opportunities = fullEntry.Tone, fullEntry.Risks, fullEntry.Opportunities
+				e.State, e.AssessmentKind = "ready", "full"
+				refs := []string{}
+				for _, claim := range slices.Concat(full.WhyItMatters, full.Risks, full.Opportunities) {
+					refs = append(refs, claim.Sources...)
+				}
+				e.EvidenceSources = append(e.EvidenceSources, orderedEvidenceSources(refs, known)...)
+			}
+		}
+
 		v.Entries = append(v.Entries, e)
 	}
 	summarizeBackdrop(&v)
@@ -169,6 +188,8 @@ func orderedEvidenceSources(refs []string, known map[string]Source) []Source {
 // Preliminary impact has its own evidence and never masquerades as a full insight.
 func applyQuickImpact(e *backdropEntry, a *assessmentView) {
 	e.AssessmentKind, e.State, e.Tone, e.Reason = "quick", "ready", a.Tone, a.Reason
+	e.RelationStatus, e.Uncertainty = a.RelationStatus, a.Uncertainty
+	e.MissingConditions = append([]string{}, a.MissingConditions...)
 	e.Risks, e.Opportunities = []string{}, []string{}
 	refs := []string{}
 	for ref := range a.Sources {
@@ -192,6 +213,7 @@ func applyQuickImpact(e *backdropEntry, a *assessmentView) {
 // и возможности или утверждение без источника — «без оценки» с причиной, а не нейтральное событие.
 func assessImpact(e *backdropEntry, model *string, payload []byte, runStatus *string, known map[string]Source) {
 	e.Tone, e.Risks, e.Opportunities = "unknown", []string{}, []string{}
+	e.RelationStatus, e.Uncertainty, e.MissingConditions = "unchecked", "", []string{}
 	running := runStatus != nil && *runStatus == "running"
 	switch {
 	case e.InsightID == nil && running:
@@ -218,6 +240,10 @@ func assessImpact(e *backdropEntry, model *string, payload []byte, runStatus *st
 	if (model == nil || strings.TrimSpace(*model) == "") && strings.TrimSpace(ins.Model) == "" {
 		e.Reason = "Не удалось определить модель разбора: направление влияния не оценивается."
 		return
+	}
+	if fullRelationSupported(ins, e.NewsID, known) {
+		e.RelationStatus = "confirmed"
+		e.Uncertainty = "evidence_unavailable"
 	}
 	texts := func(claims []mlapi.Claim) ([]string, bool) {
 		out := []string{}
@@ -246,6 +272,7 @@ func assessImpact(e *backdropEntry, model *string, payload []byte, runStatus *st
 		e.Reason = "В разборе не выделены риски или возможности. Это не означает, что событие нейтрально."
 	default:
 		e.Risks, e.Opportunities = risks, opps
+		e.Uncertainty = ""
 		e.Tone = impactTone(len(risks) > 0, len(opps) > 0)
 	}
 }
@@ -271,41 +298,82 @@ var backdropLabel = map[string]string{
 	"unknown":     "Нужна оценка",
 }
 
-// summarizeBackdrop — счётчики и категория. Цвет только при полностью оценённом срезе.
+// summarizeBackdrop — счётчики и категория только оценённых событий; неизвестные остаются вне категории.
 func summarizeBackdrop(v *backdropView) {
 	v.Total = len(v.Entries)
 	for _, e := range v.Entries {
-		if len(e.Risks) > 0 {
-			v.Risks++
-		}
-		if len(e.Opportunities) > 0 {
-			v.Opportunities++
-		}
-		if e.Tone == "unknown" {
-			v.Unknown++
-		} else {
-			v.Assessed++
-		}
 		switch e.State {
 		case "preparing":
 			v.Preparing++
 		case "failed":
 			v.Failed++
 		}
+		switch e.RelationStatus {
+		case "confirmed":
+			v.Related++
+			if e.Tone == "unknown" {
+				v.NeedsClarification++
+			} else {
+				v.Assessed++
+			}
+			if len(e.Risks) > 0 {
+				v.Risks++
+			}
+			if len(e.Opportunities) > 0 {
+				v.Opportunities++
+			}
+		case "unconfirmed":
+			v.Unconfirmed++
+		default:
+			v.Unchecked++
+		}
 	}
+	// Keep old total/unknown fields for older clients. The business summary uses
+	// only confirmed relationships, never pending/failed/unconfirmed entries.
+	v.Unknown = v.Total - v.Assessed
 	v.Tone = "unknown"
 	switch {
-	case v.Total == 0:
-		v.Label = "Пока нет событий"
+	case v.Related == 0 && v.Unchecked > 0:
+		v.Label = "Связь ещё не проверена"
+	case v.Related == 0:
+		v.Label = "Пока нет значимых событий"
 	case v.Assessed == 0:
-		v.Label = "Нужна оценка"
-	case v.Unknown > 0:
-		v.Label = "Оценка неполная"
+		v.Label = "Влияние уточняется"
 	default:
 		v.Tone = impactTone(v.Risks > 0, v.Opportunities > 0)
 		v.Label = backdropLabel[v.Tone]
 	}
-	if v.Unknown > 0 && !slices.ContainsFunc(v.Entries, func(e backdropEntry) bool { return e.State != "ready" && e.State != "insufficient" }) {
-		v.Label = "Недостаточно данных"
+}
+
+// A legacy full report is usable without regeneration only when one of its
+// verified inference claims explicitly links the current publication and a
+// real company feature. A headline or a news-only citation cannot prove this.
+func fullRelationSupported(ins mlapi.Insight, newsID int64, known map[string]Source) bool {
+	if newsID <= 0 {
+		return false
 	}
+	newsRef := fmt.Sprintf("news:%d", newsID)
+	for _, claim := range slices.Concat(ins.WhyItMatters, ins.Risks, ins.Opportunities) {
+		if strings.TrimSpace(claim.Text) == "" || (claim.Kind != "" && claim.Kind != mlapi.KindModel) {
+			continue
+		}
+		ownNews, feature, valid := false, false, true
+		for _, ref := range claim.Sources {
+			source, ok := known[ref]
+			if !ok {
+				valid = false
+				break
+			}
+			if ref == newsRef && source.Kind == "news" {
+				ownNews = true
+			}
+			if strings.HasPrefix(ref, "feature:") && source.Kind == "feature" && strings.TrimSpace(source.Text) != "" {
+				feature = true
+			}
+		}
+		if valid && ownNews && feature {
+			return true
+		}
+	}
+	return false
 }

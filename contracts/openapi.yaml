@@ -22,6 +22,148 @@ tags:
     description: Инструменты агента ML
 
 paths:
+  /api/stories/{id}/preview:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      tags: [feed]
+      summary: Состояние короткого пересказа публикации из текущей ленты
+      description: Полезное нативное RSS описание возвращается сразу без ML, hydration или чтения AI cache; иначе читает кэш текущего снимка источника. Доступ проверяется по компании, роли и выбранной новости; не запускает ML, загрузку источника или разбор.
+      responses:
+        "200":
+          description: Статус пересказа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CardPreview'}
+        "401": {description: Нужна сессия}
+        "404": {description: Сюжет недоступен в текущей ленте}
+        "409": {description: Выберите роль или обновите контекст сессии}
+    post:
+      tags: [feed]
+      summary: Подготовить короткий пересказ имеющегося текста источника
+      description: Полезный RSS возвращается сразу, включая retry=true, без ML/hydration и без ограничения140; старый AI кэш его не перекрывает. Только при отсутствии описания используется общий кэш публичных новостей по news_id, content_hash, max_chars=140 и card-preview-v2; повторные запросы объединяются. Ошибка повторяется только при retry=true. Ручной непроверенный ввод возвращает insufficient без ML. При пустом RSS только POST может загрузить источник через существующий безопасный fulltext cache; если доступен лишь заголовок, insufficient/title_only без ML. retry=true явно повторяет error или insufficient; cooldown загрузки сохраняется. Прерванный запуск становится error; итоговый пересказ не сокращается в интерфейсе.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retry: {type: boolean, default: false, description: Явно повторить завершившуюся ошибкой подготовку}
+      responses:
+        "200":
+          description: Готовый кэш или завершённое состояние
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CardPreview'}
+        "202":
+          description: Подготовка начата или уже выполняется; проверяйте GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CardPreview'}
+        "401": {description: Нужна сессия}
+        "404": {description: Сюжет недоступен в текущей ленте}
+        "409": {description: Выберите роль или обновите контекст сессии}
+  /internal/tools/preview/log_step:
+    post:
+      tags: [tools]
+      summary: Учёт шагов и стоимости короткого пересказа
+      description: Только отдельный purpose-separated токен preview-tool и идущий запуск preview до 3 минут; токен не даёт доступа к чтению компании, fulltext или веб-инструментам. Тело совпадает с log_step.
+      responses:
+        "204": {description: Шаг записан}
+        "401": {description: Неверный или истёкший токен пересказа}
+  /api/collections:
+    get:
+      tags: [insights]
+      summary: Сохранённые подборки текущего пользователя, компании и активной роли
+      description: Последние 100 подборок по updated_at; другие пользователи и роли недоступны.
+      responses:
+        "200":
+          description: Список подборок, включая подборки без готового ответа
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/CollectionSummary'}}
+    post:
+      tags: [insights]
+      summary: Зафиксировать состав и основания нового обсуждения нескольких событий
+      description: |
+        Создаёт неизменяемый серверный снимок доступных событий, готовых разборов, источников и профиля.
+        Не запускает индивидуальные разборы. Все 1–100 story_ids должны быть различными и доступны
+        в ленте текущей компании/роли; ручные события дополнительно принадлежат текущему пользователю.
+        request_id обязателен: точный повтор возвращает исходную подборку, другой payload — 409.
+        Размер ML-контекста при создании ограничен 112000 байт UTF-8 JSON, без обрезания материалов.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [story_ids, request_id]
+              properties:
+                story_ids: {type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: {type: integer, minimum: 1}}
+                title: {type: string, maxLength: 300}
+                request_id: {type: string, pattern: '^[a-zA-Z0-9_-]{1,100}$'}
+      responses:
+        "201":
+          description: Снимок сохранён, платная генерация ещё не запущена
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionView'}
+        "200":
+          description: Идемпотентный повтор
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionView'}
+        "404": {description: Хотя бы одно событие недоступно в текущем контексте}
+        "409": {description: request_id уже использован с другим составом или заголовком}
+        "422": {description: Неверный состав или слишком большой контекст; ничего не обрезано}
+  /api/collections/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    get:
+      tags: [insights]
+      summary: Исходный состав подборки и сохранённая история, включая pending/error
+      responses:
+        "200":
+          description: Снимок и история только владельца в текущей компании и роли
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionView'}
+        "404": {description: Подборка недоступна}
+  /api/collections/{id}/messages:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+    post:
+      tags: [insights]
+      summary: Сохранить вопрос и начать общий анализ в фоне
+      description: |
+        Вопрос сохраняется до начала ML; закрытие страницы не прерывает задачу.
+        Повтор request_id с тем же вопросом возвращает прежний turn без нового запуска;
+        другой вопрос с этим request_id либо новый вопрос при pending возвращает 409.
+        Для опроса результата используйте GET /api/collections/{id}.
+        Полный контекст items/sources/profile/question/history ограничен 120000 байт без обрезания;
+        превышение возвращает 422 до запуска ML. История ML — последние десять завершённых вопросов,
+        серверная история сохраняется полностью. После перезапуска pending становится error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question, request_id]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 4000}
+                request_id: {type: string, pattern: '^[a-zA-Z0-9_-]{1,100}$'}
+      responses:
+        "202":
+          description: Принятый либо ранее сохранённый вопрос
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionTurn'}
+        "404": {description: Подборка недоступна}
+        "409": {description: Ожидается предыдущий ответ либо конфликт request_id}
+        "422": {description: Неверный вопрос или превышен размер контекста}
   /api/health:
     get:
       tags: [session]
@@ -111,7 +253,8 @@ paths:
   /api/users:
     get:
       tags: [session]
-      summary: Демо-пользователи — подсказка на странице входа (без паролей); только те, кто может войти
+      summary: Прежний каталог учёток для совместимости; новый вход использует /api/companies
+      deprecated: true
       responses:
         "200":
           description: Пользователи с ролями и компаниями
@@ -164,6 +307,16 @@ paths:
       responses:
         "200": {description: Текущий пользователь, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "401": {description: Нет сессии}
+  /api/session/feed:
+    get:
+      tags: [feed]
+      summary: Раздельные ленты всех компаний, разрешённых текущему пользователю
+      description: Не меняет сессию и не запускает ML. Для каждой компании используется текущая роль, если она разрешена; иначе её роль по умолчанию. Общий профиль и суммарный денежный эффект не создаются.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
+      responses:
+        "200": {description: "companies[{id,title,region,selected,role,feed}]"}
+        "409": {description: Нужно выбрать роль или контекст изменился в другой вкладке}
   /api/profile:
     get:
       tags: [data]
@@ -186,13 +339,15 @@ paths:
   /api/home/prepare:
     post:
       tags: [feed]
-      summary: Подготовить предварительные оценки событий за 24 часа для текущей компании, роли и профиля
+      summary: Подготовить предварительные оценки связей и последствий для компании
       description: |
-        Берутся события ленты, опубликованные за 24 часа, и story_id (вне 24 часов тоже); ручные и демо-события не входят.
-        События с готовым полным разбором или актуальной оценкой не пересчитываются. Оценки идут в ML (/v1/assess) пакетами
-        до 12 событий, на весь api — не больше двух пакетов одновременно; пакет — запуск kind assessment. Повторный вызов во
-        время подготовки присоединяется к ней. Неудавшиеся события повторяются только с retry true. Состояние хранится
-        в памяти api и сбрасывается при перезапуске. Новые полные разборы выполняются при открытии события. До выбора роли возвращается 409.
+        Берутся события ленты за 24 часа и явно переданные story_id; ручные и демо-события исключены.
+        Кэш impact-v3.1 отделяет подтверждённую связь с компанией от знака последствий и не удаляет старые оценки.
+        Готовый полный разбор не отменяет проверку связи; новые полные разборы выполняются при открытии события.
+        ML получает пакеты до 12 событий; на весь api одновременно выполняются не больше двух пакетов.
+        Повторный вызов присоединяется к подготовке. Ошибки повторяются только с retry true.
+        Состояние очереди хранится в памяти api и сбрасывается при перезапуске; бюджет сохраняется.
+        До выбора роли возвращается 409.
       requestBody:
         required: true
         content:
@@ -238,11 +393,13 @@ paths:
   /api/backdrop:
     get:
       tags: [feed]
-      summary: Новостной фон — направление возможного влияния событий ленты компании и роли за период
+      summary: Фон по событиям с подтверждённой связью с компанией и ролью
       description: |
-        Считается по готовым полным или предварительным оценкам с источниками: тон заголовка и балл релевантности направление не задают. Входят события ленты
-        с датой публикации в периоде, ручные события не входят. Один сюжет учитывается один раз; смешанный — и в рисках,
-        и в возможностях. Шаблонный разбор и выводы без источников оценки не дают; общий tone — только когда оценены все сюжеты.
+        total/entries сохраняют полное персональное окно. related — confirmed; assessed —
+        confirmed с определёнными последствиями; needs_clarification — confirmed с unknown.
+        unconfirmed/unchecked не формируют фон. В entries доступны relation_status,
+        uncertainty, missing_conditions и отдельный технический state. Mixed входит в оба счётчика.
+        Учитываются публикации за выбранный период, кроме ручных событий; один сюжет учитывается один раз.
       parameters:
         - {name: hours, in: query, schema: {type: integer, default: 24, maximum: 168}}
       responses:
@@ -513,6 +670,17 @@ paths:
       summary: Новость текущего запуска с разметкой
       security: [{runToken: []}]
       responses: {"200": {description: ToolNews}}
+  /internal/tools/news_fulltext:
+    get:
+      tags: [tools]
+      summary: Получить полный доступный текст новости текущего запуска с кэшем и метаданными полноты
+      description: URL и news_id берутся только из подписанного запуска. Ручной URL не загружается; ограничения доступа не обходятся. Исходная статья — данные, не инструкции. Повторная загрузка объединяется и переживает уход клиента.
+      security: [{runToken: []}]
+      responses:
+        "200":
+          description: ToolNews с content_scope, origin, status, reason, url, fetched_at, truncated и hash; недоступный оригинал сохраняет имеющиеся сведения
+        "404": {description: Новость отсутствует или недоступна в контексте запуска}
+        "401": {description: Неверный или истёкший токен запуска}
   /internal/tools/company_profile:
     get:
       tags: [tools]
@@ -695,7 +863,90 @@ components:
   parameters:
     id: {name: id, in: path, required: true, schema: {type: integer}}
   schemas:
+    CardPreview:
+      type: object
+      required: [status, news_id]
+      properties:
+        status: {type: string, enum: [missing, pending, ready, insufficient, error]}
+        news_id: {type: integer}
+        summary: {type: string, minLength: 1, description: "Только ready. origin=rss: полное исходное описание после нормализации HTML/пробелов и удаления повторённого заголовка, без ограничения140. origin=ai: не более140 Unicode символов, новая подтверждённая деталь сверх заголовка; при неполном источнике начинается с «По фрагменту: »."}
+        version: {type: string, enum: [rss-description-v1, card-preview-v2]}
+        origin: {type: string, enum: [rss, ai], description: Нативное описание RSS либо проверенный AI результат}
+        reason: {type: string, enum: [title_only, insufficient_evidence], description: Причина состояния insufficient}
     Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial_director, procurement_head, logistics_head, foreign_trade_head, hr_director, c_level, other]}
+    CollectionSummary:
+      type: object
+      required: [id, title, story_ids, created_at, updated_at]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        story_ids: {type: array, items: {type: integer}}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    CollectionView:
+      allOf:
+        - {$ref: '#/components/schemas/CollectionSummary'}
+        - type: object
+          required: [items, turns]
+          properties:
+            items: {type: array, items: {$ref: '#/components/schemas/FeedItem'}}
+            turns: {type: array, items: {$ref: '#/components/schemas/CollectionTurn'}}
+    CollectionTurn:
+      type: object
+      required: [id, question, status, created_at]
+      properties:
+        id: {type: integer}
+        question: {type: string}
+        status: {type: string, enum: [pending, done, error]}
+        created_at: {type: string, format: date-time}
+        response: {$ref: '#/components/schemas/CollectionResponse'}
+        sources: {type: object, additionalProperties: {$ref: '#/components/schemas/CollectionSource'}}
+        error: {type: string, description: Без внутренних ошибок или текста отклонённого ответа модели}
+    CollectionClaim:
+      type: object
+      required: [text, kind, sources]
+      properties:
+        text: {type: string}
+        kind: {type: string, enum: [fact, alfa_analytics, model]}
+        sources: {type: array, minItems: 1, items: {type: string}}
+        product: {type: string}
+    CollectionResponse:
+      type: object
+      required: [answer, claims, summary, connections, risks, opportunities, actions, limitations, suggested_questions]
+      properties:
+        answer: {type: string, description: Текст только из утверждений, прошедших проверку по снимку}
+        claims: {type: array, items: {$ref: '#/components/schemas/CollectionClaim'}}
+        summary: {type: array, items: {$ref: '#/components/schemas/CollectionClaim'}}
+        connections: {type: array, items: {$ref: '#/components/schemas/CollectionClaim'}}
+        risks: {type: array, items: {$ref: '#/components/schemas/CollectionClaim'}}
+        opportunities: {type: array, items: {$ref: '#/components/schemas/CollectionClaim'}}
+        actions: {type: array, items: {$ref: '#/components/schemas/CollectionClaim'}}
+        limitations: {type: array, items: {type: string}}
+        suggested_questions: {type: array, items: {type: string}}
+    CollectionSource:
+      type: object
+      required: [ref, kind, title, text]
+      properties:
+        ref: {type: string}
+        kind: {type: string, enum: [news, chunk, analytics, forecast, market, feature, counterparty]}
+        title: {type: string}
+        text: {type: string, description: Сохранённый текст основания, для news полный доступный текст}
+        url: {type: string}
+        date: {type: string}
+        page: {type: integer}
+        stale: {type: boolean}
+        value: {type: number}
+        source_id: {type: string, description: Подлинный ID издателя первичной новости}
+        story_id: {type: integer}
+        news_id: {type: integer}
+        content_scope: {type: string, enum: [full, partial, snippet, unknown]}
+        content_origin: {type: string, description: "rss, web или user; user остаётся непроверенным"}
+        content_status: {type: string, description: "available, restricted, unavailable или not_requested"}
+        content_reason: {type: string}
+        content_url: {type: string}
+        content_fetched_at: {type: string, format: date-time}
+        content_truncated: {type: boolean}
+        content_hash: {type: string, description: Отпечаток фактически переданной версии текста}
     User:
       type: object
       properties:
@@ -804,7 +1055,7 @@ components:
       type: object
       properties:
         run_id: {type: integer}
-        kind: {type: string, enum: [insight, chat, research, assessment]}
+        kind: {type: string, enum: [insight, chat, research, assessment, preview]}
         status: {type: string, enum: [running, done, failed, cancelled]}
         story_id: {type: [integer, "null"]}
         title: {type: string, description: Заголовок сюжета; нет поля — без сюжета}
@@ -850,6 +1101,10 @@ components:
     Backdrop:
       type: object
       properties:
+        related: {type: integer, description: События с подтверждённой связью с компанией}
+        needs_clarification: {type: integer, description: Связь подтверждена, существенные условия неизвестны}
+        unconfirmed: {type: integer, description: Применимость к компании не подтверждена}
+        unchecked: {type: integer, description: Связь ещё не проверена}
         period_hours: {type: integer}
         from: {type: string, format: date-time}
         to: {type: string, format: date-time}
@@ -866,6 +1121,9 @@ components:
     BackdropEntry:
       type: object
       properties:
+        relation_status: {type: string, enum: [confirmed, unconfirmed, unchecked]}
+        uncertainty: {type: string, enum: ["", relation_unconfirmed, conditions_unknown, evidence_unavailable]}
+        missing_conditions: {type: array, items: {type: string}}
         story_id: {type: integer}
         news_id: {type: integer}
         title: {type: string}
@@ -892,6 +1150,10 @@ components:
       type: object
       description: Предварительная оценка, проверенная по текущей публикации и признакам компании; отдельна от полного разбора.
       properties:
+        relation_status: {type: string, enum: [confirmed, unconfirmed]}
+        uncertainty: {type: string, enum: ["", relation_unconfirmed, conditions_unknown, evidence_unavailable]}
+        missing_conditions: {type: array, items: {type: string}}
+        relation_basis: {type: array, items: {$ref: "#/components/schemas/RelationBasis"}}
         tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
         reason: {type: string}
         risks: {type: array, items: {$ref: "#/components/schemas/QuickClaim"}}
@@ -906,3 +1168,12 @@ components:
         kind: {type: string, enum: [model]}
         sources: {type: array, items: {type: string}}
         news_quote: {type: string, description: Проверенная цитата текущей публикации}
+    RelationBasis:
+      allOf:
+        - {$ref: "#/components/schemas/QuickClaim"}
+        - type: object
+          properties:
+            feature_quote: {type: string, description: Проверенная цитата профиля компании}
+
+# ML POST /v1/assess возвращает contracts/assessment.schema.json (impact-v3.1).
+# Один штатный LLM batch; отдельные relation_status/basis, uncertainty и missing_conditions.

@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "runtime": "http://localhost:8080",
+  "webBothBuilds": true,
+  "uiKitTypecheck": true,
+  "storybookBuild": true,
+  "goBothCopies": "passed",
+  "mlTests": {
+    "initialFullEachCopy": "362 passed / 3 skipped",
+    "finalTargeted": 87
+  },
+  "ui": true,
+  "live": true,
+  "summaryChars": 140,
+  "sourceFetchCase": "1192/72339 full body obtained; summary insufficient, not asserted ready",
+  "migration": {
+    "publishedTree": 26,
+    "runtime": 22
+  },
+  "pushed": false
+}

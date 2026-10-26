@@ -1,0 +1,215 @@
+{
+  "results": [
+    {
+      "story": "проектные-компоненты-новости-общего-разбора--ten-news",
+      "passed": true
+    },
+    {
+      "story": "проектные-компоненты-новости-общего-разбора--many-news",
+      "passed": true
+    },
+    {
+      "story": "проектные-компоненты-новости-общего-разбора--narrow",
+      "passed": true
+    },
+    {
+      "story": "проектные-компоненты-новости-общего-разбора--missing-link",
+      "passed": true
+    },
+    {
+      "story": "project-cited-answer--full-publication",
+      "passed": true
+    },
+    {
+      "story": "project-cited-answer--snippet-publication",
+      "passed": true
+    },
+    {
+      "story": "project-cited-answer--restricted-publication",
+      "passed": true
+    },
+    {
+      "app": "bank-home",
+      "passed": true
+    },
+    {
+      "app": "same-user-company-role-relogin-requires-role-selection",
+      "passed": true
+    },
+    {
+      "app": "portfolio-switch-role-destination-server-history",
+      "passed": true
+    },
+    {
+      "app": "assistant-selection-mobile-server-history",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "apiCalls": [
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/roles",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/companies",
+      "method": "GET"
+    },
+    {
+      "path": "/api/profile",
+      "method": "GET"
+    },
+    {
+      "path": "/api/feed",
+      "method": "GET"
+    },
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/roles",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/companies",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/role",
+      "method": "POST"
+    },
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/roles",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/companies",
+      "method": "GET"
+    },
+    {
+      "path": "/api/profile",
+      "method": "GET"
+    },
+    {
+      "path": "/api/feed",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/feed",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/company",
+      "method": "POST"
+    },
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/roles",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/companies",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/role",
+      "method": "POST"
+    },
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/roles",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/companies",
+      "method": "GET"
+    },
+    {
+      "path": "/api/profile",
+      "method": "GET"
+    },
+    {
+      "path": "/api/feed",
+      "method": "GET"
+    },
+    {
+      "path": "/api/collections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/conversations",
+      "method": "GET"
+    },
+    {
+      "path": "/api/manual-events",
+      "method": "GET"
+    },
+    {
+      "path": "/api/conversations",
+      "method": "GET"
+    },
+    {
+      "path": "/api/insights/88",
+      "method": "GET"
+    },
+    {
+      "path": "/api/conversations/900/messages",
+      "method": "GET"
+    },
+    {
+      "path": "/api/market",
+      "method": "GET"
+    },
+    {
+      "path": "/api/me",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/roles",
+      "method": "GET"
+    },
+    {
+      "path": "/api/session/companies",
+      "method": "GET"
+    },
+    {
+      "path": "/api/profile",
+      "method": "GET"
+    },
+    {
+      "path": "/api/feed",
+      "method": "GET"
+    },
+    {
+      "path": "/api/collections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/manual-events",
+      "method": "GET"
+    },
+    {
+      "path": "/api/conversations",
+      "method": "GET"
+    }
+  ]
+}

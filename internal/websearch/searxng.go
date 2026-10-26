@@ -43,7 +43,7 @@ func (c *SearXNG) Search(ctx context.Context, q Query) ([]Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	params := url.Values{"q": {q.Text}, "format": {"json"}, "language": {cmp.Or(q.Language, "ru")}, "categories": {"general,news"}}
+	params := url.Values{"q": {WithExclusions(q.Text, q.Exclude)}, "format": {"json"}, "language": {cmp.Or(q.Language, "ru")}, "categories": {"general"}}
 	if timeRange != "" {
 		params.Set("time_range", timeRange)
 	}
@@ -76,7 +76,7 @@ func (c *SearXNG) Search(ctx context.Context, q Query) ([]Result, error) {
 			break
 		}
 		u, err := url.Parse(r.URL)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || seen[r.URL] {
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || seen[r.URL] || Excluded(r.URL, q.Exclude) {
 			continue
 		}
 		seen[r.URL] = true

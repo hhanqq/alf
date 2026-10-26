@@ -13,23 +13,31 @@ import (
 
 	"alf/internal/mlapi"
 	"alf/internal/profile"
+	"alf/internal/taxonomy"
 )
 
-const assessmentVersion = "impact-v2"
+const assessmentVersion = "impact-v3.1"
 const assessmentNewsHashSQL = `md5(concat_ws(chr(31),n.title,n.summary,n.body))`
 
 type assessmentView struct {
-	Tone          string             `json:"tone"`
-	Reason        string             `json:"reason"`
-	Risks         []mlapi.QuickClaim `json:"risks"`
-	Opportunities []mlapi.QuickClaim `json:"opportunities"`
-	Sources       map[string]Source  `json:"sources"`
-	Model         string             `json:"model"`
-	PromptVersion string             `json:"prompt_version"`
+	RelationStatus    string                `json:"relation_status"`
+	RelationBasis     []mlapi.RelationBasis `json:"relation_basis"`
+	Uncertainty       string                `json:"uncertainty"`
+	MissingConditions []string              `json:"missing_conditions"`
+	Tone              string                `json:"tone"`
+	Reason            string                `json:"reason"`
+	Risks             []mlapi.QuickClaim    `json:"risks"`
+	Opportunities     []mlapi.QuickClaim    `json:"opportunities"`
+	Sources           map[string]Source     `json:"sources"`
+	Model             string                `json:"model"`
+	PromptVersion     string                `json:"prompt_version"`
 }
 
 func assessmentRefs(a mlapi.QuickAssessment) []string {
 	refs := []string{}
+	for _, basis := range a.RelationBasis {
+		refs = append(refs, basis.Sources...)
+	}
 	for _, claim := range slices.Concat(a.Risks, a.Opportunities) {
 		refs = append(refs, claim.Sources...)
 	}
@@ -40,10 +48,78 @@ func normalizedQuote(s string) string { return strings.Join(strings.Fields(s), "
 
 // Check every claim, including its news excerpt and actual company feature. A partially
 // grounded answer is rejected as a whole, so it cannot become a falsely confident colour.
+func validateQuickClaim(claim mlapi.QuickClaim, news mlapi.ToolNews, known map[string]Source) error {
+	if strings.TrimSpace(claim.Text) == "" || len([]rune(claim.Text)) > 220 || claim.Kind != mlapi.KindModel {
+		return errors.New("invalid preliminary model inference")
+	}
+	quote := normalizedQuote(claim.NewsQuote)
+	if quote == "" || !(strings.Contains(normalizedQuote(news.Title), quote) || strings.Contains(normalizedQuote(news.Summary), quote) || strings.Contains(normalizedQuote(news.Body), quote)) {
+		return errors.New("assessment news quote is not in the current publication")
+	}
+	hasNews, hasFeature := false, false
+	seen := map[string]bool{}
+	for _, ref := range claim.Sources {
+		if seen[ref] {
+			return errors.New("duplicate assessment source")
+		}
+		seen[ref] = true
+		source, ok := known[ref]
+		if !ok {
+			return fmt.Errorf("unresolved assessment source %q", ref)
+		}
+		switch {
+		case ref == news.Ref && source.Kind == "news":
+			hasNews = true
+		case strings.HasPrefix(ref, "feature:") && source.Kind == "feature" && strings.TrimSpace(source.Text) != "":
+			hasFeature = true
+		default:
+			return fmt.Errorf("source %q is outside the preliminary assessment evidence", ref)
+		}
+	}
+	if !hasNews || !hasFeature {
+		return errors.New("assessment needs current news and a real company feature")
+	}
+	return nil
+}
+
 func validateAssessment(a mlapi.QuickAssessment, news mlapi.ToolNews, known map[string]Source) error {
-	if a.StoryID <= 0 || a.PromptVersion != assessmentVersion || strings.TrimSpace(a.Reason) == "" ||
-		strings.TrimSpace(a.Model) == "" || templateModel.MatchString(a.Model) {
+	if a.StoryID <= 0 || a.PromptVersion != assessmentVersion || strings.TrimSpace(a.Reason) == "" || strings.TrimSpace(a.Model) == "" || templateModel.MatchString(a.Model) {
 		return errors.New("invalid assessment metadata")
+	}
+	if len(a.Risks) > 1 || len(a.Opportunities) > 1 || len(a.MissingConditions) > 3 {
+		return errors.New("oversized assessment")
+	}
+	for _, condition := range a.MissingConditions {
+		if strings.TrimSpace(condition) == "" {
+			return errors.New("empty assessment condition")
+		}
+	}
+	switch a.RelationStatus {
+	case "confirmed":
+		if len(a.RelationBasis) != 1 {
+			return errors.New("confirmed relation requires exactly one evidence basis")
+		}
+		b := a.RelationBasis[0]
+		if err := validateQuickClaim(b.QuickClaim, news, known); err != nil {
+			return err
+		}
+		quote := normalizedQuote(b.FeatureQuote)
+		matched := false
+		for _, ref := range b.Sources {
+			source := known[ref]
+			if source.Kind == "feature" && quote != "" && strings.Contains(normalizedQuote(source.Text), quote) {
+				matched = true
+			}
+		}
+		if !matched {
+			return errors.New("relation quote is not in the cited company feature")
+		}
+	case "unconfirmed":
+		if len(a.RelationBasis) != 0 || a.Tone != "unknown" || len(a.MissingConditions) != 0 || (a.Uncertainty != "relation_unconfirmed" && a.Uncertainty != "evidence_unavailable") {
+			return errors.New("unconfirmed relation cannot have directional consequences")
+		}
+	default:
+		return errors.New("missing or invalid relation status")
 	}
 	wantTone := "unknown"
 	switch {
@@ -57,33 +133,24 @@ func validateAssessment(a mlapi.QuickAssessment, news mlapi.ToolNews, known map[
 	if a.Tone != wantTone {
 		return errors.New("assessment tone does not match grounded claims")
 	}
+	if a.Tone != "unknown" {
+		if a.RelationStatus != "confirmed" || a.Uncertainty != "" || len(a.MissingConditions) != 0 {
+			return errors.New("determined impact requires confirmed relation and no decisive unknown conditions")
+		}
+	} else if a.RelationStatus == "confirmed" {
+		if a.Uncertainty != "conditions_unknown" && a.Uncertainty != "evidence_unavailable" {
+			return errors.New("unknown impact requires an explicit cause")
+		}
+		if a.Uncertainty == "conditions_unknown" && len(a.MissingConditions) == 0 {
+			return errors.New("unknown conditions must be listed")
+		}
+		if a.Uncertainty == "evidence_unavailable" && len(a.MissingConditions) != 0 {
+			return errors.New("evidence error is not unknown business conditions")
+		}
+	}
 	for _, claim := range slices.Concat(a.Risks, a.Opportunities) {
-		if strings.TrimSpace(claim.Text) == "" || claim.Kind != mlapi.KindModel {
-			return errors.New("quick assessment must contain a model inference")
-		}
-		quote := normalizedQuote(claim.NewsQuote)
-		quoted := quote != "" && (strings.Contains(normalizedQuote(news.Title), quote) ||
-			strings.Contains(normalizedQuote(news.Summary), quote) || strings.Contains(normalizedQuote(news.Body), quote))
-		if !quoted {
-			return errors.New("assessment news quote is not in the current publication")
-		}
-		hasNews, hasFeature := false, false
-		for _, ref := range claim.Sources {
-			source, ok := known[ref]
-			if !ok {
-				return fmt.Errorf("unresolved assessment source %q", ref)
-			}
-			switch {
-			case ref == news.Ref && source.Kind == "news":
-				hasNews = true
-			case strings.HasPrefix(ref, "feature:") && source.Kind == "feature" && strings.TrimSpace(source.Text) != "":
-				hasFeature = true
-			default:
-				return fmt.Errorf("source %q is outside the preliminary assessment evidence", ref)
-			}
-		}
-		if !hasNews || !hasFeature {
-			return errors.New("assessment needs current news and a real company feature")
+		if err := validateQuickClaim(claim, news, known); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -94,9 +161,51 @@ func makeAssessmentView(a mlapi.QuickAssessment, known map[string]Source) *asses
 	for _, ref := range assessmentRefs(a) {
 		sources[ref] = known[ref]
 	}
-	return &assessmentView{Tone: a.Tone, Reason: a.Reason, Risks: append([]mlapi.QuickClaim{}, a.Risks...),
+	return &assessmentView{RelationStatus: a.RelationStatus, RelationBasis: append([]mlapi.RelationBasis{}, a.RelationBasis...), Uncertainty: a.Uncertainty, MissingConditions: append([]string{}, a.MissingConditions...), Tone: a.Tone, Reason: a.Reason, Risks: append([]mlapi.QuickClaim{}, a.Risks...),
 		Opportunities: append([]mlapi.QuickClaim{}, a.Opportunities...), Sources: sources,
 		Model: a.Model, PromptVersion: a.PromptVersion}
+}
+
+// Match the exact feature text supplied by QuickAssessment.profile_sources. Full
+// insight sources keep their established renderer and verification unchanged.
+func assessmentFeatureTexts(known map[string]Source, f profile.Features, profileText string) {
+	products := map[string]string{"loan": "кредиты", "deposit": "депозиты", "leasing": "лизинг", "guarantee": "банковские гарантии", "factoring": "факторинг", "salary_project": "зарплатный проект", "rko": "расчётно-кассовое обслуживание"}
+	for ref, source := range known {
+		if source.Kind != "feature" {
+			continue
+		}
+		switch ref {
+		case "feature:profile":
+			source.Text = profileText
+		case "feature:okved":
+			source.Text = fmt.Sprintf("ОКВЭД %s: %s; раздел %s — %s", f.OkvedCode, f.OkvedName, f.Section, f.SectionName)
+		case "feature:products":
+			names := []string{}
+			for _, code := range f.Products {
+				name := products[code]
+				if name == "" {
+					name = code
+				}
+				names = append(names, name)
+			}
+			source.Text = "Продукты банка: " + strings.Join(names, ", ")
+		case "feature:fts_countries":
+			source.Text = "Страны внешней торговли по ФТС (без направления и валюты): " + strings.Join(f.FTSCountries, ", ")
+		default:
+			if factor, ok := strings.CutPrefix(ref, "feature:exposure."); ok {
+				for _, e := range f.Exposures {
+					if e.Factor == factor {
+						title := taxonomy.FactorTitle[factor]
+						if title == "" {
+							title = factor
+						}
+						source.Text = "Чувствительность к фактору «" + title + "»: " + strings.Join(e.Reasons, "; ")
+					}
+				}
+			}
+		}
+		known[ref] = source
+	}
 }
 
 // assessmentViews loads the whole requested set at once. Cache freshness is checked against
@@ -134,7 +243,7 @@ func (s *Server) assessmentViews(ctx context.Context, u User, storyIDs []int64) 
 	if err != nil || len(all) == 0 {
 		return out, err
 	}
-	features, _, err := s.companyFeatures(ctx, u.CompanyID)
+	features, profileText, err := s.companyFeatures(ctx, u.CompanyID)
 	if err != nil {
 		return nil, err
 	}
@@ -150,12 +259,13 @@ func (s *Server) assessmentViews(ctx context.Context, u User, storyIDs []int64) 
 	if err != nil {
 		return nil, err
 	}
+	assessmentFeatureTexts(known, features, profileText)
 	for _, c := range all {
 		if c.a.StoryID == c.story && c.a.Model == c.model && validateAssessment(c.a, c.news, known) == nil {
 			view := makeAssessmentView(c.a, known)
 			view.Sources[c.news.Ref] = Source{Ref: c.news.Ref, Kind: "news", Title: c.news.Title, Text: c.news.Summary, URL: c.news.URL, Date: c.news.PublishedAt.Format("2006-01-02")}
 			if title, text, ok := featureSource("profile", features); ok && strings.TrimSpace(text) != "" {
-				view.Sources["feature:profile"] = Source{Ref: "feature:profile", Kind: "feature", Title: title, Text: text}
+				view.Sources["feature:profile"] = Source{Ref: "feature:profile", Kind: "feature", Title: title, Text: profileText}
 			}
 			out[c.story] = view
 		}
@@ -240,22 +350,11 @@ func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey,
 	if err != nil {
 		return ready, err
 	}
-	// An interactive full analysis can finish while this batch waits for its worker slot.
-	fullRows, err := s.db.Query(ctx, `SELECT i.story_id FROM insights i
-	 JOIN company_profiles p ON p.company_id=i.company_id AND p.profile_hash=i.profile_hash
-	 WHERE i.company_id=$1 AND i.user_role=$2 AND i.profile_hash=$3 AND i.story_id=ANY($4::bigint[])
-	 AND i.model !~* 'stub|mock|demo|fallback' AND trim(i.model)<>'' AND `+insightVersionSQL("5"), u.CompanyID, u.Role, key.hash, ids,
-		s.insightVersions(ctx))
-	if err != nil {
-		return ready, err
-	}
-	fullIDs, err := pgx.CollectRows(fullRows, pgx.RowTo[int64])
-	if err != nil {
-		return ready, err
-	}
+	// Completed full reports are not regenerated; v3 applicability still needs its own cached batch result.
+
 	todo := snapshots[:0]
 	for _, x := range snapshots {
-		if cached[x.story] != nil || slices.Contains(fullIDs, x.story) {
+		if cached[x.story] != nil {
 			ready[x.story] = true
 		} else {
 			todo = append(todo, x)
@@ -315,6 +414,7 @@ func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey,
 	if err != nil {
 		return ready, err
 	}
+	assessmentFeatureTexts(known, features, p.Text)
 	for id, a := range results {
 		if err := validateAssessment(a, newsByStory[id], known); err != nil {
 			return ready, err
@@ -347,6 +447,12 @@ func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey,
 			return ready, errors.New("assessment publication changed during generation")
 		}
 		a := results[x.story]
+		if a.RelationBasis == nil {
+			a.RelationBasis = []mlapi.RelationBasis{}
+		}
+		if a.MissingConditions == nil {
+			a.MissingConditions = []string{}
+		}
 		if a.Risks == nil {
 			a.Risks = []mlapi.QuickClaim{}
 		}

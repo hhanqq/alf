@@ -16,7 +16,20 @@ import (
 //	GET  {base}/market_data        ?indicator=key_rate|usd_rub|eur_rub|cny_rub&days= → ToolMarket
 //	POST {base}/log_step           LogStep                             → 204
 
+// NewsContent records what was actually retrieved, independently of the model's conclusions.
+type NewsContent struct {
+	ContentHash      string     `json:"content_hash,omitempty"`
+	ContentScope     string     `json:"content_scope"`
+	ContentOrigin    string     `json:"content_origin"`
+	ContentStatus    string     `json:"content_status"`
+	ContentReason    string     `json:"content_reason"`
+	ContentURL       string     `json:"content_url,omitempty"`
+	ContentFetchedAt *time.Time `json:"content_fetched_at,omitempty"`
+	ContentTruncated bool       `json:"content_truncated"`
+}
+
 type ToolNews struct {
+	NewsContent
 	Ref         string      `json:"ref"`
 	ID          int64       `json:"id"`
 	Title       string      `json:"title"`

@@ -48,7 +48,7 @@ class Harness:
         await self.gate(name)
         if name == "related_news" and self.fail_related:
             raise ToolError("tool related_news: status 503")
-        return {"news": self.news, "company_profile": PROFILE, "relevance": {}, "related_news": None}[name]
+        return {"news": self.news, "company_profile": PROFILE, "relevance": {}, "related_news": None, "news_fulltext": None}[name]
 
     async def log_step(self, *args, **kwargs):
         pass

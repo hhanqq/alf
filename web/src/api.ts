@@ -1,3 +1,4 @@
+import type {NewsContentMetadata} from "./components/source-content";
 // Клиент API backend. Типы повторяют internal/api и internal/mlapi.
 
 export type ClaimKind = 'fact' | 'alfa_analytics' | 'model';
@@ -34,6 +35,8 @@ export interface User {
     region: string;
     role_selected: boolean;
 }
+export interface SessionCompany {id:string;title:string;region?:string;selected?:boolean}
+export interface PortfolioFeed {companies:(SessionCompany & {role?:string;feed:FeedItem[]})[]}
 export interface CompanyLogin {id:string;login:string;title:string;region?:string}
 export interface SessionRoles {roles:{id:string;title:string;description:string}[];selected?:string}
 
@@ -53,6 +56,10 @@ export interface Relevance {
 }
 
 export interface QuickAssessment {
+ relation_status?:'confirmed'|'unconfirmed';
+ relation_basis?:(Claim & {news_quote:string;feature_quote:string})[];
+ uncertainty?:''|'relation_unconfirmed'|'conditions_unknown'|'evidence_unavailable';
+ missing_conditions?:string[];
  tone:'risk'|'opportunity'|'mixed'|'unknown';
  reason:string;
  risks:(Claim & {news_quote:string})[];
@@ -89,6 +96,9 @@ export interface BackdropEntry {
     insight_id: number | null;
     state: 'ready' | 'preparing' | 'missing' | 'failed' | 'template' | 'insufficient';
     assessment_kind?:'quick'|'full';
+    relation_status?:'confirmed'|'unconfirmed'|'unchecked';
+    uncertainty?:''|'relation_unconfirmed'|'conditions_unknown'|'evidence_unavailable';
+    missing_conditions?:string[];
     evidence_sources?:Source[];
     tone: 'risk' | 'opportunity' | 'mixed' | 'unknown';
     reason?: string;
@@ -103,6 +113,10 @@ export interface BackdropView {
     to: string;
     total: number;
     assessed: number;
+    related?: number;
+    needs_clarification?: number;
+    unconfirmed?: number;
+    unchecked?: number;
     risks: number;
     opportunities: number;
     unknown: number;
@@ -174,7 +188,7 @@ export interface Profile {
     exposures: Exposure[];
 }
 
-export interface Source {
+export interface Source extends NewsContentMetadata {
     ref: string;
     kind: 'news' | 'analytics' | 'forecast' | 'market' | 'counterparty' | 'feature';
     title: string;
@@ -274,6 +288,40 @@ export interface AcceptedQuestion {
     answer: ConversationMessage;
 }
 
+export interface CollectionResponse {
+    answer: string;
+    claims: Claim[];
+    suggested_questions: string[];
+    summary: Claim[];
+    connections: Claim[];
+    risks: Claim[];
+    opportunities: Claim[];
+    actions: Claim[];
+    limitations: string[];
+}
+export interface CollectionTurn {
+    id: number;
+    question: string;
+    status: 'pending' | 'done' | 'error';
+    created_at: string;
+    response?: CollectionResponse;
+    sources?: Record<string, Source>;
+    error?: string;
+}
+export interface CollectionSummary {
+    id: number;
+    title: string;
+    story_ids: number[];
+    created_at: string;
+    updated_at: string;
+}
+export interface CollectionView extends CollectionSummary {
+    items: FeedItem[];
+    turns: CollectionTurn[];
+}
+
+export interface CardPreview {status:'missing'|'pending'|'ready'|'insufficient'|'error';summary?:string;origin?:'rss'|'ai';news_id:number;version?:string;reason?:'title_only'|'insufficient_evidence';}
+
 export interface MarketPoint {
     date: string;
     value: number;
@@ -326,19 +374,27 @@ export class ApiError extends Error {
     constructor(message: string, status: number) { super(message); this.status = status; }
 }
 export const SESSION_EXPIRED_EVENT = 'alfa:session-expired';
+export const SESSION_CONTEXT_CHANGED_EVENT = 'alfa:session-context-changed';
+let expectedSession:User|null=null;
 function sessionExpired(message: string): UnauthorizedError {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     return new UnauthorizedError(message);
 }
 
+function contextHeaders(init?:HeadersInit):Headers {
+    const headers=new Headers(init);if(expectedSession){headers.set('X-Alfa-User',String(expectedSession.id));headers.set('X-Alfa-Company',expectedSession.company_id);headers.set('X-Alfa-Role',expectedSession.role);}return headers;
+}
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const headers=path==='/api/me'||path==='/api/session'?new Headers(init?.headers):contextHeaders(init?.headers);
+    if(init?.body)headers.set('Content-Type','application/json');
     const r = await fetch(path, {
         credentials: 'same-origin',
         ...init,
-        headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+        headers,
     });
     if (!r.ok) {
-        const body = (await r.json().catch(() => ({}))) as { error?: string };
+        const body = (await r.json().catch(() => ({}))) as { error?: string; code?: string };
+        if(r.status===409&&body.code==='session_context_changed'){window.dispatchEvent(new Event(SESSION_CONTEXT_CHANGED_EVENT));throw new ApiError(body.error??'Контекст кабинета изменился',r.status);}
         if (r.status === 401) {
             const message = body.error ?? 'Нужно войти';
             // Invalid login credentials are a form error, not an expired active session.
@@ -358,13 +414,16 @@ function query(params: Record<string, string | number | undefined>): string {
 
 export const api = {
     companies: () => request<CompanyLogin[]>('/api/companies'),
+    sessionCompanies: () => request<SessionCompany[]>('/api/session/companies'),
+    switchCompany: (company_id:string) => request<User>('/api/session/company',{method:'POST',body:JSON.stringify({company_id})}),
+    portfolioFeed: () => request<PortfolioFeed>('/api/session/feed?limit=100'),
     sessionRoles: () => request<SessionRoles>('/api/session/roles'),
     selectRole: (role:string) => request<User>('/api/session/role',{method:'POST',body:JSON.stringify({role})}),
     users: () => request<User[]>('/api/users'),
     login: (login: string, password: string) =>
         request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password }) }),
-    logout: () => request<null>('/api/session', { method: 'DELETE' }),
-    me: () => request<User>('/api/me'),
+    logout: async () => {expectedSession=null;return request<null>('/api/session', { method: 'DELETE' });},
+    me: async () => {const user=await request<User>('/api/me');expectedSession=user;return user;},
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
     feedItem: (id:number, signal?:AbortSignal) => request<FeedItem[]>(`/api/feed?story_id=${id}&limit=1`, {signal}).then(items=>items[0]??null),
@@ -375,6 +434,8 @@ export const api = {
     selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
     manualEvents: () => request<FeedItem[]>('/api/manual-events'),
     createManualEvent: (draft: {text: string; source_url?: string; request_id: string}) => request<FeedItem>('/api/manual-events', {method: 'POST', body: JSON.stringify(draft)}),
+    cardPreview:(id:number,signal?:AbortSignal)=>request<CardPreview>(`/api/stories/${id}/preview`,{signal}),
+    prepareCardPreview:(id:number,retry=false,signal?:AbortSignal)=>request<CardPreview>(`/api/stories/${id}/preview`,{method:'POST',body:JSON.stringify({retry}),signal}),
     story: (id: number) =>
         request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
     insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),
@@ -392,6 +453,10 @@ export const api = {
             signal,
             body: JSON.stringify({ text, client_id: clientId }),
         }),
+    collections: (signal?:AbortSignal) => request<CollectionSummary[]>('/api/collections',{signal}),
+    collection: (id:number,signal?:AbortSignal) => request<CollectionView>(`/api/collections/${id}`,{signal}),
+    createCollection: (storyIds:number[],title:string,requestId:string) => request<CollectionView>('/api/collections',{method:'POST',body:JSON.stringify({story_ids:storyIds,title,request_id:requestId})}),
+    askCollection: (id:number,question:string,requestId:string) => request<CollectionTurn>(`/api/collections/${id}/messages`,{method:'POST',body:JSON.stringify({question,request_id:requestId})}),
     feedback: (id: number, rating: 1 | -1, reason: string) =>
         request<null>(`/api/insights/${id}/feedback`, {
             method: 'POST',
@@ -416,11 +481,13 @@ export async function runInsight(
     const r = await fetch(`/api/stories/${storyId}/insight${refresh ? '?refresh=1' : ''}`, {
         method: 'POST',
         credentials: 'same-origin',
+        headers:contextHeaders(),
         signal,
     });
     if (r.status === 401) throw sessionExpired('Нужно войти');
     if (!r.ok || !r.body) {
-        const body = (await r.json().catch(() => ({}))) as { error?: string };
+        const body = (await r.json().catch(() => ({}))) as { error?: string; code?: string };
+        if(r.status===409&&body.code==='session_context_changed'){window.dispatchEvent(new Event(SESSION_CONTEXT_CHANGED_EVENT));throw new ApiError(body.error??'Контекст кабинета изменился',r.status);}
         throw new Error(body.error ?? 'Не удалось запустить разбор');
     }
     const reader = r.body.getReader();

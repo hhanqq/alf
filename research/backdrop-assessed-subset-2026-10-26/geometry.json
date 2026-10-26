@@ -1,0 +1,218 @@
+[
+  {
+    "state": "screenshot-partial",
+    "width": 1280,
+    "overflow": false,
+    "text": "Смешанный фонПо оценённым · 8 из 21",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Смешанный фон"
+      },
+      {
+        "inside": true,
+        "text": "По оценённым · 8 из 21"
+      }
+    ],
+    "tone": "mixed",
+    "viewport": 1280
+  },
+  {
+    "state": "sparse-partial",
+    "width": 1280,
+    "overflow": false,
+    "text": "Есть рискиПо оценённым · 1 из 21",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Есть риски"
+      },
+      {
+        "inside": true,
+        "text": "По оценённым · 1 из 21"
+      }
+    ],
+    "tone": "risk",
+    "viewport": 1280
+  },
+  {
+    "state": "unassessed",
+    "width": 1280,
+    "overflow": false,
+    "text": "Нужна оценкаОценено 0 из 1",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Нужна оценка"
+      },
+      {
+        "inside": true,
+        "text": "Оценено 0 из 1"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "loading",
+    "width": 1280,
+    "overflow": false,
+    "text": "Проверяем разборыОценено 0 из 1",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Проверяем разборы"
+      },
+      {
+        "inside": true,
+        "text": "Оценено 0 из 1"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "refresh-failed",
+    "width": 1280,
+    "overflow": false,
+    "text": "Фон не обновлёнОценено 2 из 2",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Фон не обновлён"
+      },
+      {
+        "inside": true,
+        "text": "Оценено 2 из 2"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "empty",
+    "width": 1280,
+    "overflow": false,
+    "text": "Пока нет событийЗа последние 24 часа",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Пока нет событий"
+      },
+      {
+        "inside": true,
+        "text": "За последние 24 часа"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 1280
+  },
+  {
+    "state": "screenshot-partial",
+    "width": 320,
+    "overflow": false,
+    "text": "Смешанный фонПо оценённым · 8 из 21",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Смешанный фон"
+      },
+      {
+        "inside": true,
+        "text": "По оценённым · 8 из 21"
+      }
+    ],
+    "tone": "mixed",
+    "viewport": 320
+  },
+  {
+    "state": "sparse-partial",
+    "width": 320,
+    "overflow": false,
+    "text": "Есть рискиПо оценённым · 1 из 21",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Есть риски"
+      },
+      {
+        "inside": true,
+        "text": "По оценённым · 1 из 21"
+      }
+    ],
+    "tone": "risk",
+    "viewport": 320
+  },
+  {
+    "state": "unassessed",
+    "width": 320,
+    "overflow": false,
+    "text": "Нужна оценкаОценено 0 из 1",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Нужна оценка"
+      },
+      {
+        "inside": true,
+        "text": "Оценено 0 из 1"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "loading",
+    "width": 320,
+    "overflow": false,
+    "text": "Проверяем разборыОценено 0 из 1",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Проверяем разборы"
+      },
+      {
+        "inside": true,
+        "text": "Оценено 0 из 1"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "refresh-failed",
+    "width": 320,
+    "overflow": false,
+    "text": "Фон не обновлёнОценено 2 из 2",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Фон не обновлён"
+      },
+      {
+        "inside": true,
+        "text": "Оценено 2 из 2"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  },
+  {
+    "state": "empty",
+    "width": 320,
+    "overflow": false,
+    "text": "Пока нет событийЗа последние 24 часа",
+    "texts": [
+      {
+        "inside": true,
+        "text": "Пока нет событий"
+      },
+      {
+        "inside": true,
+        "text": "За последние 24 часа"
+      }
+    ],
+    "tone": "unknown",
+    "viewport": 320
+  }
+]

@@ -28,12 +28,14 @@ func homeFixture(t *testing.T) (fixture, *http.Cookie) {
   INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown) VALUES
    ('C1','cfo',101,101,0.9,'{}'),('C1','cfo',102,102,0.8,'{}'),
    ('C1','cfo',103,103,0.7,'{}'),('C1','cfo',104,104,0.6,'{}'),('C2','cfo',105,105,0.9,'{}');
+  UPDATE company_profiles SET features=features||'{"okved_name":"Торговля топливом"}'::jsonb WHERE company_id='C1';
   INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
-   VALUES('C1','cfo',102,'h1','{}','real/test','test');
+   VALUES('C1','cfo',102,'h1','{"risks":[{"text":"Риск компании","sources":["news:102","feature:okved"]}]}','real/test','test');
   INSERT INTO users(login,display_name,role,company_id) VALUES('c2_cfo','Финдиректор','cfo','C2');`)
 	if err != nil {
 		t.Fatal(err)
 	}
+	seedQuickFixture(t, f, "cfo", 102, "unknown")
 	t.Cleanup(func() { f.srv.Close(context.Background()) })
 	return f, &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 }
@@ -72,7 +74,7 @@ func homeML(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(r.Body).Decode(&req)
 	results := []map[string]any{}
 	for _, item := range req.Items {
-		results = append(results, map[string]any{"story_id": item.StoryID, "tone": "unknown", "reason": "Недостаточно данных для уверенного вывода", "risks": []any{}, "opportunities": []any{}, "model": "real/test", "prompt_version": assessmentVersion})
+		results = append(results, map[string]any{"story_id": item.StoryID, "relation_status": "unconfirmed", "relation_basis": []any{}, "uncertainty": "relation_unconfirmed", "missing_conditions": []any{}, "tone": "unknown", "reason": "Недостаточно данных для уверенного вывода", "risks": []any{}, "opportunities": []any{}, "model": "real/test", "prompt_version": assessmentVersion})
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{"results": results})

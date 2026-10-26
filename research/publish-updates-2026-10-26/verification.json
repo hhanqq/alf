@@ -1,0 +1,43 @@
+{
+  "verified_at": "2026-10-26T13:09:22.593926+00:00",
+  "base_main": "81bea52",
+  "paths_before_release_record": 91,
+  "checks": {
+    "go_api": "passed93.488s",
+    "go_ml_client": "passed0.308s",
+    "go_websearch": "passed0.165s",
+    "web_types_and_build": "passed",
+    "ui_kit_types": "passed",
+    "storybook_build": "passed",
+    "frontend_citations_tests": 12,
+    "ml_preview_tests": {
+      "passed": 93,
+      "evidence": "../priority-summary-2026-10-26/rss-first-backend-verification.json",
+      "source_hashes": "identical to tested versions, not rerun"
+    },
+    "rss_ui": "prior live and1440/390/320 proof retained",
+    "staged_secret_scan": "no credential patterns; no .env/database/build output; no file over5MB",
+    "snapshot_stability": "unchanged during checks",
+    "diff_check": "passed"
+  },
+  "features": [
+    "Native RSS first; verified AI v2 only when description is absent",
+    "Authorized article hydration and persistent short-preview cache",
+    "Latest filters, unknowns block and source-panel controls",
+    "Bank research widget art placement",
+    "Current source, UI kit and research documentation"
+  ],
+  "integration": {
+    "remote_main": "fast-forwarded before restoring local changes; no conflicts",
+    "web_search": "upstream Yahoo and collected RSS domain exclusion preserved",
+    "migrations": "new26, earlier main1–25 unchanged",
+    "runtime_8080": "not restarted by this publication task; still uses canonical migration22"
+  },
+  "excluded": [
+    "credentials and local.env",
+    "runtime databases and ML budget files",
+    "raw videos/PDF archives",
+    "node_modules and generated builds",
+    "old legacy UI copies superseded by main"
+  ]
+}

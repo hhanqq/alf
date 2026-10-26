@@ -1,0 +1,66 @@
+import { useEffect, useId, useState } from 'react';
+import { Button } from '@alfalab/core-components/button';
+import { Spinner } from '@alfalab/core-components/spinner';
+import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
+import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
+import { api, type CollectionSummary, type ConversationSummary } from '../api';
+import { collectionCount, collectionHref } from '../collection';
+import { fmtDateTime } from '../format';
+import { useSession } from '../App';
+
+type HistoryState = { status: 'loading' | 'ready' | 'error'; items: ConversationSummary[]; error?: string };
+
+/** A story opens its newest dialog, so older dialogs about the same story are not listed separately. */
+function newestPerStory(items: ConversationSummary[]) {
+    const seen = new Set<number>();
+    return items.filter(item => item.story_id !== null && !seen.has(item.story_id) && !!seen.add(item.story_id));
+}
+
+/** Saved dialogs of the active role; the list does not depend on the current feed. */
+export function useConversationHistory(role: string, revision: number) {
+    const [history, setHistory] = useState<HistoryState>({ status: 'loading', items: [] });
+    const [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        // Refreshes keep the visible list; only the first load and a retry show the loading state.
+        setHistory(current => current.status === 'ready' ? current : { status: 'loading', items: [] });
+        api.conversations({ role, limit: 50 }, controller.signal)
+            .then(items => { if (!controller.signal.aborted) setHistory({ status: 'ready', items: newestPerStory(items) }); })
+            .catch(error => { if (!controller.signal.aborted) setHistory(current => current.status === 'ready' ? current : { status: 'error', items: [], error: error instanceof Error ? error.message : 'Не удалось загрузить историю.' }); });
+        return () => controller.abort();
+    }, [role, revision, attempt]);
+    return { ...history, retry: () => setAttempt(value => value + 1) };
+}
+
+export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, revision = 0 }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; revision?: number }) {
+    const { me } = useSession();
+    const scope = `${me.id}:${me.company_id}:${me.role}`;
+    const [expanded, setExpanded] = useState(false), [retry, setRetry] = useState(0);
+    const [collections, setCollections] = useState<{ scope: string; status: 'loading' | 'ready' | 'error'; items: CollectionSummary[] }>({ scope, status: 'loading', items: [] });
+    const listId = useId();
+    useEffect(() => {
+        const controller = new AbortController();
+        setCollections(current => current.scope === scope ? { ...current, status: 'loading' } : { scope, status: 'loading', items: [] });
+        api.collections(controller.signal)
+            .then(items => { if (!controller.signal.aborted) setCollections({ scope, status: 'ready', items: items ?? [] }); })
+            .catch(() => { if (!controller.signal.aborted) setCollections(current => ({ scope, status: 'error', items: current.scope === scope ? current.items : [] })); });
+        return () => controller.abort();
+    }, [scope, collectionId, revision, retry]);
+    const items = collections.scope === scope ? collections.items : [];
+    const entries = [
+        ...history.items.map(item => ({ key: `story:${item.story_id}`, title: item.story_title || item.title, detail: item.pending ? 'Готовим ответ…' : item.last_message, updatedAt: item.updated_at, current: item.story_id === selectedId, open: () => onSelectStory(item.story_id!) })),
+        ...items.map(item => ({ key: `collection:${item.id}`, title: item.title, detail: `Подборка · ${collectionCount(item.story_ids.length)}`, updatedAt: item.updated_at, current: item.id === collectionId, open: () => { window.location.hash = collectionHref(item.id); } })),
+    ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return <aside className='assistant-history-rail' aria-label='История диалогов'>
+        <button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button>
+        <section id={listId} className={`assistant-history${expanded ? ' is-expanded' : ''}`}>
+            <div className='assistant-history-title'><h2>История</h2></div>
+            <div className='assistant-history-create'><Button block size={40} view='secondary' leftAddons={<PlusMIcon />} onClick={() => { onNewChat(); setExpanded(false); }}>Новый чат</Button></div>
+            {entries.map(item => <button key={item.key} type='button' aria-current={item.current ? 'true' : undefined} onClick={() => { item.open(); setExpanded(false); }}><span><strong>{item.title}</strong><small>{item.detail}</small><time dateTime={item.updatedAt}>{fmtDateTime(item.updatedAt)}</time></span><ChevronRightMIcon /></button>)}
+            {(history.status === 'loading' || collections.status === 'loading') && <div className='assistant-history-empty' role='status'><Spinner visible preset={24} /><span>Загружаем историю…</span></div>}
+            {history.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить историю</p><span>{history.error}</span><Button size={32} view='text' onClick={onRetry}>Повторить</Button></div>}
+            {collections.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить подборки</p><Button size={32} view='text' onClick={() => setRetry(value => value + 1)}>Повторить</Button></div>}
+            {!entries.length && history.status === 'ready' && collections.status === 'ready' && <div className='assistant-history-empty'><p>Здесь будут ваши диалоги</p><span>Диалоги сохраняются и доступны после перезахода и на другом устройстве.</span></div>}
+        </section>
+    </aside>;
+}

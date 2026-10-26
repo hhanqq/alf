@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -118,7 +119,7 @@ func TestFutureItemIsRetriedAfterPublication(t *testing.T) {
 }
 
 // Публикация, ранее принятая из веб-поиска, пришла из RSS: строка переходит к источнику ленты и встаёт
-// в очередь разметки с прежним сюжетом и строками ленты. Публикации других источников не трогаются.
+// в очередь разметки с прежним сюжетом, строками ленты и полным веб-текстом с его метаданными.
 func TestRSSAdoptsWebPublication(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := t.Context()
@@ -141,9 +142,9 @@ func TestRSSAdoptsWebPublication(t *testing.T) {
 	_, err := pool.Exec(ctx, `UPDATE sources SET enabled=false WHERE id<>'fixture';
 		INSERT INTO companies(id) VALUES('C1');
 		INSERT INTO stories(id,title) OVERRIDING SYSTEM VALUE VALUES (1,'из веба'),(2,'rss');
-		INSERT INTO news(id,source_id,url,title,body,story_id,status,content_scope,site) OVERRIDING SYSTEM VALUE VALUES
-			(1,'web','https://example.com/web','Из веба','Текст страницы',1,'enriched','full','example.com'),
-			(2,'rbc','https://example.com/rss','Другой источник',NULL,2,'matched',NULL,NULL);
+		INSERT INTO news(id,source_id,url,title,body,story_id,status,content_scope,content_origin,content_status,content_reason,content_url,content_fetched_at,site) OVERRIDING SYSTEM VALUE VALUES
+			(1,'web','https://example.com/web','Из веба','Текст страницы',1,'enriched','full','web','available','article_container','https://example.com/web-original','2026-10-20T10:00:00Z','example.com'),
+			(2,'rbc','https://example.com/rss','Другой источник',NULL,2,'matched','unknown','','not_requested','','',NULL,NULL);
 		INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown) VALUES('C1','cfo',1,1,0,'{}')`)
 	if err != nil {
 		t.Fatal(err)
@@ -154,8 +155,15 @@ func TestRSSAdoptsWebPublication(t *testing.T) {
 	}
 	var got string
 	err = pool.QueryRow(ctx, `SELECT string_agg(concat_ws('|', id, source_id, status, story_id, title, coalesce(body,'-'), coalesce(content_scope,'-')), ',' ORDER BY id) FROM news`).Scan(&got)
-	if want := "1|fixture|new|1|Из ленты|Текст страницы|-,2|rbc|matched|2|Другой источник|-|-"; err != nil || got != want {
+	if want := "1|fixture|new|1|Из ленты|Текст страницы|full,2|rbc|matched|2|Другой источник|-|unknown"; err != nil || got != want {
 		t.Fatalf("news = %s, want %s (err %v)", got, want, err)
+	}
+	var metadataPreserved bool
+	if err := pool.QueryRow(ctx, `SELECT content_origin='web' AND content_status='available' AND
+        content_reason='article_container' AND content_url='https://example.com/web-original' AND
+        content_fetched_at='2026-10-20T10:00:00Z'::timestamptz AND NOT content_truncated AND site='example.com'
+        FROM news WHERE id=1`).Scan(&metadataPreserved); err != nil || !metadataPreserved {
+		t.Fatalf("web metadata preserved=%v, err %v", metadataPreserved, err)
 	}
 	var feed int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM feed_items WHERE story_id=1 AND news_id=1`).Scan(&feed); err != nil || feed != 1 {
@@ -174,11 +182,12 @@ func TestRSSAdoptsWebPublication(t *testing.T) {
 	}
 }
 
-// Полный текст из RSS заменяет загруженный текст страницы принятой из веба публикации.
+// Подтверждённый полный текст из RSS улучшает неполный веб-текст и сохраняет постановку в очередь.
 func TestRSSFullBodyReplacesWebBody(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := t.Context()
 	now := time.Now().UTC()
+	fullBody := strings.Repeat("Полный текст ленты. ", 40) + "Заключительный абзац."
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/robots.txt" {
 			fmt.Fprint(w, "User-agent: *\nAllow: /\n")
@@ -186,8 +195,8 @@ func TestRSSFullBodyReplacesWebBody(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/rss+xml")
 		fmt.Fprintf(w, `<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>News</title><link>https://example.com</link><description>News</description>
-        <item><title>Из ленты</title><link>https://example.com/web</link><description>Лид ленты</description><content:encoded><![CDATA[<p>Полный текст ленты</p>]]></content:encoded><pubDate>%s</pubDate></item>
-        </channel></rss>`, now.Add(-time.Hour).Format(time.RFC1123Z))
+        <item><title>Из ленты</title><link>https://example.com/web</link><description>Лид ленты</description><content:encoded><![CDATA[<p>%s</p><p>Заключительный абзац.</p>]]></content:encoded><pubDate>%s</pubDate></item>
+        </channel></rss>`, strings.TrimSuffix(fullBody, "Заключительный абзац."), now.Add(-time.Hour).Format(time.RFC1123Z))
 	}))
 	defer server.Close()
 	if _, err := pool.Exec(ctx, `INSERT INTO sources(id,name,url,kind) VALUES('fixture','Fixture',$1,'rss')`, server.URL+"/feed"); err != nil {
@@ -195,8 +204,8 @@ func TestRSSFullBodyReplacesWebBody(t *testing.T) {
 	}
 	_, err := pool.Exec(ctx, `UPDATE sources SET enabled=false WHERE id<>'fixture';
 		INSERT INTO stories(id,title) OVERRIDING SYSTEM VALUE VALUES (1,'из веба');
-		INSERT INTO news(id,source_id,url,title,body,story_id,status,content_scope,site) OVERRIDING SYSTEM VALUE VALUES
-			(1,'web','https://example.com/web','Из веба','Текст страницы',1,'enriched','full','example.com')`)
+		INSERT INTO news(id,source_id,url,title,body,story_id,status,content_scope,content_origin,content_status,site) OVERRIDING SYSTEM VALUE VALUES
+			(1,'web','https://example.com/web','Из веба','Текст страницы',1,'enriched','partial','web','available','example.com')`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,8 +214,8 @@ func TestRSSFullBodyReplacesWebBody(t *testing.T) {
 		t.Fatalf("run: n=%d err=%v", n, err)
 	}
 	var got string
-	err = pool.QueryRow(ctx, `SELECT concat_ws('|', source_id, status, story_id, body) FROM news WHERE id=1`).Scan(&got)
-	if want := "fixture|new|1|Полный текст ленты"; err != nil || got != want {
+	err = pool.QueryRow(ctx, `SELECT concat_ws('|', source_id, status, story_id, body,content_scope,content_origin,content_status) FROM news WHERE id=1`).Scan(&got)
+	if want := "fixture|new|1|" + fullBody + "|full|rss|available"; err != nil || got != want {
 		t.Fatalf("news = %s, want %s (err %v)", got, want, err)
 	}
 }

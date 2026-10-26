@@ -28,8 +28,13 @@ func impactPayload(risks, opps int) []byte {
 
 // readyEntry — сюжет с готовым разбором модели m.
 func readyEntry(model string, payload []byte) backdropEntry {
-	e := backdropEntry{InsightID: new(int64(1))}
-	assessImpact(&e, &model, payload, nil, map[string]Source{"news:1": {Ref: "news:1"}})
+	e := backdropEntry{NewsID: 1, InsightID: new(int64(1))}
+	var ins map[string]any
+	if json.Unmarshal(payload, &ins) == nil {
+		ins["why_it_matters"] = []any{map[string]any{"text": "Канал влияния на компанию.", "kind": "model", "sources": []string{"news:1", "feature:profile"}}}
+		payload, _ = json.Marshal(ins)
+	}
+	assessImpact(&e, &model, payload, nil, map[string]Source{"news:1": {Ref: "news:1", Kind: "news"}, "feature:profile": {Ref: "feature:profile", Kind: "feature", Text: "Торговля"}})
 	return e
 }
 
@@ -84,6 +89,7 @@ func TestBackdropIncludesEntirePersonalWindow(t *testing.T) {
 	f := newFixture(t)
 	_, err := f.pool.Exec(t.Context(), `
 		UPDATE users SET roles = '{cfo,treasurer}' WHERE login = 'c1_cfo';
+        UPDATE company_profiles SET features=features||'{"okved_name":"Торговля топливом"}'::jsonb WHERE company_id='C1';
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE
 			SELECT g, 'событие ' || g FROM generate_series(101, 225) g;
 		INSERT INTO news (id, source_id, url, title, story_id, status, published_at) OVERRIDING SYSTEM VALUE
@@ -94,14 +100,17 @@ func TestBackdropIncludesEntirePersonalWindow(t *testing.T) {
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
 			VALUES ('C1', 'treasurer', 101, 101, 0.5, '{}');
 		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, model, prompt_version) VALUES
-			('C1', 'cfo', 101, 'h1', '{"risks":[{"text":"риск","sources":["news:101"]}],"opportunities":[{"text":"возможность","sources":["news:101"]}]}', 'm', 'v'),
+			('C1', 'cfo', 101, 'h1', '{"risks":[{"text":"риск","sources":["news:101","feature:okved"]}],"opportunities":[{"text":"возможность","sources":["news:101","feature:okved"]}]}', 'm', 'v'),
 			('C1', 'cfo', 102, 'h1', '{"risks":[{"text":"выдуманное основание","sources":["news:999999"]}]}', 'm', 'v'),
-			('C1', 'cfo', 103, 'h1', '{"risks":[{"text":"риск","sources":["news:103"]}]}', 'm', 'v'),
+			('C1', 'cfo', 103, 'h1', '{"risks":[{"text":"риск","sources":["news:103","feature:okved"]}]}', 'm', 'v'),
 			('C1', 'cfo', 104, 'h1', '{"risks":[{"text":"чужой контрагент","sources":["counterparty:S2"]}]}', 'm', 'v'),
-			('C1', 'treasurer', 101, 'h1', '{"opportunities":[{"text":"возможность казначея","sources":["news:101"]}]}', 'm', 'v');`)
+			('C1', 'treasurer', 101, 'h1', '{"opportunities":[{"text":"возможность казначея","sources":["news:101","feature:okved"]}]}', 'm', 'v');`)
 	if err != nil {
 		t.Fatal(err)
 	}
+	seedQuickFixture(t, f, "cfo", 101, "mixed")
+	seedQuickFixture(t, f, "cfo", 103, "risk")
+	seedQuickFixture(t, f, "treasurer", 101, "opportunity")
 	get := func(role string) backdropView {
 		t.Helper()
 		cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", role))}
@@ -113,7 +122,7 @@ func TestBackdropIncludesEntirePersonalWindow(t *testing.T) {
 		return v
 	}
 	v := get("cfo")
-	if v.Total != 125 || len(v.Entries) != 125 || v.Assessed != 2 || v.Risks != 2 || v.Opportunities != 1 || v.Unknown != 123 || v.Tone != "unknown" {
+	if v.Total != 125 || len(v.Entries) != 125 || v.Assessed != 2 || v.Risks != 2 || v.Opportunities != 1 || v.Unknown != 123 || v.Tone != "mixed" {
 		t.Fatalf("full company/role window: %+v", v)
 	}
 	for _, e := range v.Entries {
@@ -140,7 +149,7 @@ func TestSummarizeBackdrop(t *testing.T) {
 	v := backdropView{Entries: entries}
 	summarizeBackdrop(&v)
 	if v.Total != 8 || v.Assessed != 6 || v.Risks != 3 || v.Opportunities != 4 || v.Unknown != 2 ||
-		v.Tone != "unknown" || v.Label != "Оценка неполная" {
+		v.Tone != "mixed" || v.Label != "Смешанный фон" {
 		t.Errorf("spec example: %+v", v)
 	}
 
@@ -152,8 +161,8 @@ func TestSummarizeBackdrop(t *testing.T) {
 		{"opportunities", entries[2:5], "opportunity", "Есть возможности"},
 		{"risks", entries[:2], "risk", "Есть риски"},
 		{"risks and opportunities", entries[:6], "mixed", "Смешанный фон"},
-		{"nothing assessed", entries[6:], "unknown", "Нужна оценка"},
-		{"no events", nil, "unknown", "Пока нет событий"},
+		{"nothing assessed", entries[6:], "unknown", "Связь ещё не проверена"},
+		{"no events", nil, "unknown", "Пока нет значимых событий"},
 	} {
 		v := backdropView{Entries: tc.entries}
 		summarizeBackdrop(&v)
@@ -170,6 +179,7 @@ func TestBackdropHandler(t *testing.T) {
 	ctx := t.Context()
 	_, err := f.pool.Exec(ctx, `
 		UPDATE users SET roles = '{cfo,treasurer}' WHERE login = 'c1_cfo';
+        UPDATE company_profiles SET features=features||'{"okved_name":"Торговля топливом"}'::jsonb WHERE company_id='C1';
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE
 			SELECT g, 'сюжет ' || g FROM generate_series(1, 9) g;
 		INSERT INTO news (id, source_id, url, title, story_id, status, published_at) OVERRIDING SYSTEM VALUE VALUES
@@ -196,12 +206,15 @@ func TestBackdropHandler(t *testing.T) {
 		payload []byte
 	}{{"cfo", 1, impactPayload(1, 0)}, {"cfo", 2, impactPayload(0, 1)}, {"cfo", 3, impactPayload(1, 0)}, {"treasurer", 7, impactPayload(1, 0)}} {
 		_, err := f.pool.Exec(ctx, `INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, model, prompt_version)
-			VALUES ('C1', $1, $2, 'h1', $3, 'm', 'v')`, ins.role, ins.story, ins.payload)
+			VALUES ('C1', $1, $2, 'h1', $3, 'm', 'v')`, ins.role, ins.story, withRelationPayload(ins.payload, ins.story))
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
 
+	seedQuickFixture(t, f, "cfo", 1, "risk")
+	seedQuickFixture(t, f, "cfo", 2, "opportunity")
+	seedQuickFixture(t, f, "treasurer", 7, "risk")
 	get := func(path, role string) backdropView {
 		t.Helper()
 		cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", role))}
@@ -226,7 +239,7 @@ func TestBackdropHandler(t *testing.T) {
 		t.Errorf("entries = %v, want %v", got, want)
 	}
 	if v.PeriodHours != 24 || v.Total != 4 || v.Assessed != 2 || v.Risks != 1 || v.Opportunities != 1 ||
-		v.Preparing != 1 || v.Tone != "unknown" || v.Label != "Оценка неполная" {
+		v.Preparing != 1 || v.Tone != "mixed" || v.Label != "Смешанный фон" {
 		t.Errorf("summary = %+v", v)
 	}
 
@@ -244,6 +257,7 @@ func TestBackdropHandler(t *testing.T) {
 func TestBackdropFailedAndStaleProfile(t *testing.T) {
 	f := newFixture(t)
 	_, err := f.pool.Exec(t.Context(), `
+		UPDATE company_profiles SET features=features||'{"okved_code":"46","okved_name":"Торговля"}'::jsonb WHERE company_id='C1';
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE SELECT g, 'сюжет ' || g FROM generate_series(1, 3) g;
 		INSERT INTO news (id, source_id, url, title, story_id, status, published_at) OVERRIDING SYSTEM VALUE
 			SELECT g, 'rbc', 'https://example.test/' || g, 'новость ' || g, g, 'matched', now() - g * interval '1 hour'
@@ -257,6 +271,7 @@ func TestBackdropFailedAndStaleProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	seedQuickFixture(t, f, "cfo", 3, "risk")
 	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 	code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
 	var v backdropView
@@ -274,7 +289,56 @@ func TestBackdropFailedAndStaleProfile(t *testing.T) {
 		t.Errorf("entries = %v, want %v", got, want)
 	}
 	if v.Total != 3 || v.Failed != 1 || v.Preparing != 0 || v.Assessed != 1 || v.Risks != 1 || v.Unknown != 2 ||
-		v.Tone != "unknown" || v.Label != "Оценка неполная" {
+		v.Related != 1 || v.Unchecked != 2 || v.Tone != "risk" || v.Label != "Есть риски" {
 		t.Errorf("summary = %+v", v)
+	}
+}
+
+// Регрессия скриншота 26.10: 7 смешанных + 1 риск + 13 неизвестных, не 15 оценённых событий.
+func TestSummarizeBackdropAssessedSubset(t *testing.T) {
+	entries := []backdropEntry{readyEntry("m", impactPayload(1, 0))}
+	for range 7 {
+		entries = append(entries, readyEntry("m", impactPayload(1, 1)))
+	}
+	for range 13 {
+		entries = append(entries, backdropEntry{State: "insufficient", Tone: "unknown", Reason: "Неизвестен ассортимент."})
+	}
+	v := backdropView{Entries: entries}
+	summarizeBackdrop(&v)
+	if v.Total != 21 || v.Assessed != 8 || v.Unknown != 13 || v.Risks != 8 || v.Opportunities != 7 || v.Tone != "mixed" || v.Label != "Смешанный фон" {
+		t.Fatalf("assessed subset: %+v", v)
+	}
+	sparse := backdropView{Entries: append([]backdropEntry{readyEntry("m", impactPayload(1, 0))}, entries[8:]...)}
+	summarizeBackdrop(&sparse)
+	if sparse.Tone != "risk" || sparse.Assessed != 1 || sparse.Unknown != 13 {
+		t.Fatalf("sparse subset: %+v", sparse)
+	}
+}
+
+func withRelationPayload(payload []byte, news int) []byte {
+	var ins map[string]any
+	if json.Unmarshal(payload, &ins) != nil {
+		return payload
+	}
+	ins["why_it_matters"] = []any{map[string]any{"text": "Канал влияния на компанию.", "kind": "model", "sources": []string{fmt.Sprintf("news:%d", news), "feature:okved"}}}
+	raw, _ := json.Marshal(ins)
+	return raw
+}
+
+func TestBackdropExcludesUnconfirmedAndTechnicalUnknowns(t *testing.T) {
+	risk := readyEntry("m", impactPayload(1, 0))
+	uncertain := backdropEntry{State: "insufficient", Tone: "unknown", RelationStatus: "confirmed", Uncertainty: "conditions_unknown", MissingConditions: []string{"Валюта договора"}}
+	unconfirmed := backdropEntry{State: "insufficient", Tone: "unknown", RelationStatus: "unconfirmed", Uncertainty: "relation_unconfirmed"}
+	pending := backdropEntry{State: "preparing", Tone: "unknown", RelationStatus: "unchecked"}
+	failed := backdropEntry{State: "failed", Tone: "unknown", RelationStatus: "unchecked"}
+	v := backdropView{Entries: []backdropEntry{risk, uncertain, unconfirmed, pending, failed}}
+	summarizeBackdrop(&v)
+	if v.Total != 5 || v.Related != 2 || v.Assessed != 1 || v.NeedsClarification != 1 || v.Unconfirmed != 1 || v.Unchecked != 2 || v.Preparing != 1 || v.Failed != 1 || v.Tone != "risk" {
+		t.Fatalf("conflated states: %+v", v)
+	}
+	empty := backdropView{Entries: []backdropEntry{unconfirmed}}
+	summarizeBackdrop(&empty)
+	if empty.Related != 0 || empty.Label != "Пока нет значимых событий" {
+		t.Fatalf("unconfirmed shown as related: %+v", empty)
 	}
 }

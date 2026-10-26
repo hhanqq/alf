@@ -1,0 +1,22 @@
+{
+  "received": "2026-10-26",
+  "source": "Two user-attached organizer reference screenshots; creation date unknown",
+  "files": [
+    {
+      "user_filename": "главный экран_2.jpg",
+      "file": "all-companies.jpg",
+      "observed_caption": "Мои компании; сводка в 7 компаниях",
+      "bytes": 79389,
+      "sha256": "ceccebbe5ed7fceadf183cdc2715c79ec7e1e24c5154ab828491bbd3c563fe16",
+      "same_as_attachment": true
+    },
+    {
+      "user_filename": "главный экран.jpg",
+      "file": "single-company.jpg",
+      "observed_caption": "ООО «Город Нагатино»; контекст одного юрлица",
+      "bytes": 77405,
+      "sha256": "1fdb24af8f4008ebf8cfae356e4ce9754991d91529c3bd0f5563061003194610",
+      "same_as_attachment": true
+    }
+  ]
+}

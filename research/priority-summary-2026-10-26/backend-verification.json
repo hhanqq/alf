@@ -1,0 +1,129 @@
+{
+  "verified_at_utc": "2026-10-26T12:12:09.245657+00:00",
+  "status": "passed",
+  "session_id": 2938,
+  "exit_code": 0,
+  "container": "alfa-preview-final-cache",
+  "environment": {
+    "GOMAXPROCS": 4,
+    "go_parallel_packages": 2,
+    "CGO_ENABLED": "0",
+    "GOFLAGS": "",
+    "GOCACHE": "/root/.cache/go-build",
+    "postgres": "isolated pgvector/pgvector:pg17, per-test databases; no live database",
+    "model_calls": "HTTP mocks only; no live LLM calls"
+  },
+  "copies": [
+    {
+      "copy": "alf-git",
+      "root": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-git",
+      "migration_version": 26,
+      "status": "passed",
+      "command": "go test -p 2 ./internal/api ./internal/mlapi -count=1 -timeout=180s",
+      "packages": [
+        {
+          "package": "internal/api",
+          "status": "passed",
+          "elapsed_seconds": 95.189
+        },
+        {
+          "package": "internal/mlapi",
+          "status": "passed",
+          "elapsed_seconds": 0.243
+        }
+      ],
+      "sha256": {
+        "internal/api/card_preview.go": "3574e9e8c9ba7a8b5641b418f13e9391669253b0f84d3c74ece438e842db1c0c",
+        "internal/api/card_preview_test.go": "6616e05713eac70192b5a736e81e4c25815a0288510542d15b78f2cc122546f9",
+        "internal/api/card_preview_source.go": "383495e13029b40289767bfa96ba3dc5825e33d44218fc6d503392b51be96cc3",
+        "internal/api/card_preview_source_test.go": "05b6705351cd44a4356bd44a46f75dd58b02aa516efef1bc7d87ac12c0ce9361",
+        "internal/mlapi/card_preview.go": "6486f4cf1ebc73200a5903f517709094b97d6f0a3d115789811d12d23b4d1ffd",
+        "internal/mlapi/card_preview_test.go": "a9fa6ef90bd8be86d68f2212d529f2ba599f170d86ef3fb25fa69629e928436d",
+        "migrations/00026_news_card_previews.sql": "3ca2e1722e5e0bf04177defb59fda623b294c9cdfdbd7ca37bb4f459615c73cb",
+        "internal/api/server.go": "b74f8a562d073a2bee4b2ba6330994468499915980187c58fbc90e63470b9ab0",
+        "internal/api/runs.go": "a823b28721a2ffbef070d4c6ea4ef4bf9f3c61e8427cab536e542aa485a0596e",
+        "contracts/openapi.yaml": "b8e1d48ca73bd4eea47baeaa76aeb50d9a0823b0c646ecaec8b59e37d66923ad"
+      },
+      "preview_top_level_tests": 12
+    },
+    {
+      "copy": "alf-2026-10-24",
+      "root": "/Users/sergejlebedev/Documents/ChatGPT/альфа-хака/prototype/alf-2026-10-24",
+      "migration_version": 22,
+      "status": "passed",
+      "command": "go test -p 2 ./internal/api ./internal/mlapi -count=1 -timeout=180s",
+      "packages": [
+        {
+          "package": "internal/api",
+          "status": "passed",
+          "elapsed_seconds": 68.128
+        },
+        {
+          "package": "internal/mlapi",
+          "status": "passed",
+          "elapsed_seconds": 1.893
+        }
+      ],
+      "sha256": {
+        "internal/api/card_preview.go": "3574e9e8c9ba7a8b5641b418f13e9391669253b0f84d3c74ece438e842db1c0c",
+        "internal/api/card_preview_test.go": "6616e05713eac70192b5a736e81e4c25815a0288510542d15b78f2cc122546f9",
+        "internal/api/card_preview_source.go": "383495e13029b40289767bfa96ba3dc5825e33d44218fc6d503392b51be96cc3",
+        "internal/api/card_preview_source_test.go": "05b6705351cd44a4356bd44a46f75dd58b02aa516efef1bc7d87ac12c0ce9361",
+        "internal/mlapi/card_preview.go": "6486f4cf1ebc73200a5903f517709094b97d6f0a3d115789811d12d23b4d1ffd",
+        "internal/mlapi/card_preview_test.go": "a9fa6ef90bd8be86d68f2212d529f2ba599f170d86ef3fb25fa69629e928436d",
+        "migrations/00022_news_card_previews.sql": "3ca2e1722e5e0bf04177defb59fda623b294c9cdfdbd7ca37bb4f459615c73cb",
+        "internal/api/server.go": "882dde7091a1fac20c30d1f15d7dd123cac9faf428baf863791ceadc33c3d1a1",
+        "internal/api/runs.go": "4bc895ef857b19600c920f357a1197006ab2b3de49ba96f7a91c0c7b61515605",
+        "contracts/openapi.yaml": "58959667dbe0134f4fed06c2d1e74b39619eb947d24460865a0e3bd86bf88d27"
+      },
+      "preview_top_level_tests": 12
+    }
+  ],
+  "coverage": [
+    "company/role feed scope and foreign story rejection",
+    "private manual event rejection from foreign feed; own event insufficient even with explicit retry",
+    "persistent cache/reload and invalidation when source text changes",
+    "concurrent requests across roles deduplicated by PostgreSQL claim",
+    "failure never automatically retries paid generation; retry=true explicitly retries",
+    "restart recovery and bounded pending lease",
+    "source snapshot/hash are captured after hydration and remain bound to the actual text sent to ML",
+    "title-only source persists insufficient/title_only and never calls ML; repeated entry/retry is bounded by source cooldown",
+    "malformed, overlength, ellipsis, URL, incomplete sentence and unsupported numbers rejected",
+    "literal quotes/provenance audited; dedicated preview token can log usage but cannot read company/fulltext tools",
+    "no full insight is started by preview"
+  ],
+  "additional_checks": {
+    "gofmt": "all six preview/source Go files in both copies",
+    "yaml": "Ruby YAML.load_file succeeded; Git49paths/20schemas, canonical40paths/20schemas",
+    "diff_check": "git diff --check succeeded for backend/contracts changes"
+  },
+  "limitations": [
+    "Real model quality and live runtime UI are verified by the coordinating chat, not this backend test run.",
+    "Inconsistent legacy content_scope=full with an empty/repeated-title body remains title_only; retry does not guarantee retrieval. Existing fulltext metadata/retrieval semantics were not broadened.",
+    "Canonical existing chat/collection/home direct wait-group registration was not rewritten; the new preview uses safe spawn/shutdown."
+  ],
+  "earlier_failed_runs": [
+    {
+      "sessions": [
+        64934,
+        55674
+      ],
+      "reason": "These began before the source helper files existed; outdated package file lists caused undefined helper build errors. Superseded by final successful run."
+    },
+    {
+      "session": 58512,
+      "reason": "Two source helper test literals used promoted ToolNews fields directly; fixed with embedded NewsContent, then both full suites passed."
+    }
+  ],
+  "deployment": "Not performed by backend subagent. Migration versions differ intentionally; only canonical migration22 applies to the current runtime.",
+  "cleanup": {
+    "status": "complete",
+    "removed_containers": [
+      "alfa-preview-final-cache",
+      "alfa-preview-tests-db"
+    ],
+    "removed_network": "alfa-preview-tests",
+    "removed_image": "alfa-preview-test-cache:temporary",
+    "live_services_touched": false
+  }
+}

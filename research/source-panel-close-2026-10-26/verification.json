@@ -1,0 +1,24 @@
+{
+  "verified_at": "2026-10-26T18:41:53.141256+07:00",
+  "change": "Explicit close button for the whole source panel, including partial analysis",
+  "checks": {
+    "canonical_typescript_vite": "passed",
+    "git_typescript": "passed",
+    "live_ready_report": {
+      "close_button": true,
+      "escape": true,
+      "reopen": true,
+      "focus_returns_to_citation": true,
+      "no_expanded_source_close": true,
+      "horizontal_overflow": false
+    },
+    "partial_analysis": "same SourceList with onClose wired in both branches; no paid generation run"
+  },
+  "files": [
+    "web/src/components/InsightPanel.tsx",
+    "web/src/decision-scanability.css"
+  ],
+  "runtime": "localhost8080 frontend rebuilt; backend/ML unchanged",
+  "git_push": false,
+  "screenshot": "close-control.png"
+}

@@ -208,6 +208,7 @@ type ChatResponse struct {
 	Answer             string   `json:"answer"`
 	Claims             []Claim  `json:"claims"`
 	SuggestedQuestions []string `json:"suggested_questions"`
+	Limitations        []string `json:"limitations,omitzero"`    // оговорки о полноте материалов: неполный текст, ручной ввод
 	PromptVersion      string   `json:"prompt_version,omitzero"` // версия промпта чата: ответы до и после изменения различимы
 }
 

@@ -23,7 +23,7 @@
 .home-priority-source time{display:block;font-size:12px;margin-top:3px}
 .home-priority-title{font-size:25px;line-height:32px;letter-spacing:-.4px;font-weight:600;color:#252629;text-decoration:none;overflow-wrap:anywhere}
 .home-priority-title:hover{text-decoration:underline;text-underline-offset:4px}
-.home-priority-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;max-height:96px;overflow:hidden;text-overflow:ellipsis;font-size:15px;line-height:24px;margin:16px 0 0;max-width:75ch;overflow-wrap:anywhere;white-space:normal}
+.home-priority-preview{display:block;font-size:15px;line-height:24px;margin:16px 0 0;max-width:75ch;overflow-wrap:anywhere;white-space:normal}
 .home-priority-actions{margin-top:20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .home-priority-open{--button-primary-base-bg-color:var(--ds-color-brand,#ef3124);--button-primary-hover-bg-color:#dc2c20;--button-primary-active-bg-color:#c9261b;--button-primary-mobile-base-bg-color:var(--ds-color-brand,#ef3124);--button-primary-mobile-hover-bg-color:#dc2c20;--button-primary-mobile-active-bg-color:#c9261b;--button-primary-color:#fff}
 .home-priority-actions .u5-text-button{font-size:14px;color:#737079}

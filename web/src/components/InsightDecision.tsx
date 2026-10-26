@@ -1,3 +1,4 @@
+import {sourceContentLabel} from "./source-content";
 import { Text } from '@alfalab/core-components/typography';
 import { InformationCircleSIcon } from '@alfalab/icons-glyph/InformationCircleSIcon';
 import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
@@ -21,30 +22,17 @@ type DecisionProps = { view: InsightView; item: FeedItem; cite: CiteFn; onCite: 
 export function InsightDecision({ view, item, cite, onCite, visibleSections=3 }: DecisionProps & {visibleSections?:number}) {
     const ins = view.insight;
     const factors = item.relevance.matched;
-    const limitations = [...new Set(ins.limitations.map((text) => text.trim()).filter(Boolean))].filter(text=>!(ins.model?.includes('rules-stub')&&/(заглушк|генеративн|rules-stub)/i.test(text))); // Demo mode is already named above the analysis.
-    const claims = [ins.what_happened, ins.why_it_matters, ins.risks, ins.opportunities, ins.actions, ins.bank_view].flat();
-    const missingRefs = [...new Set(claims.flatMap(claim => claim.sources).filter(ref => !view.sources[ref]))];
-    const usedRefs = [...new Set(claims.flatMap(claim => claim.sources))];
-    const stale = usedRefs.map(ref => view.sources[ref]).filter(source => source?.stale);
-    const bankSources = [...new Set(ins.bank_view.flatMap(claim => claim.sources))]
-        .map(ref => view.sources[ref]).filter(source => source && (source.kind === 'analytics' || source.kind === 'forecast'));
-    const unknowns: string[] = [];
-    if (missingRefs.length) unknowns.push('Часть оснований недоступна. Проверьте ссылки перед решением.');
-    if (bankSources.some(source => !source.date)) unknowns.push('У части материалов банка нет даты. Уточните период оценки.');
-    if (stale.length) unknowns.push(`Проверьте актуальность материалов, помеченных как устаревшие: ${stale.map(source => source.title).join('; ')}.`);
-    if (!ins.bank_view.length) unknowns.push('Оценки банка по событию в разборе нет.');
-    if (!factors.length && !item.relevance.reasons.length) unknowns.push('Объяснение связи с профилем компании не передано. Проверьте применимость события к компании до использования предложенных действий.');
-    const checks = [...new Set([...limitations, ...unknowns])];
+
 
     return <div className='insight-decision decision-scan'>
         <div className='decision-summary-grid'>
             <section className='decision-summary-fact' aria-labelledby='decision-event-title'>
                 <h3 id='decision-event-title'>Что произошло</h3>
-                <SummaryClaims claims={ins.what_happened} cite={cite} onCite={onCite} />
+                <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
             </section>
             {visibleSections>=2&&<section className='decision-summary-impact' aria-labelledby='decision-impact-title'>
                 <h3 id='decision-impact-title'>Значение для компании</h3>
-                <SummaryClaims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
+                <Claims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
             </section>}
         </div>
         {visibleSections>=3&&<><details className='u5-factor-details decision-relevance-details'>
@@ -59,13 +47,34 @@ export function InsightDecision({ view, item, cite, onCite, visibleSections=3 }:
                     </> : <>Профиль компании. Исходные данные не переданы.</>}</div>
                 </li>;
             })}</ul> : item.relevance.reasons.length ? <ul className='decision-reasons'>{item.relevance.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : <p className='decision-muted'>Связь с компанией не объяснена в ответе.</p>}
-        </details>
-        {checks.length > 0 && <section className='decision-checks' aria-labelledby='decision-checks-title'>
-            <div className='decision-section-head'><InformationCircleSIcon aria-hidden='true' /><h3 id='decision-checks-title'>Перед решением проверьте</h3></div>
-            <ul>{checks.map((text, index) => <li key={index}>{text}</li>)}</ul>
-            <p className='decision-checks-note'>Условия для проверки, не выявленные проблемы.</p>
-        </section>}</>}
+        </details></>}
     </div>;
+}
+
+/** Неизвестные данные — часть основного ответа, перед источниками и оценкой. */
+export function InsightChecks({ view, item }: Pick<DecisionProps, 'view' | 'item'>) {
+    const ins = view.insight;
+    const factors = item.relevance.matched;
+    const limitations = [...new Set(ins.limitations.map((text) => text.trim()).filter(Boolean))].filter(text=>!(ins.model?.includes('rules-stub')&&/(заглушк|генеративн|rules-stub)/i.test(text))); // Demo mode is already named above the analysis.
+    const claims = [ins.what_happened, ins.why_it_matters, ins.risks, ins.opportunities, ins.actions, ins.bank_view].flat();
+    const missingRefs = [...new Set(claims.flatMap(claim => claim.sources).filter(ref => !view.sources[ref]))];
+    const usedRefs = [...new Set(claims.flatMap(claim => claim.sources))];
+    const stale = usedRefs.map(ref => view.sources[ref]).filter(source => source?.stale);
+    const bankSources = [...new Set(ins.bank_view.flatMap(claim => claim.sources))]
+        .map(ref => view.sources[ref]).filter(source => source && (source.kind === 'analytics' || source.kind === 'forecast'));
+    const unknowns: string[] = [];
+    if (missingRefs.length) unknowns.push('Часть источников недоступна — проверить все выводы по ним не удалось.');
+    if (bankSources.some(source => !source.date)) unknowns.push('У части материалов банка не указана дата. Неясно, к какому периоду относится оценка.');
+    if (stale.length) unknowns.push(`В разборе использованы устаревшие материалы: ${stale.map(source => source.title).join('; ')}. Их выводы могли измениться.`);
+    if (!ins.bank_view.length) unknowns.push('В этом разборе нет оценки Альфа-Банка по событию.');
+    if (!factors.length && !item.relevance.reasons.length) unknowns.push('Пока неясно, как событие связано с вашей компанией. Сначала стоит уточнить эту связь, затем рассматривать предложенные действия.');
+    const checks = [...new Set([...limitations, ...unknowns])];
+
+    return checks.length > 0 ? <section className='decision-checks' aria-labelledby='decision-checks-title'>
+            <div className='decision-section-head'><InformationCircleSIcon aria-hidden='true' /><h3 id='decision-checks-title'>Что пока неизвестно</h3></div>
+            <p className='decision-checks-intro'>Ниже — что не удалось учесть или подтвердить. Это может повлиять на выводы о вашей компании.</p>
+            <ul>{checks.map((text, index) => <li key={index}>{text}</li>)}</ul>
+        </section> : null;
 }
 
 /** Дата относится к материалу-основанию, а не ко времени генерации ответа. */
@@ -84,28 +93,26 @@ export function DatedBankAssessment({ view, cite, onCite }: Omit<DecisionProps, 
     return <section className='decision-bank' aria-labelledby='decision-bank-title'>
         <div className='decision-section-head'><BankMIcon aria-hidden='true' /><h3 id='decision-bank-title'>Оценка Альфа-Банка</h3></div>
         <p className='decision-muted'>На дату материала. Не оценка вашей компании.</p>
-        {materials.size ? [...materials].map(([key,{sources,claims}]) => <details className='decision-bank-claim' key={key}>
-            <summary>{sources[0]?.title??'Материал банка'}<span>{sources[0]?.date?fmtDay(sources[0].date):'Дата не указана'}</span></summary>
+        {materials.size ? [...materials].map(([key,{sources,claims}]) => <section className='decision-bank-claim' key={key}>
+            <header className='decision-bank-material'><h4>{sources[0]?.title??'Материал банка'}</h4><span>{sources[0]?.date?fmtDay(sources[0].date):'Дата не указана'}</span></header>
             {sources.some(source=>source.stale)&&<p className='decision-muted'>Материал помечен как устаревший. Проверьте применимость оценки.</p>}
             {!sources.length&&<p className='decision-muted'>Датированный материал в основаниях не передан.</p>}
             <Claims claims={claims} cite={cite} onCite={onCite}/>
-        </details>) : <Text view='primary-medium' tag='p' defaultMargins={false}>Оценки банка в этом разборе нет.</Text>}
+        </section>) : <Text view='primary-medium' tag='p' defaultMargins={false}>Оценки банка в этом разборе нет.</Text>}
         {otherClaims.length > 0 && <div className='decision-other-claims'><h4>Другие утверждения в ответе</h4><p className='decision-muted'>Эти утверждения не помечены как банковская аналитика.</p><Claims claims={otherClaims} cite={cite} onCite={onCite} /></div>}
     </section>;
 }
 
 /** Текущий Source API не передаёт рейтинг, оценку авторитетности и результат проверки URL. */
 export function SourceMaterialMeta({ source }: { source: Source }) {
+    const contentLabel=sourceContentLabel(source);
     const internal = source.kind === 'feature' || source.kind === 'counterparty' || source.kind === 'market';
     return <div className='decision-source-meta'>
         <span className={`decision-material-type decision-material-${source.kind}`}>{SOURCE_MATERIAL_TYPES[source.kind] ?? 'Материал'}</span>
         <span data-assessment-status='assessment_not_provided'>Оценка авторитетности не предоставлена</span>
-        {!source.text && <span className='decision-source-unavailable'>{internal ? 'Текст основания не передан' : 'Текст материала не передан в разбор'}{isWebLink(source.url) ? '; доступность по ссылке не проверена' : '; внешняя ссылка не передана'}</span>}
-        {source.text && !isWebLink(source.url) && <span>{source.kind === 'feature' || source.kind === 'counterparty' ? 'Данные из контекста компании; внешняя ссылка не передана' : 'Фрагмент доступен; внешняя ссылка не передана'}</span>}
-        {source.text && isWebLink(source.url) && <span>Фрагмент доступен; доступность полного материала по ссылке не проверена</span>}
+        {contentLabel && <span data-content-scope={source.content_scope}>{contentLabel}</span>}
+        {!contentLabel && !source.text && <span className='decision-source-unavailable'>{internal ? 'Текст основания не передан' : 'Текст материала не передан в разбор'}{isWebLink(source.url) ? '; доступность по ссылке не проверена' : '; внешняя ссылка не передана'}</span>}
+        {!contentLabel && source.text && !isWebLink(source.url) && <span>{source.kind === 'feature' || source.kind === 'counterparty' ? 'Данные из контекста компании; внешняя ссылка не передана' : 'Фрагмент доступен; внешняя ссылка не передана'}</span>}
+        {!contentLabel && source.text && isWebLink(source.url) && <span>Фрагмент доступен; доступность полного материала по ссылке не проверена</span>}
     </div>;
-}
-
-function SummaryClaims({claims,cite,onCite}:{claims:Claim[];cite:CiteFn;onCite:(n:number)=>void}) {
-    return <><Claims claims={claims.slice(0,2)} cite={cite} onCite={onCite}/>{claims.length>2&&<details className='event-claims-more'><summary>Ещё {claims.length-2}</summary><Claims claims={claims.slice(2)} cite={cite} onCite={onCite}/></details>}</>;
 }

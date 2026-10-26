@@ -18,7 +18,7 @@
     "referenceOnly": "Экраны Альфа-Бизнес 5.0 из видео задают визуальный ориентир, не функции нашей аналитики.",
     "notApprovedAsWhole": "Окончательный MVP и сроки поставки всех BR не утверждены.",
     "validationStatus": "Фактические результаты запусков здесь не заявлены.",
-    "storyCount": 164,
+    "storyCount": 106,
     "currentPrototypeIteration": 2,
     "fixtureStatus": "Прежние Project* stories — отдельные фикстуры UI-контракта, не текущие подключённые экраны прототипа."
   },
@@ -89,7 +89,7 @@
       "purpose": "Порядок CSS и обёртка темы"
     },
     {
-      "path": "../web/DESIGN.md",
+      "path": "../prototype/alf-2026-10-24/web/DESIGN.md",
       "purpose": "Текущий применённый UI5-визуал и responsive действующего прототипа"
     },
     {
@@ -125,7 +125,7 @@
       "purpose": "Источники и происхождение локальных логотипов"
     },
     {
-      "path": "../web/src/ui5-refinement.css",
+      "path": "../prototype/alf-2026-10-24/web/src/ui5-refinement.css",
       "purpose": "Фактическая композиция итерации 2 поверх UI5"
     },
     {
@@ -135,6 +135,10 @@
     {
       "path": "../knowledge/interface-content-rules.md",
       "purpose": "Постоянное правило быстрого понимания, все состояния, пользователь25.10.2026"
+    },
+    {
+      "path": "src/components/catalog-source-brands.json",
+      "purpose": "Полный каталог151источника: бренды, aliases, границы доменов и путей"
     }
   ],
   "imports": {
@@ -378,9 +382,11 @@
       "path": "src/components/SourceLogo.tsx",
       "when": "Постоянно показывать настоящего издателя, не отраслевую иконку",
       "states": [
-        "37 local publisher assets covering all 44 RSS source IDs",
-        "Alfa package mark",
-        "demo",
+        "151 catalog source identities",
+        "44 runtime RSS channel identities",
+        "local publisher files and Alfa package mark",
+        "demo and manual provenance",
+        "shared government portal path scope",
         "unknown initials",
         "image error fallback"
       ],
@@ -753,7 +759,7 @@
   "maintenance": "Обновлять этот manifest и существующие docs при изменении типов/экспортов/статусов/layout; не дублировать правила в новых файлах.",
   "prototypeIntegration": {
     "path": "../prototype/alf-2026-10-24/web",
-    "designContract": "../web/DESIGN.md",
+    "designContract": "../prototype/alf-2026-10-24/web/DESIGN.md",
     "sharedComponents": [
       "src/components/business-widgets.tsx",
       "src/components/SourceLogo.tsx",
@@ -869,7 +875,6 @@
       "Каждый 3D-объект используется один раз на экране; четыре уникальных объекта показателей и один отчёт разрешены пользователем25.10.2026",
       "Новостной фон справа от уменьшенного Главного сегодня; детали под парой, вкладки ниже. На узком экране блоки следуют друг за другом."
     ],
-    "asset": "public/assets/ui5/research-report-object.png",
     "marketTiles": {
       "request": "25.10.2026 21:19: насыщенные цвета, различимые плитки, новые3Dсправа снизу",
       "colours": {
@@ -913,7 +918,28 @@
         "Пустое состояние имеет один переход в календарь",
         "Логика отбора и напоминаний сохранена"
       ]
-    }
+    },
+    "researchCard": {
+      "approved": "26.10.2026, прямое «делай» после предложения15:03",
+      "layout": "Белая компактная карточка; дата в шапке, дословная законченная цитата главным акцентом, полное название ниже; уменьшенная3Dкнига absoluteвнижнемблоке, до220px/mobile110px; ниже цитаты, без наложения и влияния на высоту (правка19:49), без градиента/служебной подписи.",
+      "excerpt": "bank-research.ts: целое предложение из доступного текста, без выдумывания/склейки/обрезки; зависимые начала/ссылки на рисунки/таблицы не используются.",
+      "selection": "Самый свежий доступный документ с пригодной цитатой; при отсутствии —явное сообщение и полный фрагмент по запросу.",
+      "actions": [
+        "Читать фрагмент",
+        "Обсудить влияние"
+      ],
+      "states": [
+        "ready",
+        "loading",
+        "failed",
+        "empty",
+        "no quote/no date",
+        "stale",
+        "long title"
+      ],
+      "verification": "../research/bank-shell-2026-10-26/bank-research-compact-checks.json"
+    },
+    "archivedResearchAsset": "public/assets/ui5/research-report-object.png"
   },
   "newsImpact": {
     "component": "src/components/NewsImpact.tsx",
@@ -954,35 +980,38 @@
     "component": "src/components/NewsBackdrop.tsx",
     "sharedGeometry": "src/components/GaugeArc.tsx",
     "story": "src/stories/NewsBackdrop.stories.tsx",
-    "adapter": "../web/src/components/useNewsBackdrop.ts",
+    "adapter": "../prototype/alf-2026-10-24/web/src/components/useNewsBackdrop.ts",
     "requested": "25.10.2026 22:54/22:59: индикатор новостного фона справа от Главного сегодня",
     "window": "Последние24часа по публикации; все уникальные сюжеты персональной подборки компании и активной роли из GET /api/backdrop",
     "rules": [
-      "Только влияние на выбранную компанию из готовых разборов с основаниями",
-      "Неполный/ошибочный/демонстрационный срез серый; неизвестное не нейтрально",
-      "Полный срез: только opportunities зелёный; только risks красный; оба типа жёлтый",
-      "Нет числовой вероятности, величины ущерба или усреднения силы последствий",
-      "Риски и возможности могут включать один смешанный сюжет; охват уникален",
-      "Счётчики раскрывают все выводы и переход в единый разбор",
-      "Фон читается GET; отдельный useHomePreparation запускает недостающие оценки через POST, читает прогресс каждые4с; кэш не перегенерируется, после ошибки нужен явный повтор",
-      "Проверяются все ссылки каждого вывода; выдуманные/недоступные основания оставляют влияние неизвестным",
-      "Ошибка загрузки сохраняет предыдущий срез с серым статусом, пояснением и повтором",
-      "Предварительная пакетная оценка использует существующий ML; полный агент запускается отдельно при открытии. Готовое unknown показывает checked/недостаточно данных, источники и причину; цвет не принуждается."
+      "В составе фона только confirmed с проверяемой связью собственной новости и реального признака компании",
+      "Цвет только по определённым последствиям связанных событий; подпись «По N событиям для компании»",
+      "Риски/возможности пересекаются для mixed; related уникален",
+      "Неопределённые последствия подтверждённой связи — «Уточнить влияние»; существенные условия рядом с событием",
+      "unconfirmed и unchecked не включать в карточку/состав фона и не показывать их количества; общая лента/разборы сохранены",
+      "Технические ожидание/ошибка отдельны от смысловой причины unknown; готовые результаты сохраняются при обновлении и сетевой ошибке",
+      "Нулевая определённость серым цветом; неопределённость не нейтральна. Непроверенная связь не выглядит завершённым отсутствием событий",
+      "Старый API: совместимость готовых определённых оценок; неизвестный результат остаётся unchecked",
+      "Версия impact-v3.1 отделена от старого кэша без удаления данных. Один batch, общий бюджет, полный агент неизменен",
+      "При подтверждении связи проверяются собственная news_quote, feature_quote и допустимые refs; совпадение цитат не доказывает смысловую корректность модели",
+      "Нет вероятности, величины ущерба или усреднения силы последствий"
     ],
     "verification": "../research/prototype-ui5-2026-10-25/news-backdrop/",
     "equalHeight": "26.10.2026: соседние Главное сегодня/Новостной фон растягиваются по высоте grid-строки, нижние края совпадают. В одной колонке высота естественная; фиксированного height нет.",
-    "preparationAdapter": "../web/src/components/useHomePreparation.ts",
+    "preparationAdapter": "../prototype/alf-2026-10-24/web/src/components/useHomePreparation.ts",
     "preparationVerification": "../research/quick-assessment-2026-10-26/",
-    "preparationVersion": "impact-v2",
+    "preparationVersion": "impact-v3.1",
     "gaugeTextLayout": "Текст индикатора ограничен внутренней областью полукруга: горизонтальные отступы16%, верх26%/низ12%; шрифт и значок зависят от ширины самой дуги, длинная подпись переносится без обрезки. Проверены6состояний×3шириныкарточки288/320/368px; все18комбинаций внутри геометриидуги.",
-    "layoutVerification": "../research/backdrop-layout-2026-10-26/"
+    "layoutVerification": "../research/backdrop-layout-2026-10-26/",
+    "coverageVerification": "../research/backdrop-assessed-subset-2026-10-26/",
+    "relationVerification": "../research/backdrop-relation-v3-2026-10-26/"
   },
   "newsNavigation": {
     "component": "src/components/NewsSectionNav.tsx",
     "css": "src/components/news-section-nav.css",
     "story": "src/stories/NewsNavigation.stories.tsx",
     "request": "25.10.2026 23:08:06; implemented26.10",
-    "prototype": "../web/src/pages/News.tsx",
+    "prototype": "../prototype/alf-2026-10-24/web/src/pages/News.tsx",
     "layout": "Desktop 216/192px section nav + one list; ≤1050 collapsible selection above list",
     "initialRows": 8,
     "rules": [
@@ -994,7 +1023,8 @@
       "Safe returnTo preserves exact news/saved/briefing origin through Assistant internal transitions",
       "No backend or generation changes"
     ],
-    "verification": "../research/prototype-ui5-2026-10-26/news-navigation/"
+    "verification": "../research/prototype-ui5-2026-10-26/news-navigation/",
+    "collectionNavigation": "Collection SelectField inside News filters only; stable heading and local switching without route remount. NewsSectionNav contains only topics/dates."
   },
   "productCopyPolicy": {
     "updated": "26.10.2026 01:14",
@@ -1052,9 +1082,9 @@
   "mainAnalysisReadiness": {
     "css": "src/components/analysis-progress.css",
     "story": "src/stories/EventAnalysisProgress.stories.tsx",
-    "host": "../web/src/components/InsightPanel.tsx",
-    "controller": "../web/src/components/useEventAnalysis.ts",
-    "adapter": "../web/src/components/analysis-progress-model.ts",
+    "host": "../prototype/alf-2026-10-24/web/src/components/InsightPanel.tsx",
+    "controller": "../prototype/alf-2026-10-24/web/src/components/useEventAnalysis.ts",
+    "adapter": "../prototype/alf-2026-10-24/web/src/components/analysis-progress-model.ts",
     "serverEvent": {
       "name": "section",
       "section": "what_happened",
@@ -1072,5 +1102,69 @@
       "Сервер проверяет role/company/story и primary news; manual/foreign refs не допускаются"
     ],
     "verification": "../research/prototype-ui5-2026-10-26/real-readiness/verification.json"
+  },
+  "collectionDiscussion": {
+    "approvedAt": "2026-10-26",
+    "runtime": "prototype/alf-2026-10-24/web",
+    "entryPoints": [
+      "report event selection",
+      "assistant event selection"
+    ],
+    "components": [
+      "CollectionSelection",
+      "CollectionAnswer",
+      "AssistantHistory"
+    ],
+    "layout": "existing assistant workspace, collapsible frozen composition, right history rail, bottom composer",
+    "citationOrder": "CitedAnswer.sourceOrder shared by all blocks and pills",
+    "persistence": "server user/company/active-role scoped snapshot and turns",
+    "generation": "explicit discussion only; no automatic individual insight generation",
+    "export": "summary and evidence included with matching composition; edited composition excludes old summary",
+    "limits": {
+      "stories": 100,
+      "snapshotUtf8Bytes": 112000,
+      "requestContextUtf8Bytes": 120000
+    }
+  },
+  "collectionNewsPills": {
+    "component": "src/components/CollectionNewsPills.tsx",
+    "story": "src/stories/CollectionNewsPills.stories.tsx",
+    "approved": "26.10.2026: новости в первом вопросе; уточнение17:07 —сворачивание длинной подборки",
+    "content": "Издатель/логотип, полный заголовок, исходный URL из зафиксированного состава. Сначала3,остальные«ЕщёN»/«Свернуть»;большойраскрытыйсписокпрокручивается.",
+    "noLink": "Явная подпись; неподдерживаемый URL не становится ссылкой.",
+    "analysis": "Скрытие UI не меняет полный состав анализа.",
+    "verification": "../research/bank-shell-2026-10-26/collection-news-mini-checks.json",
+    "compactApproved": "26.10.2026, скриншот17:11 —уменьшить до таблеток",
+    "presentation": "Inline flex32pxdesktop/36pxmobile;логотип16px,издательиtitle12/18pxводнойстроке;CSSellipsis,полныйtitleвtooltip/доступномимени.",
+    "tooltip": "CoreTooltipDesktop: hover/focus; Escape/blur; полный title и издатель; для отсутствующего URL явная подпись."
+  },
+  "sourceContent": {
+    "component": "src/components/ResponseSources.tsx",
+    "metadata": "src/components/source-content.ts",
+    "story": "src/stories/CitedAnswer.stories.tsx",
+    "states": [
+      "full available",
+      "snippet",
+      "partial restricted",
+      "unavailable",
+      "truncated",
+      "unknown"
+    ],
+    "synchronization": "scripts/sync-prototype.mjs includes source-content.ts; preserve full source text and metadata"
+  },
+  "newsCardPreview": {
+    "component": "NewsCardPreview",
+    "summary": "Native useful RSS immediately; only absent/duplicate RSS uses AI, at most140Unicodecharacters, with a meaningful new detail beyond the title",
+    "source": "full saved article or explicit partial source; title-only requires hydration or honest unavailable state",
+    "presentation": "RSS: whole sentences up to180characters with full-source disclosure. AI: complete text and natural wrap. No line-clamp, added ellipsis or sentence slicing",
+    "states": [
+      "pending",
+      "ready",
+      "error",
+      "insufficient:title_only",
+      "insufficient:insufficient_evidence"
+    ],
+    "backend": "GET/POST /api/stories/{id}/preview; RSS bypasses cache/model/hydration; AI card-preview-v2 content-hash cache, explicit retry; origin:rss|ai",
+    "story": "project-news-card-preview"
   }
 }

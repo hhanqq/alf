@@ -47,6 +47,11 @@ class Snapshot:
             out["enrichment"] = n["enrichment"]
         if n.get("is_manual"):  # как toolNews: событие введено пользователем
             out["is_manual"] = True
+        # Полнота текста, как NewsContent в mlapi: в снимке текст статьи уже загружен целиком или его нет.
+        has_body = bool((n.get("body") or "").strip())
+        out.update({"content_scope": "full" if has_body else "snippet", "content_status": "available",
+                    "content_origin": "user" if n.get("is_manual") else "rss", "content_reason": "",
+                    "content_truncated": False})
         return out
 
     def company_profile(self) -> dict:
@@ -262,7 +267,7 @@ class ToolServer:
                         pass
                     elif isinstance(snap, ResearchSnapshot):
                         return self._send(404, {"error": "не найдено"})
-                    elif name == "news":
+                    elif name in ("news", "news_fulltext"):  # снимок уже с полным текстом: загружать нечего
                         body = snap.news()
                     elif name == "company_profile":
                         body = snap.company_profile()

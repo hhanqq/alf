@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -789,5 +790,29 @@ func TestWebToolsRequireRunningResearch(t *testing.T) {
 	}
 	if code, raw := toolGet(t, h, f.srv.runToken(researchRun(t, f, "running")), "web_search?q=ставка"); code != 200 {
 		t.Fatalf("running research=%d %s", code, raw)
+	}
+}
+
+// В веб-поиск уходят исключения для доменов включённых RSS-источников: их публикации ищутся в корпусе.
+func TestWebSearchExcludesParsedSources(t *testing.T) {
+	f := newFixture(t)
+	f.run = researchRun(t, f, "running")
+	_, err := f.pool.Exec(t.Context(), `
+		INSERT INTO sources (id, name, url, kind, trust, enabled) VALUES
+			('t_one', 'Первый', 'https://rss.parsed-one.ru/news/full.rss', 'rss', 1, true),
+			('t_two', 'Второй', 'https://www.parsed-two.com/rss.xml', 'rss', 1, true),
+			('t_off', 'Выключен', 'https://www.off-source.ru/rss', 'rss', 1, false)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	search := &fakeSearch{}
+	_, fetcher := pageServer(t)
+	f.srv.cfg.Web = websearch.Web{Search: search, Fetch: fetcher}
+	if code, raw := toolGet(t, f.srv.ToolsHandler(), f.srv.runToken(f.run), "web_search?q=дизель"); code != http.StatusOK {
+		t.Fatalf("search=%d %s", code, raw)
+	}
+	exclude := search.queries[0].Exclude
+	if !slices.Contains(exclude, "parsed-one.ru") || !slices.Contains(exclude, "parsed-two.com") || slices.Contains(exclude, "off-source.ru") {
+		t.Errorf("exclude = %v", exclude)
 	}
 }

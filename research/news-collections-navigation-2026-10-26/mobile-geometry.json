@@ -1,0 +1,26 @@
+{
+  "collections": [
+    {
+      "height": 44,
+      "text": "Новости для вас",
+      "width": 264
+    },
+    {
+      "height": 44,
+      "text": "Вся подборка",
+      "width": 264
+    }
+  ],
+  "nav": {
+    "bottom": 405,
+    "height": 215,
+    "left": 16,
+    "right": 304,
+    "top": 190,
+    "width": 288,
+    "x": 16,
+    "y": 190
+  },
+  "scrollWidth": 320,
+  "viewport": 320
+}

@@ -19,3 +19,13 @@ ui-kit/test-results/
 ui-kit/playwright-report/
 *.log
 .DS_Store
+
+# Local diagnostics, backups and credentials
+/tmp/
+.env.*
+!.env.example
+*.dump
+*.sqlite
+*.sqlite3
+__pycache__/
+.pytest_cache/

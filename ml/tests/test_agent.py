@@ -45,6 +45,9 @@ def tool_api(log_steps: list, tool_calls: list | None = None, *, related=None, n
             return httpx.Response(204)
         if tool_calls is not None:
             tool_calls.append((name, dict(req.url.params)))
+        if name == "news_fulltext":  # как backend: полный текст с метаданными полноты
+            return httpx.Response(200, json={**(news or NEWS), "content_scope": "full", "content_status": "available",
+                                             "content_origin": "rss", "content_truncated": False})
         if name == "related_news":
             return httpx.Response(404) if related is None else httpx.Response(200, json=related)
         data = {"news": news or NEWS, "company_profile": PROFILE, "relevance": RELEVANCE, "analytics_corpus": CORPUS,
@@ -194,7 +197,7 @@ def test_insight(setup):
     # bank_view: model принудительно стал alfa_analytics (ссылка forecast:), выдуманные 10% удалены проверкой.
     assert ins["bank_view"] == [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics",
                                  "sources": ["forecast:1"]}]
-    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v4" and 0 < ins["confidence"] <= 0.95
+    assert ins["model"] == "d" and ins["prompt_version"] == agent_mod.PROMPT_VERSION and 0 < ins["confidence"] <= 0.95
     kinds = [s["kind"] for s in steps]
     assert kinds[0] == "tool" and {"plan", "search", "check"} <= set(kinds)
     assert [s["seq"] for s in steps] == list(range(1, len(steps) + 1))
@@ -461,7 +464,7 @@ def test_chat_without_llm(setup):
     resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
     assert resp == {"answer": "Ответить на вопрос сейчас не получится: не задан ключ LLM. "
                               "Разбор сюжета с источниками по-прежнему доступен.",
-                    "claims": [], "suggested_questions": [], "prompt_version": "chat-v2"}
+                    "claims": [], "suggested_questions": [], "prompt_version": agent_mod.CHAT_PROMPT_VERSION}
     llm.configured = True
     budget.exhaust()
     resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
@@ -535,7 +538,7 @@ def test_manual_flag_makes_news_unverified():
     claim = check_claim({"text": "Ставка 14%.", "kind": "fact", "sources": ["news:7"]}, sources, "what_happened")
     assert claim["kind"] == "model"
     assert sources.text["news:7"].startswith(MANUAL_NEWS_NOTE)
-    assert "ссылка не загружалась" in sources.text["news:7"]
+    assert "ссылка сама по себе" in sources.text["news:7"]
 
 
 @pytest.mark.parametrize("field", ["title", "summary", "body"])
@@ -576,6 +579,8 @@ def test_related_tool_failure_is_not_silenced(setup, monkeypatch):
     a, _, _, _, _ = setup
 
     async def get(self, name, **params):
+        if name == "news_fulltext":
+            return None
         if name == "related_news":
             raise agent_mod.ToolError("tool related_news: status 403")
         return {"news": NEWS, "company_profile": PROFILE, "relevance": RELEVANCE}[name]

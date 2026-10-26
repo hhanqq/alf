@@ -6,9 +6,11 @@
 package collector
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -27,7 +29,7 @@ import (
 
 const (
 	summaryLimit = 1000
-	bodyLimit    = 20000
+	bodyLimit    = 200000
 )
 
 type Collector struct {
@@ -136,7 +138,14 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 		return 0, fmt.Errorf("status %d", resp.StatusCode)
 	}
 
-	feed, err := gofeed.NewParser().Parse(resp.Body)
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, probeBodyLimit+1))
+	if err != nil {
+		return 0, fmt.Errorf("read feed: %w", err)
+	}
+	if len(raw) > probeBodyLimit {
+		return 0, fmt.Errorf("feed exceeds 16 MiB")
+	}
+	feed, err := gofeed.NewParser().Parse(bytes.NewReader(raw))
 	if err != nil {
 		return 0, fmt.Errorf("parse feed: %w", err)
 	}
@@ -162,12 +171,8 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 			deferred = true
 			continue
 		}
-		summary, body := item.Description, itemBody(item)
-		if c.policies[s.id] == "lead_only" {
-			summary = firstParagraph(summary)
-			body = ""
-		}
-		ok, err := c.insert(ctx, s.id, item.GUID, item.Link, item.Title, summary, body, published)
+		content := exportedContent(item)
+		ok, err := c.insert(ctx, s.id, item.GUID, item.Link, item.Title, item.Description, content.body, published, content)
 		if err != nil {
 			return added, err
 		}
@@ -194,33 +199,65 @@ func webLink(link string) bool {
 // itemBody — полный текст, если лента его отдаёт: content:encoded или расширение РБК.
 func itemBody(item *gofeed.Item) string {
 	if ext, ok := item.Extensions["rbc_news"]; ok {
-		if ft := ext["full-text"]; len(ft) > 0 {
+		if ft := ext["full-text"]; len(ft) > 0 && strings.TrimSpace(ft[0].Value) != "" {
 			return ft[0].Value
 		}
 	}
 	return item.Content
 }
 
-func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, summary, body string, published time.Time) (bool, error) {
+func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, summary, body string, published time.Time, content ...rssContent) (bool, error) {
 	title = news.StripHTML(title, 500)
+	summary, _, _ = rssVisibleText(summary)
 	summary = news.StripHTML(summary, summaryLimit)
-	body = news.StripHTML(body, bodyLimit)
+	metadata := rssContent{scope: "unknown", status: "not_requested"}
+	origin := ""
+	if len(content) > 0 {
+		metadata = content[0]
+		origin = "rss"
+		body = metadata.body
+	} else {
+		body = news.StripHTML(body, bodyLimit)
+	}
 	if summary == title {
 		summary = ""
 	}
-	// Публикацию, ранее принятую из веб-поиска (источник web, статус enriched), лента забирает себе: строка
-	// становится публикацией RSS и уходит в очередь разметки, чтобы попасть в ленты других компаний.
-	// Сюжет и уже открытые по нему строки ленты сохраняются: pipeline не переносит новость с назначенным сюжетом.
-	// Загруженный текст страницы остаётся, если лента полного текста не даёт.
+	// RSS adoption makes a web discovery available to the shared pipeline without
+	// discarding its fetched text. Only verified full RSS content may improve an
+	// incomplete web body; user-provided material is never adopted or overwritten.
+	const replaceContent = `((news.content_scope<>'full' AND EXCLUDED.content_scope='full'
+    AND EXCLUDED.content_status='available' AND NOT EXCLUDED.content_truncated)
+   OR (news.source_id<>'web' AND news.content_origin NOT IN ('web','user')
+    AND (coalesce(news.body,'')='' OR news.content_scope='unknown'
+     OR (news.content_scope<>'full' AND length(EXCLUDED.body)>length(news.body)))))`
 	tag, err := c.db.Exec(ctx, `
-		INSERT INTO news (source_id, guid, url, title, summary, body, published_at, title_simhash)
-		VALUES ($1, nullif($2, ''), $3, $4, nullif($5, ''), nullif($6, ''), $7, $8)
-		ON CONFLICT (url) DO UPDATE SET source_id = EXCLUDED.source_id, guid = EXCLUDED.guid, title = EXCLUDED.title,
-			summary = EXCLUDED.summary, body = coalesce(EXCLUDED.body, news.body), published_at = EXCLUDED.published_at,
-			title_simhash = EXCLUDED.title_simhash, content_scope = NULL, site = NULL,
-			status = 'new', attempts = 0, claimed_at = NULL, last_error = NULL
-		WHERE news.source_id = 'web'`,
-		sourceID, guid, news.NormalizeURL(link), title, summary, body, published, news.SimHash(title))
+		INSERT INTO news (source_id,guid,url,title,summary,body,published_at,title_simhash,
+   content_scope,content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated)
+  VALUES ($1,nullif($2,''),$3,$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$3,now(),$13)
+  ON CONFLICT (url) DO UPDATE SET
+   source_id=EXCLUDED.source_id,
+   guid=CASE WHEN news.source_id='web' THEN EXCLUDED.guid ELSE news.guid END,
+   title=CASE WHEN news.source_id='web' THEN EXCLUDED.title ELSE news.title END,
+   summary=CASE WHEN news.source_id='web' THEN EXCLUDED.summary ELSE news.summary END,
+   published_at=CASE WHEN news.source_id='web' THEN EXCLUDED.published_at ELSE news.published_at END,
+   title_simhash=CASE WHEN news.source_id='web' THEN EXCLUDED.title_simhash ELSE news.title_simhash END,
+   status=CASE WHEN news.source_id='web' THEN 'new' ELSE news.status END,
+   attempts=CASE WHEN news.source_id='web' THEN 0 ELSE news.attempts END,
+   claimed_at=CASE WHEN news.source_id='web' THEN NULL ELSE news.claimed_at END,
+   last_error=CASE WHEN news.source_id='web' THEN NULL ELSE news.last_error END,
+   body=CASE WHEN `+replaceContent+` THEN EXCLUDED.body ELSE news.body END,
+   content_scope=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_scope ELSE news.content_scope END,
+   content_origin=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_origin ELSE news.content_origin END,
+   content_status=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_status ELSE news.content_status END,
+   content_reason=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_reason ELSE news.content_reason END,
+   content_url=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_url ELSE news.content_url END,
+   content_fetched_at=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_fetched_at ELSE news.content_fetched_at END,
+   content_retry_after=CASE WHEN `+replaceContent+` THEN NULL ELSE news.content_retry_after END,
+   content_truncated=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_truncated ELSE news.content_truncated END
+  WHERE EXCLUDED.content_origin='rss' AND news.source_id<>'manual' AND news.content_origin<>'user'
+   AND (news.source_id='web' OR (news.source_id=EXCLUDED.source_id AND `+replaceContent+`))`,
+		sourceID, guid, news.NormalizeURL(link), title, summary, body, published, news.SimHash(title),
+		metadata.scope, origin, metadata.status, metadata.reason, metadata.truncated)
 	if err != nil {
 		return false, fmt.Errorf("insert news: %w", err)
 	}
