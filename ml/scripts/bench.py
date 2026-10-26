@@ -647,11 +647,10 @@ class Bench:
                 if s:
                     scores[nid] = max(s)
             feed = sorted(scores, key=lambda n: -scores[n])
-            # Порядок, который видит пользователь: SQL ленты backend сначала поднимает события с «ролевым»
-            # первым фактором или типом (internal/api/feed.go), потом сортирует по скору.
-            product = sorted(scores, key=lambda n: (role_priority(case["role"],
-                                                                  ranked["by_news"][n].get("enrichment") or {}),
-                                                    -scores[n]))
+            # Порядок, который видит пользователь: SQL ленты backend прибавляет ROLE_BONUS к скору событий
+            # с «ролевым» первым фактором или типом (internal/api/feed.go).
+            product = sorted(scores, key=lambda n: -(scores[n] + ROLE_BONUS * (role_priority(
+                case["role"], ranked["by_news"][n].get("enrichment") or {}) == 0)))
             row = {"id": case["id"], "company_id": case["company_id"], "role": case["role"],
                    "feed_size": len(feed), "meta": meta(case)}
             for mode, grades in (("agreed", agreed), ("with_pending", {**agreed, **pending})):
@@ -1523,6 +1522,7 @@ class Bench:
 
 
 # Ролевой приоритет ленты в SQL backend (internal/api/feed.go): первый фактор или тип события → 0, иначе 1.
+ROLE_BONUS = 0.15  # прибавка к скору события «своей» темы роли в ленте, как в internal/api/feed.go
 ROLE_PRIORITY = {
     "chief_accountant": ({"tax_regulation"}, {"tax", "regulation"}),
     "treasurer": ({"key_rate", "fx", "finance"}, {"monetary_policy", "fx", "markets"}),

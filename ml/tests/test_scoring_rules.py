@@ -33,7 +33,10 @@ def test_relevant_above_irrelevant():
     gas, ok_gas = score(gasoline, f, "ceo", NOW, E5)
     _, ok_wheat = score(wheat, f, "ceo", NOW, E5)
     assert ok_kr and ok_gas and not ok_wheat
-    assert gas["score"] > kr["score"]
+    # Внутри одной роли: у гендиректора топливного оптовика событие его рынка выше ставки. Между ролями баллы не
+    # сравниваются — ролевые множители (m^1,5) поднимают ставку у казначея.
+    kr_ceo, _ = score(key_rate, f, "ceo", NOW, E5)
+    assert gas["score"] > kr_ceo["score"]
     assert gas["matched"][0]["factor"] == "oil_fuel"
     assert gas["matched"][0]["ref"] == "feature:exposure.oil_fuel"
     assert gas["reasons"]

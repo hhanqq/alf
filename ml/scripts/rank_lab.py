@@ -205,7 +205,8 @@ class Lab:
 
 
 def scaled_role_weights(power: float) -> dict:
-    """Ролевые множители факторов, сжатые к 1: m → m^power (0 — без множителей, 1 — как есть)."""
+    """Ролевые множители таблицы в степени power — поверх T.ROLE_WEIGHT_POWER, который role_weight применяет сам
+    (power 1 — как в продукте сейчас, 0 — без множителей)."""
     return {r: {f: round(w ** power, 4) for f, w in fw.items()} for r, fw in T.ROLE_FACTOR_WEIGHT.items()}
 
 

@@ -8,8 +8,9 @@ import (
 	"testing"
 )
 
-// The role accent changes reading order only, after the company/role ML gate. The stored score is
-// still returned unchanged, and lower-priority company context remains in the same result set.
+// The role accent changes reading order only, after the company/role ML gate: an event of the role's own theme gets
+// roleAccentBonus on top of its score (internal/api/feed.go). The stored score is still returned unchanged, and
+// lower-priority company context remains in the same result set.
 func TestFeedRoleAccentPreservesScoreAndContextIsolation(t *testing.T) {
 	f := newFixture(t)
 	_, err := f.pool.Exec(t.Context(), `
@@ -49,7 +50,10 @@ func TestFeedRoleAccentPreservesScoreAndContextIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Порядок без акцента: скор по убыванию, при равенстве — свежее выше.
 	ordinary := []int64{14, 1, 15, 13, 18, 17, 7, 6, 16, 5, 4, 8, 3, 2}
+	score := map[int64]float64{1: 0.8, 14: 0.8, 15: 0.8, 13: 0.75, 2: 0.22, 3: 0.23, 4: 0.24, 8: 0.24, 5: 0.25,
+		6: 0.26, 16: 0.26, 7: 0.27, 17: 0.28, 18: 0.29}
 	for _, tc := range []struct {
 		role   string
 		accent []int64
@@ -72,12 +76,7 @@ func TestFeedRoleAccentPreservesScoreAndContextIsolation(t *testing.T) {
 			if code != http.StatusOK || json.Unmarshal([]byte(raw), &items) != nil {
 				t.Fatalf("feed=%d %s", code, raw)
 			}
-			want := slices.Clone(tc.accent)
-			for _, id := range ordinary {
-				if !slices.Contains(tc.accent, id) {
-					want = append(want, id)
-				}
-			}
+			want := accented(ordinary, score, tc.accent)
 			var got []int64
 			for _, item := range items {
 				got = append(got, item.NewsID)
@@ -124,7 +123,7 @@ func TestFeedRoleAliasesDoNotGrantSessionPermissions(t *testing.T) {
 	check(2) // старая cookie с коротким кодом hr работает как hr_director; HR-сюжет другой компании не виден
 }
 
-func TestFeedAccountingAccentPrioritizesTaxWithoutChangingExecutiveOrder(t *testing.T) {
+func TestFeedAccountingAccentRaisesTaxWithoutChangingExecutiveOrder(t *testing.T) {
 	f := newFixture(t)
 	_, err := f.pool.Exec(t.Context(), `
 		INSERT INTO stories (id,title) OVERRIDING SYSTEM VALUE SELECT g,'сюжет '||g FROM generate_series(1,5) g;
@@ -143,10 +142,12 @@ func TestFeedAccountingAccentPrioritizesTaxWithoutChangingExecutiveOrder(t *test
 		role string
 		want []int64
 	}{
-		{"chief_accountant", []int64{4, 3, 2, 1, 5}},
+		// Налоговые 4, 3, 2 поднимаются над событиями близкого скора, но не над 0,8 и 0,7.
+		{"chief_accountant", []int64{1, 5, 4, 3, 2}},
 		{"ceo", []int64{1, 5, 4, 3, 2}},
 		{"owner", []int64{1, 5, 4, 3, 2}},
-		{"cfo", []int64{3, 2, 1, 5, 4}},
+		// cfo: налог 3 (0,31+0,15) и 2 (0,30+0,15) выше регулирования 4 (0,32), оно у cfo не акцентное.
+		{"cfo", []int64{1, 5, 3, 2, 4}},
 	} {
 		t.Run(tc.role, func(t *testing.T) {
 			req := httptest.NewRequestWithContext(t.Context(), "GET", "/api/feed?limit=100", nil)
@@ -168,4 +169,26 @@ func TestFeedAccountingAccentPrioritizesTaxWithoutChangingExecutiveOrder(t *test
 			}
 		})
 	}
+}
+
+// accented — ожидаемый порядок ленты: стабильная сортировка по скору с прибавкой roleAccentBonus для событий темы
+// роли; ordinary уже упорядочен по скору и свежести, поэтому равные остаются в его порядке.
+func accented(ordinary []int64, score map[int64]float64, accent []int64) []int64 {
+	out := slices.Clone(ordinary)
+	key := func(id int64) float64 {
+		if slices.Contains(accent, id) {
+			return score[id] + roleAccentBonus
+		}
+		return score[id]
+	}
+	slices.SortStableFunc(out, func(a, b int64) int {
+		switch ka, kb := key(a), key(b); {
+		case ka > kb+1e-9:
+			return -1
+		case kb > ka+1e-9:
+			return 1
+		}
+		return 0
+	})
+	return out
 }

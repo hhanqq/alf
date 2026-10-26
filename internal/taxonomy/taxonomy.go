@@ -2,6 +2,7 @@
 package taxonomy
 
 import (
+	"math"
 	"slices"
 	"strings"
 )
@@ -107,9 +108,13 @@ var RoleFactorWeight = map[string]map[string]float64{
 	"hr_director":        {LaborMarket: 2.0, TaxRegulation: 1.3, Inflation: 1.2},
 }
 
+// RoleWeightPower — откалиброванная степень ролевых множителей: m → m^1,5 (rank_lab на разметке rank-v6,
+// 26.10.2026). Как ROLE_WEIGHT_POWER в ml/app/taxonomy.py.
+const RoleWeightPower = 1.5
+
 func RoleWeight(role, factor string) float64 {
 	if w, ok := RoleFactorWeight[role][factor]; ok {
-		return w
+		return math.Pow(w, RoleWeightPower)
 	}
 	return 1
 }

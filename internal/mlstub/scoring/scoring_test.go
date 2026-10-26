@@ -51,8 +51,10 @@ func TestScoreRanksRelevantAboveIrrelevant(t *testing.T) {
 	if okWheat {
 		t.Errorf("unrelated news accepted: %+v", wh)
 	}
-	if gas.Score <= kr.Score {
-		t.Errorf("gasoline export ban (sector+geo+factor) should outrank key rate for fuel trader CEO: %v <= %v", gas.Score, kr.Score)
+	// Внутри одной роли: между ролями баллы не сравниваются — ролевые множители (m^1,5) поднимают ставку у казначея.
+	krCEO, _ := Score(keyRate, f, "ceo", now)
+	if gas.Score <= krCEO.Score {
+		t.Errorf("gasoline export ban (sector+geo+factor) should outrank key rate for fuel trader CEO: %v <= %v", gas.Score, krCEO.Score)
 	}
 	if len(gas.Matched) == 0 || gas.Matched[0].Factor != "oil_fuel" {
 		t.Errorf("matched factors = %+v", gas.Matched)

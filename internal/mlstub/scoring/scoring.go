@@ -43,7 +43,7 @@ var (
 
 const (
 	// MinScore — порог попадания в ленту.
-	MinScore = 0.22
+	MinScore = 0.15
 	// Свежесть (как recency_of в ml/app/scoring.py): полураспад 96 ч; первую неделю не ниже 0,7, затем нижняя
 	// граница плавно опускается до 0,5 к 30 дням — поздно загруженный старый материал не выглядит свежим.
 	recencyHalfLife                    = 96.0
@@ -57,7 +57,7 @@ const (
 	// activityInputWeight — вес ресурса основной деятельности (топливо перевозчика), которого нет в профиле.
 	activityInputWeight = 0.6
 	// companyWideImportance — с этой важности общероссийское событие главного общего фактора видно всем ролям.
-	companyWideImportance = 0.8
+	companyWideImportance = 0.7
 )
 
 // Вклад признаков ФТС и общих причин в чувствительность компании — как в internal/profile/profile.go (exposures).

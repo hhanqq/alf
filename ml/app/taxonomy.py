@@ -60,8 +60,13 @@ ROLE_FACTOR_WEIGHT = {
 }
 
 
+# Множители ролей — стартовые значения спецификации; откалиброванная степень усиливает их: m → m^1,5
+# (rank_lab на rank-20261026-122857 (rank-v6), 26.10.2026). Как ROLE_WEIGHT_POWER в internal/taxonomy.
+ROLE_WEIGHT_POWER = 1.5
+
+
 def role_weight(role: str, factor: str) -> float:
-    return ROLE_FACTOR_WEIGHT.get(canonical_role(role), {}).get(factor, 1.0)
+    return ROLE_FACTOR_WEIGHT.get(canonical_role(role), {}).get(factor, 1.0) ** ROLE_WEIGHT_POWER
 
 
 EVENT_TYPES = [
