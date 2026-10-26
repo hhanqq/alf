@@ -10,10 +10,12 @@ LLM-проверка утверждений по источникам → доп
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
@@ -308,11 +310,37 @@ class Run:
             await self.tools.log_step(kind, title, detail[:4000], duration_ms=ms)
 
 
+@dataclass
+class CompanyLayer:
+    """Общий слой разбора «новость × компания» (ML-4): механизм, план и материалы — один раз для всех ролей.
+    Роль меняет акцент, предмет проверки и порядок блоков, но не факты и не отобранные материалы."""
+    plan: dict
+    chunks: list
+    fcs: list
+    mks: list
+    cps: list
+    created: float = field(default_factory=time.monotonic)
+
+
+LAYER_TTL_S = 6 * 3600  # материалы банка и данные ЦБ за это время не устаревают для разбора
+LAYER_MAX = 256
+
+
+def layer_key(news: dict, profile: dict, corpus_version: str) -> str:
+    """Новость, профиль компании (текст и признаки) и версия корпуса аналитики: любое изменение — новый слой."""
+    body = json.dumps([news.get("id"), news.get("title"), news.get("summary"), news.get("body"),
+                       profile.get("company_id"), profile.get("text"), profile.get("features"), corpus_version,
+                       PROMPT_VERSION], ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha1(body.encode()).hexdigest()
+
+
 class Agent:
     def __init__(self, llm: LLM, budget: Budget, index: AnalyticsIndex, models: AgentModels,
                  chat_verify: bool = False):
         self.llm, self.budget, self.index, self.models = llm, budget, index, models
         self.chat_verify = chat_verify  # LLM-проверка утверждений ответа чата: +1 вызов на вопрос
+        self.layers: OrderedDict[str, CompanyLayer] = OrderedDict()
+        self.layer_locks: dict[str, asyncio.Lock] = {}
 
     # ---------- LLM ----------
 
@@ -393,6 +421,47 @@ class Agent:
         except ToolError as e:
             raise AgentError(str(e)) from e
 
+    def _layer(self, key: str) -> CompanyLayer | None:
+        layer = self.layers.get(key)
+        if layer is None or time.monotonic() - layer.created > LAYER_TTL_S:
+            self.layers.pop(key, None)
+            return None
+        self.layers.move_to_end(key)
+        return layer
+
+    def _remember(self, key: str, layer: CompanyLayer) -> None:
+        self.layers[key] = layer
+        while len(self.layers) > LAYER_MAX:
+            old, _ = self.layers.popitem(last=False)
+            self.layer_locks.pop(old, None)
+
+    async def _collect(self, run: Run, news: dict, profile: dict, relevance: dict,
+                       factors: list[str]) -> CompanyLayer:
+        """План и материалы для компании: механизм события, аналитика банка, прогнозы, рынок, контрагенты."""
+        plan = await self._plan(run, news, profile, relevance, factors)
+
+        # Данные по плану: аналитика банка, прогнозы, рынок, контрагенты — параллельно.
+        async def forecasts():
+            out = []
+            for ind in plan["forecast_indicators"]:
+                out += await run.tools.get("bank_forecasts", indicator=ind) or []
+            return out
+
+        async def markets():
+            return [m for m in [await run.tools.get("market_data", indicator=i, days=30)
+                                for i in plan["market_indicators"]] if m and m.get("points")]
+
+        async def counterparties():
+            out = []
+            for d in plan["counterparties"]:
+                out += [(d, c) for c in await run.tools.get("counterparties", direction=d, limit=5) or []]
+            return out
+
+        await run.say("search", "Ищу позицию Альфа-Банка в его аналитике")
+        chunks, fcs, mks, cps = await asyncio.gather(
+            self._bank_search(run, news, plan, factors), forecasts(), markets(), counterparties())
+        return CompanyLayer(plan, chunks, fcs, mks, cps)
+
     async def _insight(self, req: dict, run: Run, on_section: Emit | None = None) -> dict:
         role = request_role(req)
         news, profile, relevance = await asyncio.gather(
@@ -416,28 +485,22 @@ class Agent:
         await run.say("tool", "Почему это важно для вас", why_brief(relevance, factors))
 
         await self.index.refresh(run.tools)  # каталог документов аналитики — для планировщика и дат прогнозов
-        plan = await self._plan(run, news, profile, relevance, factors, role)
-
-        # Данные по плану: аналитика банка, прогнозы, рынок, контрагенты — параллельно.
-        async def forecasts():
-            out = []
-            for ind in plan["forecast_indicators"]:
-                out += await run.tools.get("bank_forecasts", indicator=ind) or []
-            return out
-
-        async def markets():
-            return [m for m in [await run.tools.get("market_data", indicator=i, days=30)
-                                for i in plan["market_indicators"]] if m and m.get("points")]
-
-        async def counterparties():
-            out = []
-            for d in plan["counterparties"]:
-                out += [(d, c) for c in await run.tools.get("counterparties", direction=d, limit=5) or []]
-            return out
-
-        await run.say("search", "Ищу позицию Альфа-Банка в его аналитике")
-        chunks, fcs, mks, cps = await asyncio.gather(
-            self._bank_search(run, news, plan, factors), forecasts(), markets(), counterparties())
+        key = layer_key(news, profile, getattr(self.index, "loaded", ""))  # версия корпуса, не готовность векторов
+        lock = self.layer_locks.setdefault(key, asyncio.Lock())
+        async with lock:  # вторая роль той же компании ждёт слой первой, а не собирает его заново
+            layer = self._layer(key)
+            if layer is None:
+                layer = await self._collect(run, news, profile, relevance, factors)
+                if not layer.plan.get("fallback"):  # план без LLM не кэшируем: модель вернётся — соберём полный
+                    self._remember(key, layer)
+            else:
+                await run.log("plan", "Общий слой компании",
+                              f"план и материалы собраны для этой компании и новости "
+                              f"{round(time.monotonic() - layer.created)} с назад: "
+                              f"фрагментов {len(layer.chunks)}, прогнозов {len(layer.fcs)}, рынок {len(layer.mks)}, "
+                              f"контрагентов {len(layer.cps)}")
+                await run.say("plan", "Взял план и материалы, собранные для вашей компании", plan_brief(layer.plan))
+        plan, chunks, fcs, mks, cps = layer.plan, layer.chunks, layer.fcs, layer.mks, layer.cps
         for c in chunks:
             run.sources.chunk(c)
         dates = self._doc_dates()
@@ -677,9 +740,9 @@ class Agent:
             "words": [w.strip() for w in raw.get("words") or [] if isinstance(w, str) and 0 < len(w.strip()) <= 30][:2],
         }
 
-    async def _plan(self, run: Run, news: dict, profile: dict, relevance: dict, factors: list[str],
-                    role: str) -> dict:
-        """План: механизм влияния и какие данные собрать. LLM недоступна — план по факторам события."""
+    async def _plan(self, run: Run, news: dict, profile: dict, relevance: dict, factors: list[str]) -> dict:
+        """План: механизм влияния и какие данные собрать — для компании, общий для всех ролей (ML-4).
+        LLM недоступна — план по факторам события."""
         enr = news.get("enrichment") or {}
         commodities = enr.get("commodities") or []
         fallback = {
@@ -697,7 +760,8 @@ class Agent:
         corpus = "\n".join(f"- «{d['title']}», {d['published_on']}; темы: "
                            + ", ".join(FACTOR_TITLE.get(f, f) for f in d["factors"])
                            + (" — УСТАРЕЛ" if d["stale"] else "") for d in self.index.catalog())
-        user = (f"Роль пользователя: {ROLE_FOCUS.get(canonical_role(role), ROLE_FOCUS['other'])[0]}\n"
+        user = ("Разбор читают руководители компании разных ролей: собери данные о механизме события для "
+                "компании в целом.\n"
                 f"Компания: {profile.get('text', '')}\n"
                 f"Почему новость в ленте: {json.dumps(relevance.get('reasons') or [], ensure_ascii=False)}; "
                 f"факторы события: {', '.join(FACTOR_TITLE.get(f, f) for f in factors[:3]) or '—'}; "
@@ -714,7 +778,7 @@ class Agent:
             await run.log("plan", f"План анализа (по факторам: {why_no_llm(e)})",
                           "; ".join(fallback["steps"]) + f"\n{e}")
             await run.say("plan", "Составил план по факторам события", plan_brief(fallback))
-            return fallback
+            return {**fallback, "fallback": True}
         mechanism = raw.get("mechanism")
         plan = {
             "mechanism": mechanism.strip()[:400] if isinstance(mechanism, str) else "",

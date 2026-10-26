@@ -591,3 +591,23 @@ def test_unknown_role_is_rejected_not_other(setup, role):
         asyncio.run(a.chat({**req, "question": "?", "history": [], "insight": {}}))
     assert agent_mod.request_role({"user_role": "procurement"}) == "procurement"
     assert agent_mod.request_role({"user_role": "hr_director"}) == "hr_director"
+
+
+def test_company_layer_shared_between_roles(setup):
+    """ML-4: план и материалы — один раз на новость и компанию. Вторая роль не планирует и не отбирает заново,
+    только пишет свой разбор и проверяет его; факты и материалы банка те же."""
+    a, llm, *_ = setup
+    first = run_insight(a)
+    n_first = len(llm.calls)
+    steps = []
+
+    async def emit(s):
+        steps.append(s)
+    second = asyncio.run(a.insight({**REQ, "user_role": "ceo"}, emit))
+    names = [n for n, _, _ in llm.calls[n_first:]]
+    assert "plan" not in names and len(names) < n_first
+    assert any(s["title"] == "Взял план и материалы, собранные для вашей компании" for s in steps)
+    assert first["what_happened"] == second["what_happened"] and first["bank_view"] == second["bank_view"]
+    # План — для компании, без роли пользователя.
+    plan_user = llm.users("plan")[0]
+    assert "Роль пользователя" not in plan_user and "руководители компании разных ролей" in plan_user
