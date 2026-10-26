@@ -22,12 +22,12 @@ from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sou
                      check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
-from .templates import FACTOR_TEMPLATES
+from .templates import FACTOR_CONDITIONS, FACTOR_TEMPLATES
 from .tools import ToolError, Tools
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "insight-v2"
+PROMPT_VERSION = "insight-v3"  # v3: риски и возможности 0–3, механизм со ссылками на событие и признак (ML-3)
 CHAT_PROMPT_VERSION = "chat-v2"
 # Разбор по шаблонам без LLM — с той же model, что у заглушки internal/mlstub: фронт показывает его как
 # «Демо-разбор по правилам», а backend с ML_IGNORE_STUB_CACHE=true не отдаёт из кэша — когда LLM вернётся,
@@ -546,8 +546,11 @@ class Agent:
         risks, opportunities, actions = [], [], []
         for f in [f for f in factors if f in FACTOR_TEMPLATES][:2]:
             t, refs = FACTOR_TEMPLATES[f], [f"feature:exposure.{f}", nref]
-            risks.append({"text": t["risk"], "kind": "model", "sources": refs})
-            opportunities.append({"text": t["opportunity"], "kind": "model", "sources": refs})
+            # Без модели условия компании не проверены: шаблон — только условный вывод (ML-3, раздел 6).
+            cond = capitalize(FACTOR_CONDITIONS[f])
+            risks.append({"text": f"{cond}: {lower_first(t['risk'])}", "kind": "model", "sources": refs})
+            opportunities.append({"text": f"{cond}: {lower_first(t['opportunity'])}", "kind": "model",
+                                  "sources": refs})
             actions.append({"text": t["action"], "kind": "model", "sources": refs, "product": t.get("product", "")})
 
         # Из нескольких версий прогноза на один период — из самого позднего документа.
@@ -1078,7 +1081,14 @@ salary_project (зарплатный проект) или "" — если про
 3. Все цифры, даты и названия — только из источников. Ничего не выдумывай.
 4. what_happened: 2–4 факта. why_it_matters: 2–3 вывода, связывающих событие с бизнесом ЭТОЙ компании
    (отрасль, продукты банка, страны ВЭД, контрагенты, факторы чувствительности) и с интересами роли пользователя.
-   risks: 1–3. opportunities: 0–2. actions: 1–3 шага для этой роли, только если для них есть основание.
+   risks: 0–3, opportunities: 0–3 — только при основании. Пустой список — нормальный ответ: у хорошей новости может
+   не быть рисков, у плохой — возможностей. Не придумывай риск или возможность ради заполнения блока.
+   Каждый риск и каждая возможность — механизм: факт события → признак компании → возможное последствие для неё,
+   1–2 предложения. Ссылки — на новость (или материал банка, данные) И на признак компании feature:. Если вывод
+   зависит от неизвестного условия, назови его в тексте: «если новые требования распространяются на ваши
+   операции…». Неизвестность не делай ни риском, ни признаком низкой важности — перечисли её в limitations.
+   Срок — только если он есть в источнике; дата публикации — не срок.
+   actions: 1–3 шага для этой роли, только если для них есть основание.
    Шаг начинай с «Проверьте…», «Сравните…» или «Можно рассмотреть…» и строй так: что проверить → почему это
    касается компании → какое условие меняет вывод; 1–2 предложения. Срок или срочность — только если в источниках
    есть реальная дата.

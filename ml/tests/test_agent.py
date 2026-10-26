@@ -107,7 +107,7 @@ class FakeLLM:
                                         "sources": ["feature:exposure.key_rate", "news:7"]},
                                        {"text": "Факт только с профилем.", "kind": "fact", "sources": ["feature:profile"]}],
                     "risks": [{"text": "Процентные расходы останутся высокими.", "kind": "model",
-                               "sources": ["feature:exposure.key_rate"]}],
+                               "sources": ["feature:exposure.key_rate", "news:7"]}],
                     "opportunities": [],
                     "actions": [{"text": "Проверить долг с плавающей ставкой.", "kind": "model",
                                  "sources": ["feature:products"], "product": "loan"}],
@@ -193,7 +193,7 @@ def test_insight(setup):
     # bank_view: model принудительно стал alfa_analytics (ссылка forecast:), выдуманные 10% удалены проверкой.
     assert ins["bank_view"] == [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics",
                                  "sources": ["forecast:1"]}]
-    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v2" and 0 < ins["confidence"] <= 0.95
+    assert ins["model"] == "d" and ins["prompt_version"] == "insight-v3" and 0 < ins["confidence"] <= 0.95
     kinds = [s["kind"] for s in steps]
     assert kinds[0] == "tool" and {"plan", "search", "check"} <= set(kinds)
     assert [s["seq"] for s in steps] == list(range(1, len(steps) + 1))
@@ -357,6 +357,10 @@ def test_insight_budget_exhausted(setup):
     assert ins["why_it_matters"] == [{"text": "Ключевая ставка: есть кредиты.", "kind": "model",
                                       "sources": ["feature:exposure.key_rate", "news:7"]}]
     assert ins["actions"][0]["product"] == "loan" and ins["risks"] and ins["opportunities"]
+    # Без модели условия компании не проверены: риск и возможность — только условные (ML-3, раздел 6).
+    assert ins["risks"][0]["text"].startswith("Если у вас есть долг с плавающей ставкой")
+    assert all(c["text"].startswith("Если ") for c in ins["risks"] + ins["opportunities"])
+    assert set(agent_mod.FACTOR_CONDITIONS) == set(agent_mod.FACTOR_TEMPLATES)
     # Позиция банка — только прогноз по показателю события, один раз, с датой документа из корпуса.
     assert ins["bank_view"] == [{"text": "Прогноз Альфа-Банка в обзоре «Обзор ставки» от 11 сентября 2026: "
                                          "ключевая ставка на конец года, 2026 — 14%.",

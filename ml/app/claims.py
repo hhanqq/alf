@@ -136,6 +136,10 @@ class Sources:
         return "\n".join(f"[{ref}] {text}" for ref, text in self.text.items())
 
 
+MECHANISM_BLOCKS = ("risks", "opportunities")
+EVENT_PREFIXES = ("news:", "chunk:", "forecast:", "market:", "counterparty:")
+
+
 def check_claim(c, sources: Sources, block: str) -> dict | None:
     """Утверждение после проверки или None, если backend его отбросит."""
     return check_claim_why(c, sources, block)[0]
@@ -170,6 +174,13 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
     if kind == "fact" and not any(r.startswith(KIND_PREFIXES["fact"]) and r not in sources.unverified
                                   for r in refs):
         kind = "model"  # непроверенный ввод пользователя не становится фактом из-за наличия news:ref
+    if block in MECHANISM_BLOCKS:
+        # Риск и возможность — механизм «факт события → признак компании» (ML-3): без обеих ссылок это общий
+        # тезис, а не вывод для этой компании.
+        if not any(r.startswith("feature:") for r in refs):
+            return None, "нет ссылки на признак компании (feature:)"
+        if not any(r.startswith(EVENT_PREFIXES) for r in refs):
+            return None, "нет ссылки на событие, материал банка или данные"
     out = {"text": c["text"].strip(), "kind": kind, "sources": refs}
     if block == "actions" and c.get("product") in PRODUCTS:
         out["product"] = c["product"]

@@ -45,3 +45,19 @@ def test_templates_match_go_stub():
         go[GO_FACTORS[name]] = dict(re.findall(r"(\w+):\s+\"(.*?)\",", body))
     assert go == FACTOR_TEMPLATES
     assert set(FACTOR_TEMPLATES) <= set(FACTORS)
+
+
+def test_risk_needs_event_and_company_refs():
+    """ML-3: риск и возможность — механизм «факт события → признак компании»: нужны обе ссылки. Пустой блок
+    допустим."""
+    from app.claims import Sources, check_insight
+    src = Sources()
+    src.add("news:7", "ЦБ сохранил ставку 14%.")
+    src.add("feature:exposure.key_rate", "Есть кредиты")
+    raw = {"risks": [{"text": "Только признак.", "kind": "model", "sources": ["feature:exposure.key_rate"]},
+                     {"text": "Только новость.", "kind": "model", "sources": ["news:7"]},
+                     {"text": "Механизм.", "kind": "model", "sources": ["news:7", "feature:exposure.key_rate"]}],
+           "opportunities": []}
+    ins, dropped = check_insight(raw, src)
+    assert [c["text"] for c in ins["risks"]] == ["Механизм."] and ins["opportunities"] == []
+    assert any("признак компании" in d for d in dropped) and any("на событие" in d for d in dropped)
