@@ -67,6 +67,11 @@ func TestInsightCacheFingerprintsTheTextActuallyRead(t *testing.T) {
 	f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
 	var readHash string
 	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Остальные методы ML (например, /v1/versions) этому тесту не нужны.
+		if r.URL.Path != "/v1/insight" {
+			http.NotFound(w, r)
+			return
+		}
 		var req mlapi.InsightRequest
 		json.NewDecoder(r.Body).Decode(&req)
 		request, _ := http.NewRequestWithContext(r.Context(), "GET", req.Tools.BaseURL+"/news_fulltext", nil)

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -26,6 +27,9 @@ import (
 
 const Format = "alf-prepared-business-v1"
 const maxSnapshotBytes = 16 << 20
+
+// CapturedAtSetting — имя записи app_settings с моментом загруженного снимка (RFC3339Nano).
+const CapturedAtSetting = "prepared_captured_at"
 
 type Row map[string]json.RawMessage
 type ProfileRequirement struct {
@@ -70,6 +74,8 @@ type Result struct {
 	Skipped bool           `json:"skipped"`
 	Reason  string         `json:"reason,omitempty"`
 	Counts  map[string]int `json:"counts,omitempty"`
+	// Rebound — компании, чей профиль пересчитан после снимка: разборы и оценки привязаны к текущему profile_hash.
+	Rebound []string `json:"rebound,omitempty"`
 }
 
 type tableSpec struct {
@@ -318,6 +324,11 @@ func Import(ctx context.Context, pool *pgxpool.Pool, b *Bundle) (Result, error) 
 			return Result{Skipped: true, Reason: "existing news store: " + name + " is not empty"}, nil
 		}
 	}
+	// Профиль, пересчитанный новой версией кода (например, другая таблица валют стран), меняет profile_hash,
+	// хотя данные кейса те же: сохранённые результаты привязываются к текущему профилю, иначе демо осталось бы пустым.
+	// Ссылки результатов на признаки профиля по-прежнему проверяются ниже.
+	result := Result{Counts: map[string]int{}}
+	rebind := map[string]string{}
 	for _, required := range b.Snapshot.RequiredProfiles {
 		var hash string
 		var raw []byte
@@ -325,7 +336,8 @@ func Import(ctx context.Context, pool *pgxpool.Pool, b *Bundle) (Result, error) 
 			return Result{}, fmt.Errorf("run case importer/profiler first for %s: %w", required.CompanyID, err)
 		}
 		if hash != required.ProfileHash {
-			return Result{}, fmt.Errorf("profile_hash differs for %s; prepared cache was not rebound", required.CompanyID)
+			rebind[required.CompanyID] = hash
+			result.Rebound = append(result.Rebound, required.CompanyID)
 		}
 		var features profile.Features
 		if err = json.Unmarshal(raw, &features); err != nil {
@@ -337,9 +349,11 @@ func Import(ctx context.Context, pool *pgxpool.Pool, b *Bundle) (Result, error) 
 			}
 		}
 	}
-	result := Result{Counts: map[string]int{}}
 	for _, spec := range tables {
 		rows := b.Snapshot.Tables[spec.name]
+		if len(rebind) > 0 && strings.Contains(","+spec.columns+",", ",profile_hash,") {
+			rows = rebound(rows, rebind)
+		}
 		if len(rows) == 0 {
 			continue
 		}
@@ -385,6 +399,12 @@ func Import(ctx context.Context, pool *pgxpool.Pool, b *Bundle) (Result, error) 
 				return Result{}, err
 			}
 		}
+	}
+	// Момент снимка: режим сохранённых материалов считает его текущим временем.
+	if _, err = tx.Exec(ctx, `INSERT INTO app_settings (name, value) VALUES ($1, $2)
+		ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+		CapturedAtSetting, b.Manifest.CapturedAt.UTC().Format(time.RFC3339Nano)); err != nil {
+		return Result{}, fmt.Errorf("save captured_at: %w", err)
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return Result{}, err
@@ -433,4 +453,21 @@ func profileRefAllowed(ref string, f profile.Features) bool {
 	default:
 		return true
 	}
+}
+
+// rebound — копия строк с profile_hash текущего профиля для компаний из rebind.
+func rebound(rows []Row, rebind map[string]string) []Row {
+	out := make([]Row, len(rows))
+	for i, row := range rows {
+		hash, ok := rebind[value(row, "company_id")]
+		if !ok {
+			out[i] = row
+			continue
+		}
+		raw, _ := json.Marshal(hash)
+		copied := maps.Clone(row)
+		copied["profile_hash"] = raw
+		out[i] = copied
+	}
+	return out
 }
