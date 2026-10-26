@@ -99,14 +99,19 @@ func TestCompanyUsersOnlyPreservesLegacyAccounts(t *testing.T) {
 		}
 	}
 	var users, profiles, runs int
-	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 17 || profiles != 5 || runs != 0 {
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 18 || profiles != 5 || runs != 0 {
 		t.Fatalf("users=%d profiles=%d runs=%d err=%v", users, profiles, runs, err)
 	}
 	for _, u := range companyUsers() {
 		var hash, name string
-		if err := pool.QueryRow(ctx, `SELECT password_hash,display_name FROM users WHERE login=$1 AND company_id=$2`, u.login, u.company).Scan(&hash, &name); err != nil || name != "" || bcrypt.CompareHashAndPassword([]byte(hash), []byte("company-password")) != nil {
+		if err := pool.QueryRow(ctx, `SELECT password_hash,display_name FROM users WHERE login=$1 AND company_id=$2`, u.login, u.company).Scan(&hash, &name); err != nil || name != u.name || bcrypt.CompareHashAndPassword([]byte(hash), []byte("company-password")) != nil {
 			t.Fatalf("company login %s not ready: %v", u.login, err)
 		}
+	}
+	// Учётка группы видит все пять компаний; повторный запуск не дублирует доступ.
+	var access int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM user_companies uc JOIN users u ON u.id = uc.user_id WHERE u.login = $1`, groupLogin).Scan(&access); err != nil || access != len(demo.Companies) {
+		t.Fatalf("group access = %d, err %v", access, err)
 	}
 }
 
@@ -135,7 +140,7 @@ func TestCompanyUsersPreservesMainCompanyAliases(t *testing.T) {
 	err := pool.QueryRow(ctx, `SELECT count(*), (SELECT count(*) FROM users) FROM users
 		WHERE login IN ('autoparts','freight') AND display_name='Existing user'
 		AND password_hash='unchanged-main-hash' AND disabled_at IS NULL AND roles=ARRAY[role]`).Scan(&preserved, &total)
-	if err != nil || preserved != 2 || total != 7 {
+	if err != nil || preserved != 2 || total != 8 { // 2 прежних входа + 5 входов компаний + учётка группы
 		t.Fatalf("main aliases preserved=%d users=%d err=%v", preserved, total, err)
 	}
 }

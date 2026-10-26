@@ -110,6 +110,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/me", session(s.me))
 	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))
 	mux.HandleFunc("POST /api/session/role", session(s.selectSessionRole))
+	mux.HandleFunc("GET /api/session/companies", session(s.sessionCompanies))
+	mux.HandleFunc("POST /api/session/company", session(s.selectSessionCompany))
 	mux.HandleFunc("GET /api/profile", user(s.profile))
 	mux.HandleFunc("GET /api/feed", user(s.feed))
 	mux.HandleFunc("GET /api/runs", user(s.listRuns))
@@ -157,9 +159,12 @@ type User struct {
 	RoleTitle    string       `json:"role_title"`
 	Roles        []RoleOption `json:"roles"`
 	RoleSelected bool         `json:"role_selected"`
-	CompanyID    string       `json:"company_id"`
-	Company      string       `json:"company"` // вид деятельности: компании в данных обезличены
-	Region       string       `json:"region"`
+	// Companies — сколько компаний доступно пользователю; больше одной — компания выбирается в сессии
+	// (GET /api/session/companies, POST /api/session/company).
+	Companies int    `json:"companies"`
+	CompanyID string `json:"company_id"`
+	Company   string `json:"company"` // вид деятельности: компании в данных обезличены
+	Region    string `json:"region"`
 }
 
 // RoleOption — вариант роли на экране выбора.
@@ -225,7 +230,10 @@ func (s *Server) currentUser(r *http.Request) (User, error) {
 			return User{}, err
 		}
 		if state.CompanyID != u.CompanyID {
-			return User{}, errors.New("session company changed")
+			// Сессия в другой доступной компании; отозванный доступ — сессия недействительна.
+			if err := s.applyCompany(r.Context(), &u, state.CompanyID); err != nil {
+				return User{}, err
+			}
 		}
 		u.RoleSelected = state.Selected
 		if state.Selected {
@@ -250,9 +258,10 @@ func (s *Server) userByLogin(ctx context.Context, login, role string) (User, err
 		roles []string
 	)
 	err := s.db.QueryRow(ctx, `
-		SELECT u.id, u.login, u.display_name, u.role, u.roles, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, '')
+		SELECT u.id, u.login, u.display_name, u.role, u.roles, u.company_id, coalesce(c.okved_name, ''), coalesce(c.region, ''),
+			1 + (SELECT count(*) FROM user_companies uc WHERE uc.user_id = u.id AND uc.company_id <> u.company_id)
 		FROM users u JOIN companies c ON c.id = u.company_id WHERE u.login = $1 AND u.disabled_at IS NULL`, login).
-		Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &roles, &u.CompanyID, &u.Company, &u.Region)
+		Scan(&u.ID, &u.Login, &u.DisplayName, &u.Role, &roles, &u.CompanyID, &u.Company, &u.Region, &u.Companies)
 	if len(roles) == 0 {
 		if c, ok := demo.CompanyByID(u.CompanyID); ok {
 			roles = c.Roles

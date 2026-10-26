@@ -47,6 +47,43 @@ paths:
                     login: {type: string}
                     title: {type: string}
                     region: {type: string}
+  /api/session/companies:
+    get:
+      tags: [session]
+      summary: Компании, доступные пользователю, — своя первой; selected — компания текущей сессии
+      responses:
+        "200":
+          description: Список компаний
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string}
+                    title: {type: string}
+                    region: {type: string}
+                    selected: {type: boolean}
+        "401": {description: Сессия отсутствует}
+  /api/session/company:
+    post:
+      tags: [session]
+      summary: Сменить компанию сессии без повторного входа. Роль сбрасывается — дальше POST /api/session/role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [company_id]
+              properties:
+                company_id: {type: string}
+      responses:
+        "200": {description: Пользователь в выбранной компании, role_selected false, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "400": {description: Компания недоступна пользователю}
+        "401": {description: Сессия отсутствует}
   /api/session/roles:
     get:
       tags: [session]
@@ -667,6 +704,7 @@ components:
         display_name: {type: string}
         role: {$ref: "#/components/schemas/Role"}
         role_selected: {type: boolean, description: Выбрана роль в текущей подписанной сессии}
+        companies: {type: integer, description: Сколько компаний доступно пользователю; больше одной — компания выбирается через /api/session/company}
         role_title: {type: string}
         roles:
           type: array
