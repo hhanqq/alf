@@ -89,7 +89,8 @@ SECTION_BUDGET = {"rank": "rank", "dedup": "dedup", "insight": "agent", "chat": 
 
 # Цены для сметы, ₽ за вызов (DeepSeek V4.1 Flash, замер на стенде 25.10.2026: пул 396 новостей — 452 вызова,
 # 7,61 ₽). Дубли: доля новостей пула, у которых есть кандидат с косинусом ≥ STORY_SIM_LOW и нужна проверка LLM.
-PRICE = {"classify": 0.0185, "dedup_check": 0.006, "insight": 0.44, "insight_p90": 0.52, "chat": 0.14,
+# Замер прогона 26.10: разбор подорожал после проверки по источникам целиком (ML-9), разметка пула — 14,4 ₽.
+PRICE = {"classify": 0.034, "dedup_check": 0.006, "insight": 0.79, "insight_p90": 0.89, "chat": 0.2,
          "judge_kimi": 0.64, "impact": 0.15}  # impact — пачка краткой оценки /v1/assess (ML-5): один вызов на 12 событий
 DEDUP_CHECKS_PER_NEWS = 0.15
 

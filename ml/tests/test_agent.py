@@ -68,7 +68,7 @@ def call_name(system: str, user: str) -> str:
     if system is agent_mod.DRAFT_SYSTEM:
         return "fill" if "ДОПИШИ РАЗБОР" in user else "draft"
     return {agent_mod.PLAN_SYSTEM: "plan", agent_mod.SELECT_SYSTEM: "select", agent_mod.VERIFY_SYSTEM: "verify",
-            agent_mod.CHAT_PLAN_SYSTEM: "chat_plan", agent_mod.CHAT_SYSTEM: "chat"}[system]
+            agent_mod.CHAT_SYSTEM: "chat_data" if agent_mod.CHAT_DATA_READY in user else "chat"}[system]
 
 
 class FakeLLM:
@@ -125,8 +125,9 @@ class FakeLLM:
         if system is agent_mod.VERIFY_SYSTEM:
             return {"issues": [{"id": n, "problem": "в источнике 14%", "action": "remove"}
                                for n in claim_ids(user, "Банк ждёт 10%")]}, u
-        if system is agent_mod.CHAT_PLAN_SYSTEM:
-            return {"forecast_indicators": ["key_rate_eop"], "market_indicators": ["key_rate"], "analytics_query": ""}, u
+        if system is agent_mod.CHAT_SYSTEM and agent_mod.CHAT_DATA_READY not in user:
+            return {"need": {"forecast_indicators": ["key_rate_eop"], "market_indicators": ["key_rate"],
+                             "analytics_query": ""}}, u
         if system is agent_mod.CHAT_SYSTEM:
             return {"claims": [{"text": "Ставка 14%.", "kind": "fact", "sources": ["market:key_rate"]},
                                {"text": "Прогноз 14%.", "kind": "alfa_analytics", "sources": ["forecast:1"]},
@@ -429,7 +430,6 @@ def test_chat_insight_sources(setup):
     claim = lambda ref: {"text": "Вывод разбора.", "kind": "model", "sources": [ref]}  # noqa: E731
     req = {**CHAT_REQ, "insight": {"headline": "x", "why_it_matters": [
         claim("forecast:1"), claim("market:key_rate"), claim("counterparty:R1"), claim("chunk:1"), claim("chunk:404")]}}
-    llm.hooks["chat_plan"] = lambda m, u: {"analytics_query": ""}
     # Свободный текст модели (старый формат) не показывается: все утверждения отброшены — честный отказ.
     llm.hooks["chat"] = lambda m, u: {"answer": "Банк гарантирует снижение ставки.", "claims": [
         {"text": "Фрагмент удалён.", "kind": "alfa_analytics", "sources": ["chunk:404"]}]}
@@ -471,10 +471,10 @@ def test_chat_without_llm(setup):
 def test_chat_llm_down(setup):
     """Шлюз не отвечает — ошибка (backend покажет «Повторить вопрос»), без ожидания второго вызова."""
     a, llm, _, _, _ = setup
-    llm.hooks["chat_plan"] = lambda m, u: LLMUnavailable("p: ReadTimeout")
+    llm.hooks["chat"] = lambda m, u: LLMUnavailable("p: ReadTimeout")
     with pytest.raises(AgentError):
         asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
-    assert [n for n, _, _ in llm.calls] == ["chat_plan"]
+    assert [n for n, _, _ in llm.calls] == ["chat"]
 
 
 RELATED = {"ref": "news:8", "id": 8, "title": "Компании обсуждают кредиты", "summary": "Условия обсуждаются.",
@@ -632,8 +632,8 @@ def test_chat_history_keeps_early_user_conditions(setup):
 def test_chat_numbers_come_from_sources_or_user(setup):
     """ML-7: число ответа — из его источников или из слов пользователя; выдуманное отбрасывается."""
     a, llm, _, log_steps, _ = setup
-    llm.hooks["chat_plan"] = lambda m, u: {"market_indicators": ["key_rate"]}
-    llm.hooks["chat"] = lambda m, u: {"claims": [
+    llm.hooks["chat"] = lambda m, u: {"need": {"market_indicators": ["key_rate"]}}
+    llm.hooks["chat_data"] = lambda m, u: {"claims": [
         {"text": "Ставка 14% по данным ЦБ.", "kind": "fact", "sources": ["market:key_rate"]},
         {"text": "Ставка снизится до 11% к марту.", "kind": "fact", "sources": ["market:key_rate"]},
         {"text": "Если исходить из вашего допущения о курсе 95, импорт подорожает.", "kind": "model",
@@ -648,3 +648,18 @@ def test_chat_numbers_come_from_sources_or_user(setup):
 def test_numbers_normalized():
     from app.claims import numbers
     assert numbers("14,00% и 81,10 ₽ на 2026-09-11") == {"14", "81.1", "2026", "9", "11"}
+
+
+def test_chat_short_path(setup):
+    """ML-6: ответ есть в разборе и его источниках — один вызов модели, без поиска новых данных."""
+    a, llm, _, log_steps, tool_calls = setup
+    req = {**CHAT_REQ, "question": "Коротко: что проверить в первую очередь?", "insight": {
+        "headline": "x", "what_happened": [{"text": "ЦБ сохранил ставку.", "kind": "fact", "sources": ["news:7"]}]}}
+    llm.hooks["chat"] = lambda m, u: {"claims": [
+        {"text": "Проверьте долг с плавающей ставкой.", "kind": "model", "sources": ["news:7", "feature:profile"]}]}
+    resp = asyncio.run(a.chat(req))
+    assert [n for n, _, _ in llm.calls] == ["chat"]
+    assert resp["answer"] == "Проверьте долг с плавающей ставкой."
+    assert not any(name in ("market_data", "bank_forecasts") for name, _ in tool_calls)
+    data = next(s for s in log_steps if s["title"] == "Данные для ответа")["detail"]
+    assert data.startswith("короткий путь")
