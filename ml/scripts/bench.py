@@ -42,6 +42,7 @@ import re
 import statistics
 import sys
 import time
+import traceback
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -1607,7 +1608,11 @@ async def main() -> None:
             key = SECTION_BUDGET.get(name)
             t, before = time.monotonic(), b.budgets[key].spent_rub if key else 0.0
             fn = getattr(b, name)
-            res = await (fn(run) if name in RUN_SECTIONS else fn())
+            try:
+                res = await (fn(run) if name in RUN_SECTIONS else fn())
+            except Exception as e:  # noqa: BLE001 — сбой раздела не теряет остальные: он в отчёте как error
+                traceback.print_exc()
+                res = {"summary": {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}, "cases": []}
             costs[name] = round(b.budgets[key].spent_rub - before, 3) if key else 0.0
             res["summary"]["cost_rub"] = costs[name]
             res["summary"]["wall_s"] = round(time.monotonic() - t, 1)
