@@ -49,6 +49,9 @@ class Settings:
     chat_models: str = field(default_factory=lambda: _env("CHAT_MODELS", "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash"))
     # Дневной лимит на разборы и чат; вместе с разметкой — не больше 500 ₽ ключа.
     insight_daily_budget_rub: float = field(default_factory=lambda: _float("INSIGHT_DAILY_BUDGET_RUB", 350))
+    # LLM-проверка утверждений ответа чата по источникам (VERIFY_MODELS): +1 вызов и несколько секунд на вопрос.
+    # Без неё утверждения ответа проверяются только кодом: ссылка существует и подходит к типу утверждения.
+    chat_verify: bool = field(default_factory=lambda: _env("CHAT_VERIFY", "0") == "1")
 
     # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
     # без LLM — дубль от STORY_SIM.
