@@ -574,3 +574,16 @@ def test_related_tool_failure_is_not_silenced(setup, monkeypatch):
 
     with pytest.raises(AgentError, match="related_news.*403"):
         asyncio.run(a.insight(REQ, emit))
+
+
+@pytest.mark.parametrize("role", ["invented", "", None, 3])
+def test_unknown_role_is_rejected_not_other(setup, role):
+    """ML-1: неизвестная роль — ошибка запроса, а не разбор для «other»; прежние короткие коды принимаются."""
+    a, *_ = setup
+    req = {**REQ, "user_role": role}
+    with pytest.raises(ValueError):
+        asyncio.run(a.insight(req, lambda s: asyncio.sleep(0)))
+    with pytest.raises(ValueError):
+        asyncio.run(a.chat({**req, "question": "?", "history": [], "insight": {}}))
+    assert agent_mod.request_role({"user_role": "procurement"}) == "procurement"
+    assert agent_mod.request_role({"user_role": "hr_director"}) == "hr_director"

@@ -32,7 +32,6 @@ FACTOR_TITLE = {
 # Роли, которые backend принимает в matches (taxonomy.Roles).
 ROLES = ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head",
          "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"]
-# New role contexts use the neutral default 1.0 until their proposed weights are validated.
 
 # Older backend schemas keep these codes in users, cookies and feed_items. Normalize only ML
 # semantics; rank responses must retain the exact dialect requested by their backend.
@@ -49,6 +48,15 @@ ROLE_FACTOR_WEIGHT = {
     "chief_accountant": {"tax_regulation": 3.0, "labor_market": 1.3, "key_rate": 0.8, "fx": 0.9},
     "ceo": {"consumer_demand": 1.2, "construction": 1.2, "trade_sanctions": 1.2, "logistics": 1.1},
     "owner": {"consumer_demand": 1.2, "construction": 1.2, "trade_sanctions": 1.2, "budget_gov": 1.1},
+    # Новые роли — стартовые настройки раздела 9 спецификации, как в internal/taxonomy (RoleFactorWeight), а не
+    # откалиброванные значения. Закупкам товарный фактор задан для всех товарных рынков: вес работает только при
+    # чувствительности компании к фактору, то есть по её отрасли.
+    "commercial_director": {"consumer_demand": 1.6, "inflation": 1.3, "fx": 1.2},
+    "procurement_head": {"oil_fuel": 1.5, "metals": 1.5, "agro_food": 1.5, "energy": 1.5,
+                         "fx": 1.4, "trade_sanctions": 1.4, "logistics": 1.2},
+    "logistics_head": {"logistics": 1.8, "oil_fuel": 1.4, "trade_sanctions": 1.2},
+    "foreign_trade_head": {"trade_sanctions": 1.8, "fx": 1.6, "logistics": 1.3},
+    "hr_director": {"labor_market": 2.0, "tax_regulation": 1.3, "inflation": 1.2},
 }
 
 

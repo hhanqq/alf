@@ -21,7 +21,7 @@ from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
                      check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
-from .taxonomy import FACTOR_TITLE, FACTORS, canonical_role
+from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
 from .templates import FACTOR_TEMPLATES
 from .tools import ToolError, Tools
 
@@ -213,6 +213,15 @@ def sentence(s: str) -> str:
     return s if s.endswith((".", "!", "?", "…")) else s + "."
 
 
+def request_role(req: dict) -> str:
+    """Роль запроса — код backend (и прежние короткие коды). Неизвестная роль — ошибка запроса: молча считать её
+    «other» нельзя ни в одном слое (ML-1), иначе пользователь получит разбор не для своей роли."""
+    role = req.get("user_role")
+    if not isinstance(role, str) or canonical_role(role) not in ROLES:
+        raise ValueError(f"user_role must be a known backend role code, got {role!r}")
+    return role
+
+
 class AgentError(Exception):
     pass
 
@@ -385,7 +394,7 @@ class Agent:
             raise AgentError(str(e)) from e
 
     async def _insight(self, req: dict, run: Run, on_section: Emit | None = None) -> dict:
-        role = req.get("user_role") or "other"
+        role = request_role(req)
         news, profile, relevance = await asyncio.gather(
             run.tools.get("news"), run.tools.get("company_profile"), run.tools.get("relevance"))
         if not news or not profile:
@@ -850,6 +859,8 @@ class Agent:
     # ---------- /v1/chat ----------
 
     async def chat(self, req: dict) -> dict:
+        request_role(req)
+
         async def emit(_):
             return None
 

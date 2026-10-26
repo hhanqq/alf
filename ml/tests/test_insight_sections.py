@@ -22,7 +22,7 @@ NEWS = {"id": 7, "ref": "news:7", "title": "Банк России сохрани
         "body": "Ставка сохранена. Однако дальнейшие решения зависят от инфляции.",
         "source": "cbr-press", "enrichment": {"key_facts": ["Ставка снизится в следующем месяце."]}}
 PROFILE = {"company_id": "C1", "text": "Оптовая компания", "features": {}}
-REQ = {"run_id": 1, "company_id": "C1", "news_id": 7, "tools": {}}
+REQ = {"run_id": 1, "company_id": "C1", "user_role": "cfo", "news_id": 7, "tools": {}}
 
 
 class Harness:

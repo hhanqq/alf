@@ -1,7 +1,15 @@
 """Скоринг новости для компании и роли — объяснимые компоненты без обучения.
 
-Порт internal/mlstub/scoring (Go) один в один, кроме нормировки semantic: у bge-m3 другой диапазон косинуса,
-границы задаются конфигом. Разложение уходит в breakdown — из него строится блок «почему вам».
+Сначала связь события с компанией (link: direct, conditional, none — разделы 7.1 и 8 спецификации), потом роль:
+ролевой множитель усиливает только факторы, у которых есть основание в признаках компании. Компоненты и веса — как
+в internal/mlstub/scoring (Go), кроме нормировки semantic (у bge-m3 другой диапазон косинуса, границы — в конфиге)
+и трёх уточнений связи:
+- признак ФТС связывает компанию с событием, только если страна события есть в её ФТС (прямая связь) или событие
+  без стран касается внешнеторгового канала (условная: направление, товар и валюта неизвестны);
+- общий фактор («налоги касаются любой компании») считается только на общероссийском событии — без стран и вне
+  чужого рынка — и тогда с множителем роли: главбух видит изменение НДС у любой компании;
+- «узкое» событие — только по рынкам разметки rank-v5: разделы ОКВЭД старой разметки стоят почти у всех новостей.
+Разложение уходит в breakdown — из него строится блок «почему вам».
 """
 
 import math
@@ -9,9 +17,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from .markets import MARKETS, market_matches
-from .taxonomy import FACTOR_TITLE, role_weight
+from .taxonomy import _SECTION_RANGES, FACTOR_TITLE, canonical_role, role_weight
 
-# Веса компонент: казначею и финдиректору важнее макрофакторы, гендиректору и собственнику — своя отрасль.
+# Веса компонент (фактор, отрасль, география, близость): казначею и финдиректору важнее макрофакторы,
+# гендиректору и собственнику — своя отрасль. Новые роли — как в Go (internal/mlstub/scoring).
 DEFAULT_WEIGHTS = (0.40, 0.25, 0.15, 0.20)
 ROLE_WEIGHTS = {
     "treasurer": (0.55, 0.10, 0.15, 0.20),
@@ -19,10 +28,34 @@ ROLE_WEIGHTS = {
     "chief_accountant": (0.60, 0.10, 0.10, 0.20),
     "ceo": (0.30, 0.35, 0.15, 0.20),
     "owner": (0.30, 0.35, 0.15, 0.20),
+    "commercial_director": (0.35, 0.35, 0.10, 0.20),
+    "procurement_head": (0.45, 0.20, 0.15, 0.20),
+    "logistics_head": (0.45, 0.15, 0.20, 0.20),
+    "foreign_trade_head": (0.40, 0.10, 0.30, 0.20),
+    "hr_director": (0.50, 0.15, 0.05, 0.30),
 }
 
 MIN_SCORE = 0.22  # порог попадания в ленту
 RECENCY_HALF_LIFE_H = 48.0
+
+# Вклад признаков ФТС и общих причин в чувствительность компании — как в internal/profile/profile.go (exposures);
+# тест сверяет с Go-файлом. Остальная часть веса фактора — предметные основания: ОКВЭД, продукты, платежи, персонал.
+FTS_WEIGHT = {"fx": 0.9, "trade_sanctions": 0.7, "logistics": 0.3, "tax_regulation": 0.3}
+GENERIC_WEIGHT = {"tax_regulation": 0.3, "inflation": 0.2}
+SUBJECT_BASIS = ("okved", "product", "payments", "staff")
+FTS_UNKNOWN = {
+    "fx": "валюта расчётов в данных не указана: связь есть, если расчёты идут в иностранной валюте",
+    "tax_regulation": "товары и направление внешней торговли в данных не указаны: связь есть, "
+                      "если требования касаются ваших поставок",
+}
+FTS_UNKNOWN_DEFAULT = "направление внешней торговли, товар и маршрут в данных не указаны"
+TRADE_EVENT_TYPES = ("trade", "tariffs")
+# Неотъемлемый ресурс основной деятельности (рубрика разметки, основание activity_input): топливо для перевозчика
+# и для тепло- и электрогенерации. В профиле (internal/profile) такой чувствительности пока нет — со ссылкой на ОКВЭД.
+ACTIVITY_INPUTS = {"oil_fuel": ("49.3", "49.4", "50", "51", "35.1", "35.3")}
+ACTIVITY_INPUT_WEIGHT = 0.6
+# Существенное общероссийское событие (налоги, регулирование) остаётся в ленте при любой роли (раздел 7.2).
+COMPANY_WIDE_IMPORTANCE = 0.8
 
 
 @dataclass
@@ -52,79 +85,179 @@ def position_weight(i: int) -> float:
     return 1.0 if i == 0 else 0.7 if i == 1 else 0.4
 
 
+class Link:
+    """Основания связи события с компанией. Предметное основание сильнее условного: если есть хотя бы одно, связь
+    direct, а неизвестные условия условных оснований всё равно показываются."""
+
+    def __init__(self):
+        self.direct_found = self.conditional_found = False
+        self.basis: list[str] = []
+        self.unknowns: list[str] = []
+
+    def direct(self, basis: str) -> None:
+        self.direct_found = True
+        if basis and basis not in self.basis:
+            self.basis.append(basis)
+
+    def conditional(self, basis: str, unknown: str) -> None:
+        self.conditional_found = True
+        if basis not in self.basis:
+            self.basis.append(basis)
+        if unknown not in self.unknowns:
+            self.unknowns.append(unknown)
+
+    def state(self) -> str:
+        return "direct" if self.direct_found else "conditional" if self.conditional_found else "none"
+
+
+def exposure_parts(x: dict) -> tuple[float, float, float]:
+    """Вес фактора по основаниям: предметные (ОКВЭД, продукты, платежи, персонал), ФТС, общие.
+    Профиль без basis (старый формат) — весь вес предметный."""
+    factor, weight, basis = x["factor"], float(x.get("weight") or 0), x.get("basis") or []
+    if not basis:
+        return weight, 0.0, 0.0
+    fts = FTS_WEIGHT.get(factor, 0.0) if "fts" in basis else 0.0
+    generic = GENERIC_WEIGHT.get(factor, 0.0) if "generic" in basis else 0.0
+    subject = max(0.0, weight - fts - generic) if any(b in SUBJECT_BASIS for b in basis) else 0.0
+    return subject, fts, generic
+
+
+def whole_sections(markets: list[str]) -> set[str]:
+    """Разделы ОКВЭД, целиком занятые рынками события. Контрагенты и группа известны только по разделу: для
+    события на рынке раздел совпадает предметно, только если рынок занимает его весь (финансы — K, общепит — I)."""
+    divisions = {int(p) for m in markets for p in MARKETS.get(m, ("", ()))[1] if len(p) == 2}
+    return {sec for sec, lo, hi in _SECTION_RANGES if all(d in divisions for d in range(lo, hi + 1))}
+
+
+def activity_input(okved_code: str, factor: str) -> bool:
+    return any((okved_code or "").startswith(p) for p in ACTIVITY_INPUTS.get(factor, ()))
+
+
 def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange) -> tuple[dict, bool]:
-    """Возвращает breakdown и признак попадания в ленту (есть объяснимая причина и скор выше порога)."""
+    """Возвращает breakdown и признак попадания в ленту: есть связь с компанией (link не none) и скор выше порога.
+    Существенное общероссийское событие проходит порог при любой роли."""
     e = inp.enrichment
+    role = canonical_role(role)
     matched, reasons = [], []
+    link = Link()
+    markets = e.get("markets")
+    countries = e.get("countries") or []
+    fts = f.get("fts_countries") or []
+    fts_hit = next((c for c in countries if c in fts), None)
+    own_markets = market_matches(f.get("okved_code", ""), markets) if markets else []
+    narrow_foreign = bool(markets) and not own_markets  # узкое событие чужого рынка
+    trade_event = e.get("event_type") in TRADE_EVENT_TYPES or "trade_sanctions" in (e.get("factors") or [])
+    domestic = not countries  # классификатор пишет только иностранные государства
+    company_wide = False
 
     exposure = {x["factor"]: x for x in f.get("exposures") or []}
     factor_sum = 0.0
     for i, factor in enumerate(e.get("factors") or []):
-        x = exposure.get(factor)
-        if x is None:
+        x = exposure.get(factor) or {"factor": factor, "weight": 0, "reasons": [], "basis": ["none"]}
+        subject, fts_w, generic_w = exposure_parts(x)
+        if subject == 0 and activity_input(f.get("okved_code", ""), factor):
+            reason = f"{FACTOR_TITLE.get(factor, factor)} — ресурс основной деятельности: {f.get('okved_name', '')}"
+            x = {**x, "weight": ACTIVITY_INPUT_WEIGHT, "reasons": [reason] + list(x.get("reasons") or []),
+                 "basis": ["okved"] + list(x.get("basis") or []), "ref": "feature:okved"}
+            subject = ACTIVITY_INPUT_WEIGHT
+        fts_on = fts_w > 0 and (fts_hit is not None or (domestic and (factor != "tax_regulation" or trade_event)))
+        generic_on = generic_w > 0 and domestic and not narrow_foreign
+        basis = x.get("basis") or [None] * len(x.get("reasons") or [])
+        kept = [r for b, r in zip(basis, x.get("reasons") or [])
+                if b is None or b in SUBJECT_BASIS or (b == "fts" and fts_on) or (b == "generic" and generic_on)]
+        counted = 0.0
+        if subject > 0:
+            counted += subject
+            link.direct(next((r for b, r in zip(basis, x.get("reasons") or []) if b is None or b in SUBJECT_BASIS),
+                             FACTOR_TITLE.get(factor, factor)))
+        if fts_on:
+            counted += fts_w
+            if fts_hit is not None:
+                link.direct("страна внешней торговли по ФТС: " + fts_hit)
+            else:
+                link.conditional("внешнеторговая связь по данным ФТС: " + ", ".join(fts),
+                                 FTS_UNKNOWN.get(factor, FTS_UNKNOWN_DEFAULT))
+        if generic_on:
+            counted += generic_w
+            link.direct("событие касается всех компаний: " + FACTOR_TITLE.get(factor, factor))
+            if i == 0 and float(e.get("importance") or 0) >= COMPANY_WIDE_IMPORTANCE:
+                company_wide = True
+        if counted <= 0:
             continue
         # Факторы упорядочены по значимости: главный первый, упомянутые вскользь весят меньше.
-        w = x["weight"] * role_weight(role, factor) * position_weight(i)
+        w = min(1.0, counted) * role_weight(role, factor) * position_weight(i)
         factor_sum += w
         matched.append({
             "factor": factor,
             "title": FACTOR_TITLE.get(factor, factor),
             "weight": rnd(w),
-            "reasons": x.get("reasons") or [],
-            "ref": "feature:exposure." + factor,
+            "reasons": kept,
+            "ref": x.get("ref") or "feature:exposure." + factor,
         })
     matched.sort(key=lambda m: -m["weight"])
     factor_score = min(1.0, factor_sum / 2)
 
     sector_score = 0.0
     sections = e.get("okved_sections") or []
-    markets = e.get("markets")
     if markets is not None:
         # Разметка с рынками (rank-v5): совпадение по группе ОКВЭД компании, без широкого совпадения по разделу —
         # оно давало 0,7 рознице одежды за новость об «АвтоВАЗе» (оба в разделе G).
-        own = market_matches(f.get("okved_code", ""), markets)
-        if own:
+        if own_markets:
             sector_score = 1.0
-            reasons.append(f"событие на рынке «{MARKETS[own[0]][0]}»: ваш вид деятельности — {f.get('okved_name', '')}")
+            reasons.append(f"событие на рынке «{MARKETS[own_markets[0]][0]}»: ваш вид деятельности — "
+                           f"{f.get('okved_name', '')}")
+            link.direct("основной вид деятельности: " + f.get("okved_name", ""))
     elif f.get("okved_division") in (e.get("okved_divisions") or []):
         sector_score = 1.0
         reasons.append("событие касается вашей отрасли: " + f.get("okved_name", ""))
+        link.direct("основной вид деятельности: " + f.get("okved_name", ""))
     elif f.get("okved_section") in sections:
         sector_score = 0.7
         reasons.append("событие касается вашего сектора: " + f.get("okved_section_name", ""))
+        link.direct("сектор по ОКВЭД: " + f.get("okved_section_name", ""))
     if sector_score == 0:
         recipient = f.get("recipient_sections") or {}
         sender = f.get("sender_sections") or {}
         group = f.get("group_sections") or []
-        # У контрагентов известен только раздел. Раздел G (торговля) есть у платежей почти любого оптовика,
-        # по нему рынки внутри торговли не различить: для разметки с рынками он не считается.
-        for s in sections if markets is None else [s for s in sections if s != "G"]:
+        # У контрагентов известен только раздел: для разметки с рынками считается раздел, целиком занятый рынком.
+        # Иначе «получатели платежей из обрабатывающей промышленности» связали бы стройку с налогом на автомобили.
+        for s in sections if markets is None else sorted(whole_sections(markets)):
             share = recipient.get(s, 0)
             if share >= 0.15:
                 sector_score = max(sector_score, 0.5)
                 reasons.append(f"затрагивает отрасль получателей ваших платежей ({share * 100:.0f}% платежей)")
+                link.conditional(f"получатели платежей из этой отрасли — {share * 100:.0f}% платежей",
+                                 "характер отношений с получателями платежей в данных не указан")
             share = sender.get(s, 0)
             if share >= 0.15:
                 sector_score = max(sector_score, 0.5)
                 reasons.append(f"затрагивает отрасль отправителей платежей вам ({share * 100:.0f}% поступлений)")
+                link.conditional(f"отправители платежей из этой отрасли — {share * 100:.0f}% поступлений",
+                                 "характер отношений с отправителями платежей в данных не указан")
             if s in group:
                 sector_score = max(sector_score, 0.3)
                 reasons.append("затрагивает отрасль компаний вашей группы")
+                link.conditional("компании вашей группы работают в этой отрасли",
+                                 "как событие в отрасли группы отражается на компании, в данных не указано")
 
     geo_score = 0.0
-    fts = f.get("fts_countries") or []
-    for c in e.get("countries") or []:
-        if c in fts:
-            geo_score = 1.0
-            reasons.append("касается страны, с которой вы торгуете: " + c)
-            break
-    if geo_score == 0:
+    if fts_hit is not None:
+        geo_score = 1.0
+        reasons.append("касается страны из ваших данных ФТС: " + fts_hit)
+        link.direct("страна внешней торговли по ФТС: " + fts_hit)
+    else:
         assumed = f.get("assumed_currencies") or []
         for c in e.get("currencies") or []:
             if c in assumed:
+                # Валюта выведена из стран ФТС — гипотеза, а не признак компании: связь только условная.
                 geo_score = 0.8
-                reasons.append("касается предполагаемой валюты расчётов: " + c)
+                reasons.append(f"касается валюты стран из ваших данных ФТС ({c}) — если расчёты идут в ней")
+                link.conditional("валюта стран внешней торговли по ФТС: " + c,
+                                 f"валюта расчётов в данных не указана: связь есть, если расчёты идут в {c}")
                 break
+    if company_wide:
+        reasons.append("существенное событие для всех компаний: "
+                       + FACTOR_TITLE.get((e.get("factors") or [""])[0], ""))
 
     semantic = clamp((inp.semantic - sem.low) / (sem.high - sem.low))
 
@@ -137,6 +270,9 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
 
     # trust бывает до 1.2: без ограничения скор выйдет за 1, и backend отбросит строку.
     total = rnd(min(1.0, base * importance * trust * recency))
+    state = link.state()
+    if company_wide:
+        total = max(total, MIN_SCORE)  # в ленте у любой роли, но не выше событий, связанных с ней предметно
     breakdown = {
         "score": total,
         "components": {
@@ -145,6 +281,10 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
         },
         "matched": matched,
         "reasons": reasons,
+        "link": state,
     }
-    explainable = factor_score > 0 or sector_score > 0 or geo_score > 0
-    return breakdown, explainable and total >= MIN_SCORE
+    if state != "none":
+        breakdown["link_basis"] = link.basis
+    if link.unknowns:
+        breakdown["unknowns"] = link.unknowns
+    return breakdown, state != "none" and total >= MIN_SCORE

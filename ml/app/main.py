@@ -11,7 +11,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
-from .agent import Agent, AgentError, AgentModels
+from .agent import Agent, AgentError, AgentModels, request_role
 from .assessment import QuickAssessment
 from .analytics import AnalyticsIndex, QdrantAnalytics
 from .classifier import Classifier
@@ -132,6 +132,10 @@ def _sse(event: str, data) -> bytes:
 async def insight(request: Request) -> StreamingResponse:
     agent: Agent = request.app.state.c["agent"]
     req = await request.json()
+    try:
+        request_role(req)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
     queue: asyncio.Queue = asyncio.Queue()
 
     async def emit(step: dict) -> None:
@@ -169,6 +173,10 @@ async def insight(request: Request) -> StreamingResponse:
 async def chat(request: Request) -> Response:
     agent: Agent = request.app.state.c["agent"]
     req = await request.json()
+    try:
+        request_role(req)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
     try:
         return JSONResponse(await agent.chat(req))
     except AgentError as e:
