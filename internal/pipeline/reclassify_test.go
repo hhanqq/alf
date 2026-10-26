@@ -130,7 +130,7 @@ func TestReclassifyLegacyLimitDateSourceAndModel(t *testing.T) {
 		(23, 'rbc', 'https://example.test/23', 'будущая', now()+interval '1 hour', 'skipped'),
 		(24, 'rbc', 'https://example.test/24', 'старая', now()-interval '8 days', 'skipped'),
 		(25, 'rbc', 'https://example.test/25', 'настоящая ML', now(), 'matched'),
-		(26, 'rbc', 'https://example.test/26', 'современный fallback', now(), 'skipped'),
+		(26, 'rbc', 'https://example.test/26', 'разметка правилами: ML больше так не размечает', now(), 'skipped'),
 		(27, 'rbc', 'https://example.test/27', 'другой prefilter', now(), 'skipped');
 		INSERT INTO news_enrichment (news_id, model, prompt_version)
 		SELECT g, CASE WHEN g=25 THEN 'deepseek/real' WHEN g=26 THEN 'rules-fallback' WHEN g=27 THEN 'prefilter' ELSE 'rules-stub' END,
@@ -158,11 +158,12 @@ func TestReclassifyLegacyLimitDateSourceAndModel(t *testing.T) {
 		t.Fatalf("bounded pass: %+v, batches=%v, err=%v", st, batchSizes, err)
 	}
 	slices.Sort(ids)
-	if !slices.Equal(ids, []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}) {
+	// Свежая разметка правилами (26) переразмечается первой; лимит 10 оставляет самую старую заглушку (10).
+	if !slices.Equal(ids, []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 26}) {
 		t.Fatalf("selected %v", ids)
 	}
 	var untouched int
-	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM news_enrichment WHERE news_id IN (11,12,21,22,23,24,25,26,27)
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM news_enrichment WHERE news_id IN (10,11,12,21,22,23,24,25,27)
 		AND model <> 'deepseek/real' OR news_id=25 AND model='deepseek/real'`).Scan(&untouched); err != nil || untouched != 9 {
 		t.Fatalf("excluded news changed: count=%d err=%v", untouched, err)
 	}

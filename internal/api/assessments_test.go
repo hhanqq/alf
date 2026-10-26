@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -84,7 +83,7 @@ func quickAssessmentFixture(t *testing.T) (fixture, User, preparationKey, []prep
 func assessmentFake(t *testing.T, f fixture, respond func(mlapi.AssessmentRequest) mlapi.AssessmentResponse) *atomic.Int32 {
 	t.Helper()
 	calls := &atomic.Int32{}
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		var req mlapi.AssessmentRequest
 		if r.URL.Path != "/v1/assess" || json.NewDecoder(r.Body).Decode(&req) != nil || req.Profile.CompanyID != "C1" || req.UserRole != "cfo" || req.RunID == 0 || req.Tools.Token == "" {
@@ -239,7 +238,7 @@ func TestPrepareAssessmentRejectsBadBatchAtomically(t *testing.T) {
 
 func TestPrepareAssessmentDoesNotCacheMLFailure(t *testing.T) {
 	f, u, key, items := quickAssessmentFixture(t)
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "provider unavailable", http.StatusBadGateway)
 	}))
 	t.Cleanup(ml.Close)

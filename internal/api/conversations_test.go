@@ -107,7 +107,7 @@ func newConversationFixture(t *testing.T) conversationFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mlSrv := httptest.NewServer(f.ml)
+	mlSrv := newMLTestServer(f.ml)
 	t.Cleanup(mlSrv.Close)
 	f.srv = New(Config{Secret: "test"}, pool, mlapi.NewClient(mlSrv.URL, mlapi.DefaultTimeouts()), nil, slog.New(slog.DiscardHandler))
 	t.Cleanup(func() { f.srv.runs.wg.Wait() })

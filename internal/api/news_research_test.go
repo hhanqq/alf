@@ -65,11 +65,11 @@ func TestResearchPublicCandidatesSelectionAndEvidence(t *testing.T) {
 	f.pool.QueryRow(ctx, `SELECT count(*) FROM news`).Scan(&beforeNews)
 	f.pool.QueryRow(ctx, `SELECT count(*) FROM stories`).Scan(&beforeStories)
 	f.pool.QueryRow(ctx, `SELECT count(*) FROM feed_items`).Scan(&beforeFeed)
-	tools := httptest.NewServer(f.srv.ToolsHandler())
+	tools := newMLTestServer(f.srv.ToolsHandler())
 	defer tools.Close()
 	f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
 	var researchCalls atomic.Int32
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/research" {
 			http.NotFound(w, r)
 			return
@@ -192,7 +192,7 @@ func TestResearchNotFoundAndRetry(t *testing.T) {
 	f := newFixture(t)
 	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 	var calls atomic.Int32
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if calls.Add(1) == 1 {
 			http.Error(w, "test error", 503)
 			return
@@ -241,7 +241,7 @@ func TestResearchWeakCandidateAndRemovedPrimaryNeedConfirmation(t *testing.T) {
 		{"bounded_choices", []mlapi.ResearchMatch{{NewsID: more[0].news, StoryID: more[0].story, Score: .9}, {NewsID: more[1].news, StoryID: more[1].story, Score: .89}, {NewsID: more[2].news, StoryID: more[2].story, Score: .88}, {NewsID: more[3].news, StoryID: more[3].story, Score: .87}}, true, 3},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: test.matches, Ambiguous: test.ambiguous})
 			}))
 			defer ml.Close()
@@ -318,7 +318,7 @@ func sessionFor(f fixture, login string) *http.Cookie {
 // есть «долгий», ждёт закрытия release (или отключения backend) и сигналит в started.
 func researchMLServer(t *testing.T, match mlapi.ResearchMatch, calls *atomic.Int32, started, release chan struct{}) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		var req mlapi.ResearchRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

@@ -170,7 +170,7 @@ func TestSelectedRoleScopesFeedCacheAndTools(t *testing.T) {
 	}
 	var calls atomic.Int32
 	var startedRun atomic.Int64
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		var req mlapi.InsightRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

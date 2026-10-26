@@ -102,7 +102,7 @@ func newInsightFixture(t *testing.T) insightFixture {
 		t.Fatal(err)
 	}
 	ml := &fakeInsightML{started: make(chan struct{}, 8), release: make(chan struct{}), newsID: 7}
-	mlSrv := httptest.NewServer(ml)
+	mlSrv := newMLTestServer(ml)
 	t.Cleanup(mlSrv.Close)
 	srv := New(Config{Secret: "test"}, pool, mlapi.NewClient(mlSrv.URL, mlapi.DefaultTimeouts()), nil, slog.New(slog.DiscardHandler))
 	u := User{CompanyID: "C1", Role: "cfo"}

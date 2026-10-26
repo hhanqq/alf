@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"strings"
 	"sync"
@@ -103,7 +102,7 @@ func TestInsightRunPublishesValidatedSectionBeforeFinal(t *testing.T) {
 	defer cancel()
 	release := make(chan struct{})
 	releaseFinal := sync.OnceFunc(func() { close(release) })
-	mlSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mlSrv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, "event: section\ndata: {\"section\":\"what_happened\",\"claims\":[{\"text\":\"Чужой факт\",\"kind\":\"fact\",\"sources\":[\"news:8\"]},{\"text\":\"Факт\",\"kind\":\"fact\",\"sources\":[\"news:7\"]}],\"sources\":{\"news:7\":{\"title\":\"Подмена ML\"}}}\n\n")
 		w.(http.Flusher).Flush()

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -42,7 +41,7 @@ func TestIgnoreStubCacheOnOrdinaryOpen(t *testing.T) {
 		ids[story] = id
 	}
 	var calls atomic.Int32
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		var req mlapi.InsightRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

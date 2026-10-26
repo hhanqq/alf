@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -126,7 +125,7 @@ func TestManualGenerationAndChat(t *testing.T) {
 	ctx := t.Context()
 	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 	var fetched, insightCalls, chatCalls atomic.Int32
-	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fetched.Add(1); w.Write([]byte("not fetched")) }))
+	source := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fetched.Add(1); w.Write([]byte("not fetched")) }))
 	defer source.Close()
 	rawRequest, _ := json.Marshal(manualEventRequest{Text: "Компания изменила условия расчётов. <b>Текст пользователя</b>", SourceURL: source.URL, RequestID: "manual-real-route-1"})
 	code, raw := call(t, f.srv.Handler(), "POST", "/api/manual-events", "", string(rawRequest), cookie)
@@ -138,10 +137,10 @@ func TestManualGenerationAndChat(t *testing.T) {
 	if fetched.Load() != 0 {
 		t.Fatal("save fetched the external source URL")
 	}
-	tools := httptest.NewServer(f.srv.ToolsHandler())
+	tools := newMLTestServer(f.srv.ToolsHandler())
 	defer tools.Close()
 	f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v1/insight":
 			insightCalls.Add(1)

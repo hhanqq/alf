@@ -40,7 +40,7 @@ func (f *fakeSearch) Search(_ context.Context, q websearch.Query) ([]websearch.R
 func pageServer(t *testing.T) (*httptest.Server, *websearch.Fetcher) {
 	t.Helper()
 	body := strings.Repeat("Банк России объявил о новых требованиях к проверке платежей. ", 20)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/robots.txt" {
 			http.NotFound(w, r)
 			return
@@ -160,7 +160,7 @@ func TestFetchPageRestricted(t *testing.T) {
 	f := newFixture(t)
 	f.run = researchRun(t, f, "running")
 	var privateHits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/robots.txt":
 			fmt.Fprint(w, "User-agent: *\nDisallow: /private/\n")
@@ -227,7 +227,7 @@ func TestSelectWebCandidateFetchFailsAndSearching(t *testing.T) {
 	f := newFixture(t)
 	ctx := t.Context()
 	cookie := sessionFor(f, "c1_cfo")
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/robots.txt" {
 			http.NotFound(w, r)
 			return
@@ -278,7 +278,7 @@ func TestSelectWebCandidateConcurrent(t *testing.T) {
 	var arrived atomic.Int32
 	both := make(chan struct{})
 	body := strings.Repeat("Текст публикации о новых требованиях к платежам. ", 20)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/robots.txt" {
 			http.NotFound(w, r)
 			return
@@ -459,7 +459,7 @@ func TestFetchPageTool(t *testing.T) {
 // webML — ML, который ищет в вебе через Tool API и возвращает кандидатов; respond строит ответ по выдаче.
 func webML(t *testing.T, query string, respond func(results []webResult) mlapi.ResearchResponse) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req mlapi.ResearchRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Errorf("research request: %v", err)
@@ -500,7 +500,7 @@ func TestResearchWebCandidates(t *testing.T) {
 		{URL: pages.URL + "/other", Title: "Другое событие", Source: "127.0.0.1"},
 	}}
 	f.srv.cfg.Web = websearch.Web{Search: search, Fetch: fetcher}
-	tools := httptest.NewServer(f.srv.ToolsHandler())
+	tools := newMLTestServer(f.srv.ToolsHandler())
 	defer tools.Close()
 	f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
 	ml := webML(t, "требования к проверке платежей", func(results []webResult) mlapi.ResearchResponse {
@@ -626,7 +626,7 @@ func TestResearchWebOutcomes(t *testing.T) {
 			cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 			search := &fakeSearch{results: []websearch.Result{{URL: pages.URL + "/a", Title: "Публикация", Source: "127.0.0.1"}}, err: test.searchErr}
 			f.srv.cfg.Web = websearch.Web{Search: search, Fetch: fetcher}
-			tools := httptest.NewServer(f.srv.ToolsHandler())
+			tools := newMLTestServer(f.srv.ToolsHandler())
 			defer tools.Close()
 			f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
 			f.srv.ml = mlapi.NewClient(webML(t, "проверка платежей", test.response).URL)
@@ -654,7 +654,7 @@ func TestFetchPageUsesStoredURL(t *testing.T) {
 		mu   sync.Mutex
 		seen []string
 	)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/robots.txt" {
 			http.NotFound(w, r)
 			return

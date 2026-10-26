@@ -83,7 +83,7 @@ func TestHomePreparationContinuesAfterRequestCachesAndDeduplicates(t *testing.T)
 	started, release := make(chan struct{}, 1), make(chan struct{})
 	var releaseOnce sync.Once
 	defer releaseOnce.Do(func() { close(release) })
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		started <- struct{}{}
 		<-release
@@ -134,7 +134,7 @@ func TestHomePreparationContinuesAfterRequestCachesAndDeduplicates(t *testing.T)
 func TestHomePreparationFailedCallsNeedExplicitRetry(t *testing.T) {
 	f, cookie := homeFixture(t)
 	var calls atomic.Int32
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if calls.Add(1) == 1 {
 			http.Error(w, "offline", 503)
 			return
@@ -169,7 +169,7 @@ func TestHomePreparationBatchesAndDoesNotReuseOldProfile(t *testing.T) {
 	var calls, active, peak atomic.Int32
 	started, release := make(chan struct{}, 4), make(chan struct{})
 	var releaseOnce sync.Once
-	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
 		n := active.Add(1)
 		defer active.Add(-1)
