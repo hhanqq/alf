@@ -37,9 +37,13 @@ class Tools:
         return r.json()
 
     async def log_step(self, kind: str, title: str, detail=None, model: str = "", tokens_in: int = 0,
-                       tokens_out: int = 0, cost_rub: float = 0.0) -> None:
-        """Шаг в журнал backend. Ошибка журнала не прерывает работу агента."""
+                       tokens_out: int = 0, cost_rub: float = 0.0, duration_ms: int | None = None) -> None:
+        """Шаг в журнал backend. Ошибка журнала не прерывает работу агента.
+
+        duration_ms — длительность этапа (backend считает по ней p50 и p95), не больше часа."""
         body = {"kind": kind, "title": title}
+        if duration_ms is not None:
+            body["duration_ms"] = max(0, min(3_600_000, int(duration_ms)))
         if detail:
             body["detail"] = detail
         if model:

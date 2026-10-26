@@ -13,6 +13,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
@@ -276,19 +277,26 @@ class Run:
     cost_rub: float = 0.0
     llm_off: LLMOff | None = None  # после первого отказа следующие шаги не ждут таймаутов шлюза
     verify_skipped: bool = False  # LLM-проверка не выполнялась — оговорка в ограничениях
+    mark: float = field(default_factory=time.monotonic)  # конец предыдущего шага журнала
 
     async def say(self, kind: str, title: str, detail: str = ""):
         """Строка прогресса для пользователя (SSE): что сделано и что получено — без кодов, токенов и стоимости."""
         self.seq += 1
         await self.emit({"seq": self.seq, "kind": kind, "title": title, "detail": detail[:600]})
 
-    async def log(self, kind: str, title: str, detail: str = "", usage: Usage | None = None):
-        """Шаг в журнал backend («Ход работы»). Вызовы инструментов backend журналирует сам."""
+    async def log(self, kind: str, title: str, detail: str = "", usage: Usage | None = None,
+                  started: float | None = None):
+        """Шаг в журнал backend («Ход работы»). Вызовы инструментов backend журналирует сам.
+
+        Длительность — от started (вызов LLM) или от конца предыдущего шага: план, поиск, отбор, проверка."""
+        now = time.monotonic()
+        ms = round((now - (self.mark if started is None else started)) * 1000)
+        self.mark = now
         if usage:
             await self.tools.log_step(kind, title, detail[:4000], usage.model, usage.tokens_in, usage.tokens_out,
-                                      usage.cost_rub)
+                                      usage.cost_rub, duration_ms=ms)
         else:
-            await self.tools.log_step(kind, title, detail[:4000])
+            await self.tools.log_step(kind, title, detail[:4000], duration_ms=ms)
 
 
 class Agent:
@@ -316,6 +324,7 @@ class Agent:
         last: Exception | None = None
         down = True  # все попытки — сеть, таймаут, 429, 5xx
         for model in models:
+            started = time.monotonic()
             try:
                 raw, usage = await self.llm.chat_json(model, system, user, max_tokens=max_tokens)
             except BudgetExceeded as e:
@@ -331,7 +340,7 @@ class Agent:
             self.budget.add(usage)
             run.cost_rub += usage.cost_rub
             await run.log("llm", title, f"{model}: {usage.tokens_in}→{usage.tokens_out} токенов, "
-                                        f"{usage.cost_rub:.3f} ₽", usage)
+                                        f"{usage.cost_rub:.3f} ₽", usage, started)
             return raw, usage
         if down:
             run.llm_off = LLMDown("языковая модель не отвечает", str(last))

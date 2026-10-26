@@ -50,7 +50,7 @@ class Harness:
             raise ToolError("tool related_news: status 503")
         return {"news": self.news, "company_profile": PROFILE, "relevance": {}, "related_news": None}[name]
 
-    async def log_step(self, *args):
+    async def log_step(self, *args, **kwargs):
         pass
 
     async def refresh(self, tools):

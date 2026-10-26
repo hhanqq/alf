@@ -224,6 +224,8 @@ def test_insight(setup):
     # Подробности — в журнале: план с кодами показателей, модель, токены и стоимость.
     assert all(s["kind"] != "tool" for s in log_steps)  # инструменты журналирует backend
     assert any(s.get("cost_rub") for s in log_steps)
+    # ML-6: длительность каждого этапа — backend считает по ней p50 и p95.
+    assert all(isinstance(s.get("duration_ms"), int) and 0 <= s["duration_ms"] <= 3_600_000 for s in log_steps)
     assert any("key_rate_eop" in s.get("detail", "") for s in log_steps if s["kind"] == "plan")
     assert budget.calls == 5  # план, отбор ×2, черновик, проверка
     draft_user = next(u for s, u in llm.prompts if s == agent_mod.DRAFT_SYSTEM[:30])

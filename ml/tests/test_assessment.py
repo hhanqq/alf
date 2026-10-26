@@ -64,7 +64,7 @@ class FakeTools:
     async def get(self, *args, **kwargs):
         pytest.fail("quick assessment must not fetch tools, bank analytics or embeddings")
 
-    async def log_step(self, *args):
+    async def log_step(self, *args, **kwargs):
         self.steps.append(args)
 
 
