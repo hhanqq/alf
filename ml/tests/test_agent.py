@@ -301,12 +301,12 @@ def test_fill_empty_blocks(setup):
     assert any(s["title"] == "Самопроверка дописанных утверждений" for s in log_steps if s["kind"] == "llm")
 
 
-def test_empty_actions_no_fill(setup):
-    """Пустые «что делать» допустимы: промпт не требует шагов без основания, дописывания нет."""
+def test_empty_actions_are_filled(setup):
+    """Действия обязательны (insight-v6): проверка убрала все шаги — разбор дописывает блок и проверяет дописанное."""
     a, llm, budget, _, _ = setup
     llm.hooks["verify"] = lambda m, u: _remove(u, "Проверить долг с плавающей ставкой.")
-    ins = run_insight(a)
-    assert ins["actions"] == [] and not llm.users("fill") and budget.calls == 5
+    run_insight(a)
+    assert llm.users("fill") and "actions" in llm.users("fill")[0] and budget.calls == 7  # + дописывание и его проверка
 
 
 def test_fill_failure_keeps_verified(setup):
