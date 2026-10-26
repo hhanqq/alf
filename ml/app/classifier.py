@@ -9,6 +9,7 @@
 
 import logging
 import re
+from datetime import date
 
 from . import rules
 from .llm import LLM, Budget, BudgetExceeded, BudgetStorageError, LLMError, LLMUnavailable
@@ -17,7 +18,7 @@ from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, 
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rank-v5"
+PROMPT_VERSION = "rank-v6"  # v6: effective_date — дата вступления изменения в силу
 
 _FACTOR_LINES = "\n".join(f"- {f}: {t}" for f, t in FACTOR_TITLE.items())
 
@@ -65,6 +66,9 @@ SYSTEM = _ROLE + f"""
 - importance: 0..1 — значимость события вообще, без учёта конкретной компании. Решение ЦБ, правительства,
   крупный закон — 0.8–1; заметное отраслевое событие — 0.4–0.6; новость об одной компании — 0.2–0.3;
   нерелевантное — 0.
+- effective_date: дата, с которой изменение (закон, налог, пошлина, тариф, правило, запрет) начинает действовать,
+  если она прямо названа в тексте, — ГГГГ-ММ-ДД; иначе пустая строка. Дата публикации и даты прошедших событий —
+  не effective_date.
 - key_facts: 1–3 главных факта ТОЛЬКО из текста новости, короткими предложениями, с цифрами, датами и
   названиями из текста. Без выводов, оценок и прогнозов от себя. Если relevant=false — [].
 - entities: организации, ведомства, государства, люди, товары и индексы из новости:
@@ -76,7 +80,7 @@ SCHEMA = {
     "type": "object", "additionalProperties": False,
     # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
     "required": ["impact", "relevant", "event_type", "factors", "markets", "countries", "currencies", "commodities",
-                 "importance", "key_facts", "entities"],
+                 "importance", "effective_date", "key_facts", "entities"],
     "properties": {
         "impact": {"type": "string"},
         "relevant": {"type": "boolean"},
@@ -87,6 +91,7 @@ SCHEMA = {
         "currencies": {"type": "array", "items": {"type": "string"}},
         "commodities": {"type": "array", "items": {"type": "string"}},
         "importance": {"type": "number"},
+        "effective_date": {"type": "string"},
         "key_facts": {"type": "array", "items": {"type": "string"}},
         "entities": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["name", "type"],
@@ -156,10 +161,21 @@ def validate(raw: dict, model: str) -> dict:
         e["importance"] = 0.0
 
     if e["relevant"]:
+        e["effective_date"] = _date(raw.get("effective_date"))
         e["key_facts"], e["entities"] = _facts_entities(raw)
     else:
         e["factors"] = []
     return e
+
+
+def _date(value) -> str:
+    """ГГГГ-ММ-ДД существующей даты или пустая строка."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
+        return ""
+    try:
+        return date.fromisoformat(value.strip()).isoformat()
+    except ValueError:
+        return ""
 
 
 def _facts_entities(raw: dict) -> tuple[list[str], list[dict]]:

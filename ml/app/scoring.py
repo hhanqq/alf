@@ -14,7 +14,7 @@
 
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from .markets import MARKETS, market_matches
 from .taxonomy import _SECTION_RANGES, FACTOR_TITLE, canonical_role, role_weight
@@ -37,6 +37,10 @@ ROLE_WEIGHTS = {
 
 MIN_SCORE = 0.22  # порог попадания в ленту
 RECENCY_HALF_LIFE_H = 48.0
+# Изменение, которое ещё не вступило в силу или вступило недавно, не затухает по дате публикации: окно подготовки
+# открыто (раздел 7.1). Старый материал, загруженный поздно, по-прежнему затухает — по дате публикации.
+UPCOMING_RECENCY = 0.9
+UPCOMING_AFTER = timedelta(days=14)
 
 # Вклад признаков ФТС и общих причин в чувствительность компании — как в internal/profile/profile.go (exposures);
 # тест сверяет с Go-файлом. Остальная часть веса фактора — предметные основания: ОКВЭД, продукты, платежи, персонал.
@@ -120,6 +124,14 @@ def exposure_parts(x: dict) -> tuple[float, float, float]:
     generic = GENERIC_WEIGHT.get(factor, 0.0) if "generic" in basis else 0.0
     subject = max(0.0, weight - fts - generic) if any(b in SUBJECT_BASIS for b in basis) else 0.0
     return subject, fts, generic
+
+
+def effective_date(e: dict) -> date | None:
+    """Дата вступления изменения в силу из разметки (rank-v6), если она есть."""
+    try:
+        return date.fromisoformat(e.get("effective_date") or "")
+    except (TypeError, ValueError):
+        return None
 
 
 def whole_sections(markets: list[str]) -> set[str]:
@@ -267,6 +279,11 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
     trust = inp.trust or 1.0
     age_h = max(0.0, (now - inp.published_at).total_seconds() / 3600)
     recency = 0.5 + 0.5 * math.pow(0.5, age_h / RECENCY_HALF_LIFE_H)  # старые важные события не исчезают совсем
+    effective = effective_date(e)
+    if effective and inp.published_at.date() <= effective and now.date() <= effective + UPCOMING_AFTER:
+        recency = max(recency, UPCOMING_RECENCY)
+        reasons.append(f"изменение вступает в силу {effective.strftime('%d.%m.%Y')}: время на подготовку ещё есть"
+                       if now.date() < effective else f"изменение действует с {effective.strftime('%d.%m.%Y')}")
 
     # trust бывает до 1.2: без ограничения скор выйдет за 1, и backend отбросит строку.
     total = rnd(min(1.0, base * importance * trust * recency))

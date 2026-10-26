@@ -200,3 +200,30 @@ def test_role_weights_match_go():
     go_w = {r: tuple(float(x) for x in ws) for r, *ws in re.findall(
         r'"(\w+)":\s*\{factor: ([\d.]+), sector: ([\d.]+), geo: ([\d.]+), semantic: ([\d.]+)\}', src)}
     assert go_w == ROLE_WEIGHTS
+
+
+def test_upcoming_change_keeps_window_open():
+    """Учёт времени (раздел 7.1): изменение с датой вступления в силу не затухает по дате публикации, пока окно
+    подготовки открыто; старый материал — затухает."""
+    from datetime import timedelta
+    tax = {**event(["tax_regulation"], event_type="tax"), "importance": 0.5}
+    old = ScoreInput(tax, MID, 1.0, NOW - timedelta(days=10))
+    plain, _ = score(old, software(), "chief_accountant", NOW, SEM)
+    upcoming = ScoreInput({**tax, "effective_date": (NOW + timedelta(days=20)).date().isoformat()}, MID, 1.0,
+                          NOW - timedelta(days=10))
+    b, ok = score(upcoming, software(), "chief_accountant", NOW, SEM)
+    assert plain["components"]["recency"] < 0.55 and b["components"]["recency"] == 0.9 and ok
+    assert any("вступает в силу" in r for r in b["reasons"])
+    past = ScoreInput({**tax, "effective_date": (NOW - timedelta(days=30)).date().isoformat()}, MID, 1.0,
+                      NOW - timedelta(days=40))
+    b, _ = score(past, software(), "chief_accountant", NOW, SEM)
+    assert b["components"]["recency"] < 0.55  # окно закрыто давно — обычное затухание
+
+
+def test_classifier_effective_date():
+    from app.classifier import validate
+    base = {"relevant": True, "event_type": "tax", "factors": ["tax_regulation"], "markets": [], "importance": 0.8}
+    assert validate({**base, "effective_date": "2027-01-01"}, "m")["effective_date"] == "2027-01-01"
+    assert validate({**base, "effective_date": "2027-02-30"}, "m")["effective_date"] == ""
+    assert validate({**base, "effective_date": "с 1 января"}, "m")["effective_date"] == ""
+    assert validate({**base, "relevant": False, "effective_date": "2027-01-01"}, "m")["effective_date"] == ""

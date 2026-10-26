@@ -55071,6 +55071,33 @@
       "recency_max": 0.55
      }
     ]
+   },
+   {
+    "id": "K14",
+    "task": "ML-2",
+    "spec": "раздел 7.1 (время): окно подготовки к изменению",
+    "title": "Налоговое изменение вступит в силу через 20 дней: публикация 10-дневной давности не затухает",
+    "event": {
+     "factors": [
+      "tax_regulation"
+     ],
+     "markets": [],
+     "event_type": "tax",
+     "importance": 0.6,
+     "effective_in_days": 20
+    },
+    "age_hours": 240,
+    "expect": [
+     {
+      "company_id": "U_4909",
+      "role": "chief_accountant",
+      "in": true,
+      "link_any": [
+       "direct"
+      ],
+      "recency_min": 0.85
+     }
+    ]
    }
   ],
   "reasons_forbidden": [

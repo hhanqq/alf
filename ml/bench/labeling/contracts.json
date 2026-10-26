@@ -83,7 +83,11 @@
   {"id": "K13", "task": "ML-2", "spec": "раздел 7.1 (время): поздно загруженный старый материал", "title": "Материал 40-дневной давности не ранжируется как свежий",
    "event": {"factors": ["key_rate"], "markets": [], "event_type": "monetary_policy"}, "age_hours": 960,
    "expect": [
-    {"company_id": "U_9250", "role": "cfo", "in": null, "recency_max": 0.55}]}
+    {"company_id": "U_9250", "role": "cfo", "in": null, "recency_max": 0.55}]},
+  {"id": "K14", "task": "ML-2", "spec": "раздел 7.1 (время): окно подготовки к изменению", "title": "Налоговое изменение вступит в силу через 20 дней: публикация 10-дневной давности не затухает",
+   "event": {"factors": ["tax_regulation"], "markets": [], "event_type": "tax", "importance": 0.6, "effective_in_days": 20}, "age_hours": 240,
+   "expect": [
+    {"company_id": "U_4909", "role": "chief_accountant", "in": true, "link_any": ["direct"], "recency_min": 0.85}]}
  ],
  "reasons_forbidden": ["с которой вы торгуете", "предполагаемой валюты расч[её]тов", "импорт или экспорт требует", "платежи зависят от ставки"],
  "reasons_allowed_if": "если|при условии|не указан|неизвестн"

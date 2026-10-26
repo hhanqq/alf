@@ -221,6 +221,8 @@ def contract_event(ev: dict) -> dict:
     return {"relevant": True, "event_type": ev.get("event_type", "other"), "factors": ev["factors"], "markets": markets,
             "countries": ev.get("countries", []), "currencies": ev.get("currencies", []), "commodities": [],
             "importance": ev.get("importance", 1.0), "okved_sections": sections, "okved_divisions": divisions,
+            "effective_date": ((datetime.now(timezone.utc) + timedelta(days=ev["effective_in_days"])).date().isoformat()
+                               if ev.get("effective_in_days") is not None else ""),
             "impact": "", "key_facts": [], "entities": [], "model": "bench-contract", "prompt_version": "contracts-r1"}
 
 
@@ -523,6 +525,8 @@ class Bench:
                     checks["unknowns"] = bool((b or {}).get("unknowns"))
                 if x.get("recency_max") is not None:
                     checks["recency"] = b is not None and b["components"]["recency"] <= x["recency_max"]
+                if x.get("recency_min") is not None:
+                    checks["recency"] = b is not None and b["components"]["recency"] >= x["recency_min"]
                 texts = list((b or {}).get("reasons") or []) + [r for m in (b or {}).get("matched") or []
                                                                  for r in m.get("reasons") or []]
                 bad = [t for t in texts if any(rx.search(t) for rx in forbidden) and not allowed.search(t)]
