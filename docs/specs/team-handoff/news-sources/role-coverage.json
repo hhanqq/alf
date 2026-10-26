@@ -1,0 +1,192 @@
+{
+  "checked_at": "2026-10-25T21:07:42.725643+00:00",
+  "passed": true,
+  "context_count": 20,
+  "active_rss": 35,
+  "publishers": 28,
+  "catalog_sections_rechecked": 151,
+  "legacy_rss_reclassified": 877,
+  "initial_new_publications": 682,
+  "coverage": [
+    {
+      "company": "infra",
+      "role": "ceo",
+      "before": 8,
+      "after": 30,
+      "backdrop_total": 9,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "infra",
+      "role": "cfo",
+      "before": 12,
+      "after": 33,
+      "backdrop_total": 10,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "infra",
+      "role": "chief_accountant",
+      "before": 26,
+      "after": 100,
+      "backdrop_total": 40,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "infra",
+      "role": "procurement_head",
+      "before": 9,
+      "after": 22,
+      "backdrop_total": 8,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "parts",
+      "role": "owner",
+      "before": 4,
+      "after": 29,
+      "backdrop_total": 5,
+      "backdrop_assessed": 1,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "parts",
+      "role": "commercial_director",
+      "before": 7,
+      "after": 24,
+      "backdrop_total": 7,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "parts",
+      "role": "procurement_head",
+      "before": 7,
+      "after": 24,
+      "backdrop_total": 7,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "parts",
+      "role": "foreign_trade_head",
+      "before": 7,
+      "after": 24,
+      "backdrop_total": 7,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "food",
+      "role": "ceo",
+      "before": 27,
+      "after": 74,
+      "backdrop_total": 9,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "food",
+      "role": "commercial_director",
+      "before": 24,
+      "after": 57,
+      "backdrop_total": 9,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "food",
+      "role": "logistics_head",
+      "before": 24,
+      "after": 57,
+      "backdrop_total": 9,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "food",
+      "role": "hr_director",
+      "before": 24,
+      "after": 57,
+      "backdrop_total": 9,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "fuel",
+      "role": "cfo",
+      "before": 34,
+      "after": 98,
+      "backdrop_total": 19,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "fuel",
+      "role": "treasurer",
+      "before": 55,
+      "after": 100,
+      "backdrop_total": 20,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "fuel",
+      "role": "procurement_head",
+      "before": 32,
+      "after": 79,
+      "backdrop_total": 17,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "fuel",
+      "role": "foreign_trade_head",
+      "before": 32,
+      "after": 79,
+      "backdrop_total": 17,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "logistics",
+      "role": "owner",
+      "before": 8,
+      "after": 71,
+      "backdrop_total": 23,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "logistics",
+      "role": "cfo",
+      "before": 9,
+      "after": 55,
+      "backdrop_total": 23,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "logistics",
+      "role": "logistics_head",
+      "before": 7,
+      "after": 54,
+      "backdrop_total": 21,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    },
+    {
+      "company": "logistics",
+      "role": "hr_director",
+      "before": 7,
+      "after": 54,
+      "backdrop_total": 21,
+      "backdrop_assessed": 0,
+      "backdrop_tone": "unknown"
+    }
+  ]
+}

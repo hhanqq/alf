@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "prepared_on": "2026-10-26",
   "purpose": "Подбор открытых новостных источников и регулярно публикуемой аналитики под десять согласованных ролей.",
-  "status": "researched_catalog_not_production_connections",
+  "status": "researched_catalog_with_runtime_connection_status",
   "counting": {
     "roles": 10,
     "source_role_assignments": 340,
@@ -79,7 +79,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "корпоративные события; долг; банки; финансовые результаты",
@@ -87,7 +87,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.026353+00:00",
+        "http_status": 200,
+        "final_url": "https://www.akm.ru/news/",
+        "title": "Новости | AKM.RU",
+        "access_challenge_detected": false,
+        "visible_characters": 5024
+      }
     },
     {
       "id": "ancor_ru",
@@ -152,12 +161,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:21.934420+00:00",
+        "http_status": 200,
+        "final_url": "https://ancor.ru/press/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 5022
+      }
     },
     {
       "id": "news_ati_su",
@@ -218,13 +236,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "автоперевозки; дороги; ЭПД; опасные грузы; топливо",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.251187+00:00",
+        "http_status": 200,
+        "final_url": "https://news.ati.su/index/",
+        "title": "ATI.SU – Новости рынка автомобильных грузоперевозок. Площадки Заказы Торги Тендеры АТИ-Доки GPS-мониторинг АТИ Мессенджер Цепочки грузов API ATI.SU",
+        "access_challenge_detected": false,
+        "visible_characters": 14300
+      }
     },
     {
       "id": "bimco_org",
@@ -285,13 +312,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "морские перевозки; коносаменты; контракты; санкции; регулирование",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.252828+00:00",
+        "http_status": 200,
+        "final_url": "https://www.bimco.org/news-insights/",
+        "title": "News & insights",
+        "access_challenge_detected": false,
+        "visible_characters": 3301
+      }
     },
     {
       "id": "tunisiaexport_tn",
@@ -352,13 +388,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Тунис; экспорт; поставщики; торговые мероприятия; доступ к рынкам",
       "role_ids": [
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.301650+00:00",
+        "http_status": 0,
+        "final_url": "https://tunisiaexport.tn/media",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "cfo_russia_ru",
@@ -422,7 +467,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "корпоративные финансы; казначейство; ЭДО; бюджетирование",
@@ -430,7 +475,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:21.918256+00:00",
+        "http_status": 200,
+        "final_url": "https://www.cfo-russia.ru/novosti/",
+        "title": "События и новости из мира финансов",
+        "access_challenge_detected": false,
+        "visible_characters": 3997
+      }
     },
     {
       "id": "container_news_com",
@@ -494,13 +548,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "контейнеры; морские линии; порты; надбавки; сервисы",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.114874+00:00",
+        "http_status": 200,
+        "final_url": "https://container-news.com/news/",
+        "title": "News - Container News",
+        "access_challenge_detected": false,
+        "visible_characters": 6047
+      }
     },
     {
       "id": "datainsight_ru",
@@ -558,12 +621,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.642175+00:00",
+        "http_status": 200,
+        "final_url": "https://datainsight.ru/news",
+        "title": "Новости | Data Insight",
+        "access_challenge_detected": false,
+        "visible_characters": 1686
+      }
     },
     {
       "id": "dubaicustoms_gov_ae",
@@ -627,7 +699,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "ОАЭ; Дубай; таможня; торговые процедуры; граница; цифровизация",
@@ -635,7 +707,16 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.009854+00:00",
+        "http_status": 200,
+        "final_url": "https://www.dubaicustoms.gov.ae/en/mobile/Pages/news.aspx",
+        "title": "News",
+        "access_challenge_detected": false,
+        "visible_characters": 3926
+      }
     },
     {
       "id": "e_xecutive_ru",
@@ -695,12 +776,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.244052+00:00",
+        "http_status": 200,
+        "final_url": "https://www.e-xecutive.ru/sections/hr-news/news",
+        "title": "Клуб менеджеров – профессиональное бизнес сообщество топ менеджеров и руководителей среднего звена | Executive.ru",
+        "access_challenge_detected": false,
+        "visible_characters": 8422
+      }
     },
     {
       "id": "fiata_org",
@@ -760,14 +850,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "экспедирование; мультимодальные перевозки; электронный коносамент; грузовые документы",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.311665+00:00",
+        "http_status": 200,
+        "final_url": "https://fiata.org/news/",
+        "title": "FIATA News",
+        "access_challenge_detected": false,
+        "visible_characters": 2197
+      }
     },
     {
       "id": "fishnews_ru",
@@ -863,14 +962,30 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director",
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "fishnews",
+          "url": "https://fishnews.ru/rss",
+          "enabled": true,
+          "notes": "Свежие отраслевые события; rss и rss_full дублируются, выбирать один. Квоты/вылов релевантны при рыбной цепочке компании."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.998902+00:00",
+        "http_status": 200,
+        "final_url": "https://fishnews.ru/",
+        "title": "Fishnews",
+        "access_challenge_detected": false,
+        "visible_characters": 17025
+      }
     },
     {
       "id": "forbes_ru",
@@ -928,12 +1043,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.674658+00:00",
+        "http_status": 200,
+        "final_url": "https://www.forbes.ru/biznes/",
+        "title": "Бизнес | Forbes.ru",
+        "access_challenge_detected": false,
+        "visible_characters": 6926
+      }
     },
     {
       "id": "frankmedia_ru",
@@ -993,14 +1117,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "банки; платежи; долговой рынок; финансы",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.580854+00:00",
+        "http_status": 200,
+        "final_url": "https://frankmedia.ru/news",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "getexperts_ru",
@@ -1075,12 +1208,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:22.843729+00:00",
+        "http_status": 200,
+        "final_url": "https://getexperts.ru/blog/",
+        "title": "Блог – getexperts",
+        "access_challenge_detected": false,
+        "visible_characters": 8506
+      }
     },
     {
       "id": "hh_ru",
@@ -1138,14 +1280,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.613773+00:00",
+        "http_status": 200,
+        "final_url": "https://hh.ru/articles/labour-market",
+        "title": "Статьи › Рынок труда",
+        "access_challenge_detected": false,
+        "visible_characters": 194870
+      }
     },
     {
       "id": "hr_media_ru",
@@ -1220,12 +1371,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.159476+00:00",
+        "http_status": 200,
+        "final_url": "https://hr-media.ru/",
+        "title": "Журнал о бизнесе, HR, обучении и рынке труда",
+        "access_challenge_detected": false,
+        "visible_characters": 18552
+      }
     },
     {
       "id": "hr_portal_ru",
@@ -1287,12 +1447,28 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "hr-portal",
+          "url": "https://hr-portal.ru/publ.xml",
+          "enabled": true,
+          "notes": "Основная масса — evergreen/пользовательские статьи; брать датированные исследования, новые нормы и проверенные кейсы. hrrss.xml дублирует; без форума выбирать publ.xml."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.091177+00:00",
+        "http_status": 200,
+        "final_url": "https://hr-portal.ru/",
+        "title": "Главная | HR-Portal",
+        "access_challenge_detected": false,
+        "visible_characters": 3215
+      }
     },
     {
       "id": "iata_org",
@@ -1367,13 +1543,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "авиагрузоперевозки; провозная ёмкость; авиатопливо; грузовые стандарты",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.434885+00:00",
+        "http_status": 200,
+        "final_url": "https://www.iata.org/en/pressroom/",
+        "title": "IATA - Pressroom",
+        "access_challenge_detected": false,
+        "visible_characters": 8151
+      }
     },
     {
       "id": "imo_org",
@@ -1433,14 +1618,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "морская безопасность; судоходство; опасные грузы; морские ограничения",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.799036+00:00",
+        "http_status": 200,
+        "final_url": "https://www.imo.org/en/mediacentre/pressbriefings/pages/default.aspx",
+        "title": "PressBriefings",
+        "access_challenge_detected": false,
+        "visible_characters": 5569
+      }
     },
     {
       "id": "infranews_ru",
@@ -1554,14 +1748,30 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "infranews",
+          "url": "https://www.infranews.ru/feed/",
+          "enabled": true,
+          "notes": "Свежие транспортные/инфраструктурные события; международные новости оставлять лишь при связи с маршрутами/активами компании."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.955294+00:00",
+        "http_status": 200,
+        "final_url": "https://www.infranews.ru/",
+        "title": "InfranewsInfranews.ru - портал о логистике и транспорте",
+        "access_challenge_detected": false,
+        "visible_characters": 10523
+      }
     },
     {
       "id": "iru_org",
@@ -1623,14 +1833,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "автоперевозки; TIR; границы; водители; дизтопливо; цифровизация",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.176333+00:00",
+        "http_status": 200,
+        "final_url": "https://www.iru.org/news-resources/newsroom",
+        "title": "Newsroom | IRU | World Road Transport Organisation",
+        "access_challenge_detected": false,
+        "visible_characters": 14965
+      }
     },
     {
       "id": "gov_pl",
@@ -1697,14 +1916,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Польша; таможня; акцизы; SENT; дорожные сборы; контроль",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.358624+00:00",
+        "http_status": 200,
+        "final_url": "https://www.gov.pl/web/kas/wiadomosci",
+        "title": "Wiadomości - Ministerstwo Finansów - Krajowa Administracja Skarbowa - Portal Gov.pl",
+        "access_challenge_detected": false,
+        "visible_characters": 4754
+      }
     },
     {
       "id": "logirus_ru",
@@ -1807,7 +2035,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -1819,7 +2047,16 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.121241+00:00",
+        "http_status": 200,
+        "final_url": "https://logirus.ru/news/",
+        "title": "Новости логистики с комментариями экспертов",
+        "access_challenge_detected": false,
+        "visible_characters": 8121
+      }
     },
     {
       "id": "logistics_ru",
@@ -1881,14 +2118,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "склады; SCM; доставка; ВЭД; ЭПД; автоматизация",
       "role_ids": [
         "procurement_head",
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:23.894599+00:00",
+        "http_status": 200,
+        "final_url": "https://logistics.ru/",
+        "title": "Логистика в российском бизнесе, практика применения инновационных логистических технологий",
+        "access_challenge_detected": false,
+        "visible_characters": 7470
+      }
     },
     {
       "id": "meatinfo_ru",
@@ -1949,13 +2195,29 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "мясо; производство; торговля; цены; качество",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "meatinfo",
+          "url": "https://meatinfo.ru/news/rss",
+          "enabled": true,
+          "notes": "Российские и зарубежные мясные рынки; включать при мясной цепочке компании. Семейство M16.ТЕХ, как Foodretail/Milknet."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.225383+00:00",
+        "http_status": 200,
+        "final_url": "https://meatinfo.ru/news",
+        "title": "Новости мясного рынка России на Meatinfo.ru",
+        "access_challenge_detected": false,
+        "visible_characters": 14303
+      }
     },
     {
       "id": "metaltorg_ru",
@@ -2016,13 +2278,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "металлы; металлопродукция; сырьё; предложение; цены",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:24.107016+00:00",
+        "http_status": 200,
+        "final_url": "https://www.metaltorg.ru/news/",
+        "title": "Новости рынка черных, цветных и драгоценных металлов, новости металлургии и металлургических предприятий",
+        "access_challenge_detected": false,
+        "visible_characters": 5933
+      }
     },
     {
       "id": "gob_pe",
@@ -2083,14 +2354,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Перу; внешняя торговля; фрукты и овощи; соглашения; торговые процедуры",
       "role_ids": [
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.612111+00:00",
+        "http_status": 200,
+        "final_url": "https://www.gob.pe/institucion/mincetur/noticias/",
+        "title": "Noticias - Ministerio de Comercio Exterior y Turismo - Plataforma del Estado Peruano",
+        "access_challenge_detected": false,
+        "visible_characters": 11048
+      }
     },
     {
       "id": "english_mofcom_gov_cn",
@@ -2151,14 +2431,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Китай; экспортный контроль; торговые меры; торговые соглашения; автомобили",
       "role_ids": [
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.384976+00:00",
+        "http_status": 200,
+        "final_url": "https://english.mofcom.gov.cn/News/",
+        "title": "MINISTRY OF COMMERCE, PEOPLE'S REPUBLIC OF CHINA",
+        "access_challenge_detected": false,
+        "visible_characters": 2931
+      }
     },
     {
       "id": "new_retail_ru",
@@ -2234,14 +2523,30 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "new-retail",
+          "url": "https://new-retail.ru/rss/index.php",
+          "enabled": true,
+          "notes": "Брать только датированные деловые события; авторские советы/рекламу отбирать отдельно."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.019878+00:00",
+        "http_status": 200,
+        "final_url": "https://new-retail.ru/novosti/retail/",
+        "title": "Важные новости рынка розничной торговли и e-Commerce 2026",
+        "access_challenge_detected": false,
+        "visible_characters": 9915
+      }
     },
     {
       "id": "ofac_treasury_gov",
@@ -2310,14 +2615,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "санкции; лицензии; ограничения платежей; контрагенты",
       "role_ids": [
         "treasurer",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.303490+00:00",
+        "http_status": 200,
+        "final_url": "https://ofac.treasury.gov/recent-actions",
+        "title": "Recent Actions | Office of Foreign Assets Control",
+        "access_challenge_detected": false,
+        "visible_characters": 4130
+      }
     },
     {
       "id": "ofsi_blog_gov_uk",
@@ -2378,13 +2692,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "финансовые санкции Великобритании; комплаенс; нефтяные ограничения",
       "role_ids": [
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.650496+00:00",
+        "http_status": 200,
+        "final_url": "https://ofsi.blog.gov.uk/",
+        "title": "Office of Financial Sanctions Implementation – News and updates from the Office of Financial Sanctions Implementation GOV.UK",
+        "access_challenge_detected": false,
+        "visible_characters": 6606
+      }
     },
     {
       "id": "retail_ru",
@@ -2478,7 +2801,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -2486,7 +2809,16 @@
         "ceo",
         "commercial_director",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.766609+00:00",
+        "http_status": 200,
+        "final_url": "https://www.retail.ru/news/",
+        "title": "Новости ритейла, тенденции розничной торговли",
+        "access_challenge_detected": false,
+        "visible_characters": 12929
+      }
     },
     {
       "id": "rs_ge",
@@ -2548,14 +2880,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Грузия; таможня; налоги; акцизы; сборы; торговые процедуры",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.505996+00:00",
+        "http_status": 200,
+        "final_url": "https://www.rs.ge/NewsArchive-en",
+        "title": "www.rs.ge - Media News",
+        "access_challenge_detected": false,
+        "visible_characters": 1039
+      }
     },
     {
       "id": "georoad_gov_ge",
@@ -2625,13 +2966,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Грузия; ограничения движения; прицепы; дороги; погода; инфраструктура",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.874057+00:00",
+        "http_status": 200,
+        "final_url": "https://georoad.gov.ge/en/restriction",
+        "title": "SSA Roads Department of Georgia",
+        "access_challenge_detected": false,
+        "visible_characters": 1900
+      }
     },
     {
       "id": "rupec_ru",
@@ -2713,7 +3063,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -2721,7 +3071,16 @@
         "ceo",
         "commercial_director",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.208359+00:00",
+        "http_status": 200,
+        "final_url": "https://rupec.ru/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 3463
+      }
     },
     {
       "id": "ruscable_ru",
@@ -2782,13 +3141,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "кабель; электротехника; материалы; поставщики; контракты",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.755943+00:00",
+        "http_status": 200,
+        "final_url": "https://www.ruscable.ru/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 22879
+      }
     },
     {
       "id": "sbercib_ru",
@@ -2848,14 +3216,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "валютный рынок; сырьевые рынки; процентные ставки; облигации",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.892998+00:00",
+        "http_status": 200,
+        "final_url": "https://sbercib.ru/publications/news",
+        "title": "О финансах для бизнеса — статьи, прогнозы, новости, аналитика SberCIB",
+        "access_challenge_detected": false,
+        "visible_characters": 7003
+      }
     },
     {
       "id": "sfera_fm",
@@ -2939,7 +3316,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -2947,7 +3324,16 @@
         "commercial_director",
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:27.778548+00:00",
+        "http_status": 200,
+        "final_url": "https://sfera.fm/news/",
+        "title": "Новости сельского хозяйства и пищевой промышленности | Sfera.fm",
+        "access_challenge_detected": false,
+        "visible_characters": 5091
+      }
     },
     {
       "id": "sostav_ru",
@@ -3016,12 +3402,28 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "sostav",
+          "url": "https://www.sostav.ru/rss",
+          "enabled": true,
+          "notes": "Свежий маркетинговый поток, но рекламные кейсы/инструменты не равны внешнему деловому событию для каждой компании."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:25.713875+00:00",
+        "http_status": 200,
+        "final_url": "https://www.sostav.ru/",
+        "title": "Sostav.ru - новости рекламы и маркетинга",
+        "access_challenge_detected": false,
+        "visible_characters": 8665
+      }
     },
     {
       "id": "splash247_com",
@@ -3082,13 +3484,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "морская логистика; порты; фрахт; контейнеры; топливо",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.792832+00:00",
+        "http_status": 403,
+        "final_url": "https://splash247.com/category/sector/ports-and-logistics/",
+        "title": "Just a moment...",
+        "access_challenge_detected": true,
+        "visible_characters": 58
+      }
     },
     {
       "id": "subrei_gob_cl",
@@ -3156,14 +3567,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Чили; торговые соглашения; экспорт; тарифы; доступ к рынкам",
       "role_ids": [
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:28.363158+00:00",
+        "http_status": 200,
+        "final_url": "https://www.subrei.gob.cl/sala-de-prensa/noticias",
+        "title": "Noticias",
+        "access_challenge_detected": false,
+        "visible_characters": 5645
+      }
     },
     {
       "id": "superjob_ru",
@@ -3230,12 +3650,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:26.866115+00:00",
+        "http_status": 200,
+        "final_url": "https://www.superjob.ru/research/",
+        "title": "Новости Исследовательского центра рекрутингового портала Superjob.ru. Исследовательский Центр",
+        "access_challenge_detected": false,
+        "visible_characters": 7100
+      }
     },
     {
       "id": "swift_com",
@@ -3294,13 +3723,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "международные платежи; ISO 20022; платежная инфраструктура",
       "role_ids": [
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:27.348854+00:00",
+        "http_status": 403,
+        "final_url": "https://www.swift.com/insights/news",
+        "title": "SWIFT site off-line",
+        "access_challenge_detected": false,
+        "visible_characters": 1006
+      }
     },
     {
       "id": "thehrd_ru",
@@ -3358,12 +3796,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.917587+00:00",
+        "http_status": 200,
+        "final_url": "https://thehrd.ru/",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 23840
+      }
     },
     {
       "id": "middlecorridor_com",
@@ -3431,14 +3878,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Каспий; мультимодальная логистика; Азербайджан; Китай; транспортные коридоры",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:28.283615+00:00",
+        "http_status": 200,
+        "final_url": "https://middlecorridor.com/en/press-center/news",
+        "title": "News",
+        "access_challenge_detected": false,
+        "visible_characters": 2217
+      }
     },
     {
       "id": "tks_ru",
@@ -3533,7 +3989,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "таможенные платежи; ВЭД; таможенная стоимость; импорт",
@@ -3542,7 +3998,29 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "tks-news",
+          "url": "https://www.tks.ru/nearby.rss",
+          "enabled": true,
+          "notes": "Официально объявленный RSS TKS. gofeed читает публикации несмотря на неподписанный XML namespace media:rating; неиспользуемый атрибут не влияет на заголовок/URL/дату. Устаревший law.rss исключён."
+        },
+        {
+          "id": "tks-logistics",
+          "url": "https://www.tks.ru/logistics.rss",
+          "enabled": true,
+          "notes": "Официально объявленный RSS TKS. gofeed читает публикации несмотря на неподписанный XML namespace media:rating; неиспользуемый атрибут не влияет на заголовок/URL/дату. Устаревший law.rss исключён."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:27.961729+00:00",
+        "http_status": 200,
+        "final_url": "https://www.tks.ru/news/nearby/",
+        "title": "Новости таможни",
+        "access_challenge_detected": false,
+        "visible_characters": 9477
+      }
     },
     {
       "id": "toldst_dk",
@@ -3603,14 +4081,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Дания; таможня; транзит; пошлины; таможенные системы",
       "role_ids": [
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:28.668287+00:00",
+        "http_status": 200,
+        "final_url": "https://toldst.dk/nyheder/nyt-om-told",
+        "title": "Nyt om told til virksomheder | Toldnyheder",
+        "access_challenge_detected": false,
+        "visible_characters": 1043
+      }
     },
     {
       "id": "trans_info",
@@ -3677,13 +4164,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "автоперевозки; Европа; дорожные ограничения; топливо; экспедирование",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:28.454839+00:00",
+        "http_status": 200,
+        "final_url": "https://trans.info/en",
+        "title": "Website for transport and logistics | trans.info",
+        "access_challenge_detected": false,
+        "visible_characters": 10156
+      }
     },
     {
       "id": "unctad_org",
@@ -3743,14 +4239,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "мировая торговля; цепочки поставок; морская торговля; рыночный доступ",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.425309+00:00",
+        "http_status": 200,
+        "final_url": "https://unctad.org/unctad-news",
+        "title": "News",
+        "access_challenge_detected": false,
+        "visible_characters": 7115
+      }
     },
     {
       "id": "unece_org",
@@ -3811,14 +4316,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "TIR; CMR; транспортные коридоры; опасные грузы; скоропортящиеся грузы",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:27.974639+00:00",
+        "http_status": 403,
+        "final_url": "https://unece.org/media/Transport/news/recent",
+        "title": "Attention Required! | Cloudflare",
+        "access_challenge_detected": false,
+        "visible_characters": 753
+      }
     },
     {
       "id": "vid_gov_lv",
@@ -3879,14 +4393,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Латвия; таможня; торговые ограничения; склады; акцизы",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.375579+00:00",
+        "http_status": 0,
+        "final_url": "https://www.vid.gov.lv/lv/jaunumi",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "abreview_ru",
@@ -3957,13 +4480,29 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "abreview-news",
+          "url": "https://abreview.ru/rss/",
+          "enabled": true,
+          "notes": "50 записей/16 за 7 дней. Встречаются персоны, дни рождения и обзор чужой прессы; фильтровать и дедуплицировать. Footer требует ссылку."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:28.996473+00:00",
+        "http_status": 200,
+        "final_url": "https://abreview.ru/ab/news/",
+        "title": "Новости | АвтоБизнесРевю",
+        "access_challenge_detected": false,
+        "visible_characters": 2783
+      }
     },
     {
       "id": "a_kt_ru",
@@ -4092,13 +4631,29 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "auto-components",
+          "url": "https://a-kt.ru/rss/news.xml",
+          "enabled": true,
+          "notes": "Новости запчастей свежие, 4 записи за 7 дней; news/all дублируются. article.xml от 30.09 — справочный/медленный поток."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.000520+00:00",
+        "http_status": 200,
+        "final_url": "https://a-kt.ru/",
+        "title": "Журнал Автокомпоненты | Новости, обзоры, аналитика, события",
+        "access_challenge_detected": false,
+        "visible_characters": 3741
+      }
     },
     {
       "id": "autostat_ru",
@@ -4187,7 +4742,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -4197,7 +4752,23 @@
         "cfo",
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "autostat-news",
+          "url": "https://www.autostat.ru/news/rss/3/",
+          "enabled": false,
+          "notes": "RSS отвечает, но robots.txt запрещает автоматический сбор этого адреса. Оставлен справочным, не включается в сборщик."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.420112+00:00",
+        "http_status": 200,
+        "final_url": "https://www.autostat.ru/news/",
+        "title": "Автоновости: новости авторынка, автобизнеса | АВТОСТАТ",
+        "access_challenge_detected": false,
+        "visible_characters": 9523
+      }
     },
     {
       "id": "avtostat_info_ru",
@@ -4285,12 +4856,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:30.126388+00:00",
+        "http_status": 200,
+        "final_url": "https://avtostat-info.ru/News/",
+        "title": "Новости автомобильного рынка — Автостат Инфо",
+        "access_challenge_detected": false,
+        "visible_characters": 458214
+      }
     },
     {
       "id": "agroinvestor_ru",
@@ -4402,7 +4982,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -4410,7 +4990,23 @@
         "commercial_director",
         "cfo",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "agroinvestor-news",
+          "url": "https://www.agroinvestor.ru/feed/public-agronews.xml",
+          "enabled": true,
+          "notes": "public-agronews свежий; статьи журнала 02.10 и агротехники 18.09 не обеспечивают оперативную ленту."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:28.903871+00:00",
+        "http_status": 200,
+        "final_url": "https://www.agroinvestor.ru/markets/",
+        "title": "Рынки – Агроинвестор",
+        "access_challenge_detected": false,
+        "visible_characters": 5482
+      }
     },
     {
       "id": "aebrus_ru",
@@ -4498,13 +5094,22 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.396677+00:00",
+        "http_status": 200,
+        "final_url": "https://aebrus.ru/ru/media/press-releases/",
+        "title": "Пресс-релизы - AEB",
+        "access_challenge_detected": false,
+        "visible_characters": 4987
+      }
     },
     {
       "id": "akit_ru",
@@ -4562,12 +5167,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.428830+00:00",
+        "http_status": 200,
+        "final_url": "https://akit.ru/news",
+        "title": "Новости - АКИТ",
+        "access_challenge_detected": false,
+        "visible_characters": 2495
+      }
     },
     {
       "id": "acort_ru",
@@ -4654,13 +5268,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "ceo",
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.655159+00:00",
+        "http_status": 200,
+        "final_url": "https://www.acort.ru/media-tsentr/",
+        "title": "Ассоциация Компаний Омниканальной Розничной Торговли",
+        "access_challenge_detected": false,
+        "visible_characters": 3428
+      }
     },
     {
       "id": "acra_ratings_ru",
@@ -4750,7 +5373,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -4758,7 +5381,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:30.647644+00:00",
+        "http_status": 200,
+        "final_url": "https://www.acra-ratings.ru/research/",
+        "title": "АКРА - Исследования и аналитика",
+        "access_challenge_detected": false,
+        "visible_characters": 11218
+      }
     },
     {
       "id": "alta_ru",
@@ -4843,7 +5475,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "ВЭД; пошлины; валютное регулирование; электронные документы",
@@ -4853,7 +5485,16 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:29.799277+00:00",
+        "http_status": 200,
+        "final_url": "https://www.alta.ru/news/",
+        "title": "Горячие новости | Альта-Софт",
+        "access_challenge_detected": false,
+        "visible_characters": 9656
+      }
     },
     {
       "id": "alfabank_ru",
@@ -4920,7 +5561,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -4929,7 +5570,16 @@
         "commercial_director",
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:30.291592+00:00",
+        "http_status": 0,
+        "final_url": "https://alfabank.ru/alfa-investor/category/t/analytics/",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "angi_ru",
@@ -4992,7 +5642,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "топливо; нефтепродукты; энергия; поставки; санкции",
@@ -5000,7 +5650,16 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:30.218467+00:00",
+        "http_status": 200,
+        "final_url": "https://www.angi.ru/",
+        "title": "Все новости / Агентство нефтегазовой информации",
+        "access_challenge_detected": false,
+        "visible_characters": 11080
+      }
     },
     {
       "id": "antaltalent_ru",
@@ -5075,12 +5734,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:31.545049+00:00",
+        "http_status": 200,
+        "final_url": "https://antaltalent.ru/news/",
+        "title": "Новости - Антал Таланты",
+        "access_challenge_detected": false,
+        "visible_characters": 34433
+      }
     },
     {
       "id": "ascond_ru",
@@ -5158,13 +5826,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "кондитерские изделия; маркировка; производство; сырьё; отраслевое регулирование",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:30.062556+00:00",
+        "http_status": 200,
+        "final_url": "https://ascond.ru/sobytiya/",
+        "title": "События",
+        "access_challenge_detected": false,
+        "visible_characters": 2360
+      }
     },
     {
       "id": "asmap_ru",
@@ -5241,14 +5918,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "международные автоперевозки; разрешения; МДП; погранпереходы",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:30.304409+00:00",
+        "http_status": 200,
+        "final_url": "https://www.asmap.ru/novosti/novosti/",
+        "title": "Ассоциация международных автомобильных перевозчиков",
+        "access_challenge_detected": false,
+        "visible_characters": 3277
+      }
     },
     {
       "id": "asninfo_ru",
@@ -5330,13 +6016,29 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "asninfo",
+          "url": "https://asninfo.ru/rss.xml",
+          "enabled": true,
+          "notes": "1000 записей, 18 будущих (до 26.10 17:20 MSK) при времени проверки 25.10 UTC; последняя небудущая 23.10. Требуется контроль дат."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.489407+00:00",
+        "http_status": 200,
+        "final_url": "https://asninfo.ru/",
+        "title": "«АСН-инфо» - Новости строительства Санкт-Петербурга, статьи и анализ рынка недвижимости",
+        "access_challenge_detected": false,
+        "visible_characters": 11078
+      }
     },
     {
       "id": "asfact_ru",
@@ -5411,14 +6113,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "факторинг; дебиторская задолженность; оборотный капитал; финансирование поставок",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.492176+00:00",
+        "http_status": 200,
+        "final_url": "https://asfact.ru/news/",
+        "title": "Новости | Ассоциация Факторинговых Компаний",
+        "access_challenge_detected": false,
+        "visible_characters": 4570
+      }
     },
     {
       "id": "audit_it_ru",
@@ -5480,14 +6191,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "бухучет; налоги; аудит; трудовое право",
       "role_ids": [
         "cfo",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:31.226912+00:00",
+        "http_status": 200,
+        "final_url": "https://www.audit-it.ru/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 9005
+      }
     },
     {
       "id": "b1_ru",
@@ -5547,13 +6267,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "налоги; ТЦО; взносы; международное налогообложение",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.506094+00:00",
+        "http_status": 504,
+        "final_url": "https://www.b1.ru/insights/tax-messenger/",
+        "title": "504 Gateway Time-out",
+        "access_challenge_detected": false,
+        "visible_characters": 54
+      }
     },
     {
       "id": "baikalsr_ru",
@@ -5616,13 +6345,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "сроки доставки; терминалы; тарифы; ЭПД; сборные грузы",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:31.312624+00:00",
+        "http_status": 200,
+        "final_url": "https://www.baikalsr.ru/company/news/",
+        "title": "— Новости транспортной компании «Байкал Сервис» - «Байкал Сервис»",
+        "access_challenge_detected": false,
+        "visible_characters": 10063
+      }
     },
     {
       "id": "bis_org",
@@ -5681,13 +6419,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "платежная инфраструктура; банковское регулирование; трансграничные расчеты",
       "role_ids": [
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.714362+00:00",
+        "http_status": 200,
+        "final_url": "https://www.bis.org/media/news",
+        "title": "Media releases | Bank for International Settlements",
+        "access_challenge_detected": false,
+        "visible_characters": 11755
+      }
     },
     {
       "id": "cbr_ru",
@@ -5778,7 +6525,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -5790,7 +6537,29 @@
         "treasurer",
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "cbr-events",
+          "url": "https://www.cbr.ru/rss/eventrss",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        },
+        {
+          "id": "cbr-press",
+          "url": "https://www.cbr.ru/rss/RssPress",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:31.196805+00:00",
+        "http_status": 200,
+        "final_url": "https://www.cbr.ru/news/",
+        "title": "Новости | Банк России",
+        "access_challenge_detected": false,
+        "visible_characters": 1502
+      }
     },
     {
       "id": "banki_ru",
@@ -5850,14 +6619,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "банки; ставки; кредитование; платежи",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:31.980275+00:00",
+        "http_status": 200,
+        "final_url": "https://www.banki.ru/news/lenta/",
+        "title": "Лента новостей — новости России и мира. Финансовый взгляд. | Банки.ру",
+        "access_challenge_detected": false,
+        "visible_characters": 17720
+      }
     },
     {
       "id": "bankinform_ru",
@@ -5917,14 +6695,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "банки; платежи; кредитование; ставки",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.338779+00:00",
+        "http_status": 200,
+        "final_url": "https://bankinform.ru/news",
+        "title": "Финансовые и банковские новости , аналитика, интервью, фоторепортажи | БанкИнформСервис",
+        "access_challenge_detected": false,
+        "visible_characters": 6783
+      }
     },
     {
       "id": "buh_ru",
@@ -5989,14 +6776,30 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "бухучет; налоги; ЭДО; отчетность",
       "role_ids": [
         "cfo",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "buh-news",
+          "url": "https://buh.ru/rss/?chanel=news",
+          "enabled": false,
+          "notes": "RSS отвечает, но robots.txt запрещает автоматический сбор этого адреса. Оставлен справочным, не включается в сборщик."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.115724+00:00",
+        "http_status": 200,
+        "final_url": "https://buh.ru/news/",
+        "title": "Новости по бухгалтерскому учету, налогообложению и автоматизации на 1С | БУХ.1С - сайт для современного бухгалтера",
+        "access_challenge_detected": false,
+        "visible_characters": 5158
+      }
     },
     {
       "id": "buhgalteria_ru",
@@ -6063,13 +6866,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "налоги; бухучет; взносы; инвентаризация",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.498545+00:00",
+        "http_status": 200,
+        "final_url": "https://www.buhgalteria.ru/news/",
+        "title": "Новости - самые свежие новости бухгалтерского и налогового учета",
+        "access_challenge_detected": false,
+        "visible_characters": 7343
+      }
     },
     {
       "id": "buhonline_ru",
@@ -6131,14 +6943,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "налоги; бухучет; отчетность; зарплата",
       "role_ids": [
         "cfo",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:31.980758+00:00",
+        "http_status": 403,
+        "final_url": "https://www.buhonline.ru/pub/news",
+        "title": "Контур | Доступ запрещен Доступ запрещен",
+        "access_challenge_detected": false,
+        "visible_characters": 434
+      }
     },
     {
       "id": "vedomosti_ru",
@@ -6218,7 +7039,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -6226,7 +7047,35 @@
         "ceo",
         "commercial_director",
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "vedomosti-business",
+          "url": "https://www.vedomosti.ru/rss/rubric/business.xml",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        },
+        {
+          "id": "vedomosti-economics",
+          "url": "https://www.vedomosti.ru/rss/rubric/economics.xml",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        },
+        {
+          "id": "vedomosti-finance",
+          "url": "https://www.vedomosti.ru/rss/rubric/finance.xml",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.991724+00:00",
+        "http_status": 200,
+        "final_url": "https://www.vedomosti.ru/economics",
+        "title": "Новости экономики — актуальные экономические новости России и мира | Ведомости",
+        "access_challenge_detected": false,
+        "visible_characters": 11848
+      }
     },
     {
       "id": "vcot_info",
@@ -6301,14 +7150,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:32.820772+00:00",
+        "http_status": 200,
+        "final_url": "https://vcot.info/news",
+        "title": "Новости ВНИИ труда",
+        "access_challenge_detected": false,
+        "visible_characters": 119627
+      }
     },
     {
       "id": "wciom_ru",
@@ -6366,12 +7224,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:33.493046+00:00",
+        "http_status": 200,
+        "final_url": "https://wciom.ru/analytical-reviews",
+        "title": "ВЦИОМ. Новости: Аналитические обзоры",
+        "access_challenge_detected": false,
+        "visible_characters": 9473
+      }
     },
     {
       "id": "garant_ru",
@@ -6446,7 +7313,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -6454,7 +7321,23 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "garant-news",
+          "url": "https://www.garant.ru/rss/news/",
+          "enabled": true,
+          "notes": "Свежие 10 новостей о налогах/законах. Публикация проекта не означает вступление нормы."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:33.142167+00:00",
+        "http_status": 200,
+        "final_url": "https://www.garant.ru/news/",
+        "title": "Новости о последних законодательных актах и законопроектах, работе органов государственной власти и событиях политической и экономической жизни страны | ГАРАНТ.РУ",
+        "access_challenge_detected": false,
+        "visible_characters": 16688
+      }
     },
     {
       "id": "getsiz_ru",
@@ -6538,12 +7421,21 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:33.510431+00:00",
+        "http_status": 200,
+        "final_url": "https://getsiz.ru/",
+        "title": "Гетсиз.ру - СИЗ, средства индивидуальной защиты",
+        "access_challenge_detected": false,
+        "visible_characters": 16345
+      }
     },
     {
       "id": "customs_gov_az",
@@ -6604,14 +7496,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "Азербайджан; таможня; граница; декларирование; транзит",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:33.499726+00:00",
+        "http_status": 0,
+        "final_url": "https://customs.gov.az/en/faydali/xeberler",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "deloros_ru",
@@ -6669,12 +7570,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.124938+00:00",
+        "http_status": 200,
+        "final_url": "https://deloros.ru/press-centr/novosti/",
+        "title": "ДР: Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 3623
+      }
     },
     {
       "id": "dellin_ru",
@@ -6735,13 +7645,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "сроки доставки; терминалы; тарифы; топливный сбор; ЭПД",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:33.482315+00:00",
+        "http_status": 401,
+        "final_url": "https://www.dellin.ru/news/",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "taxation_customs_ec_europa_eu",
@@ -6803,13 +7722,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "ЕС; таможня; НДС; CBAM; пошлины; контрафакт",
       "role_ids": [
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.181563+00:00",
+        "http_status": 200,
+        "final_url": "https://taxation-customs.ec.europa.eu/news_en",
+        "title": "News - Taxation and Customs Union - European Commission",
+        "access_challenge_detected": false,
+        "visible_characters": 7398
+      }
     },
     {
       "id": "ecb_europa_eu",
@@ -6868,13 +7796,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "евро; процентные ставки; денежная политика",
       "role_ids": [
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.560993+00:00",
+        "http_status": 200,
+        "final_url": "https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html",
+        "title": "Monetary policy decisions",
+        "access_challenge_detected": false,
+        "visible_characters": 13066
+      }
     },
     {
       "id": "eec_eaeunion_org",
@@ -6943,7 +7880,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "ЕАЭС; пошлины; торговые ограничения; таможня",
@@ -6954,7 +7891,16 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.794547+00:00",
+        "http_status": 200,
+        "final_url": "https://eec.eaeunion.org/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 4360
+      }
     },
     {
       "id": "portnews_ru",
@@ -7054,7 +8000,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "explicit_commercial_use_restriction_observed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -7062,7 +8008,16 @@
         "ceo",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:35.105091+00:00",
+        "http_status": 200,
+        "final_url": "https://portnews.ru/",
+        "title": "ПортНьюс - Информационно-аналитическое агентство",
+        "access_challenge_detected": false,
+        "visible_characters": 7037
+      }
     },
     {
       "id": "ikar_ru",
@@ -7143,12 +8098,21 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:36.872139+00:00",
+        "http_status": 200,
+        "final_url": "https://www.ikar.ru/1/press/",
+        "title": "ИКАР в СМИ | IKAR.ru",
+        "access_challenge_detected": false,
+        "visible_characters": 15292
+      }
     },
     {
       "id": "interfax_ru",
@@ -7236,7 +8200,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "explicit_commercial_use_restriction_observed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -7249,7 +8213,23 @@
         "treasurer",
         "procurement_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "interfax",
+          "url": "https://www.interfax.ru/rss.asp",
+          "enabled": false,
+          "notes": "Публичная лента требует отдельного основания для коммерческого повторного использования."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:33.889135+00:00",
+        "http_status": 200,
+        "final_url": "https://www.interfax.ru/business/",
+        "title": "Новости Экономики",
+        "access_challenge_detected": false,
+        "visible_characters": 8898
+      }
     },
     {
       "id": "i_ias_ru",
@@ -7314,13 +8294,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "налоги; взносы; учет; законодательство",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.918199+00:00",
+        "http_status": 200,
+        "final_url": "https://i-ias.ru/press/",
+        "title": "Пресс-центр Информаудитсервис",
+        "access_challenge_detected": false,
+        "visible_characters": 26769
+      }
     },
     {
       "id": "ipbr_org",
@@ -7391,13 +8380,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "бухучет; ФСБУ; налоги; косвенные налоги",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:35.185664+00:00",
+        "http_status": 200,
+        "final_url": "https://www.ipbr.org/about/news/",
+        "title": "Новости | ИПБ России",
+        "access_challenge_detected": false,
+        "visible_characters": 8085
+      }
     },
     {
       "id": "kadrovik_praktik_ru",
@@ -7474,12 +8472,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.800681+00:00",
+        "http_status": 200,
+        "final_url": "https://www.kadrovik-praktik.ru/news/",
+        "title": "Новости кадрового делопроизводства на сайте \"Кадровик-практик\"\t\t\t\t\t\t| Новости по кадрам № 183146\t       Пример HTML-страницы",
+        "access_challenge_detected": false,
+        "visible_characters": 11463
+      }
     },
     {
       "id": "roskazna_gov_ru",
@@ -7539,7 +8546,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "казначейское сопровождение; госконтракты; контроль; бюджетные платежи",
@@ -7547,7 +8554,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:34.614425+00:00",
+        "http_status": 0,
+        "final_url": "https://roskazna.gov.ru/press",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "klerk_ru",
@@ -7618,14 +8634,30 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "бухучет; налоги; взносы; проверки",
       "role_ids": [
         "cfo",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "klerk",
+          "url": "https://www.klerk.ru/export/news.rss",
+          "enabled": true,
+          "notes": "Свежие 40 записей, но встречаются криминал/личные финансы; нужен налоговый/трудовой фильтр и первичные основания."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:35.693287+00:00",
+        "http_status": 200,
+        "final_url": "https://www.klerk.ru/buh/news/",
+        "title": "Бухгалтерские новости",
+        "access_challenge_detected": false,
+        "visible_characters": 9502
+      }
     },
     {
       "id": "kommersant_ru",
@@ -7692,7 +8724,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -7702,7 +8734,35 @@
         "hr_director",
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "kommersant-business",
+          "url": "https://www.kommersant.ru/RSS/section-business.xml",
+          "enabled": false,
+          "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком."
+        },
+        {
+          "id": "kommersant-economics",
+          "url": "https://www.kommersant.ru/RSS/section-economics.xml",
+          "enabled": false,
+          "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком."
+        },
+        {
+          "id": "kommersant-finance",
+          "url": "https://www.kommersant.ru/RSS/section-finance.xml",
+          "enabled": false,
+          "notes": "Ошибка получения robots.txt; старый адрес не подтверждён сборщиком."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.630752+00:00",
+        "http_status": 0,
+        "final_url": "https://www.kommersant.ru/rubric/3",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "consultant_ru",
@@ -7769,7 +8829,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -7777,7 +8837,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:35.637485+00:00",
+        "http_status": 200,
+        "final_url": "https://www.consultant.ru/legalnews/",
+        "title": "Новости \\ КонсультантПлюс",
+        "access_challenge_detected": false,
+        "visible_characters": 4164
+      }
     },
     {
       "id": "lesprominform_ru",
@@ -7855,13 +8924,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "пиломатериалы; древесные плиты; упаковка; лесопромышленность; стройматериалы",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:36.302032+00:00",
+        "http_status": 200,
+        "final_url": "https://lesprominform.ru/news.html",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 20536
+      }
     },
     {
       "id": "mzhsr_ru",
@@ -7921,13 +8999,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "масла и жиры; масличные; переработка; торговое регулирование",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:35.869322+00:00",
+        "http_status": 200,
+        "final_url": "https://mzhsr.ru/news/",
+        "title": "Новости | Масложировой Союз России",
+        "access_challenge_detected": false,
+        "visible_characters": 4087
+      }
     },
     {
       "id": "metalinfo_ru",
@@ -8002,14 +9089,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:35.743438+00:00",
+        "http_status": 200,
+        "final_url": "https://www.metalinfo.ru/",
+        "title": "Специализированный журнал «Металлоснабжение и сбыт»: Новости металлургии, Аналитика, Справочник «Металлоторговля», Цены на металлы, Доска объявлений по металлам. - Металлоснабжение и сбыт",
+        "access_challenge_detected": false,
+        "visible_characters": 15761
+      }
     },
     {
       "id": "mintrans_gov_ru",
@@ -8078,7 +9174,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "грузоперевозки; ЭПД; транспортные документы; регулирование",
@@ -8086,7 +9182,16 @@
         "chief_accountant",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:36.414500+00:00",
+        "http_status": 200,
+        "final_url": "https://www.mintrans.gov.ru/press-center/news",
+        "title": "Новости | Министерство транспорта Российской Федерации",
+        "access_challenge_detected": false,
+        "visible_characters": 6190
+      }
     },
     {
       "id": "mintrud_gov_ru",
@@ -8186,7 +9291,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -8194,7 +9299,29 @@
         "hr_director",
         "cfo",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "mintrud-news",
+          "url": "https://mintrud.gov.ru/news/rss/official",
+          "enabled": true,
+          "notes": "Свежие 9 за 7 дней, но социальные выплаты/конкурсы не обязательно меняют работу работодателя. Тематический фильтр обязателен."
+        },
+        {
+          "id": "mintrud-docs",
+          "url": "https://mintrud.gov.ru/document/rss",
+          "enabled": true,
+          "notes": "Лента документов, не только новости. Отраслевые соглашения применяются не ко всем компаниям; различать публикацию, дату акта и вступление."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.985202+00:00",
+        "http_status": 200,
+        "final_url": "https://mintrud.gov.ru/news/news/list",
+        "title": "Картина дня | Минтруд России",
+        "access_challenge_detected": false,
+        "visible_characters": 8620
+      }
     },
     {
       "id": "minfin_gov_ru",
@@ -8261,7 +9388,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -8270,7 +9397,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:36.134091+00:00",
+        "http_status": 200,
+        "final_url": "https://minfin.gov.ru/ru/press-center/",
+        "title": "Минфин России :: Пресс-центр",
+        "access_challenge_detected": false,
+        "visible_characters": 9925
+      }
     },
     {
       "id": "morvesti_ru",
@@ -8347,13 +9483,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "морские перевозки; порты; речной транспорт; бункерное топливо",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.139560+00:00",
+        "http_status": 200,
+        "final_url": "https://morvesti.ru/",
+        "title": "Главные новости - Морские вести России",
+        "access_challenge_detected": false,
+        "visible_characters": 11113
+      }
     },
     {
       "id": "moex_com",
@@ -8417,14 +9562,30 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "денежный рынок; валюта; облигации; правила торгов",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "moex",
+          "url": "https://www.moex.com/export/news.aspx?cat=100",
+          "enabled": false,
+          "notes": "Нестабильный XML/кодировка текущего endpoint; не обходить ошибку подменой данных."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:36.576717+00:00",
+        "http_status": 200,
+        "final_url": "https://www.moex.com/ru/news/",
+        "title": "Новости и пресс-релизы Московской биржи — Московская Биржа | Пресс-центр",
+        "access_challenge_detected": false,
+        "visible_characters": 4724
+      }
     },
     {
       "id": "ilo_org",
@@ -8482,12 +9643,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.441013+00:00",
+        "http_status": 200,
+        "final_url": "https://www.ilo.org/resource/news",
+        "title": "Newsroom | International Labour Organization",
+        "access_challenge_detected": false,
+        "visible_characters": 3548
+      }
     },
     {
       "id": "nafi_ru",
@@ -8549,12 +9719,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:36.778534+00:00",
+        "http_status": 200,
+        "final_url": "https://nafi.ru/analytics/",
+        "title": "Результаты опросов населения, индексы и рейтинги, спецпроекты - аналитические исследования НАФИ",
+        "access_challenge_detected": false,
+        "visible_characters": 8666
+      }
     },
     {
       "id": "nark_ru",
@@ -8629,12 +9808,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.371687+00:00",
+        "http_status": 200,
+        "final_url": "https://nark.ru/news/news_nark/",
+        "title": "Новости Новости НАРК",
+        "access_challenge_detected": false,
+        "visible_characters": 11274
+      }
     },
     {
       "id": "oilcapital_ru",
@@ -8687,14 +9875,23 @@
       "technical_checks": [],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.386880+00:00",
+        "http_status": 200,
+        "final_url": "https://oilcapital.ru/news",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "hse_ru",
@@ -8752,12 +9949,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.806567+00:00",
+        "http_status": 200,
+        "final_url": "https://www.hse.ru/news/",
+        "title": "Новости — Национальный исследовательский университет «Высшая школа экономики»",
+        "access_challenge_detected": false,
+        "visible_characters": 13346
+      }
     },
     {
       "id": "nopriz_ru",
@@ -8840,12 +10046,28 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "ceo"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "nopriz",
+          "url": "https://www.nopriz.ru/news/?rss=y",
+          "enabled": true,
+          "notes": "Свежие 12 за 7 дней, но среди первых поздравление с днём рождения; отдельный фильтр церемониальных сообщений."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:38.213218+00:00",
+        "http_status": 200,
+        "final_url": "https://www.nopriz.ru/news/",
+        "title": "Новости - Информационный портал НОПРИЗ | Информационный портал Национального объединения изыскателей и проектировщиков",
+        "access_challenge_detected": false,
+        "visible_characters": 10236
+      }
     },
     {
       "id": "nostroy_ru",
@@ -8928,7 +10150,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -8936,7 +10158,16 @@
         "ceo",
         "cfo",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:38.110799+00:00",
+        "http_status": 200,
+        "final_url": "https://nostroy.ru/company/news/",
+        "title": "Федеральные новости",
+        "access_challenge_detected": false,
+        "visible_characters": 22549
+      }
     },
     {
       "id": "oborot_ru",
@@ -9009,12 +10240,28 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "oborot",
+          "url": "https://oborot.ru/feed/",
+          "enabled": false,
+          "notes": "В первой проверке валидный RSS, в повторных проходах сборщика endpoint отдавал нераспознаваемую ленту. На паузе до устойчивого ответа; ранее полученные публикации сохранены."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.964964+00:00",
+        "http_status": 200,
+        "final_url": "https://oborot.ru/news/",
+        "title": "Все новости | Oborot.ru",
+        "access_challenge_detected": false,
+        "visible_characters": 7773
+      }
     },
     {
       "id": "opora_ru",
@@ -9072,12 +10319,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:37.957136+00:00",
+        "http_status": 200,
+        "final_url": "https://opora.ru/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 15879
+      }
     },
     {
       "id": "spimex_com",
@@ -9139,14 +10395,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "нефтепродукты; товарные рынки; биржевые правила; ценообразование",
       "role_ids": [
         "cfo",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:38.668567+00:00",
+        "http_status": 200,
+        "final_url": "https://spimex.com/press_centre/news/",
+        "title": "Пресс-центр Биржи, Новости, Публикации",
+        "access_challenge_detected": false,
+        "visible_characters": 46430
+      }
     },
     {
       "id": "government_ru",
@@ -9213,7 +10478,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -9224,7 +10489,23 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "government",
+          "url": "http://government.ru/all/rss/",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.830100+00:00",
+        "http_status": 0,
+        "final_url": "https://government.ru/news/",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "pravovest_audit_ru",
@@ -9301,13 +10582,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "налоги; бухучет; налоговые проверки; СПОТ",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:38.779507+00:00",
+        "http_status": 200,
+        "final_url": "https://pravovest-audit.ru/nashi-statii-nalogi-i-buhuchet/novosti/",
+        "title": "Новости от экспертов Правовест Аудит",
+        "access_challenge_detected": false,
+        "visible_characters": 7675
+      }
     },
     {
       "id": "rabota_ru",
@@ -9365,12 +10655,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.217251+00:00",
+        "http_status": 200,
+        "final_url": "https://press.rabota.ru/",
+        "title": "Пресс-служба сервиса Работа.ру",
+        "access_challenge_detected": false,
+        "visible_characters": 70402
+      }
     },
     {
       "id": "rbc_ru",
@@ -9472,7 +10771,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -9483,7 +10782,23 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "rbc",
+          "url": "https://rssexport.rbc.ru/rbcnews/news/30/full.rss",
+          "enabled": true,
+          "notes": "Существующий публичный RSS; ссылка на оригинал сохраняется."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.042180+00:00",
+        "http_status": 200,
+        "final_url": "https://www.rbc.ru/rubric/economics",
+        "title": "Новости экономики в России и в мире сегодня на РБК",
+        "access_challenge_detected": false,
+        "visible_characters": 5691
+      }
     },
     {
       "id": "rzd_partner_ru",
@@ -9550,7 +10865,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "explicit_commercial_use_restriction_observed",
       "free_scope": "public_items_only",
       "selection_subject": "железнодорожные перевозки; мультимодальная логистика; транспортные тарифы; инфраструктура",
@@ -9558,7 +10873,16 @@
         "procurement_head",
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.027821+00:00",
+        "http_status": 200,
+        "final_url": "https://www.rzd-partner.ru/logistics/news/",
+        "title": "Новости складской логистики и транспортных грузоперевозок",
+        "access_challenge_detected": false,
+        "visible_characters": 9751
+      }
     },
     {
       "id": "asroad_org",
@@ -9652,12 +10976,28 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "active_rss",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "road-news",
+          "url": "https://asroad.org/news/feed/",
+          "enabled": true,
+          "notes": "Свежие 6 за 7 дней; news/feed и общий feed дублируются. Релевантен дилерскому и автомобильному бизнесу."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.862131+00:00",
+        "http_status": 200,
+        "final_url": "https://asroad.org/news/",
+        "title": "Новости - Ассоциация «Российские автомобильные дилеры» (РОАД)",
+        "access_challenge_detected": false,
+        "visible_characters": 6252
+      }
     },
     {
       "id": "romir_ru",
@@ -9715,12 +11055,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.322897+00:00",
+        "http_status": 200,
+        "final_url": "https://romir.ru/feed/analytics",
+        "title": "Новости аналитики РОМИР",
+        "access_challenge_detected": false,
+        "visible_characters": 17855
+      }
     },
     {
       "id": "rosgranstroy_ru",
@@ -9779,14 +11128,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "пункты пропуска; пропускная способность; пограничная инфраструктура",
       "role_ids": [
         "logistics_head",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.594615+00:00",
+        "http_status": 200,
+        "final_url": "https://rosgranstroy.ru/press-center/news",
+        "title": "Новости Layer 1",
+        "access_challenge_detected": false,
+        "visible_characters": 2082
+      }
     },
     {
       "id": "rosmorport_ru",
@@ -9857,13 +11215,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "морские порты; навигация; портовые сборы; ледокольная проводка; инфраструктура",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.741274+00:00",
+        "http_status": 200,
+        "final_url": "https://www.rosmorport.ru/news/company/",
+        "title": "Новости предприятия",
+        "access_challenge_detected": false,
+        "visible_characters": 10625
+      }
     },
     {
       "id": "rosstat_gov_ru",
@@ -9930,7 +11297,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -9939,7 +11306,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.741626+00:00",
+        "http_status": 0,
+        "final_url": "https://www.rosstat.gov.ru/central-news",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "rostrud_gov_ru",
@@ -9997,12 +11373,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.555412+00:00",
+        "http_status": 200,
+        "final_url": "https://rostrud.gov.ru/press_center/novosti/",
+        "title": "Новости | Федеральная служба по труду и занятости",
+        "access_challenge_detected": false,
+        "visible_characters": 5202
+      }
     },
     {
       "id": "fedsfm_ru",
@@ -10062,7 +11447,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "115-ФЗ; блокировка средств; комплаенс; перечни",
@@ -10070,7 +11455,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:39.699137+00:00",
+        "http_status": 0,
+        "final_url": "https://fedsfm.ru/news",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 0
+      }
     },
     {
       "id": "rspp_ru",
@@ -10128,14 +11522,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo",
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.684119+00:00",
+        "http_status": 200,
+        "final_url": "https://rspp.ru/events/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 11196
+      }
     },
     {
       "id": "rusmet_ru",
@@ -10196,13 +11599,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "металлы; металлопродукция; лом; производство; сырьё",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.899402+00:00",
+        "http_status": 200,
+        "final_url": "https://rusmet.ru/press-center/",
+        "title": "Пресс-центр",
+        "access_challenge_detected": false,
+        "visible_characters": 14267
+      }
     },
     {
       "id": "rusprodsoyuz_ru",
@@ -10281,14 +11693,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "ceo",
         "commercial_director",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.869271+00:00",
+        "http_status": 200,
+        "final_url": "https://rusprodsoyuz.ru/news/",
+        "title": "Новости и мероприятия",
+        "access_challenge_detected": false,
+        "visible_characters": 5026
+      }
     },
     {
       "id": "consilium_europa_eu",
@@ -10357,14 +11778,23 @@
       ],
       "verified_feeds": [],
       "availability_status": "web_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "санкции; торговля; финансовые ограничения; ЕС",
       "role_ids": [
         "treasurer",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.871725+00:00",
+        "http_status": 403,
+        "final_url": "https://www.consilium.europa.eu/en/press/press-releases/",
+        "title": "Browser check - Consilium",
+        "access_challenge_detected": false,
+        "visible_characters": 128
+      }
     },
     {
       "id": "sfr_gov_ru",
@@ -10431,13 +11861,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director",
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.407161+00:00",
+        "http_status": 200,
+        "final_url": "https://sfr.gov.ru/press_center/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 24497
+      }
     },
     {
       "id": "souzmoloko_ru",
@@ -10516,13 +11955,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "commercial_director",
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.675889+00:00",
+        "http_status": 200,
+        "final_url": "https://souzmoloko.ru/news/",
+        "title": "Новостная лента Союзмолоко",
+        "access_challenge_detected": false,
+        "visible_characters": 4236
+      }
     },
     {
       "id": "rossahar_ru",
@@ -10592,13 +12040,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "сахар; сырьё; сезонность; цены; пошлины; перевозки",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.229903+00:00",
+        "http_status": 200,
+        "final_url": "https://www.rossahar.ru/press-center/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 3655
+      }
     },
     {
       "id": "soyuzcem_ru",
@@ -10666,13 +12123,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "цемент; стройматериалы; маркировка; сертификация; фальсификат",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.578641+00:00",
+        "http_status": 200,
+        "final_url": "https://soyuzcem.ru/press-center/novosti/",
+        "title": "Пресс-центр",
+        "access_challenge_detected": false,
+        "visible_characters": 1913
+      }
     },
     {
       "id": "sroaas_ru",
@@ -10732,13 +12198,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "аудит; стандарты учета; профессиональные правила; отчетность",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:40.889401+00:00",
+        "http_status": 200,
+        "final_url": "https://sroaas.ru/pc/actions/",
+        "title": "Новости СРО ААС. Пресс-центр СРО ААС",
+        "access_challenge_detected": false,
+        "visible_characters": 8506
+      }
     },
     {
       "id": "stroygaz_ru",
@@ -10803,13 +12278,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "строительные материалы; техника; стройпроекты; регулирование; инфраструктура",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.060755+00:00",
+        "http_status": 200,
+        "final_url": "https://stroygaz.ru/news/",
+        "title": "Новости - Строительная газета",
+        "access_challenge_detected": false,
+        "visible_characters": 8062
+      }
     },
     {
       "id": "tass_ru",
@@ -10895,7 +12379,7 @@
         }
       ],
       "availability_status": "rss_verified",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "paused",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -10907,7 +12391,23 @@
         "chief_accountant",
         "treasurer",
         "foreign_trade_head"
-      ]
+      ],
+      "runtime_feeds": [
+        {
+          "id": "tass",
+          "url": "https://tass.ru/rss/v2.xml",
+          "enabled": false,
+          "notes": "Сохраняется прежнее отключение при защите автоматического доступа."
+        }
+      ],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:41.287737+00:00",
+        "http_status": 403,
+        "final_url": "https://tass.ru/ekonomika",
+        "title": "",
+        "access_challenge_detected": false,
+        "visible_characters": 163
+      }
     },
     {
       "id": "tpprf_ru",
@@ -10968,13 +12468,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:41.564878+00:00",
+        "http_status": 200,
+        "final_url": "https://news.tpprf.ru/ru/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 11227
+      }
     },
     {
       "id": "transportrussia_ru",
@@ -11049,13 +12558,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "транспортное регулирование; грузоперевозки; ЭПД; инфраструктура; дороги",
       "role_ids": [
         "logistics_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.274984+00:00",
+        "http_status": 200,
+        "final_url": "https://www.transportrussia.ru/",
+        "title": "Транспорт России: Всероссийская транспортная еженедельная информационно-аналитическая газета",
+        "access_challenge_detected": false,
+        "visible_characters": 6808
+      }
     },
     {
       "id": "fnpr_ru",
@@ -11118,12 +12636,21 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "hr_director"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:41.390558+00:00",
+        "http_status": 200,
+        "final_url": "https://fnpr.ru/events/novosti-fnpr/",
+        "title": "Новости и события ФНПР",
+        "access_challenge_detected": false,
+        "visible_characters": 57537
+      }
     },
     {
       "id": "nalog_gov_ru",
@@ -11197,7 +12724,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -11207,7 +12734,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:41.725226+00:00",
+        "http_status": 200,
+        "final_url": "https://www.nalog.gov.ru/rn77/news/activities_fts/",
+        "title": "Деятельность ФНС России |  ФНС России  | 77 город Москва",
+        "access_challenge_detected": false,
+        "visible_characters": 8700
+      }
     },
     {
       "id": "federalreserve_gov",
@@ -11266,13 +12802,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "долларовые ставки; денежная политика; банковские риски",
       "role_ids": [
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.265316+00:00",
+        "http_status": 200,
+        "final_url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+        "title": "Federal Reserve Board - Press Releases Lock",
+        "access_challenge_detected": false,
+        "visible_characters": 8897
+      }
     },
     {
       "id": "crpt_ru",
@@ -11340,13 +12885,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "маркировка; ЭДО; моторные масла; продукты питания",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:41.759159+00:00",
+        "http_status": 200,
+        "final_url": "https://crpt.ru/news/",
+        "title": "Новости",
+        "access_challenge_detected": false,
+        "visible_characters": 1403
+      }
     },
     {
       "id": "expert_ru",
@@ -11404,13 +12958,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
         "owner",
         "ceo"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.917944+00:00",
+        "http_status": 200,
+        "final_url": "https://expert.ru/",
+        "title": "Эксперт - последние новости и публикации журнала Эксперт",
+        "access_challenge_detected": false,
+        "visible_characters": 7541
+      }
     },
     {
       "id": "raexpert_ru",
@@ -11509,7 +13072,7 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "role_ids": [
@@ -11517,7 +13080,16 @@
         "cfo",
         "chief_accountant",
         "treasurer"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.790140+00:00",
+        "http_status": 200,
+        "final_url": "https://raexpert.ru/researches/",
+        "title": "Исследования | Эксперт РА",
+        "access_challenge_detected": false,
+        "visible_characters": 6568
+      }
     },
     {
       "id": "elec_ru",
@@ -11578,13 +13150,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "электрооборудование; комплектующие; ассортимент; импортозамещение; инженерные системы",
       "role_ids": [
         "procurement_head"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.392119+00:00",
+        "http_status": 200,
+        "final_url": "https://www.elec.ru/news/",
+        "title": "Новости электротехники | Элек.ру",
+        "access_challenge_detected": false,
+        "visible_characters": 15774
+      }
     },
     {
       "id": "unicon_ru",
@@ -11646,13 +13227,22 @@
       ],
       "verified_feeds": [],
       "availability_status": "html_index_observed",
-      "automation_status": "not_enabled_by_this_task",
+      "automation_status": "not_connected",
       "reuse_rights_status": "not_reviewed",
       "free_scope": "public_items_only",
       "selection_subject": "МСФО; РСБУ; ФСБУ; аудит",
       "role_ids": [
         "chief_accountant"
-      ]
+      ],
+      "runtime_feeds": [],
+      "latest_site_check": {
+        "checked_at": "2026-10-25T20:10:42.055502+00:00",
+        "http_status": 200,
+        "final_url": "https://www.unicon.ru/news/",
+        "title": "Новости — Юникон",
+        "access_challenge_detected": false,
+        "visible_characters": 8231
+      }
     }
   ],
   "roles": [
@@ -13426,5 +15016,12 @@
         }
       ]
     }
-  ]
+  ],
+  "runtime_snapshot": {
+    "date": "2026-10-26",
+    "active_rss": 35,
+    "publishers": 28,
+    "manifest": "seed/news_sources.json",
+    "note": "Связь источника с ролью не заменяет проверку конкретной новости на применимость компании."
+  }
 }

@@ -156,3 +156,40 @@ func TestExtract(t *testing.T) {
 		t.Fatalf("doc=%+v\ntext=%q", doc, doc.Text)
 	}
 }
+
+// Публичный адрес на нестандартном порту отклоняется при подключении (Dialer.Control) до соединения:
+// проверка не зависит от доступности сети.
+func TestFetchBlocksNonStandardPort(t *testing.T) {
+	f := NewFetcher("test")
+	for _, raw := range []string{"http://93.184.215.14:8080/", "https://93.184.215.14:8443/news"} {
+		if _, err := f.Fetch(t.Context(), raw); !errors.Is(err, ErrBlocked) {
+			t.Errorf("Fetch(%s)=%v, want ErrBlocked", raw, err)
+		}
+	}
+}
+
+// Ответ сайта 429 — лимит, 5xx — источник недоступен: агент отличает их друг от друга и от закрытой страницы.
+func TestFetchStatusErrors(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/robots.txt":
+			http.NotFound(w, r)
+		case "/limited":
+			http.Error(w, "slow down", http.StatusTooManyRequests)
+		case "/down":
+			http.Error(w, "maintenance", http.StatusServiceUnavailable)
+		case "/broken":
+			http.Error(w, "oops", http.StatusInternalServerError)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	f := allowed(t, srv)
+	for path, want := range map[string]error{"/limited": ErrLimited, "/down": ErrUnavailable, "/broken": ErrUnavailable, "/missing": ErrUnavailable} {
+		_, err := f.Fetch(t.Context(), srv.URL+path)
+		if !errors.Is(err, want) || errors.Is(err, ErrRestricted) {
+			t.Errorf("%s: %v, want %v", path, err, want)
+		}
+	}
+}

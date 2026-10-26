@@ -118,7 +118,16 @@ func webSearch(log *slog.Logger) websearch.Web {
 		log.Warn("web search disabled", "err", err)
 		return websearch.Web{}
 	}
-	return websearch.Web{Search: provider, Fetch: websearch.NewFetcher(webUserAgent)}
+	// 0 — предел по умолчанию (websearch.Web.DailyLimit).
+	var daily int
+	if raw := os.Getenv("WEB_SEARCH_DAILY_LIMIT"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			daily = n
+		} else {
+			log.Warn("WEB_SEARCH_DAILY_LIMIT: want a positive integer, using default", "value", raw, "default", websearch.DefaultDailyLimit)
+		}
+	}
+	return websearch.Web{Search: provider, Fetch: websearch.NewFetcher(webUserAgent), DailyLimit: daily}
 }
 
 // webUserAgent — честный User-Agent при загрузке страниц, выбранных в веб-поиске.

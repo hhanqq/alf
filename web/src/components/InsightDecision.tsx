@@ -18,7 +18,7 @@ export const SOURCE_MATERIAL_TYPES: Record<Source['kind'], string> = {
 type DecisionProps = { view: InsightView; item: FeedItem; cite: CiteFn; onCite: (n: number) => void };
 
 /** Связывает только уже переданные утверждения и факторы. Не рассчитывает новое влияние. */
-export function InsightDecision({ view, item, cite, onCite }: DecisionProps) {
+export function InsightDecision({ view, item, cite, onCite, visibleSections=3 }: DecisionProps & {visibleSections?:number}) {
     const ins = view.insight;
     const factors = item.relevance.matched;
     const limitations = [...new Set(ins.limitations.map((text) => text.trim()).filter(Boolean))].filter(text=>!(ins.model?.includes('rules-stub')&&/(заглушк|генеративн|rules-stub)/i.test(text))); // Demo mode is already named above the analysis.
@@ -42,12 +42,12 @@ export function InsightDecision({ view, item, cite, onCite }: DecisionProps) {
                 <h3 id='decision-event-title'>Что произошло</h3>
                 <SummaryClaims claims={ins.what_happened} cite={cite} onCite={onCite} />
             </section>
-            <section className='decision-summary-impact' aria-labelledby='decision-impact-title'>
+            {visibleSections>=2&&<section className='decision-summary-impact' aria-labelledby='decision-impact-title'>
                 <h3 id='decision-impact-title'>Значение для компании</h3>
                 <SummaryClaims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
-            </section>
+            </section>}
         </div>
-        <details className='u5-factor-details decision-relevance-details'>
+        {visibleSections>=3&&<><details className='u5-factor-details decision-relevance-details'>
             <summary><span>Почему касается компании</span>{factors.length > 0 && <span className='decision-factor-tags'>{factors.map(factor => <span key={factor.factor}>{factor.title}</span>)}</span>}</summary>
             {factors.length ? <ul className='decision-factor-list'>{factors.map(factor => {
                 const source = view.sources[factor.ref];
@@ -64,7 +64,7 @@ export function InsightDecision({ view, item, cite, onCite }: DecisionProps) {
             <div className='decision-section-head'><InformationCircleSIcon aria-hidden='true' /><h3 id='decision-checks-title'>Перед решением проверьте</h3></div>
             <ul>{checks.map((text, index) => <li key={index}>{text}</li>)}</ul>
             <p className='decision-checks-note'>Условия для проверки, не выявленные проблемы.</p>
-        </section>}
+        </section>}</>}
     </div>;
 }
 

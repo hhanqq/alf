@@ -27,6 +27,8 @@ type run struct {
 	Role      string
 	StoryID   int64
 	NewsID    int64
+	Kind      string // insight, chat, research, assessment
+	Status    string // running, done, failed, cancelled
 }
 
 // badRequest — ошибка в параметрах вызова инструмента: ответ 400 вместо 500.
@@ -138,10 +140,10 @@ func (s *Server) toolRun(r *http.Request) (run, error) {
 	}
 	var rn run
 	err = s.db.QueryRow(r.Context(), `
-		SELECT ar.id, ar.company_id, coalesce(ar.user_role, u.role, 'cfo'), coalesce(ar.story_id, 0), coalesce(ar.news_id, 0)
+		SELECT ar.id, ar.company_id, coalesce(ar.user_role, u.role, 'cfo'), coalesce(ar.story_id, 0), coalesce(ar.news_id, 0), ar.kind, ar.status
 		FROM agent_runs ar LEFT JOIN users u ON u.id = ar.user_id
 		WHERE ar.id = $1 AND ar.started_at > now() - interval '1 hour'`, id).
-		Scan(&rn.ID, &rn.CompanyID, &rn.Role, &rn.StoryID, &rn.NewsID)
+		Scan(&rn.ID, &rn.CompanyID, &rn.Role, &rn.StoryID, &rn.NewsID, &rn.Kind, &rn.Status)
 	if err != nil {
 		return run{}, errors.New("запуск не найден или истёк")
 	}

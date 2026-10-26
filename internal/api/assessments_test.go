@@ -1,0 +1,299 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"alf/internal/mlapi"
+)
+
+func quickTestAssessment(story, news int64) mlapi.QuickAssessment {
+	return mlapi.QuickAssessment{StoryID: story, Tone: "risk", Reason: "Предварительный риск для бизнеса.", Model: "test-model", PromptVersion: assessmentVersion,
+		Risks: []mlapi.QuickClaim{{Claim: mlapi.Claim{Text: "Возможно удорожание закупок компании.", Kind: mlapi.KindModel,
+			Sources: []string{fmt.Sprintf("news:%d", news), "feature:okved"}}, NewsQuote: "Поставщики повысили цены"}}, Opportunities: []mlapi.QuickClaim{}}
+}
+
+func TestValidateAssessmentGrounding(t *testing.T) {
+	news := mlapi.ToolNews{ID: 1, Ref: "news:1", Title: "Поставщики  повысили\nцены", Body: "Новость о закупках."}
+	known := map[string]Source{"news:1": {Ref: "news:1", Kind: "news"}, "news:2": {Ref: "news:2", Kind: "news"},
+		"feature:okved": {Ref: "feature:okved", Kind: "feature", Text: "Торговля"}, "feature:empty": {Ref: "feature:empty", Kind: "feature"}}
+	if err := validateAssessment(quickTestAssessment(1, 1), news, known); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]func(*mlapi.QuickAssessment){
+		"foreign news":        func(a *mlapi.QuickAssessment) { a.Risks[0].Sources[0] = "news:2" },
+		"missing feature":     func(a *mlapi.QuickAssessment) { a.Risks[0].Sources = a.Risks[0].Sources[:1] },
+		"empty feature":       func(a *mlapi.QuickAssessment) { a.Risks[0].Sources[1] = "feature:empty" },
+		"invented feature":    func(a *mlapi.QuickAssessment) { a.Risks[0].Sources[1] = "feature:invented" },
+		"invented quote":      func(a *mlapi.QuickAssessment) { a.Risks[0].NewsQuote = "Цены снизились" },
+		"unmarked inference":  func(a *mlapi.QuickAssessment) { a.Risks[0].Kind = mlapi.KindFact },
+		"wrong tone":          func(a *mlapi.QuickAssessment) { a.Tone = "opportunity" },
+		"unknown with claims": func(a *mlapi.QuickAssessment) { a.Tone = "unknown" },
+		"empty model":         func(a *mlapi.QuickAssessment) { a.Model = "" },
+		"template model":      func(a *mlapi.QuickAssessment) { a.Model = "fallback" },
+		"stale prompt":        func(a *mlapi.QuickAssessment) { a.PromptVersion = "impact-v0" },
+		"missing reason":      func(a *mlapi.QuickAssessment) { a.Reason = "" },
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			a := quickTestAssessment(1, 1)
+			mutate(&a)
+			if validateAssessment(a, news, known) == nil {
+				t.Fatal("accepted ungrounded assessment")
+			}
+		})
+	}
+	unknown := mlapi.QuickAssessment{StoryID: 1, Tone: "unknown", Reason: "Нет подтверждённого канала влияния.", Model: "source-check", PromptVersion: assessmentVersion}
+	if err := validateAssessment(unknown, news, nil); err != nil {
+		t.Fatal(err)
+	}
+	e := backdropEntry{}
+	view := makeAssessmentView(unknown, nil)
+	applyQuickImpact(&e, view)
+	raw, err := json.Marshal(view)
+	if err != nil || e.State != "insufficient" || e.Tone != "unknown" || e.AssessmentKind != "quick" || strings.Contains(string(raw), "null") {
+		t.Fatalf("entry=%+v view=%s err=%v", e, raw, err)
+	}
+}
+
+func quickAssessmentFixture(t *testing.T) (fixture, User, preparationKey, []preparationCandidate) {
+	t.Helper()
+	f := newFixture(t)
+	_, err := f.pool.Exec(t.Context(), `UPDATE company_profiles SET features=features||'{"okved_code":"46","okved_name":"Торговля"}'::jsonb WHERE company_id='C1';
+	 INSERT INTO stories(id,title) OVERRIDING SYSTEM VALUE VALUES(501,'Поставщики повысили цены'),(502,'Нет данных');
+	 INSERT INTO news(id,source_id,url,title,summary,body,story_id,status,published_at) OVERRIDING SYSTEM VALUE VALUES
+	 (501,'rbc','https://example.test/quick-501','Поставщики повысили цены','Цены на закупки','Подробности публикации',501,'matched',now()-interval '1 hour'),
+	 (502,'rbc','https://example.test/quick-502','Нет данных','','',502,'matched',now()-interval '1 hour');
+	 INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown) VALUES('C1','cfo',501,501,0.8,'{}'),('C1','cfo',502,502,0.5,'{}');
+	 INSERT INTO news_enrichment(news_id,factors) VALUES(501,'{inflation}'),(502,'{}');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, err := f.srv.userByLogin(t.Context(), "c1_cfo", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f, u, preparationKey{company: "C1", role: "cfo", hash: "h1"}, []preparationCandidate{{storyID: 501, newsID: 501}, {storyID: 502, newsID: 502}}
+}
+
+func assessmentFake(t *testing.T, f fixture, respond func(mlapi.AssessmentRequest) mlapi.AssessmentResponse) *atomic.Int32 {
+	t.Helper()
+	calls := &atomic.Int32{}
+	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		var req mlapi.AssessmentRequest
+		if r.URL.Path != "/v1/assess" || json.NewDecoder(r.Body).Decode(&req) != nil || req.Profile.CompanyID != "C1" || req.UserRole != "cfo" || req.RunID == 0 || req.Tools.Token == "" {
+			t.Errorf("bad assessment request: %+v", req)
+		}
+		json.NewEncoder(w).Encode(respond(req))
+	}))
+	t.Cleanup(ml.Close)
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	return calls
+}
+
+func defaultAssessmentResponse(req mlapi.AssessmentRequest) mlapi.AssessmentResponse {
+	out := mlapi.AssessmentResponse{Results: []mlapi.QuickAssessment{}}
+	for _, item := range req.Items {
+		if item.StoryID == 501 {
+			out.Results = append(out.Results, quickTestAssessment(501, 501))
+		} else {
+			out.Results = append(out.Results, mlapi.QuickAssessment{StoryID: item.StoryID, Tone: "unknown", Reason: "Для оценки недостаточно данных.", Model: "source-check", PromptVersion: assessmentVersion})
+		}
+	}
+	return out
+}
+
+func TestPrepareAssessmentBatchCacheAndBackdrop(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	calls := assessmentFake(t, f, defaultAssessmentResponse)
+	ready, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items)
+	if err != nil || !ready[501] || !ready[502] || calls.Load() != 1 {
+		t.Fatalf("ready=%v calls=%d err=%v", ready, calls.Load(), err)
+	}
+	if _, err = f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err != nil || calls.Load() != 1 {
+		t.Fatalf("cache miss: calls=%d err=%v", calls.Load(), err)
+	}
+	var insights, runs int
+	if err = f.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM insights),(SELECT count(*) FROM agent_runs WHERE kind='assessment' AND status='done')`).Scan(&insights, &runs); err != nil || insights != 0 || runs != 1 {
+		t.Fatalf("insights=%d runs=%d err=%v", insights, runs, err)
+	}
+	cookie := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
+	code, body := call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
+	var backdrop backdropView
+	if code != 200 || json.Unmarshal([]byte(body), &backdrop) != nil || backdrop.Total != 2 || backdrop.Assessed != 1 || backdrop.Unknown != 1 || backdrop.Tone != "unknown" {
+		t.Fatalf("backdrop %d %s", code, body)
+	}
+	for _, e := range backdrop.Entries {
+		if e.AssessmentKind != "quick" || e.InsightID != nil || (e.StoryID == 501 && (len(e.EvidenceSources) != 3 || e.Tone != "risk")) || (e.StoryID == 502 && (e.State != "insufficient" || len(e.EvidenceSources) != 2)) {
+			t.Errorf("quick backdrop=%+v", e)
+		}
+	}
+	code, body = call(t, f.srv.Handler(), "GET", "/api/feed", "", "", cookie)
+	var feed []feedItem
+	if code != 200 || json.Unmarshal([]byte(body), &feed) != nil || len(feed) != 2 || feed[0].Assessment == nil || feed[0].InsightID != nil {
+		t.Fatalf("feed %d %s", code, body)
+	}
+	// A full, real insight takes precedence over a valid preliminary result.
+	_, err = f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
+	 VALUES('C1','cfo',501,'h1','{"opportunities":[{"text":"Полная возможность","sources":["news:501"]}]}','real-model','v1')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, body = call(t, f.srv.Handler(), "GET", "/api/backdrop", "", "", cookie)
+	if code != 200 || json.Unmarshal([]byte(body), &backdrop) != nil {
+		t.Fatal(body)
+	}
+	for _, e := range backdrop.Entries {
+		if e.StoryID == 501 && (e.AssessmentKind != "full" || e.Tone != "opportunity") {
+			t.Errorf("full precedence=%+v", e)
+		}
+	}
+}
+
+func TestAssessmentCacheInvalidation(t *testing.T) {
+	for _, mutation := range []string{
+		`UPDATE company_profiles SET profile_hash='changed' WHERE company_id='C1'`,
+		`UPDATE news SET body='Changed publication' WHERE id=501`,
+		`UPDATE feed_items SET news_id=502 WHERE company_id='C1' AND user_role='cfo' AND story_id=501`,
+		`DELETE FROM feed_items WHERE company_id='C1' AND user_role='cfo' AND story_id=501`,
+		`UPDATE impact_assessments SET payload=jsonb_set(payload,'{risks,0,news_quote}','"Выдуманная цитата"') WHERE story_id=501`,
+		`UPDATE impact_assessments SET payload=jsonb_set(payload,'{risks,0,sources}','["news:502","feature:okved"]') WHERE story_id=501`,
+	} {
+		t.Run(mutation, func(t *testing.T) {
+			f, u, key, items := quickAssessmentFixture(t)
+			assessmentFake(t, f, defaultAssessmentResponse)
+			if _, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err != nil {
+				t.Fatal(err)
+			}
+			for _, other := range []User{{CompanyID: "C2", Role: "cfo"}, {CompanyID: "C1", Role: "treasurer"}} {
+				views, err := f.srv.assessmentViews(t.Context(), other, []int64{501})
+				if err != nil || len(views) != 0 {
+					t.Fatalf("foreign scope=%+v err=%v", views, err)
+				}
+			}
+			if _, err := f.pool.Exec(t.Context(), mutation); err != nil {
+				t.Fatal(err)
+			}
+			views, err := f.srv.assessmentViews(t.Context(), u, []int64{501})
+			if err != nil || len(views) != 0 {
+				t.Fatalf("stale cache=%+v err=%v", views, err)
+			}
+		})
+	}
+}
+
+func TestPrepareAssessmentRejectsBadBatchAtomically(t *testing.T) {
+	for _, kind := range []string{"missing", "duplicate", "foreign", "ungrounded", "profile-change", "news-change", "feed-change"} {
+		t.Run(kind, func(t *testing.T) {
+			f, u, key, items := quickAssessmentFixture(t)
+			assessmentFake(t, f, func(req mlapi.AssessmentRequest) mlapi.AssessmentResponse {
+				out := defaultAssessmentResponse(req)
+				switch kind {
+				case "missing":
+					out.Results = out.Results[:1]
+				case "duplicate":
+					out.Results[1] = out.Results[0]
+				case "foreign":
+					out.Results[0].StoryID = 9000
+				case "ungrounded":
+					for i := range out.Results {
+						if len(out.Results[i].Risks) > 0 {
+							out.Results[i].Risks[0].NewsQuote = "Нет такой цитаты"
+						}
+					}
+				case "profile-change":
+					if _, err := f.pool.Exec(t.Context(), `UPDATE company_profiles SET profile_hash='h-new' WHERE company_id='C1'`); err != nil {
+						t.Error(err)
+					}
+				case "news-change":
+					if _, err := f.pool.Exec(t.Context(), `UPDATE news SET body='Новые данные' WHERE id=501`); err != nil {
+						t.Error(err)
+					}
+				case "feed-change":
+					if _, err := f.pool.Exec(t.Context(), `DELETE FROM feed_items WHERE story_id=501`); err != nil {
+						t.Error(err)
+					}
+				}
+				return out
+			})
+			if _, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err == nil {
+				t.Fatal("invalid batch was accepted")
+			}
+			var cached int
+			if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM impact_assessments`).Scan(&cached); err != nil || cached != 0 {
+				t.Fatalf("partial cache=%d err=%v", cached, err)
+			}
+			var status string
+			if err := f.pool.QueryRow(t.Context(), `SELECT status FROM agent_runs WHERE kind='assessment'`).Scan(&status); err != nil || status != "failed" {
+				t.Fatalf("run status=%s err=%v", status, err)
+			}
+		})
+	}
+}
+
+func TestPrepareAssessmentDoesNotCacheMLFailure(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "provider unavailable", http.StatusBadGateway)
+	}))
+	t.Cleanup(ml.Close)
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	if _, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items); err == nil {
+		t.Fatal("ML failure was accepted")
+	}
+	var cached int
+	if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM impact_assessments`).Scan(&cached); err != nil || cached != 0 {
+		t.Fatalf("failure turned into cached unknown: %d, err %v", cached, err)
+	}
+}
+
+func TestPrepareAssessmentChecksScopeBeforeML(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	calls := assessmentFake(t, f, defaultAssessmentResponse)
+	for _, tc := range []struct {
+		key   preparationKey
+		items []preparationCandidate
+	}{
+		{preparationKey{company: "C2", role: "cfo", hash: "h2"}, items},
+		{preparationKey{company: "C1", role: "treasurer", hash: "h1"}, items},
+		{preparationKey{company: "C1", role: "cfo", hash: "old"}, items},
+		{key, []preparationCandidate{{storyID: 501, newsID: 502}}},
+		{key, []preparationCandidate{{storyID: 9000, newsID: 9000}}},
+		{key, []preparationCandidate{items[0], items[0]}},
+	} {
+		if _, err := f.srv.prepareAssessmentBatch(t.Context(), tc.key, u, tc.items); err == nil {
+			t.Errorf("accepted foreign/stale context %+v", tc)
+		}
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("invalid candidates reached ML: %d calls", calls.Load())
+	}
+}
+
+func TestPrepareAssessmentSkipsCompletedFullAnalysis(t *testing.T) {
+	f, u, key, items := quickAssessmentFixture(t)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
+	 VALUES('C1','cfo',501,'h1','{}','real-model','v1'),('C1','cfo',502,'h1','{}','real-model','v1')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := assessmentFake(t, f, defaultAssessmentResponse)
+	ready, err := f.srv.prepareAssessmentBatch(t.Context(), key, u, items)
+	if err != nil || !ready[501] || !ready[502] || calls.Load() != 0 {
+		t.Fatalf("completed full insight reached ML: ready=%v calls=%d err=%v", ready, calls.Load(), err)
+	}
+}
+
+func TestCompletedUnknownAssessmentIsInsufficientRatherThanPending(t *testing.T) {
+	v := backdropView{Entries: []backdropEntry{{State: "insufficient", Tone: "unknown"}}}
+	summarizeBackdrop(&v)
+	if v.Label != "Недостаточно данных" || v.Tone != "unknown" || v.Assessed != 0 || v.Unknown != 1 {
+		t.Fatalf("summary=%+v", v)
+	}
+}

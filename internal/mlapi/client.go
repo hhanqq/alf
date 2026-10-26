@@ -83,8 +83,9 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error
 	return out, err
 }
 
-// Insight запускает агента и читает SSE-поток: шаги передаются в onStep, итог — результатом.
-func (c *Client) Insight(ctx context.Context, req InsightRequest, onStep func(Step)) (Insight, error) {
+// Insight запускает агента и читает SSE-поток: шаги передаются в onStep, готовые блоки —
+// необязательным onSection сразу при получении, итог — результатом. Старый ML без section совместим.
+func (c *Client) Insight(ctx context.Context, req InsightRequest, onStep func(Step), onSection ...func(InsightSection)) (Insight, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeouts.Insight)
 	defer cancel()
 	resp, err := c.post(ctx, "/v1/insight", req)
@@ -107,8 +108,17 @@ func (c *Client) Insight(ctx context.Context, req InsightRequest, onStep func(St
 			switch event {
 			case "step":
 				var s Step
-				if err := json.Unmarshal([]byte(data), &s); err == nil {
+				if err := json.Unmarshal([]byte(data), &s); err == nil && onStep != nil {
 					onStep(s)
+				}
+			case "section":
+				var section InsightSection
+				if err := json.Unmarshal([]byte(data), &section); err == nil {
+					for _, callback := range onSection {
+						if callback != nil {
+							callback(section)
+						}
+					}
 				}
 			case "insight":
 				var ins Insight

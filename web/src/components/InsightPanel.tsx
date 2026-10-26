@@ -12,6 +12,7 @@ import { ThumbDownMIcon } from '@alfalab/icons-glyph/ThumbDownMIcon';
 import { ArrowsCwMIcon } from '@alfalab/icons-glyph/ArrowsCwMIcon';
 import { OutsideSIcon } from '@alfalab/icons-glyph/OutsideSIcon';
 import { ChevronDownSIcon } from '@alfalab/icons-glyph/ChevronDownSIcon';
+import { Spinner } from '@alfalab/core-components/spinner';
 
 import { useSession } from '../App';
 import { api, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
@@ -21,10 +22,11 @@ import { displaySourceName } from './SourceLogo';
 import '../decision-scanability.css';
 import { Market } from './Market';
 import { DatedBankAssessment, InsightDecision, SourceMaterialMeta } from './InsightDecision';
+import './analysis-progress.css';
 
 type Panel = 'sources' | 'trace' | null;
 
-export function EventAnalysis({ view, item, onRegenerate, busy }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean }) {
+export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
     const { notify } = useSession();
     const ins = view.insight;
     const [panel, setPanel] = useState<Panel>(null);
@@ -59,15 +61,17 @@ export function EventAnalysis({ view, item, onRegenerate, busy }: { view: Insigh
 
     return (
         <>
-            <section className='event-analysis u5-detail-page' aria-label='Разбор события'>
-                <div className='event-analysis-heading'><h2>Разбор события</h2><span>{ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Выводы AI'}</span></div>
-                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} />
-                <div className='decision-action-block'>
+            <section className='event-analysis u5-detail-page' aria-label='Разбор события' data-state={partial?'partial':pending?'refreshing':'ready'}>
+                <div className='event-analysis-heading'><h2>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Выводы AI'}</span></div>
+                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} />
+                {!partial&&<div className='decision-action-block'>
                     <AnswerSection title='Что стоит проверить'>
                         <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} emptyText='Действия пока не предложены.' />
                     </AnswerSection>
-                </div>
-                <details className='event-analysis-details'><summary>Подробнее: риски, возможности и оценка банка</summary><p className='event-analysis-headline'>{ins.headline}</p>
+                </div>}
+                {pending&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
+                {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash}/>}
+                {!partial&&<><details className='event-analysis-details'><summary>Подробнее: риски, возможности и оценка банка</summary><p className='event-analysis-headline'>{ins.headline}</p>
                 {(ins.risks.length > 0 || ins.opportunities.length > 0) && <div className='decision-outcomes'>
                     {ins.risks.length > 0 && <AnswerSection title='Риски'><Claims claims={ins.risks} cite={cite} onCite={onCite} /></AnswerSection>}
                     {ins.opportunities.length > 0 && <AnswerSection title='Возможности'><Claims claims={ins.opportunities} cite={cite} onCite={onCite} /></AnswerSection>}
@@ -93,6 +97,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy }: { view: Insigh
                     stepsCount={view.trace.length}
                 />
                 {panel === 'trace' && <Trace steps={view.trace} />}
+                </>}
             </section>
         </>
     );

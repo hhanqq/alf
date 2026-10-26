@@ -25,16 +25,16 @@ type weights struct{ factor, sector, geo, semantic float64 }
 var (
 	defaultWeights = weights{factor: 0.40, sector: 0.25, geo: 0.15, semantic: 0.20}
 	roleWeights    = map[string]weights{
-		"treasurer":        {factor: 0.55, sector: 0.10, geo: 0.15, semantic: 0.20},
-		"cfo":              {factor: 0.45, sector: 0.20, geo: 0.15, semantic: 0.20},
-		"chief_accountant": {factor: 0.60, sector: 0.10, geo: 0.10, semantic: 0.20},
-		"ceo":              {factor: 0.30, sector: 0.35, geo: 0.15, semantic: 0.20},
-		"owner":            {factor: 0.30, sector: 0.35, geo: 0.15, semantic: 0.20},
-		"commercial":       {factor: 0.35, sector: 0.35, geo: 0.10, semantic: 0.20},
-		"procurement":      {factor: 0.45, sector: 0.20, geo: 0.15, semantic: 0.20},
-		"logistics_head":   {factor: 0.45, sector: 0.15, geo: 0.20, semantic: 0.20},
-		"foreign_trade":    {factor: 0.40, sector: 0.10, geo: 0.30, semantic: 0.20},
-		"hr":               {factor: 0.50, sector: 0.15, geo: 0.05, semantic: 0.30},
+		"treasurer":           {factor: 0.55, sector: 0.10, geo: 0.15, semantic: 0.20},
+		"cfo":                 {factor: 0.45, sector: 0.20, geo: 0.15, semantic: 0.20},
+		"chief_accountant":    {factor: 0.60, sector: 0.10, geo: 0.10, semantic: 0.20},
+		"ceo":                 {factor: 0.30, sector: 0.35, geo: 0.15, semantic: 0.20},
+		"owner":               {factor: 0.30, sector: 0.35, geo: 0.15, semantic: 0.20},
+		"commercial_director": {factor: 0.35, sector: 0.35, geo: 0.10, semantic: 0.20},
+		"procurement_head":    {factor: 0.45, sector: 0.20, geo: 0.15, semantic: 0.20},
+		"logistics_head":      {factor: 0.45, sector: 0.15, geo: 0.20, semantic: 0.20},
+		"foreign_trade_head":  {factor: 0.40, sector: 0.10, geo: 0.30, semantic: 0.20},
+		"hr_director":         {factor: 0.50, sector: 0.15, geo: 0.05, semantic: 0.30},
 	}
 )
 
@@ -156,7 +156,7 @@ func Score(in Input, f profile.Features, role string, now time.Time) (Breakdown,
 	// e5 даёт косинус в узком диапазоне: 0.75 — далеко, 0.90 — очень близко.
 	semantic := clamp((in.Semantic - 0.75) / 0.15)
 
-	w, ok := roleWeights[role]
+	w, ok := roleWeights[taxonomy.CanonicalRole(role)]
 	if !ok {
 		w = defaultWeights
 	}

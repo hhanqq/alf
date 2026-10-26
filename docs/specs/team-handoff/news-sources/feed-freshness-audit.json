@@ -1,0 +1,2508 @@
+{
+  "schema_version": "1.0",
+  "audit_date_local": "2026-10-26",
+  "checked_at_utc": "2026-10-25T20:15:00.591392+00:00",
+  "scope": "Read-only public source freshness/relevance audit; no application/database/configuration/paid ML changes.",
+  "completion_basis": "RSS/Atom GET+XML item dates, publisher official feed declaration, current public index/selected article spot checks; not 151 full-item content reviews.",
+  "runtime_configuration": {
+    "seed_sources_json_exists": false,
+    "source_of_truth": "prototype/alf-git/migrations/00003_news.sql; canonical copy same migration",
+    "rss_definitions": 16,
+    "rss_enabled_in_initial_migration": 15,
+    "tass_enabled": false,
+    "registry_is_catalog_not_runtime": true,
+    "database_read_by_this_agent": false
+  },
+  "counts": {
+    "catalog_rss_checked": 30,
+    "unique_http_urls_checked": 123,
+    "new_candidates": 23,
+    "new_valid_xml_fresh_7d": 18,
+    "priority_additional_runtime_candidates": 21
+  },
+  "freshness_definition": {
+    "now_basis_utc": "2026-10-25T20:08:00+00:00 approximate per batch; exact checked_at retained",
+    "fresh_7d": "at least one parsed publication <= now+5 minutes and within preceding 7 days",
+    "fresh_30d": "at least one <=now within 30 days but none within 7 days",
+    "date_missing": "not replaced by fetched_at",
+    "future": "publication >now+5 minutes; ASN18 flagged"
+  },
+  "critical_findings": [
+    {
+      "id": "F01",
+      "finding": "30 проверенных RSS = техническая выдача; 5 из 30 не имеют записей за 7 дней, 1 из них старше 30 дней.",
+      "evidence_file": "alfa-source-audit-feed-results.json"
+    },
+    {
+      "id": "F02",
+      "finding": "ASN: 18 будущих дат; latest 2026-10-26T14:20Z, последняя небудущая 2026-10-23T14:04Z. Дата проверки UTC25.10, местно26.10.",
+      "url": "https://asninfo.ru/rss.xml"
+    },
+    {
+      "id": "F03",
+      "finding": "ТАСС/РБК общие RSS ошибочно можно принять за экономические; sample показывает политику/культуру/происшествия.",
+      "urls": [
+        "https://tass.ru/rss/v2.xml",
+        "https://rssexport.rbc.ru/rbcnews/news/30/full.rss"
+      ]
+    },
+    {
+      "id": "F04",
+      "finding": "Feed aliases не дают независимых источников: Fishnews/rss_full, ROAD/feed/newsfeed, a-kt/news/all; три food-портала относятся к одному семейству.",
+      "urls": [
+        "https://fishnews.ru/rss",
+        "https://asroad.org/news/feed/",
+        "https://a-kt.ru/rss/news.xml",
+        "https://foodretail.ru/news/rss"
+      ]
+    },
+    {
+      "id": "F05",
+      "finding": "TKS law.rss застыл 30.08.2025, хотя nearby/logistics свежие. Во всех пяти проверенных RSS upstream undeclared media prefix.",
+      "url": "https://www.tks.ru/law.rss"
+    },
+    {
+      "id": "F06",
+      "finding": "Коллектор при отсутствии даты подставляет now и не отсекает future. Это риск ложной актуальности при расширении.",
+      "evidence_path": "prototype/alf-git/internal/collector/collector.go:146"
+    },
+    {
+      "id": "F07",
+      "finding": "SeaNews, Движок, Logirus, Стройгазета требуют письменного разрешения на использование/перепечатку; АНГИ имеет ограничительные terms. Не auto-enable commercial.",
+      "urls": [
+        "https://seanews.ru/2026/10/23/ru-jeksportnye-perevozki-ntk-9-mesjacev-2026/",
+        "https://dvizhok.su/",
+        "https://logirus.ru/news/",
+        "https://stroygaz.ru/",
+        "https://www.angi.ru/terms-of-service/"
+      ]
+    },
+    {
+      "id": "F08",
+      "finding": "БУХ.1С явно предлагает экспорт title+first paragraph+source link; Минтруд footer CC BY3.0; у Агроэксперт/Автостат/ABReview наблюдается требование ссылки, что не равнозначно полной проверке всех способов ML/commercial use.",
+      "urls": [
+        "https://buh.ru/rss/",
+        "https://mintrud.gov.ru/docs/mintrud",
+        "https://agroexpert.press/",
+        "https://www.autostat.ru/pages/servisy/rss/",
+        "https://abreview.ru/"
+      ]
+    },
+    {
+      "id": "F09",
+      "finding": "hh.ru/article/research оказался архивом 2018–2024 и отклонён как кандидат; в registry используется другой URL hh.ru/articles/labour-market, ему ошибка архива не приписывается.",
+      "url": "https://hh.ru/article/research"
+    },
+    {
+      "id": "F10",
+      "finding": "HR-Portal/ГАРАНТ трудовые консультации/HRExaminer/автожурналы содержат evergreen. Свежая дата публикации не делает текст новым внешним бизнес-событием.",
+      "urls": [
+        "https://hr-portal.ru/publ.xml",
+        "https://rss.garant.ru/consult/work_law/",
+        "https://hrexaminer.com/feed/",
+        "https://5koleso.ru/feed/"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "url": "https://fishnews.ru/rss",
+      "publisher": "Fishnews",
+      "roles": [
+        "commercial_director",
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.712422+00:00",
+      "http_status": 200,
+      "final_url": "https://fishnews.ru/rss",
+      "content_type": "application/xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 24,
+      "latest_observed_publication": "2026-10-23T07:44:01+00:00",
+      "latest_nonfuture_publication": "2026-10-23T07:44:01+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 24,
+      "items_last_30d": 24,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T00:06:46+00:00",
+      "curl_error": "",
+      "source_id": "fishnews_ru",
+      "type": "rss",
+      "relevance": [
+        "catch_supply",
+        "fish_trade",
+        "fish_regulation",
+        "cold_chain_logistics"
+      ],
+      "limitation": "Свежие отраслевые события; rss и rss_full дублируются, выбирать один. Квоты/вылов релевантны при рыбной цепочке компании.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://fishnews.ru/rss_full",
+      "publisher": "Fishnews",
+      "roles": [
+        "commercial_director",
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.949657+00:00",
+      "http_status": 200,
+      "final_url": "https://fishnews.ru/rss_full",
+      "content_type": "application/xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 24,
+      "latest_observed_publication": "2026-10-23T07:44:01+00:00",
+      "latest_nonfuture_publication": "2026-10-23T07:44:01+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 24,
+      "items_last_30d": 24,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T00:06:46+00:00",
+      "curl_error": "",
+      "source_id": "fishnews_ru",
+      "type": "rss",
+      "relevance": [
+        "catch_supply",
+        "fish_trade",
+        "fish_regulation",
+        "cold_chain_logistics"
+      ],
+      "limitation": "Свежие отраслевые события; rss и rss_full дублируются, выбирать один. Квоты/вылов релевантны при рыбной цепочке компании.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.infranews.ru/feed/",
+      "publisher": "InfraNews",
+      "roles": [
+        "owner",
+        "ceo",
+        "logistics_head"
+      ],
+      "checked_at": "2026-10-25T20:08:19.343316+00:00",
+      "http_status": 200,
+      "final_url": "https://www.infranews.ru/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 100,
+      "latest_observed_publication": "2026-10-23T15:23:15+00:00",
+      "latest_nonfuture_publication": "2026-10-23T15:23:15+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 33,
+      "items_last_30d": 100,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-06T12:48:11+00:00",
+      "curl_error": "",
+      "source_id": "infranews_ru",
+      "type": "rss",
+      "relevance": [
+        "Контейнеры",
+        "порты",
+        "железная дорога",
+        "грузопотоки"
+      ],
+      "limitation": "Свежие транспортные/инфраструктурные события; международные новости оставлять лишь при связи с маршрутами/активами компании.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://logirus.ru/news/rss/",
+      "publisher": "Logirus",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "treasurer",
+        "procurement_head",
+        "logistics_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.896964+00:00",
+      "http_status": 200,
+      "final_url": "https://logirus.ru/news/rss/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-25T11:15:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T11:15:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 20,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-20T15:10:00+00:00",
+      "curl_error": "",
+      "source_id": "logirus_ru",
+      "type": "rss",
+      "relevance": [
+        "Грузоперевозки",
+        "склады",
+        "топливо",
+        "перевозчики"
+      ],
+      "limitation": "Свежий, но встречается общая криминальная/общественная повестка. В footer требует письменное разрешение на перепечатку.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "restriction_observed_do_not_auto_enable_commercial"
+    },
+    {
+      "url": "https://www.sostav.ru/rss",
+      "publisher": "Sostav",
+      "roles": [
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:18.163970+00:00",
+      "http_status": 200,
+      "final_url": "https://www.sostav.ru/rss",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 100,
+      "latest_observed_publication": "2026-10-25T15:29:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T15:29:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 61,
+      "items_last_30d": 62,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-04-06T13:00:00+00:00",
+      "curl_error": "",
+      "source_id": "sostav_ru",
+      "type": "rss",
+      "relevance": [
+        "Рекламный рынок, бюджеты и изменения каналов привлечения клиентов"
+      ],
+      "limitation": "Свежий маркетинговый поток, но рекламные кейсы/инструменты не равны внешнему деловому событию для каждой компании.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://a-kt.ru/rss/news.xml",
+      "publisher": "Автокомпоненты (a-kt.ru)",
+      "roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.698487+00:00",
+      "http_status": 200,
+      "final_url": "https://a-kt.ru/rss/news.xml",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-23T15:06:13+00:00",
+      "latest_nonfuture_publication": "2026-10-23T15:06:13+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 4,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-30T14:54:46+00:00",
+      "curl_error": "",
+      "source_id": "a_kt_ru",
+      "type": "rss",
+      "relevance": [
+        "parts_assortment",
+        "component_supply",
+        "aftermarket_trends",
+        "auto_service"
+      ],
+      "limitation": "Новости запчастей свежие, 4 записи за 7 дней; news/all дублируются. article.xml от 30.09 — справочный/медленный поток.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://a-kt.ru/rss/all.xml",
+      "publisher": "Автокомпоненты (a-kt.ru)",
+      "roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.700405+00:00",
+      "http_status": 200,
+      "final_url": "https://a-kt.ru/rss/all.xml",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-23T15:06:13+00:00",
+      "latest_nonfuture_publication": "2026-10-23T15:06:13+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 4,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-30T15:51:48+00:00",
+      "curl_error": "",
+      "source_id": "a_kt_ru",
+      "type": "rss",
+      "relevance": [
+        "parts_assortment",
+        "component_supply",
+        "aftermarket_trends",
+        "auto_service"
+      ],
+      "limitation": "Новости запчастей свежие, 4 записи за 7 дней; news/all дублируются. article.xml от 30.09 — справочный/медленный поток.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://a-kt.ru/rss/article.xml",
+      "publisher": "Автокомпоненты (a-kt.ru)",
+      "roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.699686+00:00",
+      "http_status": 200,
+      "final_url": "https://a-kt.ru/rss/article.xml",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-09-30T15:51:48+00:00",
+      "latest_nonfuture_publication": "2026-09-30T15:51:48+00:00",
+      "freshness": "fresh_30d",
+      "items_last_7d": 0,
+      "items_last_30d": 1,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2025-08-07T15:37:22+00:00",
+      "curl_error": "",
+      "source_id": "a_kt_ru",
+      "type": "rss",
+      "relevance": [
+        "parts_assortment",
+        "component_supply",
+        "aftermarket_trends",
+        "auto_service"
+      ],
+      "limitation": "Новости запчастей свежие, 4 записи за 7 дней; news/all дублируются. article.xml от 30.09 — справочный/медленный поток.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.agroinvestor.ru/feed/public-agronews.xml",
+      "publisher": "Агроинвестор",
+      "roles": [
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.431278+00:00",
+      "http_status": 200,
+      "final_url": "https://www.agroinvestor.ru/feed/public-agronews.xml",
+      "content_type": "text/xml",
+      "feed_root": "rss",
+      "item_count": 398,
+      "latest_observed_publication": "2026-10-25T06:00:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T06:00:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 18,
+      "items_last_30d": 84,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2014-02-13T10:23:10+00:00",
+      "curl_error": "",
+      "source_id": "agroinvestor_ru",
+      "type": "rss",
+      "relevance": [
+        "commodity_prices",
+        "harvest_forecasts",
+        "regulation",
+        "company_investment"
+      ],
+      "limitation": "public-agronews свежий; статьи журнала 02.10 и агротехники 18.09 не обеспечивают оперативную ленту.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.agroinvestor.ru/feed/public-agroinvestor-articles.xml",
+      "publisher": "Агроинвестор",
+      "roles": [
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:17.945973+00:00",
+      "http_status": 200,
+      "final_url": "https://www.agroinvestor.ru/feed/public-agroinvestor-articles.xml",
+      "content_type": "text/xml",
+      "feed_root": "rss",
+      "item_count": 8,
+      "latest_observed_publication": "2026-10-02T14:00:00+00:00",
+      "latest_nonfuture_publication": "2026-10-02T14:00:00+00:00",
+      "freshness": "fresh_30d",
+      "items_last_7d": 0,
+      "items_last_30d": 8,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-02T14:00:00+00:00",
+      "curl_error": "",
+      "source_id": "agroinvestor_ru",
+      "type": "rss",
+      "relevance": [
+        "commodity_prices",
+        "harvest_forecasts",
+        "regulation",
+        "company_investment"
+      ],
+      "limitation": "public-agronews свежий; статьи журнала 02.10 и агротехники 18.09 не обеспечивают оперативную ленту.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.agroinvestor.ru/feed/public-agrotechnika-articles.xml",
+      "publisher": "Агроинвестор",
+      "roles": [
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.452429+00:00",
+      "http_status": 200,
+      "final_url": "https://www.agroinvestor.ru/feed/public-agrotechnika-articles.xml",
+      "content_type": "text/xml",
+      "feed_root": "rss",
+      "item_count": 7,
+      "latest_observed_publication": "2026-09-18T14:00:00+00:00",
+      "latest_nonfuture_publication": "2026-09-18T14:00:00+00:00",
+      "freshness": "stale_over_30d",
+      "items_last_7d": 0,
+      "items_last_30d": 0,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-18T14:00:00+00:00",
+      "curl_error": "",
+      "source_id": "agroinvestor_ru",
+      "type": "rss",
+      "relevance": [
+        "commodity_prices",
+        "harvest_forecasts",
+        "regulation",
+        "company_investment"
+      ],
+      "limitation": "public-agronews свежий; статьи журнала 02.10 и агротехники 18.09 не обеспечивают оперативную ленту.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://aebrus.ru/ru/media/press-releases/?rss=y",
+      "publisher": "АЕБ — Комитет автопроизводителей / публичные пресс-релизы",
+      "roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:18.706603+00:00",
+      "http_status": 200,
+      "final_url": "https://aebrus.ru/ru/media/press-releases/?rss=y",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 2,
+      "latest_observed_publication": "2026-10-04T21:00:00+00:00",
+      "latest_nonfuture_publication": "2026-10-04T21:00:00+00:00",
+      "freshness": "fresh_30d",
+      "items_last_7d": 0,
+      "items_last_30d": 1,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2013-09-09T11:35:00+00:00",
+      "curl_error": "",
+      "source_id": "aebrus_ru",
+      "type": "rss",
+      "relevance": [
+        "vehicle_sales",
+        "auto_market_statistics",
+        "industry_policy"
+      ],
+      "limitation": "Всего 2 записи: сентябрьский рынок 2026 и историческая запись августа 2013. Это месячная статистика, не ежедневные новости.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://asninfo.ru/rss.xml",
+      "publisher": "АСН-инфо — Агентство строительных новостей",
+      "roles": [
+        "owner",
+        "ceo"
+      ],
+      "checked_at": "2026-10-25T20:08:26.084269+00:00",
+      "http_status": 200,
+      "final_url": "https://asninfo.ru/rss.xml",
+      "content_type": "application/xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 1000,
+      "latest_observed_publication": "2026-10-26T14:20:00+00:00",
+      "latest_nonfuture_publication": "2026-10-23T14:04:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 97,
+      "items_last_30d": 388,
+      "future_date_count": 18,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-08-12T12:37:00+00:00",
+      "curl_error": "",
+      "source_id": "asninfo_ru",
+      "type": "rss",
+      "relevance": [
+        "projects",
+        "regional_construction",
+        "procurement",
+        "housing_supply",
+        "regulation"
+      ],
+      "limitation": "1000 записей, 18 будущих (до 26.10 17:20 MSK) при времени проверки 25.10 UTC; последняя небудущая 23.10. Требуется контроль дат.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.cbr.ru/rss/eventrss",
+      "publisher": "Банк России",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer",
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:19.533367+00:00",
+      "http_status": 200,
+      "final_url": "https://www.cbr.ru/rss/eventrss",
+      "content_type": "application/rss+xml",
+      "feed_root": "rss",
+      "item_count": 100,
+      "latest_observed_publication": "2026-10-23T12:33:00+00:00",
+      "latest_nonfuture_publication": "2026-10-23T12:33:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 5,
+      "items_last_30d": 29,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-08-05T13:00:00+00:00",
+      "curl_error": "",
+      "source_id": "cbr_ru",
+      "type": "rss",
+      "relevance": [
+        "Решения по ставке, денежные условия, регулирование платежей"
+      ],
+      "limitation": "Свежие события и решения; тематическая применимость и дата вступления решения проверяются отдельно.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.cbr.ru/rss/RssPress",
+      "publisher": "Банк России",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer",
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:19.569800+00:00",
+      "http_status": 200,
+      "final_url": "https://www.cbr.ru/rss/RssPress",
+      "content_type": "application/rss+xml",
+      "feed_root": "rss",
+      "item_count": 14,
+      "latest_observed_publication": "2026-10-23T10:30:00+00:00",
+      "latest_nonfuture_publication": "2026-10-23T10:30:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 4,
+      "items_last_30d": 14,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-29T15:19:00+00:00",
+      "curl_error": "",
+      "source_id": "cbr_ru",
+      "type": "rss",
+      "relevance": [
+        "Решения по ставке, денежные условия, регулирование платежей"
+      ],
+      "limitation": "Свежие события и решения; тематическая применимость и дата вступления решения проверяются отдельно.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://vedomosti.ru/rss/articles",
+      "publisher": "Ведомости",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "hr_director"
+      ],
+      "checked_at": "2026-10-25T20:08:21.290716+00:00",
+      "http_status": 200,
+      "final_url": "https://www.vedomosti.ru/rss/articles",
+      "content_type": "text/xml",
+      "feed_root": "rss",
+      "item_count": 200,
+      "latest_observed_publication": "2026-10-25T19:49:14+00:00",
+      "latest_nonfuture_publication": "2026-10-25T19:49:14+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 197,
+      "items_last_30d": 200,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-18T16:06:42+00:00",
+      "curl_error": "",
+      "source_id": "vedomosti_ru",
+      "type": "rss",
+      "relevance": [
+        "Экономика, деловая среда и рынок труда; платные статьи исключаются"
+      ],
+      "limitation": "Свежие все три потока, но news/articles/issue перекрываются; в общей выдаче политика/культура и возможен paywall по ссылке.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://vedomosti.ru/rss/issue",
+      "publisher": "Ведомости",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "hr_director"
+      ],
+      "checked_at": "2026-10-25T20:08:20.737427+00:00",
+      "http_status": 200,
+      "final_url": "https://www.vedomosti.ru/rss/issue",
+      "content_type": "text/xml",
+      "feed_root": "rss",
+      "item_count": 27,
+      "latest_observed_publication": "2026-10-22T21:28:49+00:00",
+      "latest_nonfuture_publication": "2026-10-22T21:28:49+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 27,
+      "items_last_30d": 27,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T18:30:38+00:00",
+      "curl_error": "",
+      "source_id": "vedomosti_ru",
+      "type": "rss",
+      "relevance": [
+        "Экономика, деловая среда и рынок труда; платные статьи исключаются"
+      ],
+      "limitation": "Свежие все три потока, но news/articles/issue перекрываются; в общей выдаче политика/культура и возможен paywall по ссылке.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://vedomosti.ru/rss/news",
+      "publisher": "Ведомости",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "hr_director"
+      ],
+      "checked_at": "2026-10-25T20:08:20.920506+00:00",
+      "http_status": 200,
+      "final_url": "https://www.vedomosti.ru/rss/news",
+      "content_type": "text/xml",
+      "feed_root": "rss",
+      "item_count": 200,
+      "latest_observed_publication": "2026-10-25T19:45:04+00:00",
+      "latest_nonfuture_publication": "2026-10-25T19:45:04+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 200,
+      "items_last_30d": 200,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-23T09:20:04+00:00",
+      "curl_error": "",
+      "source_id": "vedomosti_ru",
+      "type": "rss",
+      "relevance": [
+        "Экономика, деловая среда и рынок труда; платные статьи исключаются"
+      ],
+      "limitation": "Свежие все три потока, но news/articles/issue перекрываются; в общей выдаче политика/культура и возможен paywall по ссылке.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.garant.ru/rss/news/",
+      "publisher": "ГАРАНТ.РУ — новости",
+      "roles": [
+        "hr_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer"
+      ],
+      "checked_at": "2026-10-25T20:08:22.748493+00:00",
+      "http_status": 200,
+      "final_url": "https://rss.garant.ru/news/",
+      "content_type": "application/xml",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-23T15:27:00+00:00",
+      "latest_nonfuture_publication": "2026-10-23T15:27:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 10,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-23T12:16:00+00:00",
+      "curl_error": "",
+      "source_id": "garant_ru",
+      "type": "rss",
+      "relevance": [
+        "Правовые изменения и комментарии по труду и работе бизнеса"
+      ],
+      "limitation": "Свежие 10 новостей о налогах/законах. Публикация проекта не означает вступление нормы.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://getsiz.ru/feed",
+      "publisher": "Гетсиз.ру",
+      "roles": [
+        "hr_director"
+      ],
+      "checked_at": "2026-10-25T20:08:19.630465+00:00",
+      "http_status": 200,
+      "final_url": "https://getsiz.ru/feed",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-22T21:37:51+00:00",
+      "latest_nonfuture_publication": "2026-10-22T21:37:51+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 9,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-15T22:12:17+00:00",
+      "curl_error": "",
+      "source_id": "getsiz_ru",
+      "type": "rss",
+      "relevance": [
+        "Средства защиты, охрана труда и безопасность рабочих мест"
+      ],
+      "limitation": "Свежий профиль СИЗ/охраны труда; часть контента — товары/партнёрские обзоры, применимость по производству и задачам HR.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.ikar.ru/1/rss/all/",
+      "publisher": "ИКАР — Институт конъюнктуры аграрного рынка",
+      "roles": [
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:23.890924+00:00",
+      "http_status": 200,
+      "final_url": "https://www.ikar.ru/1/rss/all/",
+      "content_type": "text/xml;charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 50,
+      "latest_observed_publication": "2026-10-12T12:32:00+00:00",
+      "latest_nonfuture_publication": "2026-10-12T12:32:00+00:00",
+      "freshness": "fresh_30d",
+      "items_last_7d": 0,
+      "items_last_30d": 8,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-07-29T09:34:00+00:00",
+      "curl_error": "",
+      "source_id": "ikar_ru",
+      "type": "rss",
+      "relevance": [
+        "commodity_prices",
+        "harvest_forecasts",
+        "export_flows"
+      ],
+      "limitation": "Последняя запись 12.10, ноль за 7 дней; медленный аналитический источник, не наполнитель ежедневной ленты.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.interfax.ru/rss",
+      "publisher": "Интерфакс — открытые новости",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "hr_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer",
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:20.520245+00:00",
+      "http_status": 200,
+      "final_url": "https://www.interfax.ru/rss",
+      "content_type": "application/xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 25,
+      "latest_observed_publication": "2026-10-25T20:01:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T20:01:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 25,
+      "items_last_30d": 25,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-25T14:36:00+00:00",
+      "curl_error": "",
+      "source_id": "interfax_ru",
+      "type": "rss",
+      "relevance": [
+        "Экономические и корпоративные события; только открытая часть"
+      ],
+      "limitation": "Свежие 25 записей; общая политика/происшествия вытесняют бизнес. Есть ограничения использования; не включать автоматически commercial.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "restriction_observed_do_not_auto_enable_commercial"
+    },
+    {
+      "url": "https://www.klerk.ru/export/news.rss",
+      "publisher": "Клерк — новости для бухгалтера",
+      "roles": [
+        "cfo",
+        "chief_accountant"
+      ],
+      "checked_at": "2026-10-25T20:08:22.616027+00:00",
+      "http_status": 200,
+      "final_url": "https://www.klerk.ru/export/news.rss",
+      "content_type": "application/rss+xml; charset=utf8",
+      "feed_root": "rss",
+      "item_count": 40,
+      "latest_observed_publication": "2026-10-25T18:11:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T18:11:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 40,
+      "items_last_30d": 40,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-24T14:02:00+00:00",
+      "curl_error": "",
+      "source_id": "klerk_ru",
+      "type": "rss",
+      "relevance": [
+        "бухучет",
+        "налоги",
+        "взносы",
+        "проверки"
+      ],
+      "limitation": "Свежие 40 записей, но встречаются криминал/личные финансы; нужен налоговый/трудовой фильтр и первичные основания.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://mintrud.gov.ru/news/rss/official",
+      "publisher": "Минтруд России",
+      "roles": [
+        "ceo",
+        "hr_director",
+        "cfo",
+        "chief_accountant"
+      ],
+      "checked_at": "2026-10-25T20:08:22.277809+00:00",
+      "http_status": 200,
+      "final_url": "https://mintrud.gov.ru/news/rss/official",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 50,
+      "latest_observed_publication": "2026-10-23T11:40:08+00:00",
+      "latest_nonfuture_publication": "2026-10-23T11:40:08+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 9,
+      "items_last_30d": 40,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-23T06:44:22+00:00",
+      "curl_error": "",
+      "source_id": "mintrud_gov_ru",
+      "type": "rss",
+      "relevance": [
+        "Новости трудового регулирования, занятости, оплаты и охраны труда"
+      ],
+      "limitation": "Свежие 9 за 7 дней, но социальные выплаты/конкурсы не обязательно меняют работу работодателя. Тематический фильтр обязателен.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://www.nopriz.ru/news/?rss=y",
+      "publisher": "НОПРИЗ",
+      "roles": [
+        "ceo"
+      ],
+      "checked_at": "2026-10-25T20:08:20.735859+00:00",
+      "http_status": 200,
+      "final_url": "https://www.nopriz.ru/news/?rss=y",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-24T06:25:00+00:00",
+      "latest_nonfuture_publication": "2026-10-24T06:25:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 12,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-13T07:29:18+00:00",
+      "curl_error": "",
+      "source_id": "nopriz_ru",
+      "type": "rss",
+      "relevance": [
+        "regulation",
+        "technical_standards",
+        "professional_requirements",
+        "digital_design"
+      ],
+      "limitation": "Свежие 12 за 7 дней, но среди первых поздравление с днём рождения; отдельный фильтр церемониальных сообщений.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://oborot.ru/feed/",
+      "publisher": "Оборот.ру",
+      "roles": [
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:22.184874+00:00",
+      "http_status": 200,
+      "final_url": "https://oborot.ru/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-24T18:03:56+00:00",
+      "latest_nonfuture_publication": "2026-10-24T18:03:56+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 20,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-20T22:12:59+00:00",
+      "curl_error": "",
+      "source_id": "oborot_ru",
+      "type": "rss",
+      "relevance": [
+        "Электронная торговля, площадки и условия работы продавцов"
+      ],
+      "limitation": "Свежие 20, актуальны e-commerce/каналы/склады; встречаются анонсы мероприятий, их не выдавать за последствия.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://rssexport.rbc.ru/rbcnews/news/30/full.rss",
+      "publisher": "РБК",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "hr_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer"
+      ],
+      "checked_at": "2026-10-25T20:08:23.367285+00:00",
+      "http_status": 200,
+      "final_url": "https://rssexport.rbc.ru/rbcnews/news/30/full.rss",
+      "content_type": "text/xml;charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 30,
+      "latest_observed_publication": "2026-10-25T20:04:51+00:00",
+      "latest_nonfuture_publication": "2026-10-25T20:04:51+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 30,
+      "items_last_30d": 30,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-25T16:32:24+00:00",
+      "curl_error": "",
+      "source_id": "rbc_ru",
+      "type": "rss",
+      "relevance": [
+        "Деловые новости и экономическая повестка; только открытые материалы"
+      ],
+      "limitation": "Свежие 30, но это общий поток РБК, а не рубрика экономика. Смерти/политика вытесняют бизнес; требуется предфильтр.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://asroad.org/news/feed/",
+      "publisher": "РОАД — Российские автомобильные дилеры",
+      "roles": [
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:24.404175+00:00",
+      "http_status": 200,
+      "final_url": "https://asroad.org/news/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 9,
+      "latest_observed_publication": "2026-10-23T07:43:17+00:00",
+      "latest_nonfuture_publication": "2026-10-23T07:43:17+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 6,
+      "items_last_30d": 9,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-16T10:22:34+00:00",
+      "curl_error": "",
+      "source_id": "asroad_org",
+      "type": "rss",
+      "relevance": [
+        "auto_regulation",
+        "dealer_sentiment",
+        "auto_market_statistics",
+        "vehicle_sales"
+      ],
+      "limitation": "Свежие 6 за 7 дней; news/feed и общий feed дублируются. Релевантен дилерскому и автомобильному бизнесу.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://asroad.org/feed/",
+      "publisher": "РОАД — Российские автомобильные дилеры",
+      "roles": [
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:23.668112+00:00",
+      "http_status": 200,
+      "final_url": "https://asroad.org/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 9,
+      "latest_observed_publication": "2026-10-23T07:43:17+00:00",
+      "latest_nonfuture_publication": "2026-10-23T07:43:17+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 6,
+      "items_last_30d": 9,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-16T10:22:34+00:00",
+      "curl_error": "",
+      "source_id": "asroad_org",
+      "type": "rss",
+      "relevance": [
+        "auto_regulation",
+        "dealer_sentiment",
+        "auto_market_statistics",
+        "vehicle_sales"
+      ],
+      "limitation": "Свежие 6 за 7 дней; news/feed и общий feed дублируются. Релевантен дилерскому и автомобильному бизнесу.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    },
+    {
+      "url": "https://tass.ru/rss/v2.xml",
+      "publisher": "ТАСС — экономика",
+      "roles": [
+        "owner",
+        "ceo",
+        "commercial_director",
+        "hr_director",
+        "cfo",
+        "chief_accountant",
+        "treasurer",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:22.705041+00:00",
+      "http_status": 200,
+      "final_url": "https://tass.ru/rss/v2.xml",
+      "content_type": "application/rss+xml, application/rdf+xml;q=0.8, application/atom+xml;q=0.6, application/xml;q=0.4, text/xml;q=0.4; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 100,
+      "latest_observed_publication": "2026-10-25T20:04:14+00:00",
+      "latest_nonfuture_publication": "2026-10-25T20:04:14+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 100,
+      "items_last_30d": 100,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-25T15:57:35+00:00",
+      "curl_error": "",
+      "source_id": "tass_ru",
+      "type": "rss",
+      "relevance": [
+        "Оперативные сообщения об экономике, компаниях и госполитике"
+      ],
+      "limitation": "Свежие 100, но RSS общий — не только экономика, хотя карточка каталога подписана «экономика». Прежняя 403 сменяется 200 в spot check; это не изменение runtime enabled.",
+      "status": "observed_technical_feed_not_runtime_connection",
+      "reuse_rights_status": "not_reviewed"
+    }
+  ],
+  "new_candidates": [
+    {
+      "url": "https://buh.ru/rss/?chanel=news",
+      "publisher": "БУХ.1С",
+      "roles": [
+        "chief_accountant",
+        "hr_director",
+        "cfo"
+      ],
+      "checked_at": "2026-10-25T20:09:46.519934+00:00",
+      "http_status": 200,
+      "final_url": "https://buh.ru/rss/?chanel=news",
+      "content_type": "application/xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-25T08:45:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T08:45:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 20,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-23T04:00:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_news",
+      "role_relevance": "Бухгалтерия, налоги, прослеживаемость, payroll",
+      "industry_relevance": [
+        "all"
+      ],
+      "evidence_url": "https://buh.ru/rss/",
+      "reuse_rights_status": "export_title_first_paragraph_with_attribution",
+      "limitation": "Явные правила экспорта: заголовок и первый абзац; Подробнее на оригинал; Источник: БУХ.1С. Часть потока — обновления 1С, лекции и реклама; фильтровать по событию.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://mintrud.gov.ru/document/rss",
+      "publisher": "Минтруд — документы",
+      "roles": [
+        "hr_director",
+        "chief_accountant"
+      ],
+      "checked_at": "2026-10-25T20:08:24.184513+00:00",
+      "http_status": 200,
+      "final_url": "https://mintrud.gov.ru/document/rss",
+      "content_type": "text/html; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 100,
+      "latest_observed_publication": "2026-10-22T13:10:26+00:00",
+      "latest_nonfuture_publication": "2026-10-22T13:10:26+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 4,
+      "items_last_30d": 43,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-06-05T10:56:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_official_documents",
+      "role_relevance": "Трудовые нормы и отраслевые соглашения",
+      "industry_relevance": [
+        "all"
+      ],
+      "evidence_url": "https://mintrud.gov.ru/docs/mintrud",
+      "reuse_rights_status": "cc_by_3_0_observed",
+      "limitation": "Лента документов, не только новости. Отраслевые соглашения применяются не ко всем компаниям; различать публикацию, дату акта и вступление.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://hr-portal.ru/publ.xml",
+      "publisher": "HR-Portal",
+      "roles": [
+        "hr_director"
+      ],
+      "checked_at": "2026-10-25T20:11:02.103131+00:00",
+      "http_status": 200,
+      "final_url": "https://hr-portal.ru/publ.xml",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-23T13:57:03+00:00",
+      "latest_nonfuture_publication": "2026-10-23T13:57:03+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 10,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-21T14:47:02+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "conditional_event_and_research",
+      "role_relevance": "Исследования персонала, HR-кейсы, трудовые практики",
+      "industry_relevance": [
+        "all"
+      ],
+      "evidence_url": "https://hr-portal.ru/page/podpiska-na-novosti-hr-portal-s-pomoshchyu-rss",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Основная масса — evergreen/пользовательские статьи; брать датированные исследования, новые нормы и проверенные кейсы. hrrss.xml дублирует; без форума выбирать publ.xml.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://gkgz.ru/feed/",
+      "publisher": "Госзакупки.ру",
+      "roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:26.074341+00:00",
+      "http_status": 200,
+      "final_url": "https://gkgz.ru/feed/",
+      "content_type": "text/xml;charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-25T09:59:49+00:00",
+      "latest_nonfuture_publication": "2026-10-25T09:59:49+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 10,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-23T08:22:39+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_conditional_on_procurement_context",
+      "role_relevance": "Госзакупки, 223-ФЗ/44-ФЗ, нацрежим, практика ФАС",
+      "industry_relevance": [
+        "all_if_public_procurement"
+      ],
+      "evidence_url": "https://gkgz.ru/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Не распространять требования 44-ФЗ на все коммерческие закупки; нужны контекст заказчика/поставщика и первичный акт/решение.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://energyland.info/news/rss/",
+      "publisher": "Energyland",
+      "roles": [
+        "procurement_head",
+        "ceo",
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:08:29.269679+00:00",
+      "http_status": 200,
+      "final_url": "https://energyland.info/news/rss/",
+      "content_type": "application/xml",
+      "feed_root": "rss",
+      "item_count": 70,
+      "latest_observed_publication": "2026-10-23T12:57:59+00:00",
+      "latest_nonfuture_publication": "2026-10-23T12:57:59+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 70,
+      "items_last_30d": 70,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T10:28:19+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_industry_news",
+      "role_relevance": "Энергетика, сети, нефтегаз, объекты и оборудование",
+      "industry_relevance": [
+        "fuel",
+        "infrastructure"
+      ],
+      "evidence_url": "https://energyland.info/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Единый ТЭК-поток содержит PR/поздравления/кадры. Тематический фильтр и связь с рынком/активами компании обязательны.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://www.autostat.ru/news/rss/3/",
+      "publisher": "Автостат новости",
+      "roles": [
+        "ceo",
+        "commercial_director",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:13:01.435665+00:00",
+      "http_status": 200,
+      "final_url": "https://www.autostat.ru/news/rss/3/",
+      "content_type": "text/xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 141,
+      "latest_observed_publication": "2026-10-23T13:00:00+00:00",
+      "latest_nonfuture_publication": "2026-10-23T13:00:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 29,
+      "items_last_30d": 141,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-28T05:01:07+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_industry_news",
+      "role_relevance": "Автомобильный рынок, продажи, грузовики/автобусы, производство",
+      "industry_relevance": [
+        "autos",
+        "parts",
+        "logistics"
+      ],
+      "evidence_url": "https://www.autostat.ru/pages/servisy/rss/",
+      "reuse_rights_status": "attribution_condition_observed",
+      "limitation": "Корректный официальный RSS находится /news/rss/3/, а /rss/ не работает. Платные отчёты исключены; footer требует гиперссылку.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://abreview.ru/rss/",
+      "publisher": "АвтоБизнесРевю",
+      "roles": [
+        "commercial_director",
+        "procurement_head",
+        "ceo"
+      ],
+      "checked_at": "2026-10-25T20:09:46.659214+00:00",
+      "http_status": 200,
+      "final_url": "https://abreview.ru/rss/",
+      "content_type": "text/xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 50,
+      "latest_observed_publication": "2026-10-23T09:05:19+00:00",
+      "latest_nonfuture_publication": "2026-10-23T09:05:19+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 16,
+      "items_last_30d": 50,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-09-29T15:18:30+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_industry_news",
+      "role_relevance": "Автобизнес, дилеры, локализация, продажи и инвестиции",
+      "industry_relevance": [
+        "autos",
+        "parts"
+      ],
+      "evidence_url": "https://abreview.ru/",
+      "reuse_rights_status": "attribution_condition_observed",
+      "limitation": "50 записей/16 за 7 дней. Встречаются персоны, дни рождения и обзор чужой прессы; фильтровать и дедуплицировать. Footer требует ссылку.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://gruzovoy.ru/rss",
+      "publisher": "Грузовики",
+      "roles": [
+        "logistics_head"
+      ],
+      "checked_at": "2026-10-25T20:08:31.025052+00:00",
+      "http_status": 200,
+      "final_url": "https://gruzovoy.ru/rss",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 12,
+      "latest_observed_publication": "2026-10-20T10:26:55+00:00",
+      "latest_nonfuture_publication": "2026-10-20T10:26:55+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 2,
+      "items_last_30d": 12,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-08T13:54:41+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "conditional_low_frequency",
+      "role_relevance": "Грузовой транспорт, экономика перевозчиков, лизинг/ремонт",
+      "industry_relevance": [
+        "logistics",
+        "autos",
+        "parts"
+      ],
+      "evidence_url": "https://gruzovoy.ru/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "12 записей/2 за 7 дней; интервью/эксплуатационные статьи, а не непрерывная хроника. Только при свежем бизнес-событии.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://retailer.ru/feed/",
+      "publisher": "Retailer",
+      "roles": [
+        "commercial_director",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:29.259194+00:00",
+      "http_status": 200,
+      "final_url": "https://retailer.ru/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-23T12:54:35+00:00",
+      "latest_nonfuture_publication": "2026-10-23T12:54:35+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 10,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T16:41:37+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_industry_news",
+      "role_relevance": "Ритейл, потребительский спрос, сети и маркетплейсы",
+      "industry_relevance": [
+        "food",
+        "retail"
+      ],
+      "evidence_url": "https://retailer.ru/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Есть опросы потребителей и партнёрские материалы. Требуется связь с каналом/продукцией компании.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://agroexpert.press/feed/",
+      "publisher": "Агроэксперт",
+      "roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:09:48.316797+00:00",
+      "http_status": 200,
+      "final_url": "https://agroexpert.press/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-25T08:00:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T08:00:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 10,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-23T13:43:41+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_industry_news",
+      "role_relevance": "АПК, экспорт/импорт, безопасность продукции, потребительский рынок",
+      "industry_relevance": [
+        "food",
+        "agriculture"
+      ],
+      "evidence_url": "https://agroexpert.press/",
+      "reuse_rights_status": "attribution_condition_observed",
+      "limitation": "Публикуются научные заметки и мероприятия; отбирать события/регулирование/рынки. Footer требует активную ссылку на конкретный материал.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://foodretail.ru/news/rss",
+      "publisher": "Foodretail",
+      "roles": [
+        "procurement_head",
+        "commercial_director",
+        "ceo"
+      ],
+      "checked_at": "2026-10-25T20:11:54.159561+00:00",
+      "http_status": 200,
+      "final_url": "https://foodretail.ru/news/rss",
+      "content_type": "text/xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-23T05:57:16+00:00",
+      "latest_nonfuture_publication": "2026-10-23T05:57:16+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 19,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-16T05:57:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "priority_industry_news",
+      "role_relevance": "Рынки продуктов, каналы сбыта, оптовая торговля и производство",
+      "industry_relevance": [
+        "food"
+      ],
+      "evidence_url": "https://foodretail.ru/news",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Один издатель/семейство с Milknet/Meatinfo; не считать тремя независимыми подтверждениями. Есть пересказы/промо.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://meatinfo.ru/news/rss",
+      "publisher": "Meatinfo",
+      "roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:11:54.199410+00:00",
+      "http_status": 200,
+      "final_url": "https://meatinfo.ru/news/rss",
+      "content_type": "text/xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-23T07:34:45+00:00",
+      "latest_nonfuture_publication": "2026-10-23T07:34:45+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 20,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-23T05:42:29+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "conditional_industry_news",
+      "role_relevance": "Мясо, сырьё, производство, ветеринарные ограничения",
+      "industry_relevance": [
+        "food",
+        "meat"
+      ],
+      "evidence_url": "https://meatinfo.ru/news",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Российские и зарубежные мясные рынки; включать при мясной цепочке компании. Семейство M16.ТЕХ, как Foodretail/Milknet.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://milknet.biz/news/rss",
+      "publisher": "Milknet",
+      "roles": [
+        "procurement_head",
+        "commercial_director"
+      ],
+      "checked_at": "2026-10-25T20:11:54.223498+00:00",
+      "http_status": 200,
+      "final_url": "https://milknet.biz/news/rss",
+      "content_type": "text/xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 20,
+      "latest_observed_publication": "2026-10-23T06:19:12+00:00",
+      "latest_nonfuture_publication": "2026-10-23T06:19:12+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 20,
+      "items_last_30d": 20,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T05:17:08+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "conditional_industry_news",
+      "role_relevance": "Молочные рынки, сырьё, экспорт и безопасность продукции",
+      "industry_relevance": [
+        "food",
+        "dairy"
+      ],
+      "evidence_url": "https://milknet.biz/news",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Включать при молочной цепочке компании. Семейство M16.ТЕХ; вторичные публикации не считать независимыми доказательствами.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://rss.garant.ru/consult/work_law/",
+      "publisher": "ГАРАНТ трудовые консультации",
+      "roles": [
+        "hr_director"
+      ],
+      "checked_at": "2026-10-25T20:13:01.279469+00:00",
+      "http_status": 200,
+      "final_url": "https://rss.garant.ru/consult/work_law/",
+      "content_type": "application/xml",
+      "feed_root": "rss",
+      "item_count": 10,
+      "latest_observed_publication": "2026-10-23T07:30:00+00:00",
+      "latest_nonfuture_publication": "2026-10-23T07:30:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 5,
+      "items_last_30d": 10,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-12T09:53:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "conditional_reference_not_news",
+      "role_relevance": "Публичные трудовые консультации",
+      "industry_relevance": [
+        "all"
+      ],
+      "evidence_url": "https://www.garant.ru/rss/",
+      "reuse_rights_status": "rss_export_offer_observed",
+      "limitation": "Это консультации по частным ситуациям, не новостная хроника и не доказательство нового правила. Можно в справочный корпус; не заполнять ими новости по свежей дате.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://seanews.ru/feed/",
+      "publisher": "SeaNews",
+      "roles": [
+        "logistics_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:32.412123+00:00",
+      "http_status": 200,
+      "final_url": "https://seanews.ru/feed/",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 30,
+      "latest_observed_publication": "2026-10-23T13:34:32+00:00",
+      "latest_nonfuture_publication": "2026-10-23T13:34:32+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 30,
+      "items_last_30d": 30,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-20T08:55:59+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "withhold_commercial_rights",
+      "role_relevance": "Морская/железнодорожная логистика, внешняя торговля",
+      "industry_relevance": [
+        "logistics",
+        "foreign_trade"
+      ],
+      "evidence_url": "https://seanews.ru/2026/10/23/ru-jeksportnye-perevozki-ntk-9-mesjacev-2026/",
+      "reuse_rights_status": "prior_written_permission_required",
+      "limitation": "RSS свежий, но footer запрещает перепечатку/распространение без предварительного письменного согласия. Закрытая аналитика исключена.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://dvizhok.su/rss",
+      "publisher": "ЖурналДвижок",
+      "roles": [
+        "commercial_director",
+        "procurement_head",
+        "ceo"
+      ],
+      "checked_at": "2026-10-25T20:09:49.184066+00:00",
+      "http_status": 200,
+      "final_url": "https://dvizhok.su/rss",
+      "content_type": "application/rss+xml; charset=UTF-8",
+      "feed_root": "rss",
+      "item_count": 100,
+      "latest_observed_publication": "2026-10-25T08:45:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T08:45:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 100,
+      "items_last_30d": 100,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-19T08:20:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "withhold_commercial_rights",
+      "role_relevance": "Запчасти, шины, производители и автобизнес",
+      "industry_relevance": [
+        "parts",
+        "autos"
+      ],
+      "evidence_url": "https://dvizhok.su/",
+      "reuse_rights_status": "prior_written_permission_required",
+      "limitation": "Очень релевантные запчасти/маркировка, но footer разрешает любое использование только с письменного разрешения правообладателя.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://stroygaz.ru/rss/",
+      "publisher": "Stroimbox",
+      "roles": [
+        "procurement_head",
+        "ceo"
+      ],
+      "checked_at": "2026-10-25T20:08:30.720240+00:00",
+      "http_status": 200,
+      "final_url": "https://stroygaz.ru/rss/",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "feed_root": "rss",
+      "item_count": 111,
+      "latest_observed_publication": "2026-10-25T15:24:33+00:00",
+      "latest_nonfuture_publication": "2026-10-25T15:24:33+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 107,
+      "items_last_30d": 111,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-18T04:04:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "withhold_commercial_rights",
+      "role_relevance": "Строительство, стройматериалы и инфраструктура",
+      "industry_relevance": [
+        "infrastructure",
+        "construction"
+      ],
+      "evidence_url": "https://stroygaz.ru/",
+      "reuse_rights_status": "prior_written_permission_required",
+      "limitation": "Свежий RSS, но footer запрещает использование без письменного разрешения правообладателя. Не включать автоматически commercial.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://www.angi.ru/rss/angi.xml",
+      "publisher": "Агентство нефтегазовой информации",
+      "roles": [
+        "ceo",
+        "procurement_head",
+        "commercial_director",
+        "cfo"
+      ],
+      "checked_at": "2026-10-25T20:11:54.221254+00:00",
+      "http_status": 200,
+      "final_url": "https://www.angi.ru/rss/angi.xml",
+      "content_type": "application/xml",
+      "feed_root": "rss",
+      "item_count": 50,
+      "latest_observed_publication": "2026-10-25T07:09:00+00:00",
+      "latest_nonfuture_publication": "2026-10-25T07:09:00+00:00",
+      "freshness": "fresh_7d",
+      "items_last_7d": 50,
+      "items_last_30d": 50,
+      "future_date_count": 0,
+      "missing_or_invalid_date_count": 0,
+      "oldest_publication": "2026-10-22T11:45:00+00:00",
+      "curl_error": "",
+      "type": "rss",
+      "status": "withhold_commercial_rights",
+      "role_relevance": "Нефть, газ, нефтепродукты, НПЗ и топливообеспечение",
+      "industry_relevance": [
+        "fuel"
+      ],
+      "evidence_url": "https://www.angi.ru/terms-of-service/",
+      "reuse_rights_status": "restricted_reuse_terms_require_basis",
+      "limitation": "Сильный свежий поток, но пп.2.3–2.7 ограничивают использование/копирование; наличие RSS не подтверждает право коммерческой переработки или ретрансляции.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://www.tks.ru/nearby.rss",
+      "publisher": "TKS — таможня",
+      "roles": [
+        "foreign_trade_head",
+        "logistics_head",
+        "procurement_head"
+      ],
+      "checked_at": "2026-10-25T20:08:23.372903+00:00",
+      "http_status": 200,
+      "final_url": "https://www.tks.ru/nearby.rss",
+      "content_type": "application/rss+xml",
+      "feed_root": null,
+      "item_count": 0,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "curl_error": "",
+      "feed_metadata_diagnostic": {
+        "publisher": "TKS — nearby",
+        "url": "https://www.tks.ru/nearby.rss",
+        "original_xml_status": "invalid_undeclared_media_prefix",
+        "diagnostic_recovery": "bound xmlns:media only in memory; not a production fix",
+        "item_count": 10,
+        "latest_observed_publication": "2026-10-25T11:04:47+00:00",
+        "items_last_7d": 10,
+        "future_date_count": 0,
+        "sample_items": [
+          {
+            "title": "ФТС отчиталась о росте таможенных сборов и первых результатах работы СПОТ",
+            "url": "https://www.tks.ru/news/nearby/2026/10/25/0010/",
+            "raw_date": "Sun, 25 Oct 2026 14:04:47 +0300"
+          },
+          {
+            "title": "Платежные агенты расширяют услуги для российских импортеров и экспортеров",
+            "url": "https://www.tks.ru/news/nearby/2026/10/25/0009/",
+            "raw_date": "Sun, 25 Oct 2026 13:35:56 +0300"
+          },
+          {
+            "title": "C 1 апреля 2027 года вводится обязательная маркировка товаров для дома",
+            "url": "https://www.tks.ru/news/nearby/2026/10/25/0008/",
+            "raw_date": "Sun, 25 Oct 2026 13:16:39 +0300"
+          }
+        ]
+      },
+      "type": "rss_malformed_namespace",
+      "status": "conditional_parser_compatibility_check",
+      "role_relevance": "ВЭД/таможня",
+      "industry_relevance": [
+        "all_if_foreign_trade"
+      ],
+      "evidence_url": "https://www.tks.ru/our/2000000001/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Upstream RSS содержит media:rating без xmlns:media. Строгий ET не парсит. Даты получены только диагностическим объявлением namespace в памяти; gofeed текущего collector отдельно проверить. Никаких production changes не делалось.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "url": "https://www.tks.ru/logistics.rss",
+      "publisher": "TKS — логистика",
+      "roles": [
+        "logistics_head",
+        "foreign_trade_head"
+      ],
+      "checked_at": "2026-10-25T20:08:23.260579+00:00",
+      "http_status": 200,
+      "final_url": "https://www.tks.ru/logistics.rss",
+      "content_type": "application/rss+xml",
+      "feed_root": null,
+      "item_count": 0,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "curl_error": "",
+      "feed_metadata_diagnostic": {
+        "publisher": "TKS — logistics",
+        "url": "https://www.tks.ru/logistics.rss",
+        "original_xml_status": "invalid_undeclared_media_prefix",
+        "diagnostic_recovery": "bound xmlns:media only in memory; not a production fix",
+        "item_count": 10,
+        "latest_observed_publication": "2026-10-23T15:25:00+00:00",
+        "items_last_7d": 10,
+        "future_date_count": 0,
+        "sample_items": [
+          {
+            "title": "Почти 100 иностранных судов перешли под российский флаг с июня 2026 года",
+            "url": "https://www.tks.ru/logistics/2026/10/23/0009/",
+            "raw_date": "Fri, 23 Oct 2026 18:25:00 +0300"
+          },
+          {
+            "title": "Рост зерновых отгрузок на Балтике перегрузил железную дорогу",
+            "url": "https://www.tks.ru/logistics/2026/10/23/0008/",
+            "raw_date": "Fri, 23 Oct 2026 17:05:00 +0300"
+          },
+          {
+            "title": "РЖД прорабатывают доставку овощей и фруктов из Турции и Азербайджана через Грузию",
+            "url": "https://www.tks.ru/logistics/2026/10/23/0007/",
+            "raw_date": "Fri, 23 Oct 2026 16:38:14 +0300"
+          }
+        ]
+      },
+      "type": "rss_malformed_namespace",
+      "status": "conditional_parser_compatibility_check",
+      "role_relevance": "Логистика/ВЭД",
+      "industry_relevance": [
+        "all_if_foreign_trade"
+      ],
+      "evidence_url": "https://www.tks.ru/our/2000000001/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "Upstream RSS содержит media:rating без xmlns:media. Строгий ET не парсит. Даты получены только диагностическим объявлением namespace в памяти; gofeed текущего collector отдельно проверить. Никаких production changes не делалось.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "publisher": "RUPEC",
+      "url": "https://rupec.ru/",
+      "type": "public_news_index",
+      "status": "public_index_rss_not_found",
+      "latest_observed_publication": "2026-10-23",
+      "role_relevance": "Нефтехимия, полимеры, сырьё/упаковка, инвестиции",
+      "industry_relevance": [
+        "all"
+      ],
+      "freshness": "item_date_observed",
+      "evidence_url": "https://rupec.ru/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "HTML index не подключается имеющимся RSS-only collector; просмотр/поиск допустимы, отдельный адаптер не разрабатывался.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "publisher": "HeadHunter рынок труда",
+      "url": "https://hh.ru/articles/labour-market",
+      "type": "public_news_index",
+      "status": "public_index_requires_item_dates",
+      "latest_observed_publication": null,
+      "role_relevance": "Публикации рынка труда и собственные исследования",
+      "industry_relevance": [
+        "all"
+      ],
+      "freshness": "unconfirmed_at_item_level",
+      "evidence_url": "https://hh.ru/articles/labour-market",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "HTML index не подключается имеющимся RSS-only collector; просмотр/поиск допустимы, отдельный адаптер не разрабатывался.",
+      "production_enabled_by_this_audit": false
+    },
+    {
+      "publisher": "HR-Portal главная",
+      "url": "https://hr-portal.ru/",
+      "type": "public_news_index",
+      "status": "prefer_verified_publ_xml",
+      "latest_observed_publication": "2026-10-23",
+      "role_relevance": "Исследования/кейсы HR, не только новости",
+      "industry_relevance": [
+        "all"
+      ],
+      "freshness": "item_date_observed",
+      "evidence_url": "https://hr-portal.ru/",
+      "reuse_rights_status": "not_reviewed",
+      "limitation": "HTML index не подключается имеющимся RSS-only collector; просмотр/поиск допустимы, отдельный адаптер не разрабатывался.",
+      "production_enabled_by_this_audit": false
+    }
+  ],
+  "priority_additional_runtime_candidates": [
+    "https://a-kt.ru/rss/news.xml",
+    "https://asroad.org/news/feed/",
+    "https://fishnews.ru/rss",
+    "https://www.agroinvestor.ru/feed/public-agronews.xml",
+    "https://www.infranews.ru/feed/",
+    "https://oborot.ru/feed/",
+    "https://mintrud.gov.ru/news/rss/official",
+    "https://www.garant.ru/rss/news/",
+    "https://buh.ru/rss/?chanel=news",
+    "https://mintrud.gov.ru/document/rss",
+    "https://hr-portal.ru/publ.xml",
+    "https://gkgz.ru/feed/",
+    "https://energyland.info/news/rss/",
+    "https://www.autostat.ru/news/rss/3/",
+    "https://abreview.ru/rss/",
+    "https://gruzovoy.ru/rss",
+    "https://retailer.ru/feed/",
+    "https://agroexpert.press/feed/",
+    "https://foodretail.ru/news/rss",
+    "https://meatinfo.ru/news/rss",
+    "https://milknet.biz/news/rss"
+  ],
+  "withheld_from_commercial_auto_enable": [
+    "interfax.ru",
+    "rzd-partner.ru",
+    "portnews.ru",
+    "seanews.ru",
+    "dvizhok.su",
+    "logirus.ru",
+    "stroygaz.ru",
+    "angi.ru"
+  ],
+  "rejected_or_unconfirmed_endpoint_checks": [
+    {
+      "url": "https://www.agroinvestor.ru/feed/public-agrotechnika-articles.xml",
+      "publisher": "Агроинвестор",
+      "http_status": 200,
+      "freshness": "stale_over_30d",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.tks.ru/law.rss",
+      "publisher": "TKS — законодательство",
+      "http_status": 200,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "title": "TKS.RU - ������� ���������������� TKS.RU - ������� ���������������� ������������� ������������� ���������� ��������� �� 23.08.2025 N 1267: � �������� ��������� � ������������� ������������� ����������",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.tks.ru/nearby.rss",
+      "publisher": "TKS — таможня",
+      "http_status": 200,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "title": "TKS.RU - ������� ������� TKS.RU - ������� ������� ��� ���������� � ����� ���������� ������ � ������ ����������� ������ ���� ��������� ������ ��������� ������ ��� ���������� ���������� � ����������� C ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.tks.ru/logistics.rss",
+      "publisher": "TKS — логистика",
+      "http_status": 200,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "title": "TKS.RU - ������� ��������� TKS.RU - ������� ��������� ����� 100 ����������� ����� ������� ��� ���������� ���� � ���� 2026 ���� ���� �������� �������� �� ������� ���������� �������� ������ ��� ��������",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.tks.ru/practicum.rss",
+      "publisher": "TKS — практикум",
+      "http_status": 200,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "title": "TKS.RU - ���������� ��������� TKS.RU - ���������� ��������� �� ������ ������� �������� ������� �� ������ �������� ����������� �� ��� \"�������� ��\" ��� ������ ��������� ��������� �� ������ ������� �� �",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.tks.ru/reviews.rss",
+      "publisher": "TKS — обзор прессы",
+      "http_status": 200,
+      "parse_error": "unbound prefix: line 19, column 4",
+      "title": "TKS.RU - ������ � ������� TKS.RU - ������ � ������� ��������, ����� � ������� �������: ������� ��������� ����������� ����� ��������� �� ���������� �������� ������ 14% � ������ ������� ����������� ����",
+      "curl_error": ""
+    },
+    {
+      "url": "https://rostrud.gov.ru/press_center/novosti/rss.php",
+      "publisher": "Роструд",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 251, column 37",
+      "title": "Страница не найдена | Федеральная служба по труду и занятости",
+      "curl_error": ""
+    },
+    {
+      "url": "https://hr-portal.ru/rss.xml",
+      "publisher": "HR-Portal",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 46, column 79",
+      "title": "Страница не найдена | HR-Portal",
+      "curl_error": ""
+    },
+    {
+      "url": "https://hr-portal.ru/rss",
+      "publisher": "HR-Portal",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 46, column 79",
+      "title": "Страница не найдена | HR-Portal",
+      "curl_error": ""
+    },
+    {
+      "url": "https://hr-elearning.ru/feed/",
+      "publisher": "HR-elearning",
+      "http_status": 200,
+      "freshness": "empty",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.kdelo.ru/rss",
+      "publisher": "Кадровое дело",
+      "http_status": 302,
+      "parse_error": "no element found: line 1, column 0",
+      "title": "",
+      "curl_error": "curl: (28) Operation timed out after 18049 milliseconds with 0 bytes received\n"
+    },
+    {
+      "url": "https://buh.ru/news/rss/",
+      "publisher": "Бух.1С",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 17, column 120",
+      "title": "404 Страница не найдена | БУХ.1С - сайт для современного бухгалтера",
+      "curl_error": ""
+    },
+    {
+      "url": "https://buh.ru/rss/news.php",
+      "publisher": "Бух.1С",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 17, column 120",
+      "title": "404 Страница не найдена | БУХ.1С - сайт для современного бухгалтера",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.glavbukh.ru/rss",
+      "publisher": "Главбух",
+      "http_status": 302,
+      "parse_error": "no element found: line 1, column 0",
+      "title": "",
+      "curl_error": "curl: (47) Maximum (50) redirects followed\n"
+    },
+    {
+      "url": "https://www.nalog.ru/rn77/news/activities/?rss=y",
+      "publisher": "Налоги и право",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 59, column 71",
+      "title": "Ошибка 404 |  ФНС России  | 77 город Москва",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.pro-goszakaz.ru/rss",
+      "publisher": "Контрактный управляющий",
+      "http_status": 302,
+      "parse_error": "no element found: line 1, column 0",
+      "title": "",
+      "curl_error": "curl: (47) Maximum (50) redirects followed\n"
+    },
+    {
+      "url": "https://zakupki-portal.ru/feed/",
+      "publisher": "Центр закупок",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 12, column 101",
+      "title": "Информационный портал закупок (44-ФЗ, 223-ФЗ): Страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.autostat.ru/rss/",
+      "publisher": "АВТОСТАТ",
+      "http_status": 403,
+      "parse_error": "mismatched tag: line 6, column 2",
+      "title": "403 Forbidden",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.autostat.ru/rss.xml",
+      "publisher": "АВТОСТАТ",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 1, column 3982",
+      "title": "404 Страница не найдена | АВТОСТАТ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://neftegaz.ru/news/",
+      "publisher": "Neftegaz",
+      "http_status": 468,
+      "parse_error": "mismatched tag: line 1, column 9650",
+      "title": "",
+      "curl_error": ""
+    },
+    {
+      "url": "https://neftegaz.ru/rss/",
+      "publisher": "Neftegaz",
+      "http_status": 468,
+      "parse_error": "mismatched tag: line 1, column 9650",
+      "title": "",
+      "curl_error": ""
+    },
+    {
+      "url": "https://oilcapital.ru/rss",
+      "publisher": "OilCapital",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 6, column 168",
+      "title": "",
+      "curl_error": ""
+    },
+    {
+      "url": "https://oilcapital.ru/feed",
+      "publisher": "OilCapital",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 6, column 168",
+      "title": "",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.angi.ru/rss/",
+      "publisher": "OilGas",
+      "http_status": 404,
+      "parse_error": "syntax error: line 1, column 61",
+      "title": "www.angi.ru",
+      "curl_error": ""
+    },
+    {
+      "url": "https://energyland.info/rss.php",
+      "publisher": "Energyland",
+      "http_status": 503,
+      "parse_error": "mismatched tag: line 6, column 2",
+      "title": "503 Service Temporarily Unavailable",
+      "curl_error": ""
+    },
+    {
+      "url": "https://foodretail.ru/rss/news",
+      "publisher": "FoodRetail",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 82, column 18",
+      "title": "Страница не найдена - 404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://milknews.ru/rss.xml",
+      "publisher": "Milknews",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 37, column 14",
+      "title": "\n  Страница не найдена (ошибка 404) ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://milknews.ru/rss/",
+      "publisher": "Milknews",
+      "http_status": 403,
+      "freshness": "empty",
+      "curl_error": ""
+    },
+    {
+      "url": "https://agroinfo.com/feed/",
+      "publisher": "Агроинфо",
+      "http_status": 200,
+      "freshness": "empty",
+      "curl_error": ""
+    },
+    {
+      "url": "https://dairynews.ru/rss/",
+      "publisher": "DairyNews",
+      "http_status": 404,
+      "parse_error": "syntax error: line 1, column 0",
+      "title": "",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.retail.ru/rss/",
+      "publisher": "Retail.ru",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 1, column 304",
+      "title": "RSS-Ленты портала Retail.ru",
+      "curl_error": ""
+    },
+    {
+      "url": "https://eec.eaeunion.org/news/?rss=y",
+      "publisher": "ЕЭК",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 10, column 67",
+      "title": "Новости",
+      "curl_error": ""
+    },
+    {
+      "url": "https://eec.eaeunion.org/news/rss/",
+      "publisher": "ЕЭК",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 10, column 67",
+      "title": "404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://morvesti.ru/rss/",
+      "publisher": "Морские вести",
+      "http_status": 403,
+      "parse_error": "syntax error: line 1, column 49",
+      "title": "403 Forbidden",
+      "curl_error": ""
+    },
+    {
+      "url": "https://news.ati.su/rss/",
+      "publisher": "ATI",
+      "http_status": 404,
+      "parse_error": "mismatched tag: line 1, column 1599",
+      "title": "Ошибка 404 – Такой страницы у нас нет",
+      "curl_error": ""
+    },
+    {
+      "url": "https://infraone.ru/feed/",
+      "publisher": "InfraONE",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 13, column 81",
+      "title": "Спортивная Москва — главный спортивный портал столицы",
+      "curl_error": ""
+    },
+    {
+      "url": "https://pppcenter.ru/feed/",
+      "publisher": "InfraVEB",
+      "http_status": 404,
+      "parse_error": "syntax error: line 1, column 0",
+      "title": "404 Not Found",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.buhonline.ru/Rss/News",
+      "publisher": "Бухонлайн",
+      "http_status": 404,
+      "parse_error": "mismatched tag: line 151, column 2",
+      "title": "Страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.buhonline.ru/rss/news",
+      "publisher": "Бухонлайн",
+      "http_status": 404,
+      "parse_error": "mismatched tag: line 151, column 2",
+      "title": "Страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.nalog.gov.ru/rss.php",
+      "publisher": "Налоговая",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 49, column 72",
+      "title": "Ошибка 404 |  ФНС России ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://rupec.ru/rss/",
+      "publisher": "RUPEC",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 97, column 114",
+      "title": "404 Страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://rupec.ru/rss.xml",
+      "publisher": "RUPEC",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 97, column 114",
+      "title": "404 Страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.angi.ru/rss.php",
+      "publisher": "OilGas",
+      "http_status": 404,
+      "parse_error": "syntax error: line 1, column 61",
+      "title": "www.angi.ru",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.angi.ru/rss.xml",
+      "publisher": "OilGas",
+      "http_status": 404,
+      "parse_error": "syntax error: line 1, column 61",
+      "title": "www.angi.ru",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.autostat.ru/rss.xml",
+      "publisher": "АВТОСТАТ",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 1, column 3982",
+      "title": "404 Страница не найдена | АВТОСТАТ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.zr.ru/rss/",
+      "publisher": "За рулём",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 10, column 50",
+      "title": "Ошибка 404: страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.zr.ru/rss/news/",
+      "publisher": "За рулём",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 10, column 50",
+      "title": "Ошибка 404: страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://abreview.ru/rss.xml",
+      "publisher": "АвтоБизнесРевю",
+      "http_status": 404,
+      "parse_error": "mismatched tag: line 96, column 13",
+      "title": "Страница не найдена",
+      "curl_error": ""
+    },
+    {
+      "url": "https://foodretail.ru/rss/news.xml",
+      "publisher": "Foodretail",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 82, column 18",
+      "title": "Страница не найдена - 404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://meatinfo.ru/rss/news.xml",
+      "publisher": "Meatinfo",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 83, column 18",
+      "title": "Страница не найдена - 404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://milknet.biz/rss/news.xml",
+      "publisher": "Milknet",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 76, column 18",
+      "title": "Страница не найдена - 404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.agroxxi.ru/rss/news",
+      "publisher": "Agroxxi",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 6, column 168",
+      "title": "",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.zol.ru/rss",
+      "publisher": "ЗерноОнлайн",
+      "http_status": 200,
+      "parse_error": "syntax error: line 1, column 62",
+      "title": "�������� �� ������� - ����� ��-���� - �������, ��������� � ���� ��������� �����: �������, ����, ������, ����, ������������, ����, �����, ���������, ���������, ��������, ���������.",
+      "curl_error": ""
+    },
+    {
+      "url": "https://eec.eaeunion.org/news/",
+      "publisher": "ЕЭК",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 10, column 67",
+      "title": "Новости",
+      "curl_error": ""
+    },
+    {
+      "url": "https://minfin.gov.ru/ru/perfomance/contracts/",
+      "publisher": "Минфин закупки",
+      "http_status": 200,
+      "parse_error": "mismatched tag: line 58, column 2",
+      "title": "Минфин России :: Контрактная cистема",
+      "curl_error": ""
+    },
+    {
+      "url": "https://hh.ru/article/research",
+      "publisher": "HH исследования",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 30, column 261",
+      "title": "Исследования от HeadHunter",
+      "curl_error": ""
+    },
+    {
+      "url": "https://hh.ru/article/presscenter",
+      "publisher": "HH пресса",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 30, column 261",
+      "title": "Ошибка 404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://stats.hh.ru/",
+      "publisher": "Рынок труда",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 1, column 2240",
+      "title": "hh Статистика: сервис открытой аналитики рынка труда",
+      "curl_error": ""
+    },
+    {
+      "url": "https://hr-portal.ru/",
+      "publisher": "HR-Portal",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 46, column 79",
+      "title": "Главная | HR-Portal",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.kadrovik-praktik.ru/rss/",
+      "publisher": "КадровикПрактик",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 53, column 19",
+      "title": "\n        404 Not Found\t\t\t\t      ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://promsiz.ru/feed/",
+      "publisher": "PromSiz",
+      "http_status": 0,
+      "parse_error": "no element found: line 1, column 0",
+      "title": "",
+      "curl_error": "curl: (6) Could not resolve host: promsiz.ru\n"
+    },
+    {
+      "url": "https://pro.rabota.ru/feed/",
+      "publisher": "Работа.ру",
+      "http_status": 404,
+      "parse_error": "not well-formed (invalid token): line 1, column 1394",
+      "title": "Страница 404",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.hr-director.ru/rss",
+      "publisher": "HR",
+      "http_status": 302,
+      "parse_error": "no element found: line 1, column 0",
+      "title": "",
+      "curl_error": "curl: (47) Maximum (50) redirects followed\n"
+    },
+    {
+      "url": "https://www.autostat.ru/pages/servisy/rss/",
+      "publisher": "Автостат страницаRSS",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 1, column 4076",
+      "title": "RSS | АВТОСТАТ",
+      "curl_error": ""
+    },
+    {
+      "url": "https://seanews.ru/2026/10/23/ru-jeksportnye-perevozki-ntk-9-mesjacev-2026/",
+      "publisher": "SeaNews условия",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 3, column 197",
+      "title": "Экспортные перевозки НТК за 9 месяцев 2026",
+      "curl_error": ""
+    },
+    {
+      "url": "https://www.angi.ru/terms-of-service/",
+      "publisher": "АНГИ условия",
+      "http_status": 200,
+      "parse_error": "mismatched tag: line 45, column 2",
+      "title": "Пользовательское соглашение",
+      "curl_error": ""
+    },
+    {
+      "url": "https://foodretail.ru/termsinfo",
+      "publisher": "Foodretail условия",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 82, column 18",
+      "title": "Политика в отношении обработки персональных данных",
+      "curl_error": ""
+    },
+    {
+      "url": "https://rss.garant.ru/consult/gpurchase/",
+      "publisher": "ГАРАНТ госзакупки консультации",
+      "http_status": 200,
+      "freshness": "stale_over_30d",
+      "curl_error": ""
+    },
+    {
+      "url": "https://rostrud.gov.ru/press_center/novosti/?rss=y",
+      "publisher": "Роструд",
+      "http_status": 200,
+      "parse_error": "not well-formed (invalid token): line 249, column 37",
+      "title": "Новости | Федеральная служба по труду и занятости",
+      "curl_error": ""
+    }
+  ],
+  "additional_notes": [
+    "Every technical candidate still requires actual collector parser/robots and permitted-use verification before deployment; this audit does not authorize activation.",
+    "No new evidence of interviews, private API access, paid feeds, captcha bypass or mass article scraping.",
+    "FoodRetail/Meatinfo/Milknet are one publisher family; different verticals useful for coverage, not source independence.",
+    "TKS/practicum is low cadence; law feed excluded; reviews secondary and overlapping.",
+    "5koleso fresh but consumer advice dominates; kolesa mainly consumer/retro/test drives; HRExaminer English/US HR-tech not primary for Russian employers.",
+    "ГАРАНТ /consult/gpurchase latest06.08 and Автостат articles09.10 are not operational daily sources."
+  ],
+  "evidence_files": [
+    "alfa-source-audit-feed-results.json",
+    "alfa-source-audit-feed-more-results.json",
+    "alfa-source-audit-hr-results.json",
+    "alfa-source-audit-final-results.json",
+    "alfa-source-audit-extra-results.json",
+    "alfa-source-audit-tks-final.json",
+    "alfa-source-audit-discovery.json"
+  ],
+  "runtime_verified_manifest": "seed/news_sources.json",
+  "runtime_active_rss": 35,
+  "limitations": "Техническая выдача сама по себе не подтверждает коммерческое использование; robots запрещённые/ограниченные/нестабильные каналы не включены."
+}

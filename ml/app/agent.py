@@ -18,9 +18,9 @@ from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
-                     check_insight, num, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
+                     check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
-from .taxonomy import FACTOR_TITLE, FACTORS
+from .taxonomy import FACTOR_TITLE, FACTORS, canonical_role
 from .templates import FACTOR_TEMPLATES
 from .tools import ToolError, Tools
 
@@ -54,6 +54,11 @@ ROLE_FOCUS = {
     "chief_accountant": ("главный бухгалтер", "налоги, отчётность, учёт, требования регуляторов"),
     "ceo": ("генеральный директор", "рынок, спрос, операционная деятельность, поставки, конкуренты"),
     "owner": ("собственник", "стоимость бизнеса, стратегия, ключевые риски, инвестиции"),
+    "commercial_director": ("коммерческий директор", "спрос, цены, условия продажи и предложения покупателям"),
+    "procurement_head": ("руководитель закупок", "стоимость и доступность товаров и ресурсов, условия закупок"),
+    "logistics_head": ("руководитель логистики", "перевозки, тарифы, ограничения доставки и хранения"),
+    "foreign_trade_head": ("руководитель ВЭД", "внешнеторговые правила, ограничения и условия операций; не выводить валюту или направление торговли только из страны"),
+    "hr_director": ("HR-директор", "рынок труда, условия найма и расходы на персонал"),
     "c_level": ("руководитель направления", "влияние на своё направление бизнеса"),
     "other": ("сотрудник компании", "общее влияние на компанию"),
 }
@@ -243,6 +248,24 @@ class AgentModels:
 Emit = Callable[[dict], Awaitable[None]]
 
 
+def published_news_section(news: dict, sources: Sources) -> dict | None:
+    """Готовая выдержка публикации без генерации, сокращения и интерпретации.
+
+    Берём целиком короткий лид, иначе заголовок. Даже буквальная подстрока из key_facts
+    может потерять оговорку соседнего предложения, поэтому разметку здесь не используем.
+    """
+    news_id, ref = news.get("id"), news.get("ref")
+    if (type(news_id) is not int or news_id <= 0 or ref != f"news:{news_id}"
+            or ref not in sources.text or ref in sources.unverified or unverified_news(news)):
+        return None
+    for field in ("summary", "title"):
+        text = news.get(field)
+        if isinstance(text, str) and 0 < len(text.strip()) <= 800:
+            return {"section": "what_happened", "claims": [
+                {"text": text.strip(), "kind": "fact", "sources": [ref]}]}
+    return None
+
+
 @dataclass
 class Run:
     """Один запуск: инструменты, источники, журнал шагов и расход."""
@@ -345,14 +368,14 @@ class Agent:
 
     # ---------- /v1/insight ----------
 
-    async def insight(self, req: dict, emit: Emit) -> dict:
+    async def insight(self, req: dict, emit: Emit, on_section: Emit | None = None) -> dict:
         run = Run(Tools(req["tools"]), emit)
         try:
-            return await self._insight(req, run)
+            return await self._insight(req, run, on_section)
         except ToolError as e:
             raise AgentError(str(e)) from e
 
-    async def _insight(self, req: dict, run: Run) -> dict:
+    async def _insight(self, req: dict, run: Run, on_section: Emit | None = None) -> dict:
         role = req.get("user_role") or "other"
         news, profile, relevance = await asyncio.gather(
             run.tools.get("news"), run.tools.get("company_profile"), run.tools.get("relevance"))
@@ -361,6 +384,10 @@ class Agent:
         relevance = relevance or {"score": 0, "components": {}, "matched": [], "reasons": []}
         run.sources.news(news)
         run.sources.profile(profile)
+        if on_section:
+            section = published_news_section(news, run.sources)
+            if section:
+                await on_section(section)
         await self._related_news(run, news["ref"])
         await run.say("tool", "Прочитал новость",
                       "" if (news.get("body") or "").strip() else "в ленте только заголовок и лид, полного текста нет")
@@ -649,7 +676,7 @@ class Agent:
         corpus = "\n".join(f"- «{d['title']}», {d['published_on']}; темы: "
                            + ", ".join(FACTOR_TITLE.get(f, f) for f in d["factors"])
                            + (" — УСТАРЕЛ" if d["stale"] else "") for d in self.index.catalog())
-        user = (f"Роль пользователя: {ROLE_FOCUS.get(role, ROLE_FOCUS['other'])[0]}\n"
+        user = (f"Роль пользователя: {ROLE_FOCUS.get(canonical_role(role), ROLE_FOCUS['other'])[0]}\n"
                 f"Компания: {profile.get('text', '')}\n"
                 f"Почему новость в ленте: {json.dumps(relevance.get('reasons') or [], ensure_ascii=False)}; "
                 f"факторы события: {', '.join(FACTOR_TITLE.get(f, f) for f in factors[:3]) or '—'}; "
@@ -693,7 +720,7 @@ class Agent:
 
     def _context(self, news: dict, profile: dict, relevance: dict, factors: list[str], role: str,
                  mechanism: str = "") -> str:
-        title, focus = ROLE_FOCUS.get(role, ROLE_FOCUS["other"])
+        title, focus = ROLE_FOCUS.get(canonical_role(role), ROLE_FOCUS["other"])
         matched = "\n".join(f"- {m['title']} ({m['ref']}): " + "; ".join(m.get("reasons") or [])
                             for m in relevance.get("matched") or [])
         f = profile.get("features") or {}

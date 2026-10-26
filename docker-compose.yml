@@ -127,12 +127,15 @@ services:
       INSIGHT_DAILY_BUDGET_RUB: ${INSIGHT_DAILY_BUDGET_RUB:-350}
       # 1 — LLM-проверка утверждений ответа чата по источникам (+1 вызов на вопрос); 0 — только проверка кодом.
       CHAT_VERIFY: ${CHAT_VERIFY:-0}
+      ML_BUDGET_DIR: /srv/budgets
       # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль решает LLM; без LLM (ошибка, лимит) — дубль от STORY_SIM.
       STORY_SIM: ${STORY_SIM:-0.82}
       STORY_SIM_LOW: ${STORY_SIM_LOW:-0.70}
       RRF_K: ${RRF_K:-60}
       SEMANTIC_LOW: ${SEMANTIC_LOW:-0.45}
       SEMANTIC_HIGH: ${SEMANTIC_HIGH:-0.60}
+    volumes:
+      - mlbudgets:/srv/budgets
     depends_on:
       embeddings:
         condition: service_healthy
@@ -179,6 +182,8 @@ services:
       TOOLS_BASE_URL: http://api:8079/internal/tools
       # Веб-поиск (SearXNG). Пустое значение — поиск только по подключённым публикациям (search_scope: corpus).
       WEB_SEARCH_URL: ${WEB_SEARCH_URL-http://searxng:8080}
+      # Поисковых запросов к SearXNG за последние сутки по всем запускам; сверх — 429.
+      WEB_SEARCH_DAILY_LIMIT: ${WEB_SEARCH_DAILY_LIMIT:-200}
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
@@ -191,4 +196,5 @@ services:
 volumes:
   pgdata:
   hfcache:
+  mlbudgets:
   qdrant:

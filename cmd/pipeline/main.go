@@ -4,6 +4,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"errors"
 	"flag"
 	"log/slog"
 	"os"
@@ -16,11 +17,63 @@ import (
 	"alf/internal/pipeline"
 )
 
+type options struct {
+	once, rescoreOnly bool
+	idle, rescore     time.Duration
+	reclassifyLegacy  time.Duration
+	reclassifyLimit   int
+}
+
+func parseOptions(args []string) (options, error) {
+	var opts options
+	flags := flag.NewFlagSet("pipeline", flag.ContinueOnError)
+	flags.BoolVar(&opts.once, "once", false, "обработать очередь и выйти")
+	flags.DurationVar(&opts.idle, "idle", 20*time.Second, "пауза, когда очередь пуста")
+	flags.DurationVar(&opts.rescore, "rescore", 7*24*time.Hour, "при старте пересчитать ленту сюжетов с новостями за период (0 — не пересчитывать)")
+	flags.BoolVar(&opts.rescoreOnly, "rescore-only", false, "только пересчитать готовую разметку и выйти; нужен явный положительный -rescore, очередь не обрабатывается")
+	flags.DurationVar(&opts.reclassifyLegacy, "reclassify-legacy", 0, "явно повторно разметить старые stub/prefilter RSS за период и выйти; нужен положительный -reclassify-limit")
+	flags.IntVar(&opts.reclassifyLimit, "reclassify-limit", 0, "максимум legacy-новостей для повторной разметки; только с -reclassify-legacy")
+	if err := flags.Parse(args); err != nil {
+		return opts, err
+	}
+	var explicitRescore, explicitLegacy, explicitLimit bool
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "rescore" {
+			explicitRescore = true
+		}
+		if f.Name == "reclassify-legacy" {
+			explicitLegacy = true
+		}
+		if f.Name == "reclassify-limit" {
+			explicitLimit = true
+		}
+	})
+	if opts.rescoreOnly && (!explicitRescore || opts.rescore <= 0) {
+		return opts, errors.New("-rescore-only requires an explicit positive -rescore interval, e.g. -rescore 168h")
+	}
+	if explicitLegacy || explicitLimit {
+		if !explicitLegacy || !explicitLimit || opts.reclassifyLegacy <= 0 || opts.reclassifyLimit <= 0 {
+			return opts, errors.New("legacy reclassification requires explicit positive -reclassify-legacy and -reclassify-limit")
+		}
+		if opts.rescoreOnly || (explicitRescore && opts.rescore > 0) {
+			return opts, errors.New("legacy reclassification cannot be combined with rescore")
+		}
+	}
+	if flags.NArg() != 0 {
+		return opts, errors.New("unexpected positional arguments")
+	}
+	return opts, nil
+}
+
 func main() {
-	once := flag.Bool("once", false, "обработать очередь и выйти")
-	idle := flag.Duration("idle", 20*time.Second, "пауза, когда очередь пуста")
-	rescore := flag.Duration("rescore", 7*24*time.Hour, "при старте пересчитать ленту сюжетов с новостями за период (0 — не пересчитывать)")
-	flag.Parse()
+	opts, err := parseOptions(os.Args[1:])
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+	if err != nil {
+		slog.Error("pipeline flags", "err", err)
+		os.Exit(2)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -40,14 +93,38 @@ func main() {
 
 	p := pipeline.New(pipeline.DefaultConfig(), pool,
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts), log)
+	if err := execute(ctx, p, opts, log); err != nil {
+		log.Error("pipeline failed", "err", err)
+		os.Exit(1)
+	}
+}
 
-	if *rescore > 0 {
-		n, err := p.Rescore(ctx, *rescore)
+type pipelineRunner interface {
+	Rescore(context.Context, time.Duration) (int, error)
+	RunOnce(context.Context) (pipeline.Stats, error)
+	ReclassifyLegacy(context.Context, time.Duration, int) (pipeline.ReclassifyStats, error)
+}
+
+func execute(ctx context.Context, p pipelineRunner, opts options, log *slog.Logger) error {
+	if opts.reclassifyLegacy > 0 {
+		st, err := p.ReclassifyLegacy(ctx, opts.reclassifyLegacy, opts.reclassifyLimit)
+		log.Info("legacy reclassification", "taken", st.Taken, "ranked", st.Ranked, "irrelevant", st.Irrelevant,
+			"feed_items", st.FeedItems, "batches", st.Batches)
+		return err
+	}
+	if opts.rescore > 0 {
+		n, err := p.Rescore(ctx, opts.rescore)
 		if err != nil {
 			log.Error("rescore", "err", err)
 		} else {
 			log.Info("feed rescored", "feed_items", n)
 		}
+		if opts.rescoreOnly {
+			return err
+		}
+	}
+	if opts.rescoreOnly {
+		return errors.New("-rescore-only requires a positive -rescore interval")
 	}
 
 	for {
@@ -60,13 +137,13 @@ func main() {
 				"matched", st.Matched, "feed_items", st.FeedItems, "failed", st.Failed)
 		}
 		if st.Taken == 0 || err != nil {
-			if *once {
-				return
+			if opts.once {
+				return nil
 			}
 			select {
 			case <-ctx.Done():
-				return
-			case <-time.After(*idle):
+				return nil
+			case <-time.After(opts.idle):
 			}
 		}
 	}

@@ -41,7 +41,7 @@ export function MarketDataNote({data}:{data:Series[]}) {
     const rate=data.find(series=>series.id==='key_rate')?.points.at(-1);
     return <div className='home-market-footer'>
         <p><a href='https://www.cbr.ru/' target='_blank' rel='noopener noreferrer'>Официальные курсы ЦБ</a>{dates.length===1&&<> · на <time dateTime={dates[0]}>{numericDay(dates[0])}</time></>}{dates.length>1&&currencies.map(series=><span key={series.id}> · {LABELS[series.id].title.toLowerCase()} на <time dateTime={series.points.at(-1)!.date}>{numericDay(series.points.at(-1)!.date)}</time></span>)}</p>
-        {rate&&<p>Ключевая ставка · на <time dateTime={rate.date}>{numericDay(rate.date)}</time></p>}
+        {rate&&<p><span className='home-market-note-separator' aria-hidden='true'>/ </span>Ключевая ставка · на <time dateTime={rate.date}>{numericDay(rate.date)}</time></p>}
     </div>;
 }
 function IndicatorCard({series,expanded,panelId,onClick}:{series:Series;expanded:boolean;panelId:string;onClick:()=>void}) {
@@ -49,7 +49,7 @@ function IndicatorCard({series,expanded,panelId,onClick}:{series:Series;expanded
     const first=series.points[0],last=series.points.at(-1);
     const change=first&&last&&series.points.length>1?series.id==='key_rate'?last.value-first.value:first.value!==0?(last.value/first.value-1)*100:null:null;
     const delta=change===null?'Нет сравнения':Math.abs(change)<.005?'Без изменений':`${change>0?'+':'−'}${number(Math.abs(change))} ${series.id==='key_rate'?'п. п.':'%'}`;
-    const object=<img className='home-market-object' src={`/assets/ui5/${OBJECTS[series.id]}.webp`} alt='' aria-hidden='true' width={160} height={160} loading='lazy' decoding='async'/>;
+    const object=<img className='home-market-object' src={`/assets/ui5/${OBJECTS[series.id]}.webp`} alt='' aria-hidden='true' width={144} height={144} loading='lazy' decoding='async'/>;
     return <button type='button' className={`home-market-indicator home-market-indicator--${series.id}`} aria-expanded={expanded} aria-controls={panelId} disabled={!last} onClick={onClick}>
         <span className='home-market-indicator-heading'><span className='home-market-indicator-title'>{title}</span><svg viewBox='0 0 16 16' aria-hidden='true'><path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' strokeWidth='1.5' strokeLinecap='round' strokeLinejoin='round'/></svg></span>
         {last?<>

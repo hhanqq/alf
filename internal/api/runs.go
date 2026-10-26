@@ -74,9 +74,30 @@ func (r *liveRun) follow(ctx context.Context, send func(string, any)) {
 // runRegistry — запуски разбора, которые идут сейчас в этом процессе api: не больше одного на ключ.
 // При нескольких репликах api ключ может запуститься в каждой — разборы при этом не портятся, только дублируются.
 type runRegistry struct {
-	mu   sync.Mutex
-	runs map[runKey]*liveRun
-	wg   sync.WaitGroup
+	mu      sync.Mutex
+	runs    map[runKey]*liveRun
+	wg      sync.WaitGroup
+	closing bool // Close начался: новые фоновые задачи не регистрируются
+}
+
+// spawn запускает фоновую задачу, если сервер не останавливается. Флаг и регистрация — под одним мьютексом
+// с shutdown: задача не добавляется в wg одновременно с ожиданием в Close.
+func (g *runRegistry) spawn(fn func()) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.closing {
+		return false
+	}
+	g.wg.Go(fn)
+	return true
+}
+
+// shutdown запрещает новые задачи и ждёт идущие.
+func (g *runRegistry) shutdown() {
+	g.mu.Lock()
+	g.closing = true
+	g.mu.Unlock()
+	g.wg.Wait()
 }
 
 // join возвращает идущий запуск по ключу или создаёт новый и запускает start в фоне. started — запуск новый.
@@ -85,6 +106,11 @@ func (g *runRegistry) join(key runKey, start func(*liveRun)) (run *liveRun, star
 	defer g.mu.Unlock()
 	if r, ok := g.runs[key]; ok {
 		return r, false
+	}
+	if g.closing {
+		run = newLiveRun()
+		run.finish("error", map[string]string{"message": "сервис перезапускается, попробуйте через минуту"})
+		return run, false
 	}
 	if g.runs == nil {
 		g.runs = map[runKey]*liveRun{}
@@ -172,10 +198,14 @@ func (s *Server) RecoverRuns(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	if _, err = s.db.Exec(ctx, `UPDATE research_sessions SET status = 'error', updated_at = now() WHERE status = 'searching'`); err != nil {
+	if _, err = s.db.Exec(ctx, `UPDATE research_sessions SET status = 'error', error_reason = 'interrupted', updated_at = now()
+		WHERE status IN ('searching', 'checking')`); err != nil {
 		return 0, err
 	}
-	_, err = s.db.Exec(ctx, `UPDATE messages SET status = 'error',
-		text = 'Ответ прерван перезапуском сервиса. Задайте вопрос ещё раз.' WHERE status = 'pending'`)
+	// Зарезервированный запрос мог уйти наружу: он остаётся в квоте, но не висит в pending.
+	if _, err = s.db.Exec(ctx, `UPDATE web_requests SET status = 'error', error = 'api перезапущен во время запроса' WHERE status = 'pending'`); err != nil {
+		return 0, err
+	}
+	_, err = s.db.Exec(ctx, `UPDATE messages SET status = 'error', text = $1 WHERE status = 'pending'`, replyInterrupted)
 	return tag.RowsAffected(), err
 }

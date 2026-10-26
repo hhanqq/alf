@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -188,9 +188,7 @@ func (s *Server) conversationMessages(w http.ResponseWriter, r *http.Request, u 
 	}
 	more := len(msgs) > limit
 	msgs = msgs[:min(len(msgs), limit)]
-	for i, j := 0, len(msgs)-1; i < j; i, j = i+1, j-1 {
-		msgs[i], msgs[j] = msgs[j], msgs[i]
-	}
+	slices.Reverse(msgs)
 	writeJSON(w, map[string]any{"conversation": conv, "messages": msgs, "has_more": more})
 }
 
@@ -260,10 +258,10 @@ func (s *Server) postMessage(w http.ResponseWriter, r *http.Request, u User) {
 	// Пара уже сохранена: дальше ответ не должен зависеть от запроса. Историю читает фоновая задача с контекстом
 	// сервера, иначе ушедший пользователь или сбой чтения оставили бы заготовку ответа pending навсегда.
 	if created {
-		if s.bg.Err() != nil {
-			s.failReply(answer.ID, "Сервис перезапускается. Задайте вопрос ещё раз.")
-		} else {
-			s.runs.wg.Go(func() { s.reply(cu, insightID, conv.ID, question.ID, answer.ID, text) })
+		if !s.runs.spawn(func() { s.reply(cu, insightID, conv.ID, question.ID, answer.ID, text) }) {
+			failCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			s.failReply(failCtx, answer.ID, "Сервис перезапускается. Задайте вопрос ещё раз.")
 		}
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -380,32 +378,29 @@ func (s *Server) reply(u User, insightID, convID, questionID, answerID int64, qu
 		msg := "Не удалось подготовить ответ. Задайте вопрос ещё раз."
 		switch {
 		case s.bg.Err() != nil:
-			msg = "Ответ прерван перезапуском сервиса. Задайте вопрос ещё раз."
+			msg = replyInterrupted
 		case errors.Is(err, errChatML):
 			msg = "ML-сервис не ответил. Задайте вопрос ещё раз позже."
 		default:
 			s.log.Error("conversation reply", "message", answerID, "err", err)
 		}
-		_, err = s.db.Exec(saveCtx, `UPDATE messages SET status = 'error', text = $2 WHERE id = $1`, answerID, msg)
-	} else {
-		payload, _ := json.Marshal(res)
-		_, err = s.db.Exec(saveCtx, `UPDATE messages SET status = 'done', text = $2, payload = $3, run_id = $4 WHERE id = $1`,
-			answerID, res.Response.Answer, payload, res.RunID)
+		s.failReply(saveCtx, answerID, msg)
+		return
 	}
-	if err != nil {
+	payload, _ := json.Marshal(res)
+	if _, err := s.db.Exec(saveCtx, `UPDATE messages SET status = 'done', text = $2, payload = $3, run_id = $4
+		WHERE id = $1 AND status = 'pending'`,
+		answerID, res.Response.Answer, payload, res.RunID); err != nil {
 		s.log.Error("save conversation reply", "message", answerID, "err", err)
 	}
 }
 
-func (s *Server) failReply(answerID int64, msg string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := s.db.Exec(ctx, `UPDATE messages SET status = 'error', text = $2 WHERE id = $1`, answerID, msg); err != nil {
+// replyInterrupted — текст ответа, прерванного остановкой сервиса (в том числе закрытого RecoverRuns после сбоя).
+const replyInterrupted = "Ответ прерван перезапуском сервиса. Задайте вопрос ещё раз."
+
+// failReply записывает в заготовку ответа answerID ошибку msg, если ответ ещё готовится.
+func (s *Server) failReply(ctx context.Context, answerID int64, msg string) {
+	if _, err := s.db.Exec(ctx, `UPDATE messages SET status = 'error', text = $2 WHERE id = $1 AND status = 'pending'`, answerID, msg); err != nil {
 		s.log.Error("save conversation reply", "message", answerID, "err", err)
 	}
-}
-
-func parseID(s string) (int64, bool) {
-	id, err := strconv.ParseInt(s, 10, 64)
-	return id, err == nil && id > 0
 }

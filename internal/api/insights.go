@@ -61,8 +61,8 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 	if r.URL.Query().Get("refresh") != "1" {
 		var cached int64
 		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
-			AND (NOT $4::boolean OR model <> 'rules-stub')
-			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache).Scan(&cached)
+			AND company_id = $5 AND (NOT $4::boolean OR model <> 'rules-stub')
+			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache, u.CompanyID).Scan(&cached)
 		if err == nil {
 			send("done", map[string]any{"insight_id": cached, "cached": true})
 			return
@@ -95,7 +95,12 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 	ins, err := s.ml.Insight(ctx, mlapi.InsightRequest{
 		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: key.storyID, NewsID: newsID,
 		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
-	}, func(st mlapi.Step) { run.publish("step", st) })
+	}, func(st mlapi.Step) { run.publish("step", st) }, func(section mlapi.InsightSection) {
+		if err := s.publishInsightSection(ctx, run, key, u, newsID, section); err != nil {
+			// Ошибка раннего блока не теряет уже оплачиваемый итоговый разбор.
+			s.log.Warn("validate insight section", "run", runID, "section", section.Section, "err", err)
+		}
+	})
 	if err != nil {
 		s.log.Error("insight run", "run", runID, "err", err)
 		fail(runID, err, "ML-сервис не смог подготовить разбор, попробуйте позже")
@@ -135,6 +140,63 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 	}
 	s.finishRun(runID, nil)
 	run.finish("done", map[string]any{"insight_id": insightID, "cached": false})
+}
+
+// publishInsightSection пропускает только факты текущей основной опубликованной новости.
+// Идентификаторы компании, роли, сюжета и новости берутся из запуска, а не из сообщения ML.
+// Частичный блок существует только в replay SSE; сохранение и статус done остаются у итогового разбора.
+func (s *Server) publishInsightSection(ctx context.Context, run *liveRun, key runKey, u User, newsID int64, section mlapi.InsightSection) error {
+	ins := mlapi.Insight{WhatHappened: primaryNewsClaims(section, newsID)}
+	if len(ins.WhatHappened) == 0 {
+		return nil
+	}
+	var published bool
+	if err := s.db.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM news n WHERE n.id = $1 AND n.story_id = $2
+		AND NOT EXISTS (SELECT 1 FROM manual_events m WHERE m.news_id = n.id)
+	)`, newsID, key.storyID).Scan(&published); err != nil {
+		return err
+	}
+	if !published {
+		return nil
+	}
+	f, _, err := s.companyFeatures(ctx, u.CompanyID)
+	if err != nil {
+		return err
+	}
+	ref := "news:" + strconv.FormatInt(newsID, 10)
+	sources, err := s.resolve(ctx, []string{ref}, f, u.Role)
+	if err != nil {
+		return err
+	}
+	filterClaims(&ins, sources)
+	if len(ins.WhatHappened) == 0 {
+		return nil
+	}
+	run.publish("section", map[string]any{
+		"story_id": key.storyID, "section": "what_happened", "claims": ins.WhatHappened, "sources": sources,
+	})
+	return nil
+}
+
+// primaryNewsClaims отклоняет утверждение целиком, если оно ссылается ещё на что-либо:
+// удаление чужого ref могло бы выдать смешанный вывод модели за факт основной новости.
+func primaryNewsClaims(section mlapi.InsightSection, newsID int64) []mlapi.Claim {
+	if section.Section != "what_happened" || newsID <= 0 {
+		return nil
+	}
+	ref := "news:" + strconv.FormatInt(newsID, 10)
+	var claims []mlapi.Claim
+	for _, claim := range section.Claims {
+		claim.Text = strings.TrimSpace(claim.Text)
+		if claim.Kind != mlapi.KindFact || claim.Text == "" || len(claim.Sources) == 0 {
+			continue
+		}
+		if !slices.ContainsFunc(claim.Sources, func(source string) bool { return source != ref }) {
+			claims = append(claims, claim)
+		}
+	}
+	return claims
 }
 
 // finishRun записывает итог запуска. Остановка api (отмена контекста сервера) — cancelled: это не сбой
@@ -242,7 +304,7 @@ func truncate(s string, n int) string {
 	if len(r) <= n {
 		return s
 	}
-	return string(r[:n]) + "…"
+	return strings.TrimSpace(string(r[:n])) + "…"
 }
 
 type insightView struct {
@@ -287,7 +349,7 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
 		LEFT JOIN feed_items f ON f.company_id = i.company_id AND f.user_role = i.user_role AND f.story_id = i.story_id
 		LEFT JOIN manual_events m ON m.story_id=i.story_id
-		WHERE i.id = $1 AND i.company_id = $2 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
+		WHERE i.id = $1 AND i.company_id = $2 AND i.user_role = $4 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
 		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &validation, &runID, &newsID, &v.Feedback)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -390,7 +452,7 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 		SELECT i.payload, i.story_id, coalesce(ar.news_id, 0) FROM insights i
 		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
 		LEFT JOIN manual_events m ON m.story_id=i.story_id
-		WHERE i.id = $1 AND i.company_id = $2 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, insightID, u.CompanyID, u.Role).Scan(&payload, &storyID, &newsID)
+		WHERE i.id = $1 AND i.company_id = $2 AND i.user_role = $3 AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3))`, insightID, u.CompanyID, u.Role).Scan(&payload, &storyID, &newsID)
 	if err != nil {
 		return chatResult{}, err
 	}
@@ -454,8 +516,8 @@ func (s *Server) feedback(w http.ResponseWriter, r *http.Request, u User) {
 	}
 	tag, err := s.db.Exec(r.Context(), `
 		INSERT INTO feedback (user_id, insight_id, rating, reason, comment)
-		SELECT $1, i.id, $3, nullif($4, ''), nullif($5, '') FROM insights i WHERE i.id = $2 AND i.company_id = $6`,
-		u.ID, id, req.Rating, req.Reason, truncate(req.Comment, 2000), u.CompanyID)
+		SELECT $1, i.id, $3, nullif($4, ''), nullif($5, '') FROM insights i WHERE i.id = $2 AND i.company_id = $6 AND i.user_role=$7`,
+		u.ID, id, req.Rating, req.Reason, truncate(req.Comment, 2000), u.CompanyID, u.Role)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

@@ -1,16 +1,18 @@
-"""ML-сервис по контракту internal/mlapi: /v1/rank, /v1/insight (SSE), /v1/chat, /health."""
+"""ML-сервис: /v1/rank, /v1/assess, /v1/insight (SSE), /v1/chat, /health."""
 
 import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
 from .agent import Agent, AgentError, AgentModels
+from .assessment import QuickAssessment
 from .analytics import AnalyticsIndex, QdrantAnalytics
 from .classifier import Classifier
 from .config import Settings
@@ -45,8 +47,9 @@ def build(s: Settings) -> dict:
         index = QdrantAnalytics(embedder, qdrant, rrf_k=s.rrf_k)
     else:
         stories, profiles, index = StoryIndex(window), ProfileVectors(), AnalyticsIndex(embedder)
-    rank_budget = Budget(s.rank_daily_budget_rub)
-    insight_budget = Budget(s.insight_daily_budget_rub)
+    budget_dir = Path(s.ml_budget_dir) if s.ml_budget_dir else None
+    rank_budget = Budget(s.rank_daily_budget_rub, storage_path=budget_dir / "rank.json" if budget_dir else None)
+    insight_budget = Budget(s.insight_daily_budget_rub, storage_path=budget_dir / "insight.json" if budget_dir else None)
     classifier = Classifier(llm, rank_budget, s.classify_model, s.classify_fallback_model, s.classify_body_chars)
     # Проверка дублей LLM — часть разметки ленты и тратит тот же дневной лимит.
     dedup = Deduper(stories, llm, rank_budget, _models(s.dedup_models),
@@ -114,6 +117,8 @@ async def rank(request: Request) -> Response:
         # Эмбеддинги, Qdrant или LLM недоступны: ошибка вернёт пачку в очередь без списания попытки.
         log.error("rank: %s", e)
         return JSONResponse({"error": str(e)}, status_code=503)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
     ranked = sum(r["status"] == "ranked" for r in resp["results"])
     log.info("rank: news=%d ranked=%d spent=%.3f", len(resp["results"]), ranked, c["rank_budget"].snapshot()["spent_rub"])
     return JSONResponse(resp)
@@ -132,9 +137,12 @@ async def insight(request: Request) -> StreamingResponse:
     async def emit(step: dict) -> None:
         await queue.put(_sse("step", step))
 
+    async def on_section(section: dict) -> None:
+        await queue.put(_sse("section", section))
+
     async def work() -> None:
         try:
-            ins = await agent.insight(req, emit)
+            ins = await agent.insight(req, emit, on_section=on_section)
             await queue.put(_sse("insight", ins))
         except AgentError as e:
             log.error("insight run=%s: %s", req.get("run_id"), e)
@@ -165,6 +173,18 @@ async def chat(request: Request) -> Response:
         return JSONResponse(await agent.chat(req))
     except AgentError as e:
         log.error("chat run=%s: %s", req.get("run_id"), e)
+        return JSONResponse({"error": str(e)}, status_code=502)
+
+
+@app.post("/v1/assess")
+async def assess(request: Request) -> Response:
+    try:
+        req = await request.json()
+        return JSONResponse(await QuickAssessment(request.app.state.c["agent"]).assess(req))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except AgentError as e:
+        log.error("assess: %s", e)
         return JSONResponse({"error": str(e)}, status_code=502)
 
 

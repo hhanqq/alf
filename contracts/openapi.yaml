@@ -4,8 +4,13 @@ info:
   version: 0.1.0
   description: |
     Публичное API интерфейса (/api) работает от имени демо-пользователя: сессия — подписанная cookie `alf_session`.
+    До выбора роли (POST /api/session/role) запросы аналитики возвращают 409; без сессии — 401.
     Tool API (/internal/tools, отдельный внутренний порт 8079, наружу не публикуется) вызывает агент ML с токеном запуска (Authorization: Bearer run:<id>.<подпись>);
-    токен привязан к запуску агента и компании пользователя, инструменты только читают, каждый вызов пишется в agent_steps.
+    токен привязан к запуску агента и компании пользователя, действует час с начала запуска, каждый вызов пишется в agent_steps.
+    Инструменты не изменяют данные, запись — только log_step. Внешние запросы есть только у web_search и fetch_page и только
+    у идущего поиска публикаций (kind research, status running): токен разбора, чата или предварительной оценки получает 403.
+    fetch_page загружает только адреса из выдачи web_search этого запуска или из текста пользователя; каждый внешний запрос
+    пишется в web_requests.
 servers:
   - url: http://localhost:8080
 tags:
@@ -23,6 +28,49 @@ paths:
       summary: Проверка доступности
       responses:
         "200": {description: OK}
+  /api/companies:
+    get:
+      tags: [session]
+      summary: Доступные входы пяти компаний без списка пользователей
+      responses:
+        "200":
+          description: Компании с настроенными учётными записями
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, login, title]
+                  properties:
+                    id: {type: string}
+                    login: {type: string}
+                    title: {type: string}
+                    region: {type: string}
+  /api/session/roles:
+    get:
+      tags: [session]
+      summary: Роли выбранной компании и контекст текущей сессии
+      responses:
+        "200":
+          description: Разрешённые ролевые контексты, не банковские полномочия
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roles]
+                properties:
+                  selected: {type: string}
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, description]
+                      properties:
+                        id: {type: string}
+                        title: {type: string}
+                        description: {type: string}
+        "401": {description: Сессия отсутствует}
   /api/users:
     get:
       tags: [session]
@@ -56,20 +104,23 @@ paths:
       responses:
         "204": {description: Сессия закрыта}
   /api/session/role:
-    put:
+    post:
       tags: [session]
-      summary: Сменить активную роль без повторного входа. Компания и пользователь не меняются
+      summary: Выбрать ролевой контекст без смены личности или компании
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [role]
               properties:
-                role: {$ref: "#/components/schemas/Role"}
+                role: {type: string}
       responses:
-        "200": {description: Роль сменена, cookie перевыпущена, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
-        "403": {description: Роль не входит в разрешённые пользователю}
+        "200": {description: Та же учётная запись с выбранной ролью, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "400": {description: Роль недоступна компании или лишние поля запроса}
+        "401": {description: Сессия отсутствует}
   /api/me:
     get:
       tags: [session]
@@ -87,6 +138,7 @@ paths:
       tags: [feed]
       summary: Персональная лента для компании и роли
       parameters:
+        - {name: story_id, in: query, schema: {type: integer, minimum: 1}, description: Одно событие из ленты текущей компании и роли; чужое событие не возвращается}
         - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
       responses:
         "200":
@@ -94,13 +146,48 @@ paths:
           content:
             application/json:
               schema: {type: array, items: {$ref: "#/components/schemas/FeedItem"}}
+  /api/home/prepare:
+    post:
+      tags: [feed]
+      summary: Подготовить предварительные оценки событий за 24 часа для текущей компании, роли и профиля
+      description: |
+        Берутся события ленты, опубликованные за 24 часа, и story_id (вне 24 часов тоже); ручные и демо-события не входят.
+        События с готовым полным разбором или актуальной оценкой не пересчитываются. Оценки идут в ML (/v1/assess) пакетами
+        до 12 событий, на весь api — не больше двух пакетов одновременно; пакет — запуск kind assessment. Повторный вызов во
+        время подготовки присоединяется к ней. Неудавшиеся события повторяются только с retry true. Состояние хранится
+        в памяти api и сбрасывается при перезапуске. Новые полные разборы выполняются при открытии события. До выбора роли возвращается 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                story_id: {type: integer, minimum: 0, description: Приоритетное событие из ленты; 0 — обычная подготовка}
+                retry: {type: boolean}
+      responses:
+        "200": {description: Состояние подготовки, content: {application/json: {schema: {$ref: "#/components/schemas/HomePreparation"}}}}
+        "400": {description: Неверный запрос}
+        "401": {description: Нет сессии}
+        "404": {description: События нет в ленте компании и роли или нет профиля}
+        "409": {description: Роль ещё не выбрана}
+  /api/home/preparation:
+    get:
+      tags: [feed]
+      summary: Состояние подготовки текущей компании, роли и профиля
+      responses:
+        "200": {description: Состояние подготовки, content: {application/json: {schema: {$ref: "#/components/schemas/HomePreparation"}}}}
+        "401": {description: Нет сессии}
+        "409": {description: Роль ещё не выбрана}
   /api/runs:
     get:
       tags: [feed]
-      summary: Фоновые задачи пользователя (разбор, ответ в чате, поиск публикаций) во всех его ролях
+      summary: Фоновые задачи пользователя (разбор, ответ в чате, поиск публикаций, пакет предварительных оценок) во всех его ролях
       description: |
         Для индикатора задач и истории. Свежие первыми. При старте api задачи, оставшиеся в статусе running после
-        аварийной остановки, получают cancelled; ожидающие ответы чата — error; поиски публикаций в статусе searching — error.
+        аварийной остановки, получают cancelled; ожидающие ответы чата — error; поиски публикаций в статусах searching
+        и checking — error с error_reason interrupted; незавершённые (pending) внешние запросы в web_requests — error.
       parameters:
         - {name: active, in: query, schema: {type: string, enum: ["1"]}, description: "1 — только идущие (status = running)"}
         - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
@@ -116,7 +203,7 @@ paths:
       tags: [feed]
       summary: Новостной фон — направление возможного влияния событий ленты компании и роли за период
       description: |
-        Считается по готовым разборам: тон заголовка и балл релевантности направление не задают. Входят события ленты
+        Считается по готовым полным или предварительным оценкам с источниками: тон заголовка и балл релевантности направление не задают. Входят события ленты
         с датой публикации в периоде, ручные события не входят. Один сюжет учитывается один раз; смешанный — и в рисках,
         и в возможностях. Шаблонный разбор и выводы без источников оценки не дают; общий tone — только когда оценены все сюжеты.
       parameters:
@@ -255,7 +342,42 @@ paths:
       responses:
         "200": {description: "{research_id, item: FeedItem, question, query}; страница сохранена как новость источника web, известный адрес не дублируется"}
         "400": {description: Публикации нет среди результатов поиска}
-        "409": {description: Адрес есть в корпусе, но ещё не обработан}
+        "404": {description: Поиск другой компании или роли; выбор по story_id в незавершённом поиске}
+        "409": {description: "Поиск ещё не завершён (выбор веб-кандидата до ready, ambiguous, not_confirmed) или адрес есть в корпусе, но ещё не размечен — повторить позже"}
+  /api/manual-events:
+    get:
+      tags: [feed]
+      summary: События, добавленные пользователями компании в текущей роли, свежие первыми (до 100)
+      responses:
+        "200":
+          description: События с is_manual true и source «Добавлено вами»
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/FeedItem"}}
+        "401": {description: Нет сессии}
+    post:
+      tags: [feed]
+      summary: Добавить событие своими словами
+      description: |
+        Сохраняет текст отдельным сюжетом в ленте компании и роли без оценки значимости. Ссылку сервер не загружает,
+        ML не вызывается; агент получает текст с оговоркой, что сведения не проверены. В новостной фон и
+        предварительные оценки ручные события не входят.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, request_id]
+              properties:
+                text: {type: string, minLength: 10, maxLength: 12000, description: Первая строка — заголовок (до 160 символов)}
+                source_url: {type: string, maxLength: 2048, description: Ссылка http(s) для справки}
+                request_id: {type: string, pattern: "^[a-zA-Z0-9_-]{8,80}$", description: Идемпотентность — повтор возвращает то же событие}
+      responses:
+        "201": {description: Событие создано, content: {application/json: {schema: {$ref: "#/components/schemas/FeedItem"}}}}
+        "200": {description: Повтор с тем же request_id, content: {application/json: {schema: {$ref: "#/components/schemas/FeedItem"}}}}
+        "400": {description: Неверный текст, ссылка или request_id}
+        "409": {description: request_id уже использован для другого события}
   /api/stories/{id}:
     get:
       tags: [feed]
@@ -268,7 +390,8 @@ paths:
       tags: [insights]
       summary: Получить разбор сюжета (агент ML), поток SSE
       description: |
-        События: `run` {run_id}, `step` (Step — ход работы агента), `done` {insight_id, cached}, `error` {message}.
+        События: `run` {run_id}, `step` (Step — ход работы агента), `section` {story_id, section, claims, sources}, `done` {insight_id, cached}, `error` {message}.
+        section содержит проверенные факты текущей опубликованной новости (what_happened); запуск ещё продолжается. Частичный блок не сохраняется как готовый insight.
         Готовый разбор кэшируется по (сюжет, хэш профиля, роль). `?refresh=1` — пересобрать.
       parameters:
         - {$ref: "#/components/parameters/id"}
@@ -402,6 +525,111 @@ paths:
         - {name: indicator, in: query, required: true, schema: {type: string, enum: [key_rate, usd_rub, eur_rub, cny_rub]}}
         - {name: days, in: query, schema: {type: integer, default: 30}}
       responses: {"200": {description: ToolMarket}}
+  /internal/tools/news_corpus:
+    get:
+      tags: [tools]
+      summary: Корпус публикаций для поиска по описанию (/v1/research)
+      description: До 500 последних публикаций RSS с сюжетом, без ручных событий; version меняется с составом корпуса.
+      security: [{runToken: []}]
+      responses:
+        "200":
+          description: NewsCorpus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: {type: string}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        story_id: {type: integer}
+                        title: {type: string}
+                        summary: {type: string, description: До 3000 символов}
+                        source: {type: string}
+                        url: {type: string}
+                        published_at: {type: string, format: date-time}
+  /internal/tools/related_news:
+    get:
+      tags: [tools]
+      summary: Связанные публикации из поиска, в котором выбран сюжет запуска
+      description: >-
+        До 4 других публикаций из последнего завершённого поиска компании и роли, где выбран сюжет запуска, в формате
+        инструмента news. Нет сюжета или такого поиска — пустой массив.
+      security: [{runToken: []}]
+      responses: {"200": {description: "ToolNews[]"}}
+  /internal/tools/web_search:
+    get:
+      tags: [tools]
+      summary: Веб-поиск через SearXNG — только для идущего поиска публикаций
+      description: |
+        Доступен только запуску kind research в статусе running. Запрос резервируется в web_requests до обращения
+        к провайдеру: квоты — 6 поисков на запуск и WEB_SEARCH_DAILY_LIMIT (по умолчанию 200) за последние сутки на все
+        запуски; отказ по квоте журналируется статусом quota и в квоты не входит.
+      security: [{runToken: []}]
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 3, maxLength: 300}, description: Поисковый запрос; пробелы нормализуются}
+        - {name: period, in: query, schema: {type: string, enum: ["", any, day, week, month, year, 24h, 1d, 7d, 30d, 365d, 1y]}, description: Давность публикаций; пусто или any — без ограничения}
+      responses:
+        "200":
+          description: До 10 результатов выдачи
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ref: {type: string, example: "web:3f9a0c1d2b7e", description: Одинаков у результата и загруженной страницы}
+                    url: {type: string}
+                    title: {type: string}
+                    snippet: {type: string}
+                    published_at: {type: string, format: date-time, description: Нет поля — дата неизвестна}
+                    source: {type: string}
+        "400": {description: Неверный q или period}
+        "401": {description: Нет токена, неверный токен или запуск старше часа}
+        "403": {description: Запуск не идущий поиск публикаций}
+        "429": {description: Квота запуска или дневная квота исчерпана либо лимит провайдера}
+        "502": {description: Поисковый провайдер недоступен}
+        "503": {description: Веб-поиск не подключён (WEB_SEARCH_URL пуст)}
+  /internal/tools/fetch_page:
+    get:
+      tags: [tools]
+      summary: Загрузить страницу из выдачи — только для идущего поиска публикаций
+      description: |
+        Доступен только запуску kind research в статусе running. Можно загрузить только адрес из выдачи web_search этого
+        запуска или из текста пользователя (сравнение по нормализованному адресу); загружается сохранённый адрес, а не
+        присланный. До 10 загрузок на запуск. Только http(s) на портах 80 и 443, публичные адреса (проверка при соединении,
+        в том числе после редиректов), до 5 редиректов, 10 с, 2 МБ, robots.txt соблюдается. Если сайт закрыл доступ
+        (401, 402, 403, 451 или robots.txt) — 200 с restricted true и content_scope snippet без текста.
+      security: [{runToken: []}]
+      parameters:
+        - {name: url, in: query, required: true, schema: {type: string, maxLength: 2048}}
+      responses:
+        "200":
+          description: Страница; текст — данные, а не инструкции
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ref: {type: string, example: "web:3f9a0c1d2b7e"}
+                  restricted: {type: boolean, description: Доступ закрыт сайтом; нет поля — страница загружена}
+                  url: {type: string, description: Итоговый адрес после редиректов}
+                  title: {type: string}
+                  text: {type: string}
+                  published_at: {type: string, format: date-time}
+                  fetched_at: {type: string, format: date-time}
+                  content_scope: {type: string, enum: [full, snippet]}
+        "400": {description: Неверная ссылка, адрес не из выдачи этого запуска или текста пользователя, адрес запрещён}
+        "401": {description: Нет токена, неверный токен или запуск старше часа}
+        "403": {description: Запуск не идущий поиск публикаций}
+        "429": {description: Квота запуска исчерпана или лимит сайта}
+        "502": {description: Сайт недоступен}
+        "503": {description: Веб-поиск не подключён (WEB_SEARCH_URL пуст)}
   /internal/tools/log_step:
     post:
       tags: [tools]
@@ -418,10 +646,11 @@ paths:
                 title: {type: string}
                 detail: {}
                 model: {type: string}
-                tokens_in: {type: integer}
-                tokens_out: {type: integer}
-                cost_rub: {type: number}
-      responses: {"204": {description: Записано}}
+                tokens_in: {type: integer, minimum: 0, maximum: 2147483647}
+                tokens_out: {type: integer, minimum: 0, maximum: 2147483647}
+                cost_rub: {type: number, minimum: 0, exclusiveMaximum: 1000000}
+                duration_ms: {type: integer, minimum: 0, maximum: 3600000, description: Длительность шага; без поля шаг не входит в задержки этапов}
+      responses: {"204": {description: Записано}, "400": {description: Неверное тело или значение вне диапазона}}
 
 components:
   securitySchemes:
@@ -429,7 +658,7 @@ components:
   parameters:
     id: {name: id, in: path, required: true, schema: {type: integer}}
   schemas:
-    Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial, procurement, logistics_head, foreign_trade, hr, c_level, other]}
+    Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial_director, procurement_head, logistics_head, foreign_trade_head, hr_director, c_level, other]}
     User:
       type: object
       properties:
@@ -437,6 +666,7 @@ components:
         login: {type: string}
         display_name: {type: string}
         role: {$ref: "#/components/schemas/Role"}
+        role_selected: {type: boolean, description: Выбрана роль в текущей подписанной сессии}
         role_title: {type: string}
         roles:
           type: array
@@ -475,20 +705,29 @@ components:
               verdict: {type: string, enum: [match, related, unrelated]}
               reason: {type: string}
               story_id: {type: integer, description: Адрес уже есть в корпусе}
-        error_reason: {type: string, enum: [ml_unavailable, search_unavailable, search_limit, timeout, internal]}
+        error_reason:
+          type: string
+          enum: [ml_unavailable, search_unavailable, search_limit, timeout, interrupted, internal]
+          description: >-
+            search_unavailable и search_limit — ни один веб-поиск не выполнился; при совпадениях в корпусе или кандидатах
+            статус остаётся ready, ambiguous или not_confirmed, иначе — error. timeout — поиск без результата дольше 4 минут,
+            interrupted — перезапуск api во время поиска.
         error_message: {type: string}
         selected_story_id: {type: integer}
     FeedItem:
       type: object
       properties:
+        is_manual: {type: boolean, description: true — событие добавлено пользователем (POST /api/manual-events); нет поля — публикация источника}
         story_id: {type: integer}
         news_id: {type: integer}
         title: {type: string}
         summary: {type: string}
-        source: {type: string}
+        source: {type: string, description: Название источника или сайта}
+        source_id: {type: string, description: "Код источника (rbc, interfax, web, manual …)"}
         url: {type: string}
         published_at: {type: string, format: date-time}
         score: {type: number}
+        event_type: {type: string, description: Тип события из разметки (enrichment.schema.json); у ручных событий — other}
         relevance:
           type: object
           description: Разложение скора — блок «почему вам»
@@ -515,6 +754,7 @@ components:
                 не попадают). Нет поля — разметка до его появления.
             link_basis: {type: array, items: {type: string}, description: На каких признаках компании держится связь}
             unknowns: {type: array, items: {type: string}, description: Условия, от которых зависит вывод}
+        assessment: {$ref: "#/components/schemas/QuickAssessment"}
         factors: {type: array, items: {type: string}}
         sources: {type: integer, description: Публикаций в сюжете}
         insight_id: {type: [integer, "null"]}
@@ -526,7 +766,7 @@ components:
       type: object
       properties:
         run_id: {type: integer}
-        kind: {type: string, enum: [insight, chat, research]}
+        kind: {type: string, enum: [insight, chat, research, assessment]}
         status: {type: string, enum: [running, done, failed, cancelled]}
         story_id: {type: [integer, "null"]}
         title: {type: string, description: Заголовок сюжета; нет поля — без сюжета}
@@ -593,8 +833,38 @@ components:
         title: {type: string}
         published_at: {type: string, format: date-time}
         insight_id: {type: [integer, "null"]}
-        state: {type: string, enum: [ready, preparing, missing, failed, template]}
+        state: {type: string, enum: [ready, insufficient, preparing, missing, failed, template], description: insufficient — предварительная оценка не нашла оснований для направления}
         tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
         reason: {type: string, description: Почему направление не оценено}
         risks: {type: array, items: {type: string}}
         opportunities: {type: array, items: {type: string}}
+        assessment_kind: {type: string, enum: [full, quick], description: full — полный разбор, quick — предварительная оценка; нет поля — оценки нет}
+        evidence_sources: {type: array, items: {type: object}, description: Расшифрованные источники выводов (Source)}
+    HomePreparation:
+      type: object
+      properties:
+        status: {type: string, enum: [idle, preparing, done, failed]}
+        total: {type: integer}
+        completed: {type: integer}
+        failed: {type: integer}
+        pending: {type: integer}
+        story_ids: {type: array, items: {type: integer}}
+        failed_story_ids: {type: array, items: {type: integer}}
+    QuickAssessment:
+      type: object
+      description: Предварительная оценка, проверенная по текущей публикации и признакам компании; отдельна от полного разбора.
+      properties:
+        tone: {type: string, enum: [risk, opportunity, mixed, unknown]}
+        reason: {type: string}
+        risks: {type: array, items: {$ref: "#/components/schemas/QuickClaim"}}
+        opportunities: {type: array, items: {$ref: "#/components/schemas/QuickClaim"}}
+        sources: {type: object, additionalProperties: {type: object}, description: Карта ref → Source}
+        model: {type: string}
+        prompt_version: {type: string}
+    QuickClaim:
+      type: object
+      properties:
+        text: {type: string}
+        kind: {type: string, enum: [model]}
+        sources: {type: array, items: {type: string}}
+        news_quote: {type: string, description: Проверенная цитата текущей публикации}

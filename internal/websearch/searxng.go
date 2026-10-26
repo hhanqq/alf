@@ -81,7 +81,7 @@ func (c *SearXNG) Search(ctx context.Context, q Query) ([]Result, error) {
 		}
 		seen[r.URL] = true
 		res := Result{URL: r.URL, Title: clip(strings.TrimSpace(r.Title), 300), Snippet: clip(strings.TrimSpace(r.Content), 1000),
-			Source: strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")}
+			Source: SourceName(u)}
 		if r.PublishedDate != nil {
 			res.PublishedAt = parseDate(*r.PublishedDate)
 		}
@@ -113,3 +113,6 @@ func clip(s string, limit int) string {
 	}
 	return strings.TrimSpace(string([]rune(s)[:limit])) + "…"
 }
+
+// SourceName — подпись источника по ссылке: хост в нижнем регистре без «www.».
+func SourceName(u *url.URL) string { return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.") }

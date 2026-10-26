@@ -32,7 +32,10 @@ export interface User {
     company_id: string;
     company: string;
     region: string;
+    role_selected: boolean;
 }
+export interface CompanyLogin {id:string;login:string;title:string;region?:string}
+export interface SessionRoles {roles:{id:string;title:string;description:string}[];selected?:string}
 
 export interface MatchedFactor {
     factor: string;
@@ -47,6 +50,16 @@ export interface Relevance {
     components: Record<string, number>;
     matched: MatchedFactor[];
     reasons: string[];
+}
+
+export interface QuickAssessment {
+ tone:'risk'|'opportunity'|'mixed'|'unknown';
+ reason:string;
+ risks:(Claim & {news_quote:string})[];
+ opportunities:(Claim & {news_quote:string})[];
+ sources:Record<string,Source>;
+ model:string;
+ prompt_version:string;
 }
 
 export interface FeedItem {
@@ -65,13 +78,57 @@ export interface FeedItem {
     event_type: string;
     sources: number;
     insight_id: number | null;
+    assessment?:QuickAssessment;
 }
+
+export interface BackdropEntry {
+    story_id: number;
+    news_id: number;
+    title: string;
+    published_at: string;
+    insight_id: number | null;
+    state: 'ready' | 'preparing' | 'missing' | 'failed' | 'template' | 'insufficient';
+    assessment_kind?:'quick'|'full';
+    evidence_sources?:Source[];
+    tone: 'risk' | 'opportunity' | 'mixed' | 'unknown';
+    reason?: string;
+    risks: string[];
+    opportunities: string[];
+}
+
+/** All personal events in the period, independently of the paginated feed. */
+export interface BackdropView {
+    period_hours: number;
+    from: string;
+    to: string;
+    total: number;
+    assessed: number;
+    risks: number;
+    opportunities: number;
+    unknown: number;
+    preparing: number;
+    failed: number;
+    tone: BackdropEntry['tone'];
+    label: string;
+    entries: BackdropEntry[];
+}
+
+export interface PreparationView {
+    status: 'preparing' | 'done' | 'failed' | 'idle';
+    total: number;
+    completed: number;
+    failed: number;
+    pending: number;
+    story_ids: number[];
+    failed_story_ids: number[];
+}
+
 
 export interface NewsResearchResult {
     research_id: number;
     query: string;
     question: string;
-    search_scope: 'corpus' | 'web';
+    search_scope: 'connected_sources';
     ambiguous: boolean;
     matches: {item: FeedItem; score: number}[];
 }
@@ -161,9 +218,60 @@ export interface InsightView {
     feedback: number | null;
 }
 
+/** A source-checked section that is ready while the agent continues its work. */
+export interface InsightSectionEvent {
+    story_id:number;
+    section:'what_happened';
+    claims:Claim[];
+    sources:Record<string,Source>;
+}
+
 export interface ChatResult {
     response: { answer: string; claims: Claim[]; suggested_questions: string[] };
     sources: Record<string, Source>;
+}
+
+/** A saved dialog of the user in the session company; the server owns its history. */
+export interface ConversationSummary {
+    id: number;
+    story_id: number | null;
+    story_title?: string;
+    insight_id: number | null;
+    user_role: string;
+    role_title: string;
+    title: string;
+    last_message?: string;
+    pending: boolean;
+    messages: number;
+    created_at: string;
+    updated_at: string;
+}
+
+/** A checked assistant answer stored with the message. */
+export interface ConversationAnswer extends ChatResult {
+    run_id: number;
+    validation?: { claims: number; dropped: number; problems: string[] | null };
+}
+
+export interface ConversationMessage {
+    id: number;
+    author: 'user' | 'assistant';
+    text: string;
+    status: 'pending' | 'done' | 'error';
+    reply_to: number | null;
+    answer?: ConversationAnswer;
+    created_at: string;
+}
+
+export interface ConversationPage {
+    conversation: ConversationSummary;
+    messages: ConversationMessage[];
+    has_more: boolean;
+}
+
+export interface AcceptedQuestion {
+    question: ConversationMessage;
+    answer: ConversationMessage;
 }
 
 export interface MarketPoint {
@@ -212,6 +320,11 @@ export interface AgentStep {
 }
 
 export class UnauthorizedError extends Error {}
+/** A non-2xx response with the server's message and HTTP status. */
+export class ApiError extends Error {
+    readonly status: number;
+    constructor(message: string, status: number) { super(message); this.status = status; }
+}
 export const SESSION_EXPIRED_EVENT = 'alfa:session-expired';
 function sessionExpired(message: string): UnauthorizedError {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
@@ -231,12 +344,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
             // Invalid login credentials are a form error, not an expired active session.
             throw path === '/api/session' ? new UnauthorizedError(message) : sessionExpired(message);
         }
-        throw new Error(body.error ?? `Сервер ответил ${r.status}`);
+        throw new ApiError(body.error ?? `Сервер ответил ${r.status}`, r.status);
     }
     return (r.status === 204 ? null : await r.json()) as T;
 }
 
+function query(params: Record<string, string | number | undefined>): string {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== '') search.set(key, String(value));
+    const text = search.toString();
+    return text ? `?${text}` : '';
+}
+
 export const api = {
+    companies: () => request<CompanyLogin[]>('/api/companies'),
+    sessionRoles: () => request<SessionRoles>('/api/session/roles'),
+    selectRole: (role:string) => request<User>('/api/session/role',{method:'POST',body:JSON.stringify({role})}),
     users: () => request<User[]>('/api/users'),
     login: (login: string, password: string) =>
         request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password }) }),
@@ -244,6 +367,10 @@ export const api = {
     me: () => request<User>('/api/me'),
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
+    feedItem: (id:number, signal?:AbortSignal) => request<FeedItem[]>(`/api/feed?story_id=${id}&limit=1`, {signal}).then(items=>items[0]??null),
+    backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
+    prepareHome: (draft: {story_id?: number; retry?: boolean}, signal?: AbortSignal) => request<PreparationView>('/api/home/prepare', {method:'POST',body:JSON.stringify(draft),signal}),
+    homePreparation: (signal?: AbortSignal) => request<PreparationView>('/api/home/preparation', {signal}),
     researchNews: (draft: {query: string; question?: string; request_id: string}) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft)}),
     selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
     manualEvents: () => request<FeedItem[]>('/api/manual-events'),
@@ -251,10 +378,19 @@ export const api = {
     story: (id: number) =>
         request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
     insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),
-    chat: (id: number, question: string, history: { role: string; content: string }[]) =>
-        request<ChatResult>(`/api/insights/${id}/chat`, {
+    conversations: (filter: { story_id?: number; role?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) =>
+        request<ConversationSummary[] | null>(`/api/conversations${query(filter)}`, { signal }).then(list => list ?? []),
+    createConversation: (draft: { story_id: number; insight_id?: number; title?: string; client_id?: string }, signal?: AbortSignal) =>
+        request<ConversationSummary>('/api/conversations', { method: 'POST', body: JSON.stringify(draft), signal }),
+    conversationMessages: (id: number, page: { before?: number; limit?: number } = {}, signal?: AbortSignal) =>
+        request<ConversationPage>(`/api/conversations/${id}/messages${query(page)}`, { signal })
+            .then(result => ({ ...result, messages: result.messages ?? [] })),
+    /** 202: the question and a pending answer; the answer is read later through conversationMessages. */
+    askConversation: (id: number, text: string, clientId: string, signal?: AbortSignal) =>
+        request<AcceptedQuestion>(`/api/conversations/${id}/messages`, {
             method: 'POST',
-            body: JSON.stringify({ question, history }),
+            signal,
+            body: JSON.stringify({ text, client_id: clientId }),
         }),
     feedback: (id: number, rating: 1 | -1, reason: string) =>
         request<null>(`/api/insights/${id}/feedback`, {
@@ -275,6 +411,7 @@ export async function runInsight(
     refresh: boolean,
     onStep: (step: AgentStep) => void,
     signal?: AbortSignal,
+    onSection?: (section:InsightSectionEvent)=>void,
 ): Promise<number> {
     const r = await fetch(`/api/stories/${storyId}/insight${refresh ? '?refresh=1' : ''}`, {
         method: 'POST',
@@ -307,6 +444,10 @@ export async function runInsight(
             }
             const payload = data ? JSON.parse(data) : {};
             if (event === 'step') onStep(payload as AgentStep);
+            if (event === 'section') {
+                if(payload.story_id!==storyId)throw new Error('Раздел относится к другому событию. Выберите событие заново.');
+                onSection?.(payload as InsightSectionEvent);
+            }
             if (event === 'done') insightId = payload.insight_id;
             if (event === 'error') failure = payload.message;
         }

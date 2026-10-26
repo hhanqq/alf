@@ -19,8 +19,10 @@ export function NewsResearchForm({onSubmit,initialQuery='',disabled=false}:{onSu
   finally{setBusy(false);}
  }
  return <form className='u5-news-research-form' onSubmit={event=>void submit(event)} noValidate>
-  {error&&<p className='u5-news-research-error' role='alert'>{error}</p>}
-  <Textarea id={queryId} aria-label='Опишите новость и что хотите узнать' block minRows={1} maxRows={4} maxLength={4000} value={query} onChange={event=>{setQuery(event.target.value);setError('');}} disabled={busy||disabled} autoFocus placeholder='Опишите новость и что хотите узнать' />
-  <Button type='submit' view='primary' size={40} loading={busy} disabled={disabled||!query.trim()}>Найти и разобрать</Button>
+  {error&&<p id={`${queryId}-error`} className='u5-news-research-error' role='alert'>{error}</p>}
+  <div className='u5-news-research-surface' aria-busy={busy}>
+   <Textarea id={queryId} aria-label='Опишите новость и что хотите узнать' aria-invalid={!!error} aria-describedby={error?`${queryId}-error`:undefined} className='u5-news-research-control' fieldClassName='u5-news-research-field' textareaClassName='u5-news-research-input' block autosize={false} rows={2} resize='none' maxLength={4000} value={query} onChange={event=>{setQuery(event.target.value);setError('');}} disabled={busy||disabled} autoFocus placeholder='Что будем искать?' />
+   <Button type='submit' view='primary' size={40} loading={busy} disabled={disabled||!query.trim()}>Найти и разобрать</Button>
+  </div>
  </form>;
 }

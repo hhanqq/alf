@@ -169,7 +169,7 @@ func TestRunOnceStoresRankResults(t *testing.T) {
 					{CompanyID: "C9", UserRole: "cfo", Score: 0.9},    // компании нет
 					{CompanyID: "C1", UserRole: "intern", Score: 0.9}, // роли нет
 					{CompanyID: "C1", UserRole: "ceo", Score: 7},      // скор вне 0..1
-					{CompanyID: "C1", UserRole: "hr", Score: 0.9, // нет связи с компанией
+					{CompanyID: "C1", UserRole: "hr_director", Score: 0.9, // нет связи с компанией
 						Breakdown: mlapi.ToolRelevance{Link: mlapi.LinkNone}},
 				}},
 			2: {NewsID: 2, Status: mlapi.RankRanked, DuplicateOf: 1, Matches: []mlapi.Match{{CompanyID: "C1", UserRole: "cfo", Score: 0.7}}},
@@ -314,5 +314,94 @@ func TestEnrichmentMarketsRoundtrip(t *testing.T) {
 		if actual == nil || actual.Impact != e.Impact || !slices.Equal(actual.Markets, e.Markets) || (actual.Markets == nil) != (e.Markets == nil) {
 			t.Errorf("news %d: enrichment=%+v, want markets=%v impact=%q", id, actual, e.Markets, e.Impact)
 		}
+	}
+}
+
+// Новость с уже назначенным сюжетом (принятая из веб-поиска, затем пришедшая из RSS) размечается и
+// ранжируется в своём сюжете: ни duplicate_of, ни похожий заголовок её не переносят.
+func TestRunOnceKeepsAssignedStory(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+		INSERT INTO companies (id) VALUES ('C1'), ('C2');
+		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash) VALUES
+			('C1', '{"company_id": "C1"}', 'профиль', 'h1'), ('C2', '{"company_id": "C2"}', 'профиль', 'h2');
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (5, 'выбран пользователем'), (6, 'другой');
+		INSERT INTO news (id, source_id, url, title, published_at, story_id, status, title_simhash) OVERRIDING SYSTEM VALUE VALUES
+			(6, 'demo', 'demo://6', 'ЦБ сохранил ставку', now() - interval '2 hours', 6, 'matched', 42),
+			(5, 'demo', 'demo://5', 'ЦБ сохранил ставку', now() - interval '1 hour', 5, 'new', 42);
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES ('C1', 'cfo', 5, 5, 0, '{}')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			resp.Results = append(resp.Results, mlapi.RankResult{NewsID: n.ID, Status: mlapi.RankRanked, DuplicateOf: 6,
+				Matches: []mlapi.Match{{CompanyID: "C1", UserRole: "cfo", Score: 0.5}, {CompanyID: "C2", UserRole: "cfo", Score: 0.4}}})
+		}
+		return resp
+	})
+	if _, err := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler)).RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var story int64
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT story_id, status FROM news WHERE id = 5`).Scan(&story, &status); err != nil || story != 5 || status != "matched" {
+		t.Fatalf("news 5: story %d, status %s, err %v", story, status, err)
+	}
+	rows, err := pool.Query(ctx, `SELECT company_id || ':' || story_id::text || ':' || score::text FROM feed_items ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if want := []string{"C1:5:0.5", "C2:5:0.4"}; err != nil || !slices.Equal(feed, want) {
+		t.Fatalf("feed = %v, want %v (err %v)", feed, want, err)
+	}
+}
+
+// Rescore не удаляет строки, открытые пользователем: совпадение ML для той же компании и роли обновляет
+// балл и оставляет строку выбранной, строка без совпадения остаётся с нулевым баллом, устаревший балл ML
+// выбранной строки сбрасывается. Строки ML без совпадения удаляются.
+func TestRescoreKeepsSelectedRows(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+		INSERT INTO companies (id) VALUES ('C1');
+		INSERT INTO company_profiles (company_id, features, profile_text, profile_hash)
+			VALUES ('C1', '{"company_id": "C1"}', 'профиль', 'h');
+		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (1, 'выбран');
+		INSERT INTO news (id, source_id, url, title, published_at, story_id, status) OVERRIDING SYSTEM VALUE VALUES
+			(1, 'demo', 'demo://1', 'выбранная', now() - interval '1 hour', 1, 'matched');
+		INSERT INTO news_enrichment (news_id, factors) VALUES (1, '{key_rate}');
+		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown, selected) VALUES
+			('C1', 'cfo', 1, 1, 0, '{"reasons": ["выбрано"]}', true),
+			('C1', 'ceo', 1, 1, 0, '{"reasons": ["выбрано"]}', true),
+			('C1', 'treasurer', 1, 1, 0.8, '{"reasons": ["старый балл"]}', true),
+			('C1', 'hr_director', 1, 1, 0.7, '{}', false);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ml := rankFunc(func(req mlapi.RankRequest) mlapi.RankResponse {
+		var resp mlapi.RankResponse
+		for _, n := range req.News {
+			resp.Results = append(resp.Results, mlapi.RankResult{NewsID: n.ID, Status: mlapi.RankRanked,
+				Matches: []mlapi.Match{{CompanyID: "C1", UserRole: "cfo", Score: 0.5,
+					Breakdown: mlapi.ToolRelevance{Reasons: []string{"ставка"}}}}})
+		}
+		return resp
+	})
+	if _, err := New(DefaultConfig(), pool, ml, slog.New(slog.DiscardHandler)).Rescore(ctx, 7*24*time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT user_role || ':' || score::text || ':' || selected::text || ':' || (score_breakdown->'reasons'->>0)
+		FROM feed_items ORDER BY user_role`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	want := []string{"ceo:0:true:выбрано", "cfo:0.5:true:ставка", "treasurer:0:true:" + selectionRecheckReason}
+	if err != nil || !slices.Equal(feed, want) {
+		t.Fatalf("feed = %v, want %v (err %v)", feed, want, err)
 	}
 }

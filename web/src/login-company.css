@@ -1,0 +1,29 @@
+.company-login-grid{margin-top:28px;gap:20px}
+.company-login-hero{display:flex;align-items:flex-end;padding:32px;min-height:310px;box-sizing:border-box}
+.company-login-hero:after{display:none!important}
+.company-login-hero>div>span{font-size:14px;line-height:22px}
+.company-login-hero h2{font-size:25px;line-height:33px;letter-spacing:-.3px;max-width:25ch;margin:12px 0 16px;font-weight:700}
+.company-login-hero p{font-size:15px;line-height:23px;max-width:45ch;margin:0}
+.company-login-form h1{font-size:22px;line-height:29px;margin:0 0 20px;font-weight:700}
+.company-login-form form{display:grid;gap:12px}
+.company-login-form form>button{margin-top:4px}
+.company-login-catalog{margin-top:32px}
+.company-login-catalog>header{margin-bottom:16px}
+.company-login-catalog h2{font-size:20px;line-height:27px;margin:0 0 6px;font-weight:700}
+.company-login-catalog>header>p{font-size:13px;line-height:20px;color:#77777e;margin:0}
+.company-login-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.company-login-option{display:flex;align-items:flex-start;gap:12px;min-width:0;min-height:104px;padding:18px;border:1px solid transparent;border-radius:16px;background:#fff;color:#29292c;font:inherit;text-align:left;cursor:pointer}
+.company-login-option:hover{background:#fbfaff}
+.company-login-option[aria-pressed=true]{border-color:#9275b5;background:#f8f5fc}
+.company-login-option>span:nth-child(2){display:grid;gap:8px;min-width:0;flex:1}
+.company-login-option strong{font-size:14px;line-height:20px;font-weight:500}
+.company-login-option small{font-size:12px;line-height:18px;color:#7c7882}
+.company-login-option>svg{width:16px;height:16px;flex:none;color:#aaa4af;margin-top:8px}
+.company-login-symbol{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;border-radius:10px;background:#eeebf4;color:#7a668e}
+.company-login-symbol>svg{width:20px;height:20px}
+.company-login-option:focus-visible{outline:2px solid #7555a7;outline-offset:3px}
+.company-catalog-loading{display:flex;align-items:center;gap:12px;min-height:90px;font-size:13px;color:#77777e}
+.company-catalog-error{font-size:13px;line-height:21px;color:#77777e}
+@media(max-width:900px){.company-login-options{grid-template-columns:repeat(2,minmax(0,1fr))}.company-login-hero{padding:24px}.company-login-hero h2{font-size:22px;line-height:29px}}
+@media(max-width:760px){.company-login-grid{margin-top:24px}.company-login-hero{min-height:180px}.company-login-hero h2{max-width:30ch}.company-login-form h1{font-size:21px;line-height:28px}.company-login-catalog{margin-top:28px}}
+@media(max-width:560px){.company-login-options{grid-template-columns:minmax(0,1fr)}.company-login-option{min-height:82px;padding:16px}.company-login-option strong{font-size:14px}.company-login-catalog>header>p{font-size:12px}}

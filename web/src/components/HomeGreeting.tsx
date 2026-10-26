@@ -20,7 +20,7 @@ export function parseBriefingRange(query:string):BriefingRange|undefined {
 }
 export function personalGreetingName(displayName:string,roleTitle:string):string|undefined {
     const name=displayName.trim().replace(/\s+/g,' ');
-    if(!name||name.toLocaleLowerCase('ru')===roleTitle.trim().toLocaleLowerCase('ru')||/^(собственник|владелец|генеральный директор|финансовый директор|финдиректор|главный бухгалтер|казначей|руководитель|owner|ceo|cfo|treasurer)$/i.test(name))return undefined;
+    if(!name||name.toLocaleLowerCase('ru')===roleTitle.trim().toLocaleLowerCase('ru')||/^(собственник|владелец|генеральный директор|финансовый директор|финдиректор|главный бухгалтер|казначей|руководитель(?: .+)?|коммерческий директор|hr-директор|представитель компании|owner|ceo|cfo|treasurer)$/i.test(name))return undefined;
     return name;
 }
 /** Counts only available publications; never claims that nothing happened in the world. */

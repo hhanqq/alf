@@ -362,7 +362,7 @@ func TestSwitchRole(t *testing.T) {
 		t.Fatalf("default role: %+v", u)
 	}
 
-	req := httptest.NewRequestWithContext(t.Context(), "PUT", "/api/session/role", strings.NewReader(`{"role": "treasurer"}`))
+	req := httptest.NewRequestWithContext(t.Context(), "POST", "/api/session/role", strings.NewReader(`{"role": "treasurer"}`))
 	req.AddCookie(old)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -374,7 +374,7 @@ func TestSwitchRole(t *testing.T) {
 		t.Errorf("after switch: %+v", u)
 	}
 
-	if code, _ := call(t, h, "PUT", "/api/session/role", "", `{"role": "ceo"}`, old); code != http.StatusForbidden {
+	if code, _ := call(t, h, "POST", "/api/session/role", "", `{"role": "ceo"}`, old); code != http.StatusBadRequest {
 		t.Errorf("not allowed role: status %d", code)
 	}
 	// Подписанная cookie с ролью, которую у пользователя потом отозвали, даёт роль по умолчанию.
