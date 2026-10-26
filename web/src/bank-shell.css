@@ -77,3 +77,9 @@
 
 .assistant-saved-empty{padding:20px 0}.assistant-saved-empty h2{font-size:20px;line-height:28px;margin:0 0 12px}
 .assistant-mode-requirement{padding:16px 0}.assistant-mode-requirement p{font-size:13px;line-height:20px;color:#6a6172;margin:0 0 6px;max-width:65ch}
+
+/* User correction 26.10: reference balances are demo; the whole right card opens analytics. */
+a.bank-news-promo{color:#fff;text-decoration:none;transition:background-color .15s ease}a.bank-news-promo:hover{background-color:#ffffff0a}a.bank-news-promo:focus-visible{outline:2px solid #fff;outline-offset:-5px}.bank-news-promo-action{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;color:#f8ddd8;font-size:12px;line-height:20px}.bank-news-promo-action>svg{width:18px;height:18px;flex:none}
+@media(max-width:1250px){a.bank-news-promo{display:flex;grid-column:1/-1;min-height:180px}}
+@media(max-width:760px){.bank-account-panels>.bank-work{display:block}.bank-news-promo h2{font-size:22px;line-height:28px}a.bank-news-promo{grid-column:auto;padding:18px}}
+@media(prefers-reduced-motion:reduce){a.bank-news-promo{transition:none}}

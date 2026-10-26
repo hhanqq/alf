@@ -115,13 +115,18 @@ function AnalyticsMoreMenu({page,all,onRequireCompany}:{page:string;all:boolean;
 }
 
 export function BankHome({company,companyCount,analyticsHref,feedCount}:{company:string;companyCount:number;analyticsHref:string;feedCount:number}) {
+    const demo=(id:string)=>`#/bank/${id}`;
     return <div className='bank-home'>
-        <header className='bank-home-heading'><h1>Главная</h1><p>{company}</p></header>
+        <h1 className='visually-hidden'>Главная Альфа-Бизнеса</h1>
+        <nav className='bank-quick-actions' aria-label='Быстрые действия банка'><Button view='secondary' size={48} href={demo('statement')} leftAddons={<DownloadMIcon/>}>Скачать выписку</Button><Button view='secondary' size={48} href={demo('import')} leftAddons={<DocumentArrowRightMIcon/>}>Импорт платежей</Button><Button view='secondary' size={48} href={demo('payment')} leftAddons={<PlusMIcon/>}>Создать платёж</Button><Button view='secondary' size={48} href={demo('services')}>Ещё</Button></nav>
         <a className='bank-news-entry' href={analyticsHref}><span className='bank-news-icon'><NavigationNewsMIcon/></span><span><strong>Новостная аналитика</strong><span>Что происходит в мире и что это значит для {companyCount>1?'ваших компаний':'вашего бизнеса'}</span></span><span className='bank-news-open'>Открыть<ChevronRightMIcon/></span></a>
-        <div className='bank-summary-content'>
-            <section><h2>{companyCount>1?'Ваши компании':'Новости для вас'}</h2><p>{companyCount>1?`${companyCount} компаний доступны в общей подборке.`:feedCount?`Загружено событий: ${feedCount}.`:'В текущей подборке пока нет событий.'}</p><Button size={40} view='secondary' href={analyticsHref}>{companyCount>1?'Открыть компании':'Открыть подборку'}</Button></section>
-            <section><h2>Банковские данные не подключены</h2><p>Остатки, платежи и заявки появятся после подключения банковских систем.</p></section>
-        </div>
+        <section className='bank-account-overview' aria-label='Пример банковской сводки'><div className='bank-demo-label'>Демонстрация банковского экрана · суммы из референса</div><div className='bank-account-panels'>
+            <div className='bank-balance'><span>{companyCount>1?`В ${companyCount} компаниях`:company}</span><strong>2 524 550 000,00 <span>RUB</span></strong><small>10 800 570 344,95 RUB с овердрафтом</small><p>4 000,00 CNY <span>·</span> 40 000,00 KZT</p><div className='bank-account-services'><a href={demo('accounts')}><WalletMIcon/><span>Счета<small>Демонстрационный экран</small></span><ChevronRightMIcon/></a><a href={demo('cards')}><PlusMIcon/><span>Бизнес-карты<small>Реквизиты и операции</small></span></a></div><footer><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></div>
+            <div className='bank-work'><h2>Дела в работе</h2>{['Подписать и отправить','В работе у банка','Отклонённые','Черновики','Оплатить','Доработать','Принять предложение'].map((title,i)=><a key={title} href={demo('pending')}><span>{title}</span><b>{[1,7,4,1,1,0,3][i]}</b></a>)}</div>
+            <a className='bank-news-promo' href={analyticsHref} aria-label='Новостная аналитика: значимые события для вашего бизнеса'><NavigationNewsMIcon aria-hidden='true'/><h2>Новостная аналитика</h2><p>Находите значимые события и разбирайте их влияние на ваш бизнес.</p><span className='bank-news-promo-action'>Перейти к аналитике<ChevronRightMIcon aria-hidden='true'/></span></a>
+        </div></section>
+        <nav className='bank-summary-tabs' aria-label='Сводка банка'><a href='#/' aria-current='page'>Сводка</a><a href={demo('accounts')}>{companyCount>1?'Остатки по компаниям':'Счета на главной'}</a><a href={demo('multibank')}>Мультибанк</a><a href={demo('metals')}>Металлы</a></nav>
+        <div className='bank-summary-content'><section><h2>Актуально для бизнеса</h2><a className='bank-summary-news' href={analyticsHref}><span className='bank-news-icon'><NavigationNewsMIcon/></span><span><strong>{feedCount?`${feedCount} событий в подборке`:'Новости для вашей компании'}</strong><small>Главное, источники и возможное влияние</small></span><ChevronRightMIcon/></a><a href={analyticsHref}>Открыть новостную аналитику</a></section><section><h2>Активные заявки</h2><p>Банковские операции в этом прототипе не подключены.</p><Button view='secondary' size={40} href={demo('requests')}>Посмотреть раздел</Button></section></div>
     </div>;
 }
 export function BankServicePage({id,analyticsHref}:{id?:string;analyticsHref:string}) {
