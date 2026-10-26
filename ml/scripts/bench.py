@@ -85,13 +85,14 @@ RUN_SECTIONS = ("insight", "chat", "impact", "fallback")  # принимают �
 LANES = [["rank", "classify", "research"], ["dedup", "retrieval", "contracts"], ["insight", "chat"]]
 FINAL = ["impact", "fallback"]  # после дорожек и выборки времени: направлению влияния нужны все разборы
 # Статья расхода раздела: у параллельных разделов расход считается по своей статье, а не разницей общего счётчика.
-SECTION_BUDGET = {"rank": "rank", "dedup": "dedup", "insight": "agent", "chat": "chat", "impact": "agent"}
+SECTION_BUDGET = {"rank": "rank", "dedup": "dedup", "insight": "agent", "chat": "chat", "impact": "agent",
+                  "research": "agent"}
 
 # Цены для сметы, ₽ за вызов (DeepSeek V4.1 Flash, замер на стенде 25.10.2026: пул 396 новостей — 452 вызова,
 # 7,61 ₽). Дубли: доля новостей пула, у которых есть кандидат с косинусом ≥ STORY_SIM_LOW и нужна проверка LLM.
 # Замер прогона 26.10: разбор подорожал после проверки по источникам целиком (ML-9), разметка пула — 14,4 ₽.
 PRICE = {"classify": 0.034, "dedup_check": 0.006, "insight": 0.79, "insight_p90": 0.89, "chat": 0.2,
-         "judge_kimi": 0.64, "impact": 0.15}  # impact — пачка краткой оценки /v1/assess (ML-5): один вызов на 12 событий
+         "judge_kimi": 0.64, "impact": 0.15, "research": 0.08}  # impact — пачка краткой оценки /v1/assess (ML-5): один вызов на 12 событий
 DEDUP_CHECKS_PER_NEWS = 0.15
 
 JUDGE_SYSTEM = (
@@ -1268,7 +1269,8 @@ class Bench:
             return {"summary": {}, "cases": []}
         if self._tools is None:
             await self.agent()
-        r = NewsResearch(self.embedder, self._stories or StoryIndex(timedelta(hours=self.s.story_window_h)))
+        r = NewsResearch(self.embedder, self._stories or StoryIndex(timedelta(hours=self.s.story_window_h)),
+                         await self.agent())  # оценка кандидатов моделью и веб-поиск (ML-8)
         shared = {"corpus_news": [self.item(i) | {"url": self.news[i].get("url", ""),
                                                   "story_id": self.news[i].get("story_id") or i}
                                   for i in self.pool_ids() if not self.news[i].get("synthetic")]}
@@ -1463,7 +1465,9 @@ def estimate(data: dict, only: list[str], judge: str, limit: int) -> dict:
                          for c in (data.get("impact") or [])[:limit or None])
         k = sum(math.ceil(v / ASSESS_MAX_ITEMS) for v in groups.values())
         rows["impact"] = {"calls": k, "rub": k * PRICE["impact"]}
-    # contracts, research и fallback LLM не вызывают.
+    if "research" in only:  # оценка кандидатов моделью, с веб-поиском — ещё запросы
+        rows["research"] = {"calls": n("research") * 2, "rub": n("research") * PRICE["research"]}
+    # contracts и fallback LLM не вызывают.
     if judge == "kimi":
         k = (n("insight") if "insight" in only else 0) + (n("chat") if "chat" in only else 0)
         rows["judge_kimi"] = {"calls": k, "rub": k * PRICE["judge_kimi"]}

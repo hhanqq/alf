@@ -58,7 +58,7 @@ def build(s: Settings) -> dict:
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                               _models(s.chat_models)), chat_verify=s.chat_verify)
-    return {"ranker": ranker, "agent": agent, "research": NewsResearch(embedder, stories),
+    return {"ranker": ranker, "agent": agent, "research": NewsResearch(embedder, stories, agent),
             "rank_budget": rank_budget, "insight_budget": insight_budget,
             "qdrant": qdrant}
 
