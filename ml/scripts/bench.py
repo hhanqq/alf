@@ -346,6 +346,8 @@ class CachedEmbedder(Embedder):
 class NoLLM(LLM):
     """LLM недоступна (нет ключа, шлюз лежит): каждый вызов — LLMUnavailable, как при сбое шлюза."""
 
+    configured = True  # ключ есть, шлюз не отвечает — разбор по шаблонам после первой же неудачи
+
     def __init__(self):  # noqa: D107 — HTTP-клиент не нужен
         pass
 
