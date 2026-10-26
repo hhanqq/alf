@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@alfalab/core-components/button';
 import { Gap } from '@alfalab/core-components/gap';
@@ -13,6 +13,7 @@ import { ArrowsCwMIcon } from '@alfalab/icons-glyph/ArrowsCwMIcon';
 import { OutsideSIcon } from '@alfalab/icons-glyph/OutsideSIcon';
 import { ChevronDownSIcon } from '@alfalab/icons-glyph/ChevronDownSIcon';
 import { Spinner } from '@alfalab/core-components/spinner';
+import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 
 import { useSession } from '../App';
 import { api, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
@@ -33,6 +34,20 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
     const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
     const [panel, setPanel] = useState<Panel>(null);
     const [flash, setFlash] = useState<number | null>(null);
+    const sourceTrigger = useRef<HTMLElement | null>(null);
+    const analysis = useRef<HTMLElement | null>(null);
+    const rememberSourceTrigger = (n?: number) => {
+        const active = document.activeElement;
+        sourceTrigger.current = active instanceof HTMLElement && active !== document.body && active !== document.documentElement
+            ? active : typeof n === 'number' ? analysis.current?.querySelector<HTMLElement>(`button[aria-label="Источник ${n}"]`) ?? null : null;
+    };
+    const closeSources = () => {
+        setPanel(null); setFlash(null);
+        window.requestAnimationFrame(() => {
+            const target = sourceTrigger.current?.isConnected ? sourceTrigger.current : analysis.current?.querySelector<HTMLElement>('h2');
+            target?.focus({preventScroll:true});
+        });
+    };
 
     // Сноски нумеруются в порядке первого упоминания; неподтверждённые источники не показываются.
     const order = useMemo(() => {
@@ -50,21 +65,25 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
         return i < 0 ? null : i + 1;
     };
     const onCite = (n: number) => {
+        rememberSourceTrigger(n);
         setPanel('sources');
         setFlash(n);
         window.setTimeout(() => {
-            document.querySelector(`.sources [data-n="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            analysis.current?.querySelector('.decision-source-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
         window.setTimeout(() => setFlash(null), 1800);
     };
     const onProduct = (product: string) =>
         notify('Заявка не отправлена', `${PRODUCTS[product] ?? product}: для обсуждения свяжитесь с менеджером`);
-    const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
+    const toggle = (p: Panel) => {
+        if (p === 'sources' && panel !== 'sources') rememberSourceTrigger();
+        setPanel((cur) => (cur === p ? null : p));
+    };
 
     return (
         <>
-            <section className='event-analysis u5-detail-page' aria-label='Разбор события' data-state={partial?'partial':pending?'refreshing':'ready'}>
-                <div className='event-analysis-heading'><h2>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Выводы AI'}</span></div>
+            <section ref={analysis} className='event-analysis u5-detail-page' aria-label='Разбор события' data-state={partial?'partial':pending?'refreshing':'ready'}>
+                <div className='event-analysis-heading'><h2 tabIndex={-1}>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Выводы AI'}</span></div>
                 <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} />
                 {!partial&&<div className='decision-action-block'>
                     <AnswerSection title='Что стоит проверить'>
@@ -72,7 +91,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     </AnswerSection>
                 </div>}
                 {pending&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
-                {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash}/>}
+                {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash} onClose={closeSources}/>}
                 {!partial&&<><section className='event-analysis-outcomes' aria-label='Риски, возможности и оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
                 {outcomes.length > 0 && <section className='decision-outcomes' aria-label='Риски и возможности'>
                     <header className='decision-outcomes-heading'><h3>Риски и возможности</h3><div className='decision-outcomes-counts'><span>Риски: {ins.risks.length}</span><span>Возможности: {ins.opportunities.length}</span></div></header>
@@ -80,8 +99,9 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 </section>}
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} />
                 </section>
+                <InsightChecks view={view} item={item} />
                 <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
-                {panel === 'sources' && <SourceList order={order} view={view} flash={flash} />}
+                {panel === 'sources' && <SourceList order={order} view={view} flash={flash} onClose={closeSources} />}
                 <details className='event-analysis-details'><summary>Материалы и ход работы</summary>
                     <NewsLinks news={view.news} item={item} storyId={view.story_id} />
                     <details className='u5-disclosure'><summary>Рыночный контекст</summary><Market relevance={item.relevance} currencies={[]} /></details>
@@ -99,7 +119,6 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     stepsCount={view.trace.length}
                 />
                 {panel === 'trace' && <Trace steps={view.trace} />}
-                <InsightChecks view={view} item={item} />
                 </>}
             </section>
         </>
@@ -245,11 +264,19 @@ function PanelButton({ label, on, onClick }: { label: string; on: boolean; onCli
     );
 }
 
-function SourceList({ order, view, flash }: { order: string[]; view: InsightView; flash: number | null }) {
+function SourceList({ order, view, flash, onClose }: { order: string[]; view: InsightView; flash: number | null; onClose: () => void }) {
     const [selected, setSelected] = useState<number | null>(flash ?? (order.length ? 1 : null));
     useEffect(() => { if (flash !== null) setSelected(flash); }, [flash]);
+    useEffect(() => {
+        const close = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); onClose(); }
+        };
+        window.addEventListener('keydown', close);
+        return () => window.removeEventListener('keydown', close);
+    }, [onClose]);
     const source = selected === null ? null : view.sources[order[selected - 1]];
-    return <div className='answer-panel decision-source-panel'>
+    return <div className='answer-panel decision-source-panel' role='region' aria-label='Источники разбора'>
+        <div className='decision-source-panel-header'><h3>Источники</h3><button type='button' className='decision-source-close' onClick={onClose}><CrossMIcon aria-hidden='true'/><span>Закрыть источники</span></button></div>
         {!order.length && <p className='decision-muted'>Источники в ответе не переданы.</p>}
         <div className='decision-source-tabs' aria-label='Источники разбора'>{order.map((ref,index) => <button type='button' key={ref} aria-pressed={selected === index + 1} onClick={() => setSelected(selected === index + 1 ? null : index + 1)} title={view.sources[ref].title}>
             <span>{index + 1}</span><span>{view.sources[ref].title}</span>

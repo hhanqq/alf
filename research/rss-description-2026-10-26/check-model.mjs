@@ -1,0 +1,18 @@
+import {createRequire} from 'node:module';import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const require=createRequire(process.cwd()+'/prototype/alf-git/ui-kit/package.json');const ts=require('typescript');
+const source=await readFile('prototype/alf-git/ui-kit/src/components/rss-description.ts','utf8');
+const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const {usefulRssDescription:useful,rssDescriptionDisplay:display}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+let cases=0;const check=(a,b)=>{assert.deepEqual(a,b);cases++;};
+check(useful('Ставка не изменилась','  Ставка\nне изменилась. '),undefined);
+check(useful('Ставка не изменилась','СТАВКА НЕ ИЗМЕНИЛАСЬ!'),undefined);
+check(useful('Ставка не изменилась','Ставка не изменилась — Решение принято единогласно.'),'Решение принято единогласно.');
+check(useful('Ставка не изменилась','Новый прогноз опубликован вместе с решением.'),'Новый прогноз опубликован вместе с решением.');
+check(useful('Ставка не изменилась',undefined),undefined);
+const long='Заказчик вправе привлечь стороннюю организацию для проверки соответствия выполняемых строительных работ проектной документации. Такая проверка относится к строительному контролю и не является архитектурно-строительным проектированием. Подробности опубликованы в разъяснении Минстроя.';
+check(display(long),{lead:'Заказчик вправе привлечь стороннюю организацию для проверки соответствия выполняемых строительных работ проектной документации.',expandable:true});
+check(display('Установлен новый порядок. Незаконченный хвост…'),{lead:'Установлен новый порядок.',expandable:true});
+check(display('Одно предложение '+ 'очень '.repeat(50)+'длинное.'),{lead:'',expandable:true});
+check(display('Поставки возобновлены.'),{lead:'Поставки возобновлены.',expandable:false});
+check(display('Курс на 24.10.2026 составил 80,54 рубля.'),{lead:'Курс на 24.10.2026 составил 80,54 рубля.',expandable:false});
+const result={passed:true,cases};await writeFile('research/rss-description-2026-10-26/model-verification.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));

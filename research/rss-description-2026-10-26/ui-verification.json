@@ -1,0 +1,53 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "nativeRssImmediate": true,
+      "zeroPreviewRequests": true,
+      "fullSourceDisclosure": true,
+      "reloadZeroRequests": true
+    },
+    {
+      "width": 1440,
+      "height": 104,
+      "clamp": "none",
+      "overflow": "visible",
+      "inside": true,
+      "noEllipsis": true,
+      "pageOverflow": false
+    },
+    {
+      "width": 390,
+      "height": 152,
+      "clamp": "none",
+      "overflow": "visible",
+      "inside": true,
+      "noEllipsis": true,
+      "pageOverflow": false
+    },
+    {
+      "width": 320,
+      "height": 176,
+      "clamp": "none",
+      "overflow": "visible",
+      "inside": true,
+      "noEllipsis": true,
+      "pageOverflow": false
+    },
+    {
+      "longFirstSentenceDisclosure": true,
+      "noAiForLongRss": true
+    },
+    {
+      "duplicateHeadlineUsesAi": true,
+      "reloadCached": true
+    },
+    {
+      "explicitRetry": true,
+      "noAutomaticFailureRetry": true,
+      "insufficient": true,
+      "invalidModelOutputNotDisplayed": true
+    }
+  ],
+  "errors": []
+}

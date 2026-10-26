@@ -210,5 +210,8 @@ func (s *Server) RecoverRuns(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	if _, err = s.db.Exec(ctx, `UPDATE news_card_previews SET status='error',error_reason='interrupted',lease_until=NULL,updated_at=now() WHERE status='pending'`); err != nil {
+		return 0, err
+	}
 	return tag.RowsAffected(), s.recoverCollectionTurns(ctx)
 }

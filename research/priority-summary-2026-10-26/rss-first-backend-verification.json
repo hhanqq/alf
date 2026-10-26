@@ -1,0 +1,99 @@
+{
+  "verified_at_utc": "2026-10-26T12:48:38.531211+00:00",
+  "status": "passed",
+  "change": "Native RSS first; verified AI adds a substantive fact beyond the headline only when native description is absent.",
+  "versions": {
+    "native": "rss-description-v1",
+    "ai": "card-preview-v2"
+  },
+  "go": {
+    "session": 15248,
+    "exit_code": 0,
+    "command": "go test -p 2 ./internal/api ./internal/mlapi -run \"CardPreview|PreviewClient|UsefulRSS\" -count=1 -timeout=120s",
+    "copies": {
+      "alf-git": {
+        "internal/api_seconds": 52.906,
+        "internal/mlapi_seconds": 0.056
+      },
+      "alf-2026-10-24": {
+        "internal/api_seconds": 13.582,
+        "internal/mlapi_seconds": 0.042
+      }
+    }
+  },
+  "python": {
+    "session": 1334,
+    "exit_code": 0,
+    "command": "python -m pytest tests/test_card_preview.py -q -p no:cacheprovider",
+    "copies": {
+      "alf-git": {
+        "passed": 93,
+        "elapsed_seconds": 3.73
+      },
+      "alf-2026-10-24": {
+        "passed": 93,
+        "elapsed_seconds": 4.41
+      }
+    },
+    "network": "none; model responses mocked"
+  },
+  "checks": [
+    "GET/POST/retry native RSS has zero ML and zero ContentFetch calls",
+    "Native RSS can exceed140 characters; repeated title prefix removed without arbitrary truncation",
+    "Native RSS takes priority over existing AI v1 cache; old v1 AI cache is not served in v2 branch",
+    "Manual and private source guards are preserved, including retry",
+    "Headline paraphrase adds_information=false is rejected",
+    "A genuinely new supported detail adds_information=true is accepted",
+    "Only repeated title yields insufficient with zero model cost",
+    "All verifier booleans, including adds_information, must be exactly true",
+    "Existing evidence quotes, full-source verification,140hard and85–105target retained",
+    "OpenAPI YAML parsed and generic summary maxLength removed"
+  ],
+  "api_binary": {
+    "path": "/private/tmp/alfa-rss-preview-api/api",
+    "sha256": "41dde463c344a0f351226226337c64f97079f810280a505d30e92e347fd458dd",
+    "build_session": 62150,
+    "build_exit_code": 0,
+    "command": "CGO_ENABLED=0 go build -p 2 -o /out/api ./cmd/api",
+    "copy_session": 69137,
+    "format": "ELF ARM64, statically linked",
+    "canonical_web_index_sha256": "c5ddf75a21cc0b959aff626cd858d7a9eaff340a25d6176d96228c844526ec68"
+  },
+  "sha256": {
+    "alf-git": {
+      "internal/api/card_preview.go": "ca5793d3827fe8f1e03bd11f6a8f1a58c1575ceaa3d16fa84042d877d0fb265e",
+      "internal/api/card_preview_source.go": "2390ac36761844993c1526d4f14d96ed5a0e6960ceedb0a24dc30b308cf3d148",
+      "internal/api/card_preview_test.go": "e23ffcab8925b29b7b0c7933a2aff57a5e41a9795635e480b7074ef1c7d1522c",
+      "internal/mlapi/card_preview.go": "546e276abe6b24c84e1bb0221db48c95d4b33b17e035ec7b45a034f11eb7388b",
+      "ml/app/card_preview.py": "0dba165688d3dd4648695124fa4e39de8f41ad3149d31ffd7a56214b3a65be40",
+      "ml/tests/test_card_preview.py": "9aba1ce8ee716a9a68456b3cc6c508c185b024b8e7217919738d9419c17546ef",
+      "contracts/openapi.yaml": "4989b302e18f84abda56fd2001ffea056330c6d679c4795a21bfc49224274ea8"
+    },
+    "alf-2026-10-24": {
+      "internal/api/card_preview.go": "ca5793d3827fe8f1e03bd11f6a8f1a58c1575ceaa3d16fa84042d877d0fb265e",
+      "internal/api/card_preview_source.go": "2390ac36761844993c1526d4f14d96ed5a0e6960ceedb0a24dc30b308cf3d148",
+      "internal/api/card_preview_test.go": "e23ffcab8925b29b7b0c7933a2aff57a5e41a9795635e480b7074ef1c7d1522c",
+      "internal/mlapi/card_preview.go": "546e276abe6b24c84e1bb0221db48c95d4b33b17e035ec7b45a034f11eb7388b",
+      "ml/app/card_preview.py": "0dba165688d3dd4648695124fa4e39de8f41ad3149d31ffd7a56214b3a65be40",
+      "ml/tests/test_card_preview.py": "9aba1ce8ee716a9a68456b3cc6c508c185b024b8e7217919738d9419c17546ef",
+      "contracts/openapi.yaml": "33d163f503777e744e1e1ddf2025f4eb968717b6e5356134f12e06cbade7acbb"
+    }
+  },
+  "scope_limits": [
+    "No migrations, live database operations, service restarts or push by this subagent.",
+    "No broad Go or Python suite reruns; focused preview/source/client tests only.",
+    "Live model quality and deployment smoke checks are owned by the coordinating chat."
+  ],
+  "cleanup": {
+    "status": "complete",
+    "removed_containers": [
+      "alfa-rss-preview-go",
+      "alfa-rss-preview-db"
+    ],
+    "python_container": "alfa-rss-preview-python removed automatically",
+    "removed_network": "alfa-rss-preview-tests",
+    "new_images_created": false,
+    "existing_host_go_cache_preserved": "/private/tmp/alf-sse-go-cache",
+    "api_binary_preserved": "/private/tmp/alfa-rss-preview-api/api"
+  }
+}

@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response, Streami
 
 from .agent import Agent, AgentError, AgentModels
 from .assessment import QuickAssessment
+from .card_preview import CardPreview
 from .analytics import AnalyticsIndex, QdrantAnalytics
 from .classifier import Classifier
 from .collection import CollectionAgent
@@ -198,6 +199,18 @@ async def collection(request: Request) -> Response:
         return JSONResponse({"error": str(e)}, status_code=400)
     except AgentError as e:
         log.error("collection: %s", e)
+        return JSONResponse({"error": str(e)}, status_code=502)
+
+
+@app.post("/v1/preview")
+async def preview(request: Request) -> Response:
+    try:
+        req = await request.json()
+        return JSONResponse(await CardPreview(request.app.state.c["agent"]).preview(req))
+    except (ValueError, UnicodeDecodeError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except AgentError as e:
+        log.error("preview: %s", e)
         return JSONResponse({"error": str(e)}, status_code=502)
 
 

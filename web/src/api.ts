@@ -320,6 +320,8 @@ export interface CollectionView extends CollectionSummary {
     turns: CollectionTurn[];
 }
 
+export interface CardPreview {status:'missing'|'pending'|'ready'|'insufficient'|'error';summary?:string;origin?:'rss'|'ai';news_id:number;version?:string;reason?:'title_only'|'insufficient_evidence';}
+
 export interface MarketPoint {
     date: string;
     value: number;
@@ -432,6 +434,8 @@ export const api = {
     selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
     manualEvents: () => request<FeedItem[]>('/api/manual-events'),
     createManualEvent: (draft: {text: string; source_url?: string; request_id: string}) => request<FeedItem>('/api/manual-events', {method: 'POST', body: JSON.stringify(draft)}),
+    cardPreview:(id:number,signal?:AbortSignal)=>request<CardPreview>(`/api/stories/${id}/preview`,{signal}),
+    prepareCardPreview:(id:number,retry=false,signal?:AbortSignal)=>request<CardPreview>(`/api/stories/${id}/preview`,{method:'POST',body:JSON.stringify({retry}),signal}),
     story: (id: number) =>
         request<{ story_id: number; news: NewsItem[] }>(`/api/stories/${id}`),
     insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),

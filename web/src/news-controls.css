@@ -8,12 +8,10 @@
 .u5-news-grouping>.u5-select-field{width:132px;flex:none}
 .u5-news-controls .u5-news-search{flex:1;min-width:180px;order:initial}
 .u5-news-filter-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-left:8px;border-radius:6px;background:#fff;color:#5c4b70;font-size:11px}
-.u5-news-filter-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:end;margin-top:16px;padding:20px;border-radius:16px;background:#eae8ef}
+.u5-news-filter-panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:end;margin-top:16px;padding:20px;border-radius:16px;background:#eae8ef}
 .u5-news-filter-panel[hidden]{display:none}
-.u5-news-collections{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;font-size:13px;line-height:20px}
-.u5-news-collections>a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:10px;color:#62536f;text-decoration:none}
-.u5-news-collections>a:hover{background:#eeebf2}
-.u5-news-collections>a[aria-current='page']{background:#eae4f2;color:#594374;font-weight:600}
+.u5-news-filter-panel>button{grid-column:1/-1;justify-self:start}
+.u5-news-selection-note{grid-column:1/-1;margin:0;font-size:12px;line-height:18px;color:#625b6a}
 .u5-news-range-field{display:flex;flex-direction:column;gap:8px;min-width:0;font-size:12px;line-height:18px;color:#625b6a}
 .u5-news-range-field>strong{display:flex;align-items:center;min-height:40px;font-size:14px;line-height:20px;font-weight:500}
 .u5-news-filter-panel>label{display:flex;flex-direction:column;gap:8px;min-width:0;font-size:12px;line-height:18px;color:#625b6a}
@@ -36,7 +34,7 @@
  .u5-news-controls-row{flex-wrap:wrap;gap:12px}
  .u5-news-controls-left{flex:1}
  .u5-news-controls .u5-news-search{order:3;flex-basis:100%}
- .u5-news-filter-panel{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .u5-news-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
  .u5-news-filter-panel>button{justify-self:start}
 }
 @media(max-width:760px){

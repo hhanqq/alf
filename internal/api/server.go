@@ -142,6 +142,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/manual-events", user(s.manualEvents))
 	mux.HandleFunc("POST /api/manual-events", user(s.createManualEvent))
 	mux.HandleFunc("GET /api/stories/{id}", user(s.story))
+	mux.HandleFunc("GET /api/stories/{id}/preview", user(s.cardPreview))
+	mux.HandleFunc("POST /api/stories/{id}/preview", user(s.generateCardPreview))
 	mux.HandleFunc("POST /api/stories/{id}/insight", user(s.generateInsight))
 	mux.HandleFunc("GET /api/insights/{id}", user(s.getInsight))
 	mux.HandleFunc("POST /api/insights/{id}/chat", user(s.chat))
@@ -161,6 +163,7 @@ func (s *Server) Handler() http.Handler {
 func (s *Server) ToolsHandler() http.Handler {
 	mux := http.NewServeMux()
 	s.registerTools(mux)
+	mux.HandleFunc("POST /internal/tools/preview/log_step", s.logCardPreviewStep)
 	return logRequests(s.log, mux)
 }
 

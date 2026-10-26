@@ -22,6 +22,55 @@ tags:
     description: Инструменты агента ML
 
 paths:
+  /api/stories/{id}/preview:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      tags: [feed]
+      summary: Состояние короткого пересказа публикации из текущей ленты
+      description: Полезное нативное RSS описание возвращается сразу без ML, hydration или чтения AI cache; иначе читает кэш текущего снимка источника. Доступ проверяется по компании, роли и выбранной новости; не запускает ML, загрузку источника или разбор.
+      responses:
+        "200":
+          description: Статус пересказа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CardPreview'}
+        "401": {description: Нужна сессия}
+        "404": {description: Сюжет недоступен в текущей ленте}
+        "409": {description: Выберите роль или обновите контекст сессии}
+    post:
+      tags: [feed]
+      summary: Подготовить короткий пересказ имеющегося текста источника
+      description: Полезный RSS возвращается сразу, включая retry=true, без ML/hydration и без ограничения140; старый AI кэш его не перекрывает. Только при отсутствии описания используется общий кэш публичных новостей по news_id, content_hash, max_chars=140 и card-preview-v2; повторные запросы объединяются. Ошибка повторяется только при retry=true. Ручной непроверенный ввод возвращает insufficient без ML. При пустом RSS только POST может загрузить источник через существующий безопасный fulltext cache; если доступен лишь заголовок, insufficient/title_only без ML. retry=true явно повторяет error или insufficient; cooldown загрузки сохраняется. Прерванный запуск становится error; итоговый пересказ не сокращается в интерфейсе.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retry: {type: boolean, default: false, description: Явно повторить завершившуюся ошибкой подготовку}
+      responses:
+        "200":
+          description: Готовый кэш или завершённое состояние
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CardPreview'}
+        "202":
+          description: Подготовка начата или уже выполняется; проверяйте GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CardPreview'}
+        "401": {description: Нужна сессия}
+        "404": {description: Сюжет недоступен в текущей ленте}
+        "409": {description: Выберите роль или обновите контекст сессии}
+  /internal/tools/preview/log_step:
+    post:
+      tags: [tools]
+      summary: Учёт шагов и стоимости короткого пересказа
+      description: Только отдельный purpose-separated токен preview-tool и идущий запуск preview до 3 минут; токен не даёт доступа к чтению компании, fulltext или веб-инструментам. Тело совпадает с log_step.
+      responses:
+        "204": {description: Шаг записан}
+        "401": {description: Неверный или истёкший токен пересказа}
   /api/collections:
     get:
       tags: [insights]
@@ -814,6 +863,16 @@ components:
   parameters:
     id: {name: id, in: path, required: true, schema: {type: integer}}
   schemas:
+    CardPreview:
+      type: object
+      required: [status, news_id]
+      properties:
+        status: {type: string, enum: [missing, pending, ready, insufficient, error]}
+        news_id: {type: integer}
+        summary: {type: string, minLength: 1, description: "Только ready. origin=rss: полное исходное описание после нормализации HTML/пробелов и удаления повторённого заголовка, без ограничения140. origin=ai: не более140 Unicode символов, новая подтверждённая деталь сверх заголовка; при неполном источнике начинается с «По фрагменту: »."}
+        version: {type: string, enum: [rss-description-v1, card-preview-v2]}
+        origin: {type: string, enum: [rss, ai], description: Нативное описание RSS либо проверенный AI результат}
+        reason: {type: string, enum: [title_only, insufficient_evidence], description: Причина состояния insufficient}
     Role: {type: string, enum: [owner, ceo, cfo, chief_accountant, treasurer, commercial_director, procurement_head, logistics_head, foreign_trade_head, hr_director, c_level, other]}
     CollectionSummary:
       type: object
@@ -996,7 +1055,7 @@ components:
       type: object
       properties:
         run_id: {type: integer}
-        kind: {type: string, enum: [insight, chat, research, assessment]}
+        kind: {type: string, enum: [insight, chat, research, assessment, preview]}
         status: {type: string, enum: [running, done, failed, cancelled]}
         story_id: {type: [integer, "null"]}
         title: {type: string, description: Заголовок сюжета; нет поля — без сюжета}

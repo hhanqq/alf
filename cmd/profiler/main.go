@@ -289,7 +289,7 @@ func seedBankUser(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	_, err = tx.Exec(ctx, `INSERT INTO users(login,display_name,role,company_id)
-		VALUES($1,'Демо-пользователь','ceo',$2) ON CONFLICT(login) DO NOTHING`, demo.BankLogin, demo.BankCompanyID)
+		VALUES($1,'Эксперт из Альфа-банка','ceo',$2) ON CONFLICT(login) DO NOTHING`, demo.BankLogin, demo.BankCompanyID)
 	if err != nil {
 		return err
 	}

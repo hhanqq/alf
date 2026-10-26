@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "startedAt": "2026-10-26T12:50:16.896Z",
+  "api": {
+    "status": "ready",
+    "origin": "rss",
+    "version": "rss-description-v1",
+    "chars": 487,
+    "elapsedMs": 39
+  },
+  "previewRunsBefore": 3,
+  "previewRunsAfter": 3,
+  "frontendPreviewRequests": 0,
+  "rssImmediate": true,
+  "retryNoModel": true,
+  "finishedAt": "2026-10-26T12:51:02.236Z"
+}

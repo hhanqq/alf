@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-26",
+  "scope": "Жёлтый блок в основном разборе и понятные UX-подписи",
+  "builds": {
+    "git_frontend": "passed TypeScript/Vite",
+    "runtime_frontend": "passed TypeScript/Vite"
+  },
+  "browser": {
+    "story_id": 158,
+    "company": "U_26030",
+    "role": "treasurer",
+    "ready_checks_count": 1,
+    "visible_items": 4,
+    "before_source_entry": true,
+    "trace_expanded_order_preserved": true,
+    "widths": [
+      1440,
+      390
+    ],
+    "horizontal_overflow": false,
+    "last_mobile_item_reachable": true
+  },
+  "states_by_code": {
+    "partial": "блок отсутствует до готовности аналитики",
+    "empty": "нет пустой жёлтой плашки",
+    "long": "все пункты видимы, без обрезки и свёртки"
+  },
+  "copy": {
+    "heading": "Что пока неизвестно",
+    "intro": "Ниже — что не удалось учесть или подтвердить. Это может повлиять на выводы о вашей компании.",
+    "generated_limitations": "сохранены дословно"
+  },
+  "deployment": {
+    "localhost_8080": "новые подписи подтверждены в реальном UI и выдаваемом JS",
+    "restart_required": false,
+    "push": false
+  },
+  "detector": "advisory по прежним значениям CSS; добавлен только отступ пояснения"
+}

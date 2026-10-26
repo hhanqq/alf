@@ -1,0 +1,18 @@
+[
+  {
+    "base": "prototype/alf-git",
+    "preview": [
+      "parameters",
+      "get",
+      "post"
+    ]
+  },
+  {
+    "base": "prototype/alf-2026-10-24",
+    "preview": [
+      "parameters",
+      "get",
+      "post"
+    ]
+  }
+]

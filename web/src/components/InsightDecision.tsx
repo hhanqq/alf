@@ -51,7 +51,7 @@ export function InsightDecision({ view, item, cite, onCite, visibleSections=3 }:
     </div>;
 }
 
-/** Итоговые условия показываются последним блоком готового разбора. */
+/** Неизвестные данные — часть основного ответа, перед источниками и оценкой. */
 export function InsightChecks({ view, item }: Pick<DecisionProps, 'view' | 'item'>) {
     const ins = view.insight;
     const factors = item.relevance.matched;
@@ -63,17 +63,17 @@ export function InsightChecks({ view, item }: Pick<DecisionProps, 'view' | 'item
     const bankSources = [...new Set(ins.bank_view.flatMap(claim => claim.sources))]
         .map(ref => view.sources[ref]).filter(source => source && (source.kind === 'analytics' || source.kind === 'forecast'));
     const unknowns: string[] = [];
-    if (missingRefs.length) unknowns.push('Часть оснований недоступна. Проверьте ссылки перед решением.');
-    if (bankSources.some(source => !source.date)) unknowns.push('У части материалов банка нет даты. Уточните период оценки.');
-    if (stale.length) unknowns.push(`Проверьте актуальность материалов, помеченных как устаревшие: ${stale.map(source => source.title).join('; ')}.`);
-    if (!ins.bank_view.length) unknowns.push('Оценки банка по событию в разборе нет.');
-    if (!factors.length && !item.relevance.reasons.length) unknowns.push('Объяснение связи с профилем компании не передано. Проверьте применимость события к компании до использования предложенных действий.');
+    if (missingRefs.length) unknowns.push('Часть источников недоступна — проверить все выводы по ним не удалось.');
+    if (bankSources.some(source => !source.date)) unknowns.push('У части материалов банка не указана дата. Неясно, к какому периоду относится оценка.');
+    if (stale.length) unknowns.push(`В разборе использованы устаревшие материалы: ${stale.map(source => source.title).join('; ')}. Их выводы могли измениться.`);
+    if (!ins.bank_view.length) unknowns.push('В этом разборе нет оценки Альфа-Банка по событию.');
+    if (!factors.length && !item.relevance.reasons.length) unknowns.push('Пока неясно, как событие связано с вашей компанией. Сначала стоит уточнить эту связь, затем рассматривать предложенные действия.');
     const checks = [...new Set([...limitations, ...unknowns])];
 
     return checks.length > 0 ? <section className='decision-checks' aria-labelledby='decision-checks-title'>
-            <div className='decision-section-head'><InformationCircleSIcon aria-hidden='true' /><h3 id='decision-checks-title'>Перед решением проверьте</h3></div>
+            <div className='decision-section-head'><InformationCircleSIcon aria-hidden='true' /><h3 id='decision-checks-title'>Что пока неизвестно</h3></div>
+            <p className='decision-checks-intro'>Ниже — что не удалось учесть или подтвердить. Это может повлиять на выводы о вашей компании.</p>
             <ul>{checks.map((text, index) => <li key={index}>{text}</li>)}</ul>
-            <p className='decision-checks-note'>Условия для проверки, не выявленные проблемы.</p>
         </section> : null;
 }
 

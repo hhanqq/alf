@@ -1,0 +1,44 @@
+{
+  "started_at": "2026-10-26T12:16:16.790539+00:00",
+  "passed": true,
+  "story_id": 1192,
+  "news_id": 72339,
+  "live": true,
+  "context": {
+    "company_id": "U_34911",
+    "role": "ceo"
+  },
+  "feed_summary_chars": 0,
+  "before": {
+    "status": "missing",
+    "news_id": 72339,
+    "version": "card-preview-v1"
+  },
+  "accepted": {
+    "status": "pending",
+    "news_id": 72339,
+    "version": "card-preview-v1"
+  },
+  "result": {
+    "status": "insufficient",
+    "news_id": 72339,
+    "version": "card-preview-v1",
+    "reason": "insufficient_evidence"
+  },
+  "cached_repeat": true,
+  "finished_at": "2026-10-26T12:16:32.400395+00:00",
+  "stored_source": {
+    "news_id": 72339,
+    "summary_chars": 0,
+    "body_chars": 1318,
+    "scope": "full",
+    "origin": "web",
+    "status": "available",
+    "reason": "article_container"
+  },
+  "preview_cache_rows": 1,
+  "preview_agent_runs": 1,
+  "source_hydration_passed": true,
+  "model_recapped": false,
+  "limitation": "The short model paraphrase returned insufficient_evidence. The article retrieval and cache succeeded; no forced retry or verifier relaxation."
+}

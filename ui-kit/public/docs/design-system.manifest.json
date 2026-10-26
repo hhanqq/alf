@@ -921,7 +921,7 @@
     },
     "researchCard": {
       "approved": "26.10.2026, прямое «делай» после предложения15:03",
-      "layout": "Белая компактная карточка; дата в шапке, дословная законченная цитата главным акцентом, полное название ниже; без книги/градиента/служебной подписи.",
+      "layout": "Белая компактная карточка; дата в шапке, дословная законченная цитата главным акцентом, полное название ниже; уменьшенная3Dкнига absoluteвнижнемблоке, до220px/mobile110px; ниже цитаты, без наложения и влияния на высоту (правка19:49), без градиента/служебной подписи.",
       "excerpt": "bank-research.ts: целое предложение из доступного текста, без выдумывания/склейки/обрезки; зависимые начала/ссылки на рисунки/таблицы не используются.",
       "selection": "Самый свежий доступный документ с пригодной цитатой; при отсутствии —явное сообщение и полный фрагмент по запросу.",
       "actions": [
@@ -1023,7 +1023,8 @@
       "Safe returnTo preserves exact news/saved/briefing origin through Assistant internal transitions",
       "No backend or generation changes"
     ],
-    "verification": "../research/prototype-ui5-2026-10-26/news-navigation/"
+    "verification": "../research/prototype-ui5-2026-10-26/news-navigation/",
+    "collectionNavigation": "Collection SelectField inside News filters only; stable heading and local switching without route remount. NewsSectionNav contains only topics/dates."
   },
   "productCopyPolicy": {
     "updated": "26.10.2026 01:14",
@@ -1150,5 +1151,20 @@
       "unknown"
     ],
     "synchronization": "scripts/sync-prototype.mjs includes source-content.ts; preserve full source text and metadata"
+  },
+  "newsCardPreview": {
+    "component": "NewsCardPreview",
+    "summary": "Native useful RSS immediately; only absent/duplicate RSS uses AI, at most140Unicodecharacters, with a meaningful new detail beyond the title",
+    "source": "full saved article or explicit partial source; title-only requires hydration or honest unavailable state",
+    "presentation": "RSS: whole sentences up to180characters with full-source disclosure. AI: complete text and natural wrap. No line-clamp, added ellipsis or sentence slicing",
+    "states": [
+      "pending",
+      "ready",
+      "error",
+      "insufficient:title_only",
+      "insufficient:insufficient_evidence"
+    ],
+    "backend": "GET/POST /api/stories/{id}/preview; RSS bypasses cache/model/hydration; AI card-preview-v2 content-hash cache, explicit retry; origin:rss|ai",
+    "story": "project-news-card-preview"
   }
 }

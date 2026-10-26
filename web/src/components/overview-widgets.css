@@ -16,7 +16,7 @@
 .overview-dates footer{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:20px;font-size:11px;line-height:17px;color:#77727e}
 .overview-dates footer a{color:#6e647c;text-decoration:none}
 .overview-dates footer a:hover{text-decoration:underline}
-.overview-research{background:#fff}
+.overview-research{position:relative;isolation:isolate;overflow:hidden;background:#fff;container-type:inline-size}
 .overview-research>header{justify-content:flex-start;flex-wrap:wrap;gap:6px 16px;margin-bottom:16px}
 .overview-research-date{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;line-height:18px;color:#6c6872}
 .overview-research-date>span{color:#786337}
@@ -52,3 +52,13 @@
 .u5-home-calendar[data-reminder=true]>header h2{color:#7b602b}
 @container(max-width:190px){.u5-home-calendar-main{display:block}.u5-home-calendar-title{margin-top:12px}}
 @media(max-width:760px){.overview-widget{padding:20px;border-radius:16px}.overview-widget h2{font-size:18px}.overview-research .overview-research-thought{font-size:18px;line-height:26px}.overview-date-event{padding:14px;gap:12px}}
+
+
+/* Decorative artwork never participates in the card's layout or height. */
+.overview-research-bottom{position:relative;z-index:1;margin-top:12px;padding-right:170px}
+.overview-research-copy{position:relative;z-index:1;min-width:0}
+.overview-research-bottom .overview-research-title{margin-top:0}
+.overview-research-object{position:absolute;z-index:0;right:-30px;bottom:-24px;display:block;width:220px;height:calc(100% + 24px);max-height:144px;object-fit:contain;object-position:right bottom;pointer-events:none;user-select:none}
+.overview-research>header,.overview-research .overview-research-thought,.overview-research-no-excerpt,.overview-material-fragments{position:relative;z-index:1;background:#fff}
+.overview-material-fragments{isolation:isolate}
+@container(max-width:600px){.overview-research-bottom{padding-right:0}.overview-research-object{width:110px;height:72px;max-height:calc(100% + 10px);right:-16px;bottom:-10px}.overview-research-actions{margin-top:16px}}

@@ -424,3 +424,6 @@ CollectionNewsPills, правки16:25/17:07: внутри первого assist
 
 
 CollectionNewsPills, правка17:11: карточки заменены inline-flex таблетками32px/36pxдо600px,r16/18px,padding5×10px,gap6px,max320px. Logo16px/publisher11pxдо80px/title12/18pxдо180px,ellipsis/nowrap. ULflex-wrap вместоgrid. Общийсписокпо-прежнемусначала3;раскрытый>6max-height220px. CollectionNewsPill используетCoreTooltipDesktop:полныйtitle/publisher,hover/focus,Escape/blur;неHTTP(S)URLдаётинфокнопкувместоссылки. maxширинаподсказкиviewport−32px,box-sizingborder-box. Полные исходные title/URL и контекст анализа не меняются. Прежние параметры крупных карточек —история.
+
+
+Порядок разбора, новое уточнение по18:30,26.10.2026: жёлтый InsightChecks —часть основного ответа, сразу после event-analysis-outcomes и перед decision-source-entry, материалами и AnswerActions. Заголовок «Что пока неизвестно», пояснение13/21px с отступом12px до списка. Прежнее размещение последним по15:40 отменено. Все limitations сохранены; partial/empty не создают плашку. Прежние цвет/радиус/размеры текста сохранены.

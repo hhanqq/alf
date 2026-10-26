@@ -1,0 +1,49 @@
+{
+  "status": "passed",
+  "source_hydration": {
+    "news_id": 72339,
+    "summary_chars": 0,
+    "body_chars": 1318,
+    "scope": "full",
+    "origin": "web",
+    "status": "available",
+    "reason": "article_container"
+  },
+  "source_repeated_cache": true,
+  "source_model_status": {
+    "status": "insufficient",
+    "news_id": 72339,
+    "version": "card-preview-v1",
+    "reason": "insufficient_evidence"
+  },
+  "go_both_copies": "passed",
+  "ui_widths": [
+    1440,
+    390,
+    320
+  ],
+  "live_recap_example": {
+    "startedAt": "2026-10-26T12:22:43.039Z",
+    "passed": true,
+    "before": {
+      "status": "insufficient",
+      "news_id": 84995,
+      "version": "card-preview-v1",
+      "reason": "insufficient_evidence"
+    },
+    "generated": {
+      "status": "ready",
+      "summary": "Минстрой письмом от 23.09.2026 № 22673-ОГ/18 разъяснил, что проверка строительных работ на соответствие проекту — это строительный контроль.",
+      "news_id": 84995,
+      "version": "card-preview-v1"
+    },
+    "cached": true,
+    "chars": 140,
+    "finishedAt": "2026-10-26T12:23:25.057Z"
+  },
+  "limitations": [
+    "The original story1192 article was obtained, but its model recap returned insufficient_evidence. No extra retry was forced.",
+    "A closed or unavailable source may remain title-only; UI provides the original URL and an explicit retry respecting cooldown."
+  ],
+  "push": false
+}

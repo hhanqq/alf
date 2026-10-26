@@ -19,6 +19,8 @@ import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {NewsBackdrop,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
 import { UpcomingCalendarEntry } from './Calendar';
 import '../home-widgets.css';
+import {NewsCardPreview} from '../components/NewsCardPreview';
+import {useCardPreview} from '../components/useCardPreview';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { type ActivityDay } from '../design-system/business-widgets';
 import { capitalize, fmtDateTime, fmtNum } from '../format';
@@ -91,7 +93,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
 
 
     const refresh=async()=>{if(busy)return;setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
-    const preview=top?.summary?.trim();
+    const preview=useCardPreview(scope,top,attempt);
     const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
     const quick=top?.assessment;
     const quickImpact=quick?getNewsImpact({insight:quick,sources:quick.sources}):undefined;
@@ -117,7 +119,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                     <div className='home-priority-source'><SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/><span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span></div>
                     <NewsImpact key={`${top.story_id}:${top.insight_id??'pending'}`} value={impact}/>
                     <a className='home-priority-title' href={`#/assistant/${top.story_id}`}>{top.title}</a>
-                    {preview&&preview!==top.title&&<p className='home-priority-preview'>{preview}</p>}
+                    <NewsCardPreview status={preview.value.status} summary={preview.value.summary} origin={preview.value.origin} reason={preview.value.reason} sourceUrl={top.url} onRetry={preview.retry}/>
                     </div>
                     <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
                 </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}

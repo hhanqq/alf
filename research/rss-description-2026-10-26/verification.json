@@ -1,0 +1,130 @@
+{
+  "passed": true,
+  "native_policy": "RSS first; no preview API calls in frontend; no ML or hydration in native API branch",
+  "ai_policy": "Only absent/duplicate RSS; new substantive source-supported detail; independent adds_information=true; card-preview-v2",
+  "verification": {
+    "model_helper": {
+      "passed": true,
+      "cases": 10
+    },
+    "browser": {
+      "passed": true,
+      "cases": [
+        {
+          "nativeRssImmediate": true,
+          "zeroPreviewRequests": true,
+          "fullSourceDisclosure": true,
+          "reloadZeroRequests": true
+        },
+        {
+          "width": 1440,
+          "height": 104,
+          "clamp": "none",
+          "overflow": "visible",
+          "inside": true,
+          "noEllipsis": true,
+          "pageOverflow": false
+        },
+        {
+          "width": 390,
+          "height": 152,
+          "clamp": "none",
+          "overflow": "visible",
+          "inside": true,
+          "noEllipsis": true,
+          "pageOverflow": false
+        },
+        {
+          "width": 320,
+          "height": 176,
+          "clamp": "none",
+          "overflow": "visible",
+          "inside": true,
+          "noEllipsis": true,
+          "pageOverflow": false
+        },
+        {
+          "longFirstSentenceDisclosure": true,
+          "noAiForLongRss": true
+        },
+        {
+          "duplicateHeadlineUsesAi": true,
+          "reloadCached": true
+        },
+        {
+          "explicitRetry": true,
+          "noAutomaticFailureRetry": true,
+          "insufficient": true,
+          "invalidModelOutputNotDisplayed": true
+        }
+      ],
+      "errors": []
+    },
+    "live": {
+      "passed": true,
+      "startedAt": "2026-10-26T12:50:16.896Z",
+      "api": {
+        "status": "ready",
+        "origin": "rss",
+        "version": "rss-description-v1",
+        "chars": 487,
+        "elapsedMs": 39
+      },
+      "previewRunsBefore": 3,
+      "previewRunsAfter": 3,
+      "frontendPreviewRequests": 0,
+      "rssImmediate": true,
+      "retryNoModel": true,
+      "finishedAt": "2026-10-26T12:51:02.236Z"
+    },
+    "backend": {
+      "session": 15248,
+      "exit_code": 0,
+      "command": "go test -p 2 ./internal/api ./internal/mlapi -run \"CardPreview|PreviewClient|UsefulRSS\" -count=1 -timeout=120s",
+      "copies": {
+        "alf-git": {
+          "internal/api_seconds": 52.906,
+          "internal/mlapi_seconds": 0.056
+        },
+        "alf-2026-10-24": {
+          "internal/api_seconds": 13.582,
+          "internal/mlapi_seconds": 0.042
+        }
+      }
+    },
+    "python": {
+      "session": 1334,
+      "exit_code": 0,
+      "command": "python -m pytest tests/test_card_preview.py -q -p no:cacheprovider",
+      "copies": {
+        "alf-git": {
+          "passed": 93,
+          "elapsed_seconds": 3.73
+        },
+        "alf-2026-10-24": {
+          "passed": 93,
+          "elapsed_seconds": 4.41
+        }
+      },
+      "network": "none; model responses mocked"
+    },
+    "builds": [
+      "Git web TypeScript/Vite passed",
+      "Canonical web TypeScript/Vite passed",
+      "UI kit TypeScript passed",
+      "Storybook build passed"
+    ]
+  },
+  "deployment": {
+    "url": "http://localhost:8080",
+    "api": "updated from warm canonical static API build",
+    "ml": "updated prompt v2, same models/budgets",
+    "migrations": "none in this step; runtime22/main26 unchanged",
+    "push": false
+  },
+  "limits": [
+    "Live model v2 output was not regenerated; semantic novelty verified with focused mocked ML regressions.",
+    "RSS copy is publisher text, not an AI paraphrase; UI removes exact headline prefix, not arbitrary semantic similarity.",
+    "39ms is one local API sample, not a benchmark or SLA."
+  ]
+}
