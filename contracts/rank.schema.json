@@ -54,11 +54,15 @@
           "description": "По одному результату на каждую новость запроса",
           "items": {
             "type": "object",
-            "required": ["news_id", "status", "enrichment", "matches"],
+            "required": ["news_id", "status", "matches"],
+            "if": {"properties": {"status": {"const": "failed"}}},
+            "then": {"required": ["error"]},
+            "else": {"required": ["enrichment"]},
             "properties": {
               "news_id": {"type": "integer"},
-              "status": {"enum": ["ranked", "irrelevant", "prefiltered"]},
-              "enrichment": {"$ref": "enrichment.schema.json", "description": "Для prefiltered — пустая; model и prompt_version объясняют причину"},
+              "status": {"enum": ["ranked", "irrelevant", "prefiltered", "failed"], "description": "failed — модель ответила, но разметку этой новости не разобрать: неудачная попытка; разметки правилами нет"},
+              "error": {"type": "string", "description": "Причина для failed"},
+              "enrichment": {"$ref": "enrichment.schema.json", "description": "Для prefiltered (заглушка ML) — пустая; model и prompt_version объясняют причину"},
               "duplicate_of": {"type": "integer", "description": "id ранее присланной новости того же сюжета; 0 или нет поля — новый сюжет"},
               "matches": {
                 "type": "array",

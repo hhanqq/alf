@@ -231,7 +231,14 @@ class LLM:
             spent.tokens_in += u.get("prompt_tokens") or 0
             spent.tokens_out += u.get("completion_tokens") or 0
             spent.cost_rub += float(u.get("cost") or 0)
-            content = data["choices"][0]["message"].get("content") or ""
+            choice = data["choices"][0]
+            content = choice["message"].get("content") or ""
+            if choice.get("finish_reason") == "length":
+                # Ответ оборван лимитом max_tokens: повтор с тем же лимитом оборвётся так же — не платим за него.
+                log.warning("%s: answer cut by max_tokens=%d (%d tokens out)", model, max_tokens,
+                            u.get("completion_tokens") or 0)
+                last = LLMError(f"{model}: ответ оборван лимитом max_tokens={max_tokens}")
+                break
             try:
                 return parse_json(content), spent
             except LLMError as e:

@@ -6,8 +6,8 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pytest
 
-from app.classifier import Classifier, validate
-from app.llm import Budget, LLMError, Usage
+from app.classifier import Classifier, ClassifyFailed, ClassifyUnavailable, validate
+from app.llm import Budget, LLMError, LLMUnavailable, Usage
 from app.dedup import SYSTEM as DEDUP_SYSTEM
 from app.dedup import DedupConfig, Deduper
 from app.ranker import Ranker
@@ -116,14 +116,25 @@ def test_rank_llm():
     assert budget.calls == 4
 
 
-def test_rank_llm_down_falls_back_to_rules():
+def test_rank_unparsable_answer_fails_only_this_news():
+    """Ответ модели не разобрать — ошибка этой новости (backend спишет попытку), разметки правилами нет."""
     llm = FakeLLM(fail=True)
     r, _, budget = make(llm)
     req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)]}
     (res,) = run(r.rank(req))["results"]
-    assert res["status"] == "ranked" and res["enrichment"]["model"] == "rules-fallback"
+    assert res["status"] == "failed" and res["error"] and "enrichment" not in res and res["matches"] == []
     assert llm.calls == 2  # основная и запасная модель
     assert budget.spent_rub == pytest.approx(0.02)  # деньги за неудачные попытки учтены
+
+
+def test_rank_without_key_is_unavailable():
+    """Без ключа LLM разметки нет: /v1/rank ответит 503, пачка вернётся в очередь без списания попытки."""
+    llm = FakeLLM()
+    llm.configured = False
+    r, _, _ = make(llm)
+    with pytest.raises(ClassifyUnavailable):
+        run(r.rank({"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ставку", 1)]}))
+    assert llm.calls == 0 and issubclass(ClassifyUnavailable, LLMUnavailable)
 
 
 def cached_rate_news():
@@ -241,14 +252,14 @@ def test_full_text_and_facts_fallback():
 
 
 def test_rank_budget_exhausted():
+    """Лимит разметки исчерпан — пачка целиком откладывается до сброса лимита, а не размечается правилами."""
     llm = FakeLLM()
     r, _, budget = make(llm, budget_rub=0)
     req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку", 1),
                                            news(2, "Сборная выиграла матч по футболу", 1)]}
-    rate, football = run(r.rank(req))["results"]
+    with pytest.raises(ClassifyUnavailable):
+        run(r.rank(req))
     assert llm.calls == 0
-    assert rate["status"] == "ranked" and rate["enrichment"]["prompt_version"] == "rules-v1:budget"
-    assert football["status"] == "prefiltered" and football["enrichment"]["factors"] == []
 
 
 def test_validate_irrelevant_drops_factors():
@@ -398,5 +409,17 @@ def test_llm_unavailable_returns_503():
         async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
             raise LLMError("bad json")
 
-    e = run(Classifier(BadJSON(), Budget(100), "m1", "m2").classify(news(1, "Банк России сохранил ставку", 1)))
-    assert e["prompt_version"] == "rules-v1:llm_error"  # ответ не разобрать — правила с видимой меткой
+    with pytest.raises(ClassifyFailed):  # ответ не разобрать — ошибка этой новости, а не 503
+        run(Classifier(BadJSON(), Budget(100), "m1", "m2").classify(news(1, "Банк России сохранил ставку", 1)))
+
+
+def test_story_candidates_within_window_both_ways():
+    """Окно сюжета — в обе стороны от публикации, как проверка |Δ| ≤ 72 ч в backend: pipeline берёт свежие новости
+    первыми, и более ранняя перепечатка приходит позже; новость через неделю — уже другой сюжет."""
+    idx = StoryIndex(timedelta(hours=72))
+    now = datetime.now(timezone.utc)
+    v = np.array([1, 0, 0, 0], dtype=np.float32)
+    run(idx.add(1, 1, now - timedelta(hours=1), v, "свежая"))
+    run(idx.add(2, 2, now - timedelta(hours=40), v, "ранняя"))
+    got = run(idx.candidates(3, now - timedelta(hours=100), v, 0.5, 3))
+    assert [c.id for c in got] == [2]  # 60 ч позже — в окне; 99 ч позже — нет

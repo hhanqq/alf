@@ -94,7 +94,7 @@ func TestScorePaymentReasons(t *testing.T) {
 	want := []string{
 		"затрагивает отрасль получателей ваших платежей (60% платежей)",
 		"затрагивает отрасль отправителей платежей вам (40% поступлений)",
-		"касается валюты страны из ваших данных ФТС: EUR",
+		"касается валюты стран из ваших данных ФТС (EUR) — если расчёты идут в ней",
 	}
 	if !slices.Equal(b.Reasons, want) {
 		t.Errorf("reasons = %q", b.Reasons)
@@ -122,12 +122,13 @@ func TestScoreNarrowEventNeedsSubjectLink(t *testing.T) {
 		t.Errorf("autoparts company, CEO: ok=%v %+v", ok, b)
 	}
 
-	// Общее событие без отрасли касается всех, но множитель роли к общему фактору не применяется.
+	// Общероссийское событие касается всех: связь прямая, множитель роли применяется (главбух видит изменение
+	// налога у любой компании выше), а существенное событие остаётся в ленте и у генерального директора.
 	broad := narrow
 	broad.Enrichment = mlapi.Enrichment{Factors: []string{"tax_regulation"}, Importance: 0.8}
-	accountant, _ := Score(broad, software, "chief_accountant", now)
-	ceo, _ := Score(broad, software, "ceo", now)
-	if accountant.Link != mlapi.LinkDirect || accountant.Components["factor"] != ceo.Components["factor"] {
+	accountant, okAcc := Score(broad, software, "chief_accountant", now)
+	ceo, okCEO := Score(broad, software, "ceo", now)
+	if !okAcc || !okCEO || accountant.Link != mlapi.LinkDirect || accountant.Components["factor"] <= ceo.Components["factor"] {
 		t.Errorf("broad event: accountant %+v, ceo %+v", accountant, ceo)
 	}
 }
@@ -141,5 +142,42 @@ func TestScoreConditionalLink(t *testing.T) {
 	b, ok := Score(in, f, "treasurer", now)
 	if !ok || b.Link != mlapi.LinkConditional || len(b.Unknowns) == 0 {
 		t.Errorf("conditional link: ok=%v %+v", ok, b)
+	}
+}
+
+// Топливо — ресурс основной деятельности перевозчика: прямая связь по ОКВЭД, даже без такой чувствительности
+// в профиле (как ACTIVITY_INPUTS в ml/app/scoring.py).
+func TestScoreActivityInput(t *testing.T) {
+	now := time.Now()
+	carrier := profile.Features{OkvedCode: "49.41", OkvedName: "Деятельность автомобильного грузового транспорта", Division: 49, Section: "H"}
+	in := Input{Enrichment: mlapi.Enrichment{Factors: []string{"oil_fuel"}, Markets: []string{"fuel"}, Importance: 0.8},
+		Semantic: 0.8, Trust: 1, PublishedAt: now}
+	b, ok := Score(in, carrier, "logistics_head", now)
+	if !ok || b.Link != mlapi.LinkDirect || len(b.Matched) != 1 || b.Matched[0].Ref != "feature:okved" {
+		t.Errorf("carrier and fuel: ok=%v %+v", ok, b)
+	}
+}
+
+// Налог другой страны, которой нет в ФТС компании, не связан с ней ни через ФТС, ни как общий налог (U_9250).
+func TestScoreForeignTaxWithoutFTSCountry(t *testing.T) {
+	now := time.Now()
+	f := profile.Features{OkvedCode: "42.11", Division: 42, Section: "F", FTSCountries: []string{"КИТАЙ"},
+		Exposures: []profile.Exposure{{Factor: "tax_regulation", Weight: 0.6, Reasons: []string{"ФТС", "налоги касаются любой компании"},
+			Basis: []string{profile.BasisFTS, profile.BasisGeneric}}}}
+	in := Input{Enrichment: mlapi.Enrichment{Factors: []string{"tax_regulation"}, EventType: "tax", Countries: []string{"ТУРЦИЯ"}, Importance: 0.9},
+		Semantic: 0.8, Trust: 1, PublishedAt: now}
+	if b, ok := Score(in, f, "chief_accountant", now); ok || b.Link != mlapi.LinkNone {
+		t.Errorf("foreign tax: ok=%v %+v", ok, b)
+	}
+}
+
+// Изменение вступит в силу через 20 дней: публикация 10-дневной давности не затухает (контракт K14).
+func TestScoreEffectiveDate(t *testing.T) {
+	now := time.Now()
+	in := Input{Enrichment: mlapi.Enrichment{Factors: []string{"key_rate"}, Importance: 0.6,
+		EffectiveDate: now.Add(20 * 24 * time.Hour).Format(time.DateOnly)}, Semantic: 0.8, Trust: 1, PublishedAt: now.Add(-240 * time.Hour)}
+	b, _ := Score(in, fuelTrader(), "cfo", now)
+	if b.Components["recency"] < 0.9 {
+		t.Errorf("recency = %v", b.Components["recency"])
 	}
 }

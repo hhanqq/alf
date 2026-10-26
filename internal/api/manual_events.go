@@ -150,9 +150,10 @@ func (s *Server) manualEventItem(ctx context.Context, u User, storyID int64) (fe
 	err := s.db.QueryRow(ctx, `SELECT m.story_id,m.news_id,n.title,n.body,m.source_url,m.created_at,f.score_breakdown,
         (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=m.story_id
         AND i.company_id=m.company_id AND i.user_role=m.user_role AND i.profile_hash=p.profile_hash
-        AND (NOT $4::boolean OR i.model <> 'rules-stub') ORDER BY i.id DESC LIMIT 1)
+        AND (NOT $4::boolean OR i.model <> 'rules-stub') AND `+insightVersionSQL("5")+` ORDER BY i.id DESC LIMIT 1)
         FROM manual_events m JOIN news n ON n.id=m.news_id JOIN feed_items f ON f.story_id=m.story_id AND f.company_id=m.company_id AND f.user_role=m.user_role
-        WHERE m.company_id=$1 AND m.user_role=$2 AND m.story_id=$3`, u.CompanyID, u.Role, storyID, s.cfg.IgnoreStubCache).
+        WHERE m.company_id=$1 AND m.user_role=$2 AND m.story_id=$3`, u.CompanyID, u.Role, storyID, s.cfg.IgnoreStubCache,
+		s.insightVersions(ctx)).
 		Scan(&item.StoryID, &item.NewsID, &item.Title, &item.Summary, &item.URL, &item.PublishedAt, &raw, &item.InsightID)
 	item.Source = "Добавлено вами"
 	item.SourceID = manualEventSource

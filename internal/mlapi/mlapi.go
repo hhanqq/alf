@@ -60,7 +60,10 @@ type RankResponse struct {
 const (
 	RankRanked      = "ranked"      // деловая новость: размечена, есть Matches (может быть пусто)
 	RankIrrelevant  = "irrelevant"  // не деловая: спорт, происшествия и т. п.
-	RankPrefiltered = "prefiltered" // отсеяна до разметки: далека от всех профилей
+	RankPrefiltered = "prefiltered" // отсеяна до разметки: далека от всех профилей (заглушка ML)
+	// RankFailed — модель ответила, но разметку этой новости не разобрать. Попытка списывается, причина — в Error;
+	// разметки правилами вместо LLM нет.
+	RankFailed = "failed"
 )
 
 // RankResult — итог по новости. DuplicateOf — id ранее присланной новости того же сюжета (0 — новый сюжет).
@@ -73,6 +76,7 @@ type RankResult struct {
 	// окончательный: backend не склеивает поверх него по отпечатку заголовка. Заглушка ML флаг не ставит.
 	DedupChecked bool    `json:"dedup_checked,omitzero"`
 	Matches      []Match `json:"matches"`
+	Error        string  `json:"error,omitzero"` // причина для RankFailed
 }
 
 // Match — новость в ленте компании для роли. Breakdown показывается пользователю в блоке «почему вам»
@@ -87,22 +91,25 @@ type Match struct {
 // Enrichment — разметка новости. Factors — значения из taxonomy.Factors.
 type Enrichment struct {
 	Relevant       bool     `json:"relevant"`   // деловая новость; спорт, происшествия, политика без экономики — false
-	EventType      string   `json:"event_type"` // monetary_policy, fx, commodity_prices, regulation, tax, trade, tariffs, demand, industry, corporate, budget, labor, other
+	EventType      string   `json:"event_type"` // monetary_policy, fx, prices, commodity_prices, regulation, tax, trade, tariffs, demand, industry, corporate, budget, labor, markets, other
 	Factors        []string `json:"factors"`
 	OkvedSections  []string `json:"okved_sections"`  // A..U
 	OkvedDivisions []int    `json:"okved_divisions"` // 01..99
 	// Markets — рынки события из закрытого списка ML (ml/app/markets.py). nil — разметка до rank-v5:
 	// скоринг сравнивает по классам ОКВЭД; пустой список — событие без конкретного рынка.
-	Markets       []string `json:"markets"`
-	Impact        string   `json:"impact,omitzero"` // механизм влияния одной фразой
-	Countries     []string `json:"countries"`       // как в данных ФТС: КИТАЙ, ТУРЦИЯ ...
-	Currencies    []string `json:"currencies"`      // ISO: CNY, USD ...
-	Commodities   []string `json:"commodities"`
-	Entities      []Entity `json:"entities"`
-	KeyFacts      []string `json:"key_facts"`
-	Importance    float64  `json:"importance"` // 0..1
-	Model         string   `json:"model"`
-	PromptVersion string   `json:"prompt_version"`
+	Markets     []string `json:"markets"`
+	Impact      string   `json:"impact,omitzero"` // механизм влияния одной фразой
+	Countries   []string `json:"countries"`       // как в данных ФТС: КИТАЙ, ТУРЦИЯ ...
+	Currencies  []string `json:"currencies"`      // ISO: CNY, USD ...
+	Commodities []string `json:"commodities"`
+	Entities    []Entity `json:"entities"`
+	KeyFacts    []string `json:"key_facts"`
+	Importance  float64  `json:"importance"` // 0..1
+	// EffectiveDate — дата вступления изменения в силу (ГГГГ-ММ-ДД), если текст её называет; пусто — нет.
+	// Скоринг ML не даёт такому событию затухать до даты и 14 дней после.
+	EffectiveDate string `json:"effective_date,omitzero"`
+	Model         string `json:"model"`
+	PromptVersion string `json:"prompt_version"`
 }
 
 type Entity struct {
@@ -201,6 +208,7 @@ type ChatResponse struct {
 	Answer             string   `json:"answer"`
 	Claims             []Claim  `json:"claims"`
 	SuggestedQuestions []string `json:"suggested_questions"`
+	PromptVersion      string   `json:"prompt_version,omitzero"` // версия промпта чата: ответы до и после изменения различимы
 }
 
 // LogStep — запись шага агента, которую ML передаёт в Tool API (POST log_step):

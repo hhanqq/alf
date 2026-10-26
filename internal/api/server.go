@@ -45,10 +45,11 @@ type Server struct {
 	web fs.FS
 
 	// Запуски разбора живут дольше запроса: контекст сервера отменяется только в Close.
-	bg     context.Context
-	stopBg context.CancelFunc
-	runs   runRegistry
-	home   homePreparation
+	bg       context.Context
+	stopBg   context.CancelFunc
+	runs     runRegistry
+	home     homePreparation
+	versions versionCache
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {

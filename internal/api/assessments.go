@@ -244,7 +244,8 @@ func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey,
 	fullRows, err := s.db.Query(ctx, `SELECT i.story_id FROM insights i
 	 JOIN company_profiles p ON p.company_id=i.company_id AND p.profile_hash=i.profile_hash
 	 WHERE i.company_id=$1 AND i.user_role=$2 AND i.profile_hash=$3 AND i.story_id=ANY($4::bigint[])
-	 AND i.model !~* 'stub|mock|demo|fallback' AND trim(i.model)<>''`, u.CompanyID, u.Role, key.hash, ids)
+	 AND i.model !~* 'stub|mock|demo|fallback' AND trim(i.model)<>'' AND `+insightVersionSQL("5"), u.CompanyID, u.Role, key.hash, ids,
+		s.insightVersions(ctx))
 	if err != nil {
 		return ready, err
 	}

@@ -206,8 +206,11 @@ func (s *Server) researchNews(w http.ResponseWriter, r *http.Request, u User) {
 		seen[match.StoryID] = true
 		matches = append(matches, match)
 	}
-	// Filtering an invalid primary result must not silently promote another candidate.
-	ambiguous := len(matches) > 0 && (response.Ambiguous || matches[0].Score < .86 || len(response.Matches) == 0 || matches[0].NewsID != response.Matches[0].NewsID || matches[0].StoryID != response.Matches[0].StoryID)
+	// Filtering an invalid primary result must not silently promote another candidate. The cosine threshold applies
+	// only to the corpus-only answer: when ML returns an outcome, a model compared the texts, and a retelling of
+	// the event in the user's own words is a match even at a cosine of 0.6.
+	lowScore := response.Outcome == "" && len(matches) > 0 && matches[0].Score < .86
+	ambiguous := len(matches) > 0 && (response.Ambiguous || lowScore || len(response.Matches) == 0 || matches[0].NewsID != response.Matches[0].NewsID || matches[0].StoryID != response.Matches[0].StoryID)
 	res, err := s.researchResult(ctx, runID, response, matches, ambiguous)
 	if err != nil {
 		s.failResearch(ctx, id, runID, "internal", err)
@@ -383,10 +386,11 @@ func (s *Server) researchItem(ctx context.Context, u User, newsID, storyID int64
 	err := s.db.QueryRow(ctx, `SELECT n.story_id,n.id,n.title,coalesce(n.summary,''),coalesce(n.site,src.name),src.id,n.url,coalesce(n.published_at,n.fetched_at),coalesce(f.score,0)::float8,f.score_breakdown,
         coalesce(e.factors,'{}'),coalesce(e.event_type,'other'),
         (SELECT count(*) FROM news nx JOIN sources sx ON sx.id=nx.source_id WHERE nx.story_id=n.story_id AND sx.kind IN ('rss','web')),
-        (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=n.story_id AND i.company_id=$3 AND i.user_role=$4 AND i.profile_hash=p.profile_hash AND (NOT $5::boolean OR i.model <> 'rules-stub') ORDER BY i.id DESC LIMIT 1)
+        (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=n.story_id AND i.company_id=$3 AND i.user_role=$4 AND i.profile_hash=p.profile_hash AND (NOT $5::boolean OR i.model <> 'rules-stub') AND `+insightVersionSQL("6")+` ORDER BY i.id DESC LIMIT 1)
         FROM news n JOIN sources src ON src.id=n.source_id LEFT JOIN news_enrichment e ON e.news_id=n.id
         LEFT JOIN feed_items f ON f.story_id=n.story_id AND f.company_id=$3 AND f.user_role=$4
-        WHERE n.id=$1 AND n.story_id=$2 AND src.kind IN ('rss','web') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, newsID, storyID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache).
+        WHERE n.id=$1 AND n.story_id=$2 AND src.kind IN ('rss','web') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, newsID, storyID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache,
+		s.insightVersions(ctx)).
 		Scan(&it.StoryID, &it.NewsID, &it.Title, &it.Summary, &it.Source, &it.SourceID, &it.URL, &it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.InsightID)
 	if err != nil {
 		return it, err

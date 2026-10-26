@@ -142,6 +142,36 @@ func (c *Client) Insight(ctx context.Context, req InsightRequest, onStep func(St
 	return Insight{}, errors.New("ml insight: stream ended without result")
 }
 
+// Versions — версии промптов, которыми ML отвечает сейчас (GET /v1/versions).
+type Versions struct {
+	Insight []string `json:"insight"` // полный разбор и разбор по шаблонам без LLM
+	Chat    string   `json:"chat"`
+	Impact  string   `json:"impact"`
+	Rank    string   `json:"rank"`
+}
+
+func (c *Client) Versions(ctx context.Context) (Versions, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	var out Versions
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url+"/v1/versions", nil)
+	if err != nil {
+		return out, err
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return out, fmt.Errorf("ml /v1/versions: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return out, fmt.Errorf("ml /v1/versions: status %d", resp.StatusCode)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return out, fmt.Errorf("ml /v1/versions: decode: %w", err)
+	}
+	return out, nil
+}
+
 func (c *Client) postJSON(ctx context.Context, path string, body, out any) error {
 	resp, err := c.post(ctx, path, body)
 	if err != nil {

@@ -133,7 +133,7 @@ def test_canonical_role_alias(setup):
     lambda c: c.update(sources=["news:102", "feature:products"]),
     lambda c: c.update(news_quote="ЦБ снизил ставку до 10%"),
     lambda c: c.update(kind="fact"),
-    lambda c: c.update(text="a" * 221),
+    lambda c: c.update(text="a" * 801),
 ])
 def test_unconfirmed_claims_are_unknown_not_colored(setup, mutation):
     row = result(request()["items"][0])
@@ -154,11 +154,30 @@ def test_other_story_quote_rejected_even_with_own_ref(setup):
 
 
 @pytest.mark.parametrize("ids", [[], [1], [1, 1], [1, 999], [1, 2, 3]])
-def test_missing_duplicate_or_foreign_story_ids_are_service_errors(setup, ids):
+def test_missing_duplicate_or_foreign_story_ids_make_only_those_stories_unknown(setup, ids):
+    """Строка без сюжета, с повтором или чужим сюжетом никому не приписывается: unknown — только у события без
+    однозначной строки, остальные оценки пачки остаются (раньше — 502 на все 12 событий)."""
     rows = [{**result(request()["items"][0]), "story_id": sid} for sid in ids]
     q, _, _, _ = setup({"results": rows})
-    with pytest.raises(AgentError, match="состав сюжетов"):
-        asyncio.run(q.assess(request(2)))
+    got = asyncio.run(q.assess(request(2)))["results"]
+    assert [g["story_id"] for g in got] == [1, 2]
+    assert got[0]["tone"] == ("risk" if ids.count(1) == 1 else "unknown")
+    assert got[1]["tone"] == "unknown" and got[1]["model"] == "draft"  # строка 2 — чужие ссылки или её нет
+
+
+def test_bad_row_format_makes_only_its_story_unknown(setup):
+    req = request(2)
+    rows = [result(item) for item in req["items"]]
+    rows[1]["tone"] = "opportunity"  # знак не совпадает с выводами
+    q, _, _, _ = setup({"results": rows})
+    got = asyncio.run(q.assess(req))["results"]
+    assert got[0]["tone"] == "risk" and got[1]["tone"] == "unknown" and "не прошла проверку" in got[1]["reason"]
+
+
+def test_results_not_a_list_is_service_error(setup):
+    q, _, _, _ = setup({"results": "нет"})
+    with pytest.raises(AgentError, match="формат"):
+        asyncio.run(q.assess(request()))
 
 
 @pytest.mark.parametrize("guard", ["none", "manual", "empty_profile"])

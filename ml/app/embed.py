@@ -11,7 +11,7 @@ import httpx
 import numpy as np
 
 BATCH = 16
-MAX_CHARS = 4000  # длинные тексты на CPU медленные, а для сравнения хватает начала
+MAX_CHARS = 8000  # длинные тексты на CPU медленные; сейчас самый длинный текст ~2000 символов
 
 
 class Embedder:

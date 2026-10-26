@@ -210,13 +210,15 @@ def capitalize(s: str) -> str:
 
 
 HISTORY_RECENT = 6  # последние реплики — целиком; более ранние вопросы пользователя — дословно, без ответов
+EARLY_QUESTION_CHARS = 4000  # ранние вопросы — дословно: в них условия пользователя (ML-7)
 
 
 def chat_history(messages: list[dict]) -> str:
     """История диалога для модели (ML-7): последние реплики целиком, а из более ранних — вопросы пользователя
     дословно: в них его условия и допущения («допустим, курс будет 100»), которые действуют и дальше. Ответы
     ассистента из ранней части не нужны — их основания модель видит в источниках."""
-    early = [m["content"].strip()[:400] for m in messages[:-HISTORY_RECENT] if m.get("role") == "user"]
+    early = [m["content"].strip()[:EARLY_QUESTION_CHARS] for m in messages[:-HISTORY_RECENT]
+             if m.get("role") == "user"]
     recent = [f"{m.get('role')}: {m['content'].strip()[:1500]}" for m in messages[-HISTORY_RECENT:]]
     out = []
     if early:
@@ -1060,7 +1062,8 @@ class Agent:
                       f"утверждений с источниками: {len(claims)}, отброшено: {len(rejected)}"
                       + "".join(f"\n— {r}" for r in rejected))
         suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
-        return {"answer": answer, "claims": claims, "suggested_questions": suggested}
+        return {"answer": answer, "claims": claims, "suggested_questions": suggested,
+                "prompt_version": CHAT_PROMPT_VERSION}
 
     async def _chat_data(self, run: Run, need: dict) -> list[str]:
         """Данные, которые модель запросила для ответа: рынок, прогнозы банка, контрагенты, аналитика банка."""
@@ -1103,7 +1106,8 @@ class Agent:
         if isinstance(e, LLMDown):
             raise e
         await run.log("check", "Ответ без языковой модели", str(e))
-        return {"answer": NO_LLM_ANSWER.format(reason=e.reason), "claims": [], "suggested_questions": []}
+        return {"answer": NO_LLM_ANSWER.format(reason=e.reason), "claims": [], "suggested_questions": [],
+                "prompt_version": CHAT_PROMPT_VERSION}
 
 
 # ---------- промпты ----------

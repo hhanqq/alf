@@ -5,12 +5,15 @@
 
 Модель не пишет текст для пользователя: она выбирает значения из закрытых словарей и выписывает
 факты из самой новости. Ответы проверяются кодом: всё, чего нет в словарях, отбрасывается.
+
+Разметки без LLM нет: правила по основам слов давали метки хуже LLM, и такие метки оставались в ленте навсегда.
+Нет ключа или кончился лимит — ClassifyUnavailable (/v1/rank ответит 503, backend вернёт пачку в очередь без
+списания попытки). Ответ модели не разобрать — ClassifyFailed по этой новости (backend спишет попытку).
 """
 
 import logging
 import re
 
-from . import rules
 from .llm import LLM, Budget, BudgetExceeded, BudgetStorageError, LLMError, LLMUnavailable
 from .markets import MARKET_LINES, MARKETS, market_okved
 from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES
@@ -18,6 +21,38 @@ from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, 
 log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "rank-v5"
+MAX_TOKENS = 2500  # обычный ответ — 300–500 токенов; оборванный JSON стоит трёх вызовов и ошибки разметки
+
+
+class ClassifyUnavailable(LLMUnavailable):
+    """Разметка сейчас невозможна (нет ключа LLM, исчерпан лимит): пачку нужно вернуть в очередь."""
+
+
+class ClassifyFailed(LLMError):
+    """Модели ответили, но ответ не разобрать: ошибка этой новости, а не шлюза."""
+
+
+def empty_enrichment(model: str, prompt_version: str) -> dict:
+    return {
+        "relevant": False, "event_type": "other", "factors": [], "okved_sections": [], "okved_divisions": [],
+        "countries": [], "currencies": [], "commodities": [], "entities": [], "key_facts": [],
+        "importance": 0.0, "model": model, "prompt_version": prompt_version,
+        "impact": "",  # механизм влияния своими словами; backend пока не хранит
+    }
+
+
+def sentences(text: str, n: int) -> list[str]:
+    """Первые n предложений текста."""
+    out = []
+    text = text.strip()
+    while text and len(out) < n:
+        m = re.search(r"[.!?]", text)
+        if not m:
+            out.append(text)
+            break
+        out.append(text[: m.end()].strip())
+        text = text[m.end():].strip()
+    return out
 
 _FACTOR_LINES = "\n".join(f"- {f}: {t}" for f, t in FACTOR_TITLE.items())
 
@@ -127,7 +162,7 @@ def _country(name: str) -> str | None:
 
 def validate(raw: dict, model: str) -> dict:
     """Приводит ответ модели к контракту: только значения словарей, массивы — не null."""
-    e = rules.empty_enrichment(model, PROMPT_VERSION)
+    e = empty_enrichment(model, PROMPT_VERSION)
     impact = raw.get("impact")
     e["impact"] = impact.strip() if isinstance(impact, str) else ""
     e["relevant"] = bool(raw.get("relevant"))
@@ -182,18 +217,22 @@ class Classifier:
     async def classify(self, news: dict) -> dict:
         """Разметка новости.
 
-        Обе модели недоступны (сеть, таймаут, 429, 5xx) — LLMUnavailable: /v1/rank ответит 503, backend вернёт пачку
-        в очередь без списания попытки, и новость разметит LLM, когда шлюз оживёт. Правила вместо LLM — только
-        по исчерпании дневного лимита (prompt_version …:budget) и при ответе модели, который не разобрать
-        (…:llm_error): так плохая новость не застрянет в очереди навсегда. Обе метки видны в разметке."""
+        Обе модели недоступны (сеть, таймаут, 429, 5xx) — LLMUnavailable, нет ключа или исчерпан лимит —
+        ClassifyUnavailable: /v1/rank ответит 503, backend вернёт пачку в очередь без списания попытки, и новость
+        разметит LLM, когда шлюз оживёт или лимит обновится. Ответ модели не разобрать — ClassifyFailed: backend
+        спишет попытку этой новости, после пяти попыток она станет failed и будет видна в метриках."""
         if not self.llm.configured:
-            return rules.enrich(news)
-        raw, model, budget_hit = await self._call(news, SYSTEM, user_prompt(news, self.body_chars), SCHEMA, 900)
+            raise ClassifyUnavailable("не задан ключ LLM: разметка без LLM выключена")
+        raw, model, budget_hit = await self._call(news, SYSTEM, user_prompt(news, self.body_chars), SCHEMA,
+                                                  MAX_TOKENS)
         if raw is None:
-            return self._by_rules(news, "budget" if budget_hit else "llm_error")
+            if budget_hit:
+                raise ClassifyUnavailable("исчерпан дневной лимит разметки")
+            raise ClassifyFailed("ответ модели разметки не разобрать")
         e = validate(raw, model)
         if e["relevant"] and not e["key_facts"]:
-            e["key_facts"] = rules.enrich(news)["key_facts"]  # модель не выписала факты — первые предложения лида
+            # модель не выписала факты — первые предложения лида
+            e["key_facts"] = sentences(news.get("summary") or news.get("title") or "", 2)
         return e
 
     async def _call(self, news: dict, system: str, prompt: str, schema: dict,
@@ -229,12 +268,6 @@ class Classifier:
         if unavailable is not None:
             raise unavailable
         return None, "", False
-
-    @staticmethod
-    def _by_rules(news: dict, reason: str) -> dict:
-        e = rules.enrich(news)
-        e["prompt_version"] = f"{rules.PROMPT_VERSION}:{reason}"
-        return e
 
     def _spend(self, err: LLMError) -> None:
         if err.usage and err.usage.cost_rub:

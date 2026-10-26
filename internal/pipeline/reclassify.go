@@ -24,7 +24,8 @@ type ReclassifyStats struct {
 
 var nonGenerativeModel = regexp.MustCompile(`(?i)(^|[-_:/])(stub|mock|demo|fallback|prefilter|rules)([-_:/]|$)`)
 
-// ReclassifyLegacy explicitly upgrades old stub labels, including skipped RSS news. This never runs
+// ReclassifyLegacy explicitly upgrades old stub and rules-fallback labels (ML no longer labels by rules),
+// including skipped RSS news. This never runs
 // automatically: ordinary Rescore intentionally reuses labels and does not incur classification costs.
 // Each small batch replaces labels and affected story feeds in one transaction. Existing story IDs,
 // insights, runs and conversations are preserved. An unavailable ML or fallback stops the operation.
@@ -79,7 +80,8 @@ func (p *Pipeline) reclassifyBatch(ctx context.Context, profiles []mlapi.RankPro
 		FROM news n JOIN sources s ON s.id=n.source_id JOIN news_enrichment e ON e.news_id=n.id
 		WHERE s.kind='rss' AND n.published_at > $1 AND n.published_at <= $2
 			AND n.status IN ('matched', 'skipped') AND n.claimed_at IS NULL
-			AND (lower(coalesce(e.model, '')) ~ '(^|[-_:])(stub|mock|demo)([-_:]|$)'
+			AND (lower(coalesce(e.model, '')) ~ '(^|[-_:])(stub|mock|demo|rules|fallback)([-_:]|$)'
+				OR lower(coalesce(e.prompt_version, '')) LIKE 'rules-%'
 				OR (e.model='prefilter' AND e.prompt_version LIKE 'max_sim=%'))
 		ORDER BY n.published_at DESC, n.id LIMIT $3 FOR UPDATE OF n`, from, to, size)
 	if err != nil {

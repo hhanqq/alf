@@ -7,8 +7,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-from . import rules
-from .classifier import Classifier
+from .classifier import ClassifyFailed, Classifier
 from .embed import Embedder
 from .scoring import ScoreInput, SemanticRange, score
 from .vectors import ProfileVectors
@@ -86,7 +85,9 @@ class Ranker:
         vecs = await self._news_vectors(news)
 
         todo = [i for i, n in enumerate(news) if not n.get("enrichment")]
-        enriched = await asyncio.gather(*(self.classifier.classify(news[i]) for i in todo))
+        # Неразборчивый ответ по одной новости — её ошибка (status failed), а не всей пачки. Недоступность
+        # разметки (шлюз, ключ, лимит) пробрасывается: /v1/rank ответит 503, пачка вернётся в очередь.
+        enriched = await asyncio.gather(*(self._classify(news[i]) for i in todo))
         enrichment = {i: e for i, e in zip(todo, enriched)}
 
         now = datetime.now(timezone.utc)
@@ -102,15 +103,13 @@ class Ranker:
                     await self.dedup.assign(n, published, vecs[i], news_text(n), find_duplicate=False)
                 else:
                     e = enrichment[i]
+                    if isinstance(e, ClassifyFailed):
+                        res["status"], res["error"] = "failed", str(e)
+                        results.append(res)
+                        continue
                     if not e["relevant"]:
-                        # Правила по исчерпании бюджета не нашли ни одного фактора — отсев без разметки.
-                        no_signal = e["prompt_version"].endswith(":budget") and not e["factors"]
-                        if no_signal:
-                            res["status"] = "prefiltered"
-                            res["enrichment"] = rules.empty_enrichment(rules.MODEL, "budget_exhausted:no_factors")
-                        else:
-                            res["status"] = "irrelevant"
-                            res["enrichment"] = e
+                        res["status"] = "irrelevant"
+                        res["enrichment"] = e
                         results.append(res)
                         continue
                     res["duplicate_of"] = await self.dedup.assign(n, published, vecs[i], news_text(n), find_duplicate=True)
@@ -126,6 +125,12 @@ class Ranker:
                                                    "score": b["score"], "breakdown": b})
                 results.append(res)
         return {"results": results}
+
+    async def _classify(self, n: dict) -> dict | ClassifyFailed:
+        try:
+            return await self.classifier.classify(n)
+        except ClassifyFailed as e:
+            return e
 
     async def stats(self) -> dict:
         return {"profiles_cached": len(self.profiles), "stories_indexed": await self.dedup.stories.size(),

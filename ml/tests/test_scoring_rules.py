@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from app import rules
+from app.classifier import sentences
 from app.scoring import ScoreInput, SemanticRange, score
 
 E5 = SemanticRange(0.75, 0.90)  # шкала заглушки, на ней написаны исходные тесты
@@ -71,26 +71,8 @@ def test_payment_reasons():
     assert any("EUR" in u for u in b["unknowns"]) and len(b["unknowns"]) == 3
 
 
-def test_rules_enrich():
-    kr = rules.enrich({"title": "Банк России сохранил ключевую ставку на уровне 14% годовых",
-                       "summary": "Регулятор указал на ускорение роста цен в устойчивых компонентах.",
-                       "source": "cbr-press"})
-    assert kr["relevant"] and kr["factors"][0] == "key_rate" and kr["event_type"] == "monetary_policy"
-    assert kr["importance"] >= 0.6
-
-    gas = rules.enrich({"title": "Правительство продлило запрет на экспорт бензина до конца года",
-                        "summary": "Поставки в страны ЕАЭС и Грузию под запрет не попадают."})
-    assert {"oil_fuel", "trade_sanctions"} <= set(gas["factors"])
-    assert 46 in gas["okved_divisions"] and "ГРУЗИЯ" in gas["countries"]
-
-    football = rules.enrich({"title": "Сборная завершила сбор матчем с командой из Азии"})
-    assert not football["relevant"] and football["factors"] == []
-
-    assert "metals" not in rules.enrich({"title": "Стало известно о переносе сроков"})["factors"]
-
-
 def test_sentences():
-    assert rules.sentences("Первое. Второе! Третье?", 2) == ["Первое.", "Второе!"]
+    assert sentences("Первое. Второе! Третье?", 2) == ["Первое.", "Второе!"]
 
 
 def test_profile_vectors_not_recomputed():

@@ -30,6 +30,7 @@
     },
     "key_facts": {"type": "array", "items": {"type": "string"}, "description": "Подтверждённые текстом новости факты, без выводов"},
     "importance": {"type": "number", "minimum": 0, "maximum": 1},
+    "effective_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Дата вступления изменения в силу, если текст её называет; нет поля — даты нет"},
     "model": {"type": "string"},
     "prompt_version": {"type": "string"}
   }

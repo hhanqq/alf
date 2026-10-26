@@ -9,6 +9,7 @@ import re
 from .taxonomy import FACTOR_TITLE
 
 KINDS = ("fact", "alfa_analytics", "model")
+NEWS_BODY_CHARS = 40000  # текст новости в источнике разбора и чата; backend хранит до 20 000
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 PRODUCTS = ("loan", "deposit", "fx_hedge", "guarantee", "ved_support", "salary_project")
 # Какие префиксы ссылок подтверждают тип утверждения; model подтверждает любая существующая ссылка.
@@ -84,7 +85,7 @@ class Sources:
             parts.append(metadata)
         if n["ref"] in self.unverified and (n.get("source_url") or n.get("url")):
             parts.append("Указанная пользователем ссылка не загружалась и сама по себе не подтверждает описание.")
-        parts.extend([n.get("title") or "", n.get("summary") or "", body[:6000]])
+        parts.extend([n.get("title") or "", n.get("summary") or "", body[:NEWS_BODY_CHARS]])
         self.add(n["ref"], "\n".join(p for p in parts if p))
 
     def profile(self, p: dict) -> None:
@@ -209,13 +210,18 @@ def unsupported_numbers(text: str, refs: list[str], sources: Sources, extra: str
 
 
 def check_insight(raw: dict, sources: Sources) -> tuple[dict, list[str]]:
-    """Приводит черновик к контракту Insight. Возвращает разбор и описания отброшенных утверждений."""
+    """Приводит черновик к контракту Insight. Возвращает разбор и описания отброшенных утверждений.
+    Число утверждения (больше одной цифры) должно быть в одном из его источников."""
     ins, dropped = {}, []
     for block in BLOCKS:
         items = raw.get(block) if isinstance(raw.get(block), list) else []
         kept = []
         for c in items:
             claim, why = check_claim_why(c, sources, block)
+            if claim and (bad := unsupported_numbers(claim["text"], claim["sources"], sources)):
+                # Числа и даты — только из источников утверждения, как в чате: без этого выдуманную цифру
+                # ловит лишь LLM-проверка, а её пропускают, когда LLM недоступна.
+                claim, why = None, "в источниках нет: " + ", ".join(bad)
             if claim:
                 kept.append(claim)
             else:

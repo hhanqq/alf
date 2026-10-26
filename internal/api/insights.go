@@ -62,7 +62,9 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		var cached int64
 		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
 			AND company_id = $5 AND (NOT $4::boolean OR model <> 'rules-stub')
-			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache, u.CompanyID).Scan(&cached)
+			AND (coalesce(cardinality($6::text[]), 0) = 0 OR prompt_version = ANY($6::text[]))
+			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache, u.CompanyID,
+			s.insightVersions(ctx)).Scan(&cached)
 		if err == nil {
 			send("done", map[string]any{"insight_id": cached, "cached": true})
 			return
@@ -243,7 +245,9 @@ func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Fea
 	return filterClaims(ins, known), nil
 }
 
-// filterClaims убирает неизвестные источники и утверждения, тип которых не подтверждён источником.
+// filterClaims убирает неизвестные источники и утверждения, тип которых не подтверждён источником, — те же
+// правила, что у ML (ml/app/claims.py): факт без ссылки на новость или данные — вывод модели; риск и возможность —
+// механизм «событие → признак компании», без обеих ссылок отбрасываются (ML-3).
 // Пустые блоки становятся пустыми массивами: в сохранённом JSON не бывает null.
 func filterClaims(ins *mlapi.Insight, known map[string]Source) Validation {
 	v := Validation{Problems: []string{}}
@@ -251,6 +255,7 @@ func filterClaims(ins *mlapi.Insight, known map[string]Source) Validation {
 		ins.Limitations = []string{}
 	}
 	for _, block := range claimBlocks(ins) {
+		mechanism := block == &ins.Risks || block == &ins.Opportunities
 		kept := make([]mlapi.Claim, 0, len(*block))
 		for _, c := range *block {
 			v.Claims++
@@ -261,14 +266,19 @@ func filterClaims(ins *mlapi.Insight, known map[string]Source) Validation {
 				}
 			}
 			c.Sources = valid
+			if c.Kind == mlapi.KindFact && len(valid) > 0 && !hasPrefix(valid, "news:", "market:", "counterparty:") {
+				c.Kind = mlapi.KindModel // факт со ссылкой только на профиль — по сути вывод о компании
+			}
 			problem := ""
 			switch {
 			case len(valid) == 0:
 				problem = "нет подтверждённых источников"
 			case c.Kind == mlapi.KindAnalytics && !hasPrefix(valid, "chunk:", "forecast:"):
 				problem = "позиция банка без ссылки на материалы банка"
-			case c.Kind == mlapi.KindFact && !hasPrefix(valid, "news:", "market:", "counterparty:"):
-				problem = "факт без ссылки на новость или данные"
+			case mechanism && !hasPrefix(valid, "feature:"):
+				problem = "нет ссылки на признак компании"
+			case mechanism && !hasPrefix(valid, "news:", "chunk:", "forecast:", "market:", "counterparty:"):
+				problem = "нет ссылки на событие, материал банка или данные"
 			case c.Kind != mlapi.KindFact && c.Kind != mlapi.KindAnalytics && c.Kind != mlapi.KindModel:
 				problem = "неизвестный тип утверждения " + c.Kind
 			}

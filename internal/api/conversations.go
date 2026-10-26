@@ -282,7 +282,8 @@ func (s *Server) conversationInsight(ctx context.Context, u User, conv conversat
 	err := s.db.QueryRow(ctx, `
 		SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = i.company_id AND p.profile_hash = i.profile_hash
 		WHERE i.story_id = $1 AND i.company_id = $2 AND i.user_role = $3 AND (NOT $4::boolean OR i.model <> 'rules-stub')
-		ORDER BY i.id DESC LIMIT 1`, *conv.StoryID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache).Scan(&id)
+			AND `+insightVersionSQL("5")+`
+		ORDER BY i.id DESC LIMIT 1`, *conv.StoryID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache, s.insightVersions(ctx)).Scan(&id)
 	if err != nil {
 		return 0, err
 	}

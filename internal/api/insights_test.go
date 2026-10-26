@@ -25,15 +25,27 @@ func TestFilterClaims(t *testing.T) {
 			{Text: "без источников", Kind: mlapi.KindModel},
 			{Text: "странный тип", Kind: "rumor", Sources: []string{"news:1"}},
 		},
+		// Риск и возможность — механизм «событие → признак компании» (ML-3): нужны обе ссылки.
+		Risks: []mlapi.Claim{
+			{Text: "ставка по кредитам вырастет", Kind: mlapi.KindModel, Sources: []string{"news:1", "feature:exposure.key_rate"}},
+			{Text: "общий тезис без компании", Kind: mlapi.KindModel, Sources: []string{"news:1"}},
+		},
+		Opportunities: []mlapi.Claim{
+			{Text: "без события", Kind: mlapi.KindModel, Sources: []string{"feature:exposure.key_rate"}},
+		},
 	}
 
 	v := filterClaims(&ins, known)
 
-	if v.Claims != 8 || v.Dropped != 5 || len(v.Problems) != 5 {
+	if v.Claims != 11 || v.Dropped != 6 || len(v.Problems) != 6 {
 		t.Errorf("validation = %+v", v)
 	}
-	if len(ins.WhatHappened) != 1 || ins.WhatHappened[0].Text != "ставка 14%" {
+	// Факт со ссылкой только на профиль — вывод модели, как в ML (ml/app/claims.py), а не отброшенное утверждение.
+	if len(ins.WhatHappened) != 2 || ins.WhatHappened[0].Text != "ставка 14%" || ins.WhatHappened[1].Kind != mlapi.KindModel {
 		t.Errorf("what happened = %+v", ins.WhatHappened)
+	}
+	if len(ins.Risks) != 1 || ins.Risks[0].Text != "ставка по кредитам вырастет" || len(ins.Opportunities) != 0 {
+		t.Errorf("risks = %+v, opportunities = %+v", ins.Risks, ins.Opportunities)
 	}
 	if len(ins.BankView) != 1 || ins.BankView[0].Text != "банк ждёт паузу" {
 		t.Errorf("bank view = %+v", ins.BankView)

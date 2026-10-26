@@ -40,12 +40,14 @@ class StoryIndex:
 
     async def candidates(self, news_id: int, published: datetime, vec: np.ndarray, min_sim: float,
                          k: int) -> list[Candidate]:
-        """Ближайшие новости в окне сюжета (раньше этой, не старше window), косинус ≥ min_sim, лучшие первыми."""
+        """Ближайшие новости в окне сюжета (не дальше window от этой в любую сторону: pipeline берёт свежие новости
+        первыми, и более ранняя публикация приходит позже), косинус ≥ min_sim, лучшие первыми. Окно — как проверка
+        |Δ| ≤ 72 ч в backend."""
         horizon = datetime.now(timezone.utc) - 2 * self.window
         self.items = [x for x in self.items if x.published > horizon]
-        start = published - self.window
+        start, end = published - self.window, published + self.window
         out = [Candidate(x.id, x.root, float(np.dot(vec, x.vec)), x.text)
-               for x in self.items if x.id != news_id and x.published >= start]
+               for x in self.items if x.id != news_id and start <= x.published <= end]
         out = [c for c in out if c.score >= min_sim]
         out.sort(key=lambda c: -c.score)
         return out[:k]
@@ -77,7 +79,8 @@ class QdrantStories(StoryIndex):
         hits = await self.q.query(NEWS_COLLECTION, {
             "query": vec.tolist(), "using": DENSE, "limit": k, "score_threshold": min_sim,
             "with_payload": ["root", "text"],
-            "filter": {"must": [{"key": "published", "range": {"gte": ts - self.window.total_seconds()}}],
+            "filter": {"must": [{"key": "published", "range": {"gte": ts - self.window.total_seconds(),
+                                                                 "lte": ts + self.window.total_seconds()}}],
                        "must_not": [{"has_id": [news_id]}]},
         })
         return [Candidate(int(h["id"]), int(h["payload"]["root"]), float(h["score"]), h["payload"].get("text", ""))

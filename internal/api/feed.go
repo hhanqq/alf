@@ -169,7 +169,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id), m.story_id IS NOT NULL,
 			(SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = f.company_id
 			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
-			 AND (NOT $4::boolean OR i.model <> 'rules-stub')
+			 AND (NOT $4::boolean OR i.model <> 'rules-stub') AND `+insightVersionSQL("6")+`
 			 ORDER BY i.id DESC LIMIT 1),
 			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
 			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
@@ -190,7 +190,8 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			WHEN $2='foreign_trade_head' AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0
 			WHEN $2='commercial_director' AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0
 			WHEN $2='procurement_head' AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0
-			ELSE 1 END, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID)
+			ELSE 1 END, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID,
+		s.insightVersions(r.Context()))
 	if err != nil {
 		s.serverError(w, r, err)
 		return

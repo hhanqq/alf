@@ -92,12 +92,12 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 	rows, err := s.db.Query(r.Context(), `
   SELECT f.story_id,f.news_id,EXISTS(SELECT 1 FROM insights i
    WHERE i.story_id=f.story_id AND i.company_id=f.company_id AND i.user_role=f.user_role
-    AND i.profile_hash=$4 AND i.model !~* 'stub|mock|demo|fallback')
+    AND i.profile_hash=$4 AND i.model !~* 'stub|mock|demo|fallback' AND `+insightVersionSQL("5")+`)
   FROM feed_items f JOIN news n ON n.id=f.news_id
   WHERE f.company_id=$1 AND f.user_role=$2 AND n.published_at<=now()
    AND (f.story_id=$3 OR n.published_at>now()-interval '24 hours')
    AND n.source_id<>'demo' AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)
-  ORDER BY (f.story_id=$3) DESC,n.published_at DESC`, u.CompanyID, u.Role, req.StoryID, key.hash)
+  ORDER BY (f.story_id=$3) DESC,n.published_at DESC`, u.CompanyID, u.Role, req.StoryID, key.hash, s.insightVersions(r.Context()))
 	if err != nil {
 		s.serverError(w, r, err)
 		return

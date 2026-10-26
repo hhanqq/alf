@@ -1,7 +1,6 @@
 """Поиск публикации по описанию пользователя с оценкой моделью и веб-поиском (ML-8)."""
 
 import asyncio
-import json
 
 import numpy as np
 import pytest

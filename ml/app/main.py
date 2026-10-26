@@ -1,4 +1,4 @@
-"""ML-сервис: /v1/rank, /v1/assess, /v1/insight (SSE), /v1/chat, /health."""
+"""ML-сервис: /v1/rank, /v1/assess, /v1/insight (SSE), /v1/chat, /v1/research, /v1/versions, /health."""
 
 import asyncio
 import json
@@ -11,10 +11,11 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
+from .agent import CHAT_PROMPT_VERSION, PROMPT_VERSION as INSIGHT_VERSION, TEMPLATE_VERSION
 from .agent import Agent, AgentError, AgentModels, request_role
-from .assessment import QuickAssessment
+from .assessment import PROMPT_VERSION as IMPACT_VERSION, QuickAssessment
 from .analytics import AnalyticsIndex, QdrantAnalytics
-from .classifier import Classifier
+from .classifier import PROMPT_VERSION as RANK_VERSION, Classifier
 from .config import Settings
 from .dedup import DedupConfig, Deduper
 from .embed import Embedder
@@ -96,6 +97,14 @@ app = FastAPI(title="alf-ml", lifespan=lifespan)
 @app.get("/health")
 async def health() -> PlainTextResponse:
     return PlainTextResponse("ok")
+
+
+@app.get("/v1/versions")
+async def versions() -> dict:
+    """Версии промптов, которыми ML отвечает сейчас. Backend не отдаёт из кэша разбор, сделанный другой версией:
+    после выката нового промпта старые разборы пересобираются при открытии."""
+    return {"insight": [INSIGHT_VERSION, TEMPLATE_VERSION], "chat": CHAT_PROMPT_VERSION, "impact": IMPACT_VERSION,
+            "rank": RANK_VERSION}
 
 
 @app.get("/stats")

@@ -20,7 +20,8 @@ JUDGE_CORPUS = 5  # кандидатов корпуса для оценки мо
 WEB_QUERIES = 2  # запросов web_search на поиск (у backend квота 6 на запуск)
 WEB_RESULTS = 8
 WEB_PAGES = 3  # страниц fetch_page (квота backend — 10)
-PAGE_CHARS = 2500
+PAGE_CHARS = 12000  # нужное место на странице часто далеко от начала
+JUDGE_MAX_TOKENS = 1500  # вердикт с причиной по каждому из ≤13 кандидатов
 VERDICTS = ("match", "related", "unrelated")
 OUTCOMES = ("confirmed", "ambiguous", "not_confirmed")
 PERIODS = ("day", "week", "month", "year")
@@ -192,7 +193,7 @@ class NewsResearch:
         if not web:
             lines.append("—")
         raw, usage = await self.agent._llm(run, self.agent.models.draft, RESEARCH_JUDGE_SYSTEM, "\n".join(lines),
-                                           900, "Оценка найденных публикаций")
+                                           JUDGE_MAX_TOKENS, "Оценка найденных публикаций")
 
         def verdicts(key: str) -> dict[str, dict]:
             out = {}

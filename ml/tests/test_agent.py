@@ -112,7 +112,7 @@ class FakeLLM:
                     "actions": [{"text": "Проверить долг с плавающей ставкой.", "kind": "model",
                                  "sources": ["feature:products"], "product": "loan"}],
                     "bank_view": [{"text": "Банк ждёт 14% на конец года.", "kind": "model", "sources": ["forecast:1"]},
-                                  {"text": "Банк ждёт 10%.", "kind": "alfa_analytics", "sources": ["chunk:1"]}],
+                                  {"text": "Банк ждёт снижения ставки весной.", "kind": "alfa_analytics", "sources": ["chunk:1"]}],
                     "limitations": []}, u
         if system is agent_mod.SELECT_SYSTEM:
             # Раунд 1: обзор ставки подходит, но мало — уточнить поиск по стали; раунд 2: сталь не о событии.
@@ -124,7 +124,7 @@ class FakeLLM:
             return {"keep": [], "decision": "none", "reason": "о стали 2021 года, не о ставке"}, u
         if system is agent_mod.VERIFY_SYSTEM:
             return {"issues": [{"id": n, "problem": "в источнике 14%", "action": "remove"}
-                               for n in claim_ids(user, "Банк ждёт 10%")]}, u
+                               for n in claim_ids(user, "Банк ждёт снижения ставки весной")]}, u
         if system is agent_mod.CHAT_SYSTEM and agent_mod.CHAT_DATA_READY not in user:
             return {"need": {"forecast_indicators": ["key_rate_eop"], "market_indicators": ["key_rate"],
                              "analytics_query": ""}}, u
@@ -248,7 +248,7 @@ def test_insight(setup):
     # Проверка видит каждый источник один раз и целиком; у утверждения — его ссылки.
     verify_user = llm.users("verify")[0]
     assert verify_user.count("[chunk:1] ") == 1 and verify_user.count("[news:7] ") == 1
-    assert "(bank_view, alfa_analytics; источники: chunk:1): Банк ждёт 10%." in verify_user
+    assert "(bank_view, alfa_analytics; источники: chunk:1): Банк ждёт снижения ставки весной." in verify_user
     assert agent_mod.UNVERIFIED not in ins["limitations"]
 
 
@@ -272,9 +272,9 @@ def test_fill_empty_blocks(setup):
     проверенные блоки не заменяются; модель дописывания — в model."""
     a, llm, budget, log_steps, _ = setup
     a.models.draft = ["d", "d2"]
-    llm.hooks["verify"] = lambda m, u: _remove(u, "ЦБ сохранил ставку 14%.", "Банк ждёт 10%", "ставку 15%")
+    llm.hooks["verify"] = lambda m, u: _remove(u, "ЦБ сохранил ставку 14%.", "Банк ждёт снижения ставки весной", "повысил ставку")
     llm.hooks["fill"] = lambda m, u: LLMError("битый JSON") if m == "d" else {
-        "what_happened": [{"text": "ЦБ сохранил ставку 15%.", "kind": "fact", "sources": ["news:7"]},
+        "what_happened": [{"text": "ЦБ неожиданно повысил ставку.", "kind": "fact", "sources": ["news:7"]},
                           {"text": "Решение ожидаемое.", "kind": "fact", "sources": ["news:7"]}],
         "why_it_matters": [{"text": "Лишнее.", "kind": "model", "sources": ["news:7"]}]}
     steps = []
@@ -290,7 +290,7 @@ def test_fill_empty_blocks(setup):
     assert "Верни JSON только с полями: what_happened." in fill_user
     # Вторая проверка — только по дописанному.
     second = llm.users("verify")[1]
-    assert "ставку 15%" in second and "Решение ожидаемое." in second and "У компании кредиты." not in second
+    assert "повысил ставку" in second and "Решение ожидаемое." in second and "У компании кредиты." not in second
     assert budget.calls == 7  # план, отбор ×2, черновик, проверка, дописывание (запасная модель), проверка
     progress = "\n".join(f"{s['title']}: {s['detail']}" for s in steps)
     assert "Сверил дописанные утверждения с источником: убрал 1" in progress
@@ -461,7 +461,7 @@ def test_chat_without_llm(setup):
     resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
     assert resp == {"answer": "Ответить на вопрос сейчас не получится: не задан ключ LLM. "
                               "Разбор сюжета с источниками по-прежнему доступен.",
-                    "claims": [], "suggested_questions": []}
+                    "claims": [], "suggested_questions": [], "prompt_version": "chat-v2"}
     llm.configured = True
     budget.exhaust()
     resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}}))
@@ -488,7 +488,7 @@ class ContextLLM(FakeLLM):
         if system is agent_mod.DRAFT_SYSTEM:
             raw["what_happened"] += [
                 {"text": "Компании обсуждают кредиты.", "kind": "fact", "sources": ["news:8"]},
-                {"text": "Эта публикация подтверждает ставку 14%.", "kind": "fact", "sources": ["news:8"]}]
+                {"text": "Эта публикация подтверждает решение по ставке.", "kind": "fact", "sources": ["news:8"]}]
         if system is agent_mod.VERIFY_SYSTEM:
             # Сама тематическая близость не доказательство: проверяющий видит реальный текст каждого источника.
             assert "Размер ставки в этой публикации не указан." in user
@@ -517,7 +517,7 @@ def test_related_context_insight_and_chat(setup, monkeypatch):
     insight, response = asyncio.run(go())
     texts = [c["text"] for c in insight["what_happened"]]
     assert "Компании обсуждают кредиты." in texts
-    assert "Эта публикация подтверждает ставку 14%." not in texts
+    assert "Эта публикация подтверждает решение по ставке." not in texts
     assert RELATED_NEWS_NOTE in insight["limitations"]
     assert response["claims"][0]["sources"] == ["news:8"]
     for prompt in (agent_mod.DRAFT_SYSTEM, agent_mod.CHAT_SYSTEM):

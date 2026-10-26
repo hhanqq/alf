@@ -61,3 +61,47 @@ def test_risk_needs_event_and_company_refs():
     ins, dropped = check_insight(raw, src)
     assert [c["text"] for c in ins["risks"]] == ["Механизм."] and ins["opportunities"] == []
     assert any("признак компании" in d for d in dropped) and any("на событие" in d for d in dropped)
+
+
+def test_answer_cut_by_max_tokens_is_not_retried():
+    """Ответ оборван лимитом max_tokens: повтор с тем же лимитом оборвётся так же — ошибка без повторов."""
+    calls = []
+
+    def handler(r):
+        calls.append(r)
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"a": 1'}, "finish_reason": "length"}],
+                                         "usage": {"prompt_tokens": 10, "completion_tokens": 50, "cost": 0.01}})
+
+    llm = LLM("http://gw/v1", "key", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    with pytest.raises(LLMError, match="max_tokens") as e:
+        asyncio.run(llm.chat_json("m", "s", "u", max_tokens=100))
+    assert len(calls) == 1 and e.value.usage.cost_rub == pytest.approx(0.01)
+
+
+def test_insight_numbers_come_from_claim_sources():
+    """Число утверждения разбора — из его источников, как в чате: без этого выдуманную цифру ловит только
+    LLM-проверка, а её пропускают, когда LLM недоступна."""
+    from app.claims import Sources, check_insight
+
+    sources = Sources()
+    sources.text.update({"news:1": "Банк России сохранил ставку 14% на заседании 24 октября.",
+                         "feature:okved": "Торговля топливом"})
+    raw = {"what_happened": [{"text": "Ставка сохранена на уровне 14% 24 октября.", "kind": "fact", "sources": ["news:1"]},
+                             {"text": "Ставка снижена до 12%.", "kind": "fact", "sources": ["news:1"]}],
+           "risks": [{"text": "Расходы вырастут на 3%.", "kind": "model", "sources": ["news:1", "feature:okved"]}]}
+    ins, dropped = check_insight(raw, sources)
+    assert [c["text"] for c in ins["what_happened"]] == ["Ставка сохранена на уровне 14% 24 октября."]
+    assert ins["risks"] == [{"text": "Расходы вырастут на 3%.", "kind": "model",
+                             "sources": ["news:1", "feature:okved"]}]  # однозначные числа не проверяются
+    assert dropped == ["what_happened: Ставка снижена до 12%. — в источниках нет: 12"]
+
+
+def test_versions_route_names_current_prompts():
+    from fastapi.testclient import TestClient
+
+    from app import main
+    from app.agent import PROMPT_VERSION, TEMPLATE_VERSION
+
+    with TestClient(main.app) as client:
+        got = client.get("/v1/versions").json()
+    assert got["insight"] == [PROMPT_VERSION, TEMPLATE_VERSION] and got["chat"] and got["impact"] and got["rank"]
