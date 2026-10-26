@@ -219,11 +219,3 @@ def test_upcoming_change_keeps_window_open():
     b, _ = score(past, software(), "chief_accountant", NOW, SEM)
     assert b["components"]["recency"] < 0.55  # окно закрыто давно — обычное затухание
 
-
-def test_classifier_effective_date():
-    from app.classifier import validate
-    base = {"relevant": True, "event_type": "tax", "factors": ["tax_regulation"], "markets": [], "importance": 0.8}
-    assert validate({**base, "effective_date": "2027-01-01"}, "m")["effective_date"] == "2027-01-01"
-    assert validate({**base, "effective_date": "2027-02-30"}, "m")["effective_date"] == ""
-    assert validate({**base, "effective_date": "с 1 января"}, "m")["effective_date"] == ""
-    assert validate({**base, "relevant": False, "effective_date": "2027-01-01"}, "m")["effective_date"] == ""

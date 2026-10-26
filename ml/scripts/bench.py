@@ -1360,7 +1360,8 @@ class Bench:
                 continue
             filtered, validation = filter_claims(ins, snap)
             chk = self.check_insight(case, filtered, validation, snap)
-            checks = {"answered": True, "model_marked": "fallback" in str(ins.get("model", "")),
+            checks = {"answered": True, "model_marked": ins.get("model") == "rules-stub"  # метка шаблонного разбора (ML-9)
+                      and ins.get("prompt_version") == "insight-template-v1",
                       **{k: chk["checks"][k] for k in ("must_not", "dates_format", "no_internals", "blocks_filled")
                          if k in chk["checks"]}}
             cases.append({"id": f"{cid}:no-llm", "kind": "insight", "status": "ok", "model": ins.get("model"),
