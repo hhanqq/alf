@@ -4,9 +4,12 @@ Sources — реестр ссылок, которые агент реально 
 модель пишет черновик, по нему же LLM-проверка сверяет утверждения.
 """
 
+import re
+
 from .taxonomy import FACTOR_TITLE
 
 KINDS = ("fact", "alfa_analytics", "model")
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 PRODUCTS = ("loan", "deposit", "fx_hedge", "guarantee", "ved_support", "salary_project")
 # Какие префиксы ссылок подтверждают тип утверждения; model подтверждает любая существующая ссылка.
 KIND_PREFIXES = {"fact": ("news:", "market:", "counterparty:"), "alfa_analytics": ("chunk:", "forecast:")}
@@ -185,6 +188,24 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
     if block == "actions" and c.get("product") in PRODUCTS:
         out["product"] = c["product"]
     return out, ""
+
+
+def numbers(text: str) -> set[str]:
+    """Числа текста в одном написании: «14,00» и «14» — одно число, «09» и «9» — тоже (даты 2026-09-11)."""
+    out = set()
+    for n in NUMBER.findall(text or ""):
+        n = n.replace(",", ".")
+        if "." in n:
+            n = n.rstrip("0").rstrip(".")
+        out.add(n.lstrip("0") or "0")
+    return out
+
+
+def unsupported_numbers(text: str, refs: list[str], sources: Sources, extra: str = "") -> list[str]:
+    """Числа утверждения, которых нет ни в одном его источнике, ни в словах пользователя (extra: вопрос и прежние
+    реплики — допущение «курс 100» берётся оттуда). Однозначные числа не проверяются: «1–2 квартала», «3 шага»."""
+    allowed = numbers(" ".join(sources.text.get(r, "") for r in refs) + " " + extra)
+    return sorted(n for n in numbers(text) if len(n.replace(".", "")) > 1 and n not in allowed)
 
 
 def check_insight(raw: dict, sources: Sources) -> tuple[dict, list[str]]:

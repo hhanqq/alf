@@ -611,3 +611,40 @@ def test_company_layer_shared_between_roles(setup):
     # План — для компании, без роли пользователя.
     plan_user = llm.users("plan")[0]
     assert "Роль пользователя" not in plan_user and "руководители компании разных ролей" in plan_user
+
+
+def test_chat_history_keeps_early_user_conditions(setup):
+    """ML-7: допущение из третьей реплики учитывается в восьмой — ранние вопросы пользователя в промпте дословно,
+    последние реплики целиком; ответы ассистента из ранней части не нужны."""
+    a, llm, *_ = setup
+    history = []
+    for i in range(1, 8):
+        user = "Допустим, курс юаня будет 15 рублей до конца года." if i == 3 else f"Вопрос {i}?"
+        history += [{"role": "user", "content": user}, {"role": "assistant", "content": f"Ответ {i}."}]
+    asyncio.run(a.chat({**CHAT_REQ, "insight": {}, "history": history, "question": "А что с маржой?"}))
+    chat_user = llm.users("chat")[0]
+    assert "Ранее пользователь писал (дословно):\n- Вопрос 1?\n- Вопрос 2?\n- Допустим, курс юаня будет 15 рублей" \
+        in chat_user
+    assert "Ответ 1." not in chat_user and "assistant: Ответ 7." in chat_user
+    assert "пока пользователь их не отменил" in agent_mod.CHAT_SYSTEM
+
+
+def test_chat_numbers_come_from_sources_or_user(setup):
+    """ML-7: число ответа — из его источников или из слов пользователя; выдуманное отбрасывается."""
+    a, llm, _, log_steps, _ = setup
+    llm.hooks["chat_plan"] = lambda m, u: {"market_indicators": ["key_rate"]}
+    llm.hooks["chat"] = lambda m, u: {"claims": [
+        {"text": "Ставка 14% по данным ЦБ.", "kind": "fact", "sources": ["market:key_rate"]},
+        {"text": "Ставка снизится до 11% к марту.", "kind": "fact", "sources": ["market:key_rate"]},
+        {"text": "Если исходить из вашего допущения о курсе 95, импорт подорожает.", "kind": "model",
+         "sources": ["feature:profile"]}]}
+    resp = asyncio.run(a.chat({**CHAT_REQ, "insight": {}, "question": "Допустим, курс будет 95. Что тогда?"}))
+    assert [c["text"] for c in resp["claims"]] == [
+        "Ставка 14% по данным ЦБ.", "Если исходить из вашего допущения о курсе 95, импорт подорожает."]
+    check = next(s for s in log_steps if s["title"] == "Проверка источников ответа")["detail"]
+    assert "в источниках нет: 11" in check
+
+
+def test_numbers_normalized():
+    from app.claims import numbers
+    assert numbers("14,00% и 81,10 ₽ на 2026-09-11") == {"14", "81.1", "2026", "9", "11"}

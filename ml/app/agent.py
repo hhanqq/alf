@@ -21,7 +21,7 @@ from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
-                     check_insight, num, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
+                     check_insight, num, unsupported_numbers, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
 from .templates import FACTOR_CONDITIONS, FACTOR_TEMPLATES
@@ -207,6 +207,23 @@ def market_fact(m: dict) -> str:
 
 def capitalize(s: str) -> str:
     return s[:1].upper() + s[1:]
+
+
+HISTORY_RECENT = 6  # последние реплики — целиком; более ранние вопросы пользователя — дословно, без ответов
+
+
+def chat_history(messages: list[dict]) -> str:
+    """История диалога для модели (ML-7): последние реплики целиком, а из более ранних — вопросы пользователя
+    дословно: в них его условия и допущения («допустим, курс будет 100»), которые действуют и дальше. Ответы
+    ассистента из ранней части не нужны — их основания модель видит в источниках."""
+    early = [m["content"].strip()[:400] for m in messages[:-HISTORY_RECENT] if m.get("role") == "user"]
+    recent = [f"{m.get('role')}: {m['content'].strip()[:1500]}" for m in messages[-HISTORY_RECENT:]]
+    out = []
+    if early:
+        out.append("Ранее пользователь писал (дословно):\n" + "\n".join(f"- {x}" for x in early))
+    if recent:
+        out.append("Последние реплики:\n" + "\n".join(recent))
+    return "\n".join(out)
 
 
 def sentence(s: str) -> str:
@@ -996,7 +1013,9 @@ class Agent:
         await run.log("plan", "Вопрос пользователя", question)
         await self._insight_sources(run, insight)
 
-        history = "\n".join(f"{m['role']}: {m['content']}" for m in (req.get("history") or [])[-6:])
+        messages = [m for m in req.get("history") or [] if isinstance(m, dict) and isinstance(m.get("content"), str)]
+        history = chat_history(messages)
+        said = " ".join([question] + [m["content"] for m in messages if m.get("role") == "user"])
         brief = (f"Разбор: {insight.get('headline', '')}\n"
                  + "\n".join(f"- {c.get('text', '')}" for b in BLOCKS for c in (insight.get(b) or [])[:3]))
         plan_user = f"{brief}\n\nИстория:\n{history or '—'}\n\nВопрос: {question}"
@@ -1047,11 +1066,14 @@ class Agent:
         claims, rejected = [], []
         for c in raw.get("claims") or []:
             claim = check_claim(c, run.sources, "chat")
-            if claim:
-                claims.append(claim)
-            else:
-                text = c.get("text", "") if isinstance(c, dict) else c
+            text = c.get("text", "") if isinstance(c, dict) else c
+            if not claim:
                 rejected.append(f"{str(text)[:80]} — нет подходящего источника")
+            elif bad := unsupported_numbers(claim["text"], claim["sources"], run.sources, said):
+                # Числа и даты — только из источников ответа или из слов пользователя (ML-7).
+                rejected.append(f"{str(text)[:80]} — в источниках нет: {', '.join(bad)}")
+            else:
+                claims.append(claim)
         if self.chat_verify and claims:
             sub = {b: [] for b in BLOCKS} | {"what_happened": claims}
             sub, removed = await self._verify(run, sub, "утверждения ответа", "Самопроверка ответа по источникам")
@@ -1213,7 +1235,8 @@ fact — ссылки news:, market:, counterparty:; alfa_analytics — толь
 не хватает (например, feature:profile или news:). Платёж не говорит о типе отношений
 (получатель — не обязательно поставщик). Без инвестиционных рекомендаций.
 Если вопрос задаёт условие («допустим, курс будет 100») — это допущение пользователя, а не факт: выводы из него
-помечай «Если исходить из вашего допущения…», kind=model. Прогноз ключевой ставки — не ставка по кредитам компании;
+помечай «Если исходить из вашего допущения…», kind=model. Условия и допущения из истории диалога действуют и для
+следующих вопросов, пока пользователь их не отменил: учитывай их так же. Прогноз ключевой ставки — не ставка по кредитам компании;
 ущерб или выгоду в рублях не считай. Обращайся на «вы», без вступлений. Даты — как «11 сентября 2026» (число
 и год цифрами). Без служебных слов (названий полей, ref, JSON) и внутренних весов и скоров."""
 
