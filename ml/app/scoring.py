@@ -68,6 +68,25 @@ ACTIVITY_INPUT_WEIGHT = 0.6
 # Существенное общероссийское событие (налоги, регулирование) остаётся в ленте при любой роли (раздел 7.2).
 COMPANY_WIDE_IMPORTANCE = 0.7  # 0,8 → 0,7 вместе с rank-v6: шкала важности v6 строже (rank_lab на rank-20261026-122857 (rank-v6), 26.10.2026)
 
+# Устройство скоринга — переключатели (rank_lab подменяет их на замороженных ответах; значения по умолчанию —
+# поведение до эксперимента 26.10).
+# Решение ЦБ по ставке (monetary_policy, ставка — главный фактор, важность не ниже COMPANY_WIDE_IMPORTANCE) — событие
+# для всей компании: с кредитами связь прямая (по продукту), без них — условная, через спрос и стоимость
+# финансирования (рубрика связей, правило 1).
+CB_DECISION_COMPANY_WIDE = True  # rank_lab 26.10: main 0,625→0,643, holdout без изменений, охват «важно всей компании» 0,63→1,0
+CB_UNKNOWN = "кредитов и лизинга в данных нет: ставка влияет через спрос и стоимость нового финансирования"
+# Балл фактора: "half" — сумма весов пополам; "main" — главный (самый весомый) фактор плюс половина остальных:
+# одиночное сильное событие не упирается в 0,5.
+FACTOR_NORM = "half"  # "main" проверено 26.10: прирост только с порогом 0,22 и ниже holdout — не включено
+# Макрофакторы зарубежного события (ставка, инфляция, рынок труда другой страны) — не через собственные признаки
+# компании (её кредиты и штат — в России), а только через страну ФТС.
+FOREIGN_MACRO_SUBJECT = True  # False проверено 26.10: main +0,02, holdout 0,638→0,51 — отклонено
+FOREIGN_MACRO = ("key_rate", "inflation", "labor_market")
+# Сигнал ЦБ без решения (monetary_policy, важность ниже порога решения): предметная связь по ставке — условная
+# и с весом CB_SIGNAL_WEIGHT (рубрика связей, правило 1: «оценки на ступень ниже, чем у решения»). 1.0 — выключено.
+CB_SIGNAL_WEIGHT = 0.5  # rank_lab 26.10 (вместе с решением ЦБ): точность 0,522→0,556, шум 0,273→0,255
+CB_SIGNAL_UNKNOWN = "решение по ставке ещё не принято"
+
 
 @dataclass
 class ScoreInput:
@@ -175,6 +194,11 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
     trade_event = e.get("event_type") in TRADE_EVENT_TYPES or "trade_sanctions" in (e.get("factors") or [])
     domestic = not countries  # классификатор пишет только иностранные государства
     company_wide = False
+    factors = e.get("factors") or []
+    importance_raw = float(e.get("importance") or 0)
+    monetary = e.get("event_type") == "monetary_policy" and domestic
+    cb_decision = monetary and bool(factors) and factors[0] == "key_rate" and importance_raw >= COMPANY_WIDE_IMPORTANCE
+    cb_signal = monetary and not cb_decision and CB_SIGNAL_WEIGHT < 1.0
 
     exposure = {x["factor"]: x for x in f.get("exposures") or []}
     factor_sum = 0.0
@@ -192,7 +216,16 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
         kept = [r for b, r in zip(basis, x.get("reasons") or [])
                 if b is None or b in SUBJECT_BASIS or (b == "fts" and fts_on) or (b == "generic" and generic_on)]
         counted = 0.0
-        if subject > 0:
+        if subject > 0 and not FOREIGN_MACRO_SUBJECT and not domestic and factor in FOREIGN_MACRO:
+            subject = 0.0  # макрособытие другой страны: собственные кредиты и штат компании — в России
+            kept = [r for b, r in zip(basis, x.get("reasons") or []) if b not in SUBJECT_BASIS and b is not None
+                    and ((b == "fts" and fts_on) or (b == "generic" and generic_on))]
+        if subject > 0 and cb_signal and factor == "key_rate":
+            counted += subject * CB_SIGNAL_WEIGHT
+            link.conditional(next((r for b, r in zip(basis, x.get("reasons") or [])
+                                   if b is None or b in SUBJECT_BASIS), FACTOR_TITLE.get(factor, factor)),
+                             CB_SIGNAL_UNKNOWN)
+        elif subject > 0:
             counted += subject
             link.direct(next((r for b, r in zip(basis, x.get("reasons") or []) if b is None or b in SUBJECT_BASIS),
                              FACTOR_TITLE.get(factor, factor)))
@@ -220,8 +253,16 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
             "reasons": kept,
             "ref": x.get("ref") or "feature:exposure." + factor,
         })
+    if CB_DECISION_COMPANY_WIDE and cb_decision:
+        company_wide = True
+        if not link.direct_found:
+            link.conditional("решение Банка России по ключевой ставке", CB_UNKNOWN)
     matched.sort(key=lambda m: -m["weight"])
-    factor_score = min(1.0, factor_sum / 2)
+    if FACTOR_NORM == "main" and matched:
+        ws = [m["weight"] for m in matched]  # уже по убыванию
+        factor_score = min(1.0, ws[0] + 0.5 * sum(ws[1:]))
+    else:
+        factor_score = min(1.0, factor_sum / 2)
 
     sector_score = 0.0
     sections = e.get("okved_sections") or []

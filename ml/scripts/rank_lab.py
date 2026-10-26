@@ -28,15 +28,21 @@ from scripts.bench import BENCH, agreed_value, mean, ndcg, role_priority
 
 SEM = SemanticRange(0.45, 0.60)
 COMPONENT_KEYS = ("ROLE_FACTOR_WEIGHT", "POSITION", "FTS_WEIGHT", "GENERIC_WEIGHT", "ACTIVITY_INPUT_WEIGHT",
-                  "COMPANY_WIDE_IMPORTANCE", "SEMANTIC")
+                  "COMPANY_WIDE_IMPORTANCE", "SEMANTIC", "CB_DECISION_COMPANY_WIDE", "FACTOR_NORM",
+                  "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT")
+SWITCHES = ("CB_DECISION_COMPANY_WIDE", "FACTOR_NORM", "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT")
 
 
 @contextlib.contextmanager
 def patched(v: dict):
     """Подмена констант скоринга на время расчёта компонент."""
     saved = {"rfw": copy.deepcopy(T.ROLE_FACTOR_WEIGHT), "pos": S.position_weight, "fts": dict(S.FTS_WEIGHT),
-             "gen": dict(S.GENERIC_WEIGHT), "act": S.ACTIVITY_INPUT_WEIGHT, "cw": S.COMPANY_WIDE_IMPORTANCE}
+             "gen": dict(S.GENERIC_WEIGHT), "act": S.ACTIVITY_INPUT_WEIGHT, "cw": S.COMPANY_WIDE_IMPORTANCE,
+             "sw": {k: getattr(S, k) for k in SWITCHES}}
     try:
+        for k in SWITCHES:  # переключатели устройства скоринга
+            if k in v:
+                setattr(S, k, v[k])
         if "ROLE_FACTOR_WEIGHT" in v:
             T.ROLE_FACTOR_WEIGHT.clear()
             T.ROLE_FACTOR_WEIGHT.update(v["ROLE_FACTOR_WEIGHT"])
@@ -62,6 +68,8 @@ def patched(v: dict):
         S.FTS_WEIGHT.update(saved["fts"])
         S.GENERIC_WEIGHT.clear()
         S.GENERIC_WEIGHT.update(saved["gen"])
+        for k, x in saved["sw"].items():
+            setattr(S, k, x)
 
 
 class Lab:

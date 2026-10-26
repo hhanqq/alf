@@ -106,3 +106,20 @@ def test_profile_vectors_not_recomputed():
     r = Ranker(emb, None, Deduper(StoryIndex(timedelta(hours=72)), None, None, [], DedupConfig()), None, store)
     asyncio.run(r._profiles([{**profiles[0], "hash": "h2", "text": "новый профиль"}]))
     assert emb.texts == ["новый профиль"]
+
+
+def test_cb_decision_reaches_every_role_and_signal_is_conditional():
+    """Решение ЦБ по ставке — событие для всей компании: в ленте у любой роли, у компании без кредитов связь условная.
+    Сигнал ЦБ без решения — условная связь «решение ещё не принято» (рубрика связей, правило 1)."""
+    no_credit = {**fuel_trader(), "exposures": [{"factor": "oil_fuel", "weight": 1, "reasons": ["торговля топливом"]}]}
+    decision = ScoreInput({"factors": ["key_rate"], "event_type": "monetary_policy", "importance": 0.9}, 0.5, 1,
+                          NOW - timedelta(hours=2))
+    for role in ("ceo", "owner", "hr_director"):
+        b, ok = score(decision, no_credit, role, NOW, E5)
+        assert ok and b["link"] == "conditional" and b["unknowns"], (role, b)
+    b, ok = score(decision, fuel_trader(), "ceo", NOW, E5)
+    assert ok and b["link"] == "direct"
+    signal = ScoreInput({"factors": ["key_rate"], "event_type": "monetary_policy", "importance": 0.5}, 0.5, 1,
+                        NOW - timedelta(hours=2))
+    b, _ = score(signal, fuel_trader(), "cfo", NOW, E5)
+    assert b["link"] == "conditional" and any("не принято" in u for u in b["unknowns"])
