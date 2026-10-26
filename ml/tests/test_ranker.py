@@ -240,6 +240,7 @@ def test_dedup_sees_same_batch_neighbour():
                                            news(2, "ЦБ сохранил ставку", 1)]}
     first, second = run(r.rank(req))["results"]
     assert first["duplicate_of"] == 0 and second["duplicate_of"] == 1
+    assert first["dedup_checked"] and second["dedup_checked"]  # ответ ML окончательный для backend
 
 
 # --- рынки вместо кодов ОКВЭД

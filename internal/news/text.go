@@ -50,13 +50,15 @@ func StripHTML(s string, limit int) string {
 }
 
 // SimHash — 64-битный отпечаток заголовка по словам. Близкие заголовки дают малое расстояние Хэмминга.
+// Слова короче 3 символов отбрасываются, числа — нет: иначе «курс на 23 октября — 81,13» и «на 24 октября —
+// 80,54» давали один и тот же отпечаток.
 func SimHash(text string) int64 {
 	var weights [64]int
 	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	})
 	for _, w := range words {
-		if utf8.RuneCountInString(w) < 3 {
+		if utf8.RuneCountInString(w) < 3 && !isNumber(w) {
 			continue
 		}
 		h := fnv.New64a()
@@ -77,6 +79,15 @@ func SimHash(text string) int64 {
 		}
 	}
 	return int64(out)
+}
+
+func isNumber(w string) bool {
+	for _, r := range w {
+		if !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return w != ""
 }
 
 // Hamming — число различающихся бит.

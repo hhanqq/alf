@@ -100,6 +100,7 @@ class Ranker:
                         results.append(res)
                         continue
                     res["duplicate_of"] = await self.dedup.assign(n, published, vecs[i], news_text(n), find_duplicate=True)
+                    res["dedup_checked"] = True  # ответ «не дубль» окончательный: backend не склеит по заголовку
                 res["enrichment"] = e
                 inp = ScoreInput(e, 0.0, float(n.get("trust") or 1), published)
                 for company_id, (pvec, features) in profiles.items():
