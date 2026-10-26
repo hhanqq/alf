@@ -16,20 +16,20 @@
    "cfo",
    "chief_accountant",
    "treasurer",
-   "commercial",
-   "procurement",
+   "commercial_director",
+   "procurement_head",
    "logistics_head",
-   "foreign_trade",
-   "hr",
+   "foreign_trade_head",
+   "hr_director",
    "c_level",
    "other"
   ],
   "new_roles": [
-   "commercial",
-   "procurement",
+   "commercial_director",
+   "procurement_head",
    "logistics_head",
-   "foreign_trade",
-   "hr"
+   "foreign_trade_head",
+   "hr_director"
   ],
   "role_titles": {
    "owner": "Собственник",
@@ -37,11 +37,11 @@
    "cfo": "Финансовый директор",
    "chief_accountant": "Главный бухгалтер",
    "treasurer": "Руководитель казначейства",
-   "commercial": "Коммерческий директор",
-   "procurement": "Руководитель закупок",
+   "commercial_director": "Коммерческий директор",
+   "procurement_head": "Руководитель закупок",
    "logistics_head": "Руководитель логистики",
-   "foreign_trade": "Руководитель ВЭД",
-   "hr": "HR-директор",
+   "foreign_trade_head": "Руководитель ВЭД",
+   "hr_director": "HR-директор",
    "c_level": "Руководитель направления",
    "other": "Сотрудник"
   },
@@ -50,31 +50,31 @@
     "ceo",
     "cfo",
     "chief_accountant",
-    "procurement"
+    "procurement_head"
    ],
    "U_2222": [
     "owner",
-    "commercial",
-    "procurement",
-    "foreign_trade"
+    "commercial_director",
+    "procurement_head",
+    "foreign_trade_head"
    ],
    "U_102920": [
     "ceo",
-    "commercial",
+    "commercial_director",
     "logistics_head",
-    "hr"
+    "hr_director"
    ],
    "U_26030": [
     "cfo",
     "treasurer",
-    "procurement",
-    "foreign_trade"
+    "procurement_head",
+    "foreign_trade_head"
    ],
    "U_3263": [
     "owner",
     "cfo",
     "logistics_head",
-    "hr"
+    "hr_director"
    ]
   },
   "outside_demo": {
@@ -89,7 +89,7 @@
     "insight G*"
    ],
    "Одна роль, разные компании": [
-    "rank D* (роли procurement, foreign_trade, cfo, hr, logistics_head)"
+    "rank D* (роли procurement_head, foreign_trade_head, cfo, hr_director, logistics_head)"
    ],
    "Узкое отраслевое изменение": [
     "contracts K01, K02"
@@ -154,31 +154,31 @@
     "ceo",
     "cfo",
     "chief_accountant",
-    "procurement"
+    "procurement_head"
    ],
    "U_2222": [
     "owner",
-    "commercial",
-    "procurement",
-    "foreign_trade"
+    "commercial_director",
+    "procurement_head",
+    "foreign_trade_head"
    ],
    "U_102920": [
     "ceo",
-    "commercial",
+    "commercial_director",
     "logistics_head",
-    "hr"
+    "hr_director"
    ],
    "U_26030": [
     "cfo",
     "treasurer",
-    "procurement",
-    "foreign_trade"
+    "procurement_head",
+    "foreign_trade_head"
    ],
    "U_3263": [
     "owner",
     "cfo",
     "logistics_head",
-    "hr"
+    "hr_director"
    ],
    "U_4909": [
     "ceo",
@@ -19241,7 +19241,7 @@
   {
    "id": "D04",
    "company_id": "U_9250",
-   "role": "procurement",
+   "role": "procurement_head",
    "pool": [
     16,
     21,
@@ -20295,7 +20295,7 @@
   {
    "id": "D06",
    "company_id": "U_2222",
-   "role": "commercial",
+   "role": "commercial_director",
    "pool": [
     35,
     42,
@@ -20725,7 +20725,7 @@
   {
    "id": "D07",
    "company_id": "U_2222",
-   "role": "procurement",
+   "role": "procurement_head",
    "pool": [
     35,
     42,
@@ -21167,7 +21167,7 @@
   {
    "id": "D08",
    "company_id": "U_2222",
-   "role": "foreign_trade",
+   "role": "foreign_trade_head",
    "pool": [
     35,
     42,
@@ -22053,7 +22053,7 @@
   {
    "id": "D10",
    "company_id": "U_102920",
-   "role": "commercial",
+   "role": "commercial_director",
    "pool": [
     48,
     50,
@@ -22978,7 +22978,7 @@
   {
    "id": "D12",
    "company_id": "U_102920",
-   "role": "hr",
+   "role": "hr_director",
    "pool": [
     48,
     50,
@@ -24704,7 +24704,7 @@
   {
    "id": "D15",
    "company_id": "U_26030",
-   "role": "procurement",
+   "role": "procurement_head",
    "pool": [
     17,
     25,
@@ -25336,7 +25336,7 @@
   {
    "id": "D16",
    "company_id": "U_26030",
-   "role": "foreign_trade",
+   "role": "foreign_trade_head",
    "pool": [
     17,
     25,
@@ -27786,7 +27786,7 @@
   {
    "id": "D20",
    "company_id": "U_3263",
-   "role": "hr",
+   "role": "hr_director",
    "pool": [
     17,
     25,
@@ -33938,7 +33938,7 @@
     "ceo",
     "cfo",
     "chief_accountant",
-    "procurement"
+    "procurement_head"
    ],
    "rubric": "link-r2",
    "items": {
@@ -33968,7 +33968,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34006,7 +34006,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34043,7 +34043,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34080,7 +34080,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34117,7 +34117,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34155,7 +34155,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34200,7 +34200,7 @@
        "a": 0,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -34222,7 +34222,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "label_b": {
@@ -34237,7 +34237,7 @@
        "ceo": 1,
        "cfo": 2,
        "chief_accountant": 1,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "proposal": {
@@ -34252,7 +34252,7 @@
        "ceo": 1,
        "cfo": 2,
        "chief_accountant": 1,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "proposal_why": "Граничное правило 2 задаёт оценки для курса при внешней торговле: cfo 2, procurement 1–2, остальные 1. Направление торговли неизвестно, поэтому procurement 1."
@@ -34293,7 +34293,7 @@
        "a": 0,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 0,
        "b": 1
@@ -34316,7 +34316,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -34332,7 +34332,7 @@
        "ceo": 2,
        "cfo": 2,
        "chief_accountant": 1,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "proposal": {
@@ -34348,7 +34348,7 @@
        "ceo": 2,
        "cfo": 2,
        "chief_accountant": 1,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "proposal_why": "Заявление по итогам заседания совета директоров — это сообщение о принятом решении по ставке, а не сигнал до решения. По правилу 1 для компании с кредитами и лизингом это direct (product) и company_wide; для строительной компании ставка влияет и на спрос (market), поэтому ceo 2."
@@ -34382,7 +34382,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -34419,7 +34419,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34456,7 +34456,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34493,7 +34493,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34533,7 +34533,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -34572,7 +34572,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34612,7 +34612,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -34653,7 +34653,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34690,7 +34690,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34727,7 +34727,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34764,7 +34764,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34801,7 +34801,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34838,7 +34838,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34878,7 +34878,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34900,7 +34900,7 @@
        "ceo": 1,
        "cfo": 0,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -34915,7 +34915,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -34930,7 +34930,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Спорна только оценка cfo. ГЧП и концессии — механизм финансирования инфраструктурных проектов, то есть рынка компании, поэтому для cfo это косвенный общий фон (1), а не «неважно» (0)."
@@ -34961,7 +34961,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -34998,7 +34998,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35035,7 +35035,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35072,7 +35072,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35109,7 +35109,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35146,7 +35146,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35183,7 +35183,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35224,7 +35224,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35261,7 +35261,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35298,7 +35298,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35342,7 +35342,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35365,7 +35365,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -35378,7 +35378,7 @@
        "ceo": 0,
        "cfo": 0,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -35391,7 +35391,7 @@
        "ceo": 0,
        "cfo": 0,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Это статистика ЦБ о долговой нагрузке других компаний, а не прогноз и не риторика по ставке (правило 1) и не изменение условий. Условие «если у компании высокая процентная нагрузка» означало бы додумывать условия её кредитов."
@@ -35422,7 +35422,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35464,7 +35464,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35509,7 +35509,7 @@
        "a": 0,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -35531,7 +35531,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "label_b": {
@@ -35546,7 +35546,7 @@
        "ceo": 1,
        "cfo": 2,
        "chief_accountant": 1,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "proposal": {
@@ -35561,7 +35561,7 @@
        "ceo": 1,
        "cfo": 2,
        "chief_accountant": 1,
-       "procurement": 1
+       "procurement_head": 1
       }
      },
      "proposal_why": "Укрепление рубля к валютам страны ФТС оценивается по правилу 2: cfo 2, procurement 1–2, остальные 1. Направление торговли неизвестно, поэтому procurement 1."
@@ -35592,7 +35592,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35629,7 +35629,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35672,7 +35672,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35695,7 +35695,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -35708,7 +35708,7 @@
        "ceo": 0,
        "cfo": 0,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -35721,7 +35721,7 @@
        "ceo": 0,
        "cfo": 0,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Это сторонний комментарий о реакции рынка, в одном заголовке и без содержания. Это не решение ЦБ и не сигнал о будущей ставке. По правилам 12 и 13 изменение для компании из него не следует."
@@ -35752,7 +35752,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35793,7 +35793,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35830,7 +35830,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35870,7 +35870,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -35907,7 +35907,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35944,7 +35944,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -35982,7 +35982,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36022,7 +36022,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36059,7 +36059,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36096,7 +36096,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36133,7 +36133,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36173,7 +36173,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -36216,7 +36216,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -36253,7 +36253,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36290,7 +36290,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36327,7 +36327,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36364,7 +36364,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36401,7 +36401,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36438,7 +36438,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36480,7 +36480,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36502,7 +36502,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -36517,7 +36517,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -36532,7 +36532,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "По правилу 1 сигнал до решения оценивается на ступень ниже, чем само решение. У этой строительной компании решение дало бы ceo 2, поэтому за сигнал ceo 1, а cfo 2→1."
@@ -36568,7 +36568,7 @@
        "a": 1,
        "b": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36590,7 +36590,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 1,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -36605,7 +36605,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 2,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -36620,7 +36620,7 @@
        "ceo": 0,
        "cfo": 1,
        "chief_accountant": 2,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Налоговый кодекс — общее для всех компаний правило (all_companies). Для direct поле unknown пустое, а неясное содержание отражено в tone unknown. Изменения НК — прямой предмет главного бухгалтера (правило 5: 2). Как изменятся платежи, неизвестно, поэтому cfo 1."
@@ -36651,7 +36651,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36688,7 +36688,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36725,7 +36725,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36762,7 +36762,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36804,7 +36804,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36827,7 +36827,7 @@
        "ceo": 0,
        "cfo": 0,
        "chief_accountant": 1,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -36843,7 +36843,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 1,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -36859,7 +36859,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 1,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Правило 7 о трудовых правилах даёт 1 для ceo и cfo, поэтому оценки 0 у A не по рубрике. Главный бухгалтер оформляет больничные, ему 1."
@@ -36890,7 +36890,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36927,7 +36927,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -36965,7 +36965,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37003,7 +37003,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37040,7 +37040,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37077,7 +37077,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37114,7 +37114,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37155,7 +37155,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -37193,7 +37193,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37235,7 +37235,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37258,7 +37258,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -37271,7 +37271,7 @@
        "ceo": 0,
        "cfo": 0,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -37286,7 +37286,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Дорожные сооружения — это инженерные сооружения отрасли «Строительство», к которой относится компания (ОКВЭД 42.99). Долговые проблемы этого сегмента — состояние рынка компании (market), а не узкое изменение чужого рынка."
@@ -37317,7 +37317,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37355,7 +37355,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37392,7 +37392,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37430,7 +37430,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37467,7 +37467,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37504,7 +37504,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37546,7 +37546,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -37587,7 +37587,7 @@
        "a": 0,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37610,7 +37610,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 0,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "label_b": {
@@ -37626,7 +37626,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 1,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal": {
@@ -37642,7 +37642,7 @@
        "ceo": 1,
        "cfo": 1,
        "chief_accountant": 1,
-       "procurement": 0
+       "procurement_head": 0
       }
      },
      "proposal_why": "Правило 7 допускает для прочих ролей 0–1. Обязательная оплата стажировок добавляет начисления и документы для учёта, поэтому главному бухгалтеру 1 (косвенно, второй шаг)."
@@ -37673,7 +37673,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37710,7 +37710,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37747,7 +37747,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37784,7 +37784,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37821,7 +37821,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37858,7 +37858,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37895,7 +37895,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37912,9 +37912,9 @@
    "about": "опт автозапчастей",
    "roles": [
     "owner",
-    "commercial",
-    "procurement",
-    "foreign_trade"
+    "commercial_director",
+    "procurement_head",
+    "foreign_trade_head"
    ],
    "rubric": "link-r2",
    "items": {
@@ -37932,11 +37932,11 @@
      "why_a": "Экономика Германии; Германии нет в списке ФТС.",
      "why_b": "Экономика Германии — страна не в списке ФТС",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -37944,7 +37944,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -37970,11 +37970,11 @@
      "why_a": "Статистика таможенных сборов без изменения правил ВЭД.",
      "why_b": "Выполнение плана сборов ФТС — статистика ведомства без изменения правил ВЭД",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -37982,7 +37982,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38013,12 +38013,12 @@
      "why_a": "Заявление главы ЦБ по итогам заседания касается ставки для компании с кредитами и лизингом, но решение в заголовке не названо.",
      "why_b": "Заявление по итогам заседания по ключевой ставке касается компании с кредитами и лизингом; решение в заголовке не названо",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "pending",
        "a": 0,
        "b": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "pending",
        "a": 0,
        "b": 1
@@ -38028,7 +38028,7 @@
        "a": 1,
        "b": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 0,
        "b": 1
@@ -38049,9 +38049,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 1,
-       "commercial": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "commercial_director": 0,
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -38064,9 +38064,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 2,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -38079,9 +38079,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 2,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Официальное заявление по итогам заседания сообщает о принятом решении по ставке. По правилу 1 для компании с кредитами и лизингом это direct (product) и company_wide: owner 2, остальные 1."
@@ -38102,11 +38102,11 @@
      "why_a": "Решение по ключевой ставке (сохранена на 14%) для компании с кредитами и лизингом — финансирование остаётся дорогим.",
      "why_b": "Решение ЦБ сохранить ставку 14% — для компании с кредитами и лизингом стоимость финансирования остаётся высокой",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
@@ -38114,7 +38114,7 @@
        "status": "agreed",
        "value": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -38139,11 +38139,11 @@
      "why_a": "Экспорт дизеля — чужой рынок, топливо не ресурс основной деятельности оптовика автозапчастей.",
      "why_b": "Экспорт дизеля — чужой рынок, топливо не ресурс основной деятельности оптовика автозапчастей",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38151,7 +38151,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38176,11 +38176,11 @@
      "why_a": "Отзыв лицензии у отдельной небольшой НКО, не связанной с компанией.",
      "why_b": "Отзыв лицензии у мелкой кемеровской НКО, не банк компании и не изменение её продуктов",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38188,7 +38188,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38215,11 +38215,11 @@
      "why_a": "Решение сохранить ключевую ставку и повышенный прогноз средней ставки — стоимость кредитов и лизинга компании остаётся высокой.",
      "why_b": "Сохранение ключевой ставки и повышение прогноза средней ставки — для компании с кредитами и лизингом финансирование остаётся дорогим",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
@@ -38227,7 +38227,7 @@
        "status": "agreed",
        "value": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -38254,11 +38254,11 @@
      "why_a": "Маркировка моторных масел в автосервисах — правило автомобильного вторичного рынка, где работает оптовик автозапчастей: дополнительные требования к цепочке.",
      "why_b": "Расширение маркировки моторных масел в автосервисах — правило рынка автодеталей и принадлежностей, дополнительные требования к цепочке поставок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38267,7 +38267,7 @@
        "a": 1,
        "b": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -38287,9 +38287,9 @@
       "tone": "risk",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 0
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -38302,9 +38302,9 @@
       "tone": "risk",
       "grades": {
        "owner": 0,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 0
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -38317,9 +38317,9 @@
       "tone": "risk",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 0
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Правило маркировки на рынке компании касается собственника косвенно: оно для клиентов-автосервисов, то есть второй шаг. Это общий фон по его предмету «рынки», поэтому 1, а не 0."
@@ -38342,11 +38342,11 @@
      "why_a": "Инфляционный прогноз ЦБ выше цели — сигнал о ставке без решения для компании с кредитами и лизингом.",
      "why_b": "Прогноз инфляции ЦБ 7,1–7,6% — сигнал без решения: для компании с кредитами и лизингом риск дольше высокой ставки",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38354,7 +38354,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38379,11 +38379,11 @@
      "why_a": "Импорт фруктов из Китая — чужой товарный рынок, правила торговли не меняются.",
      "why_b": "Поставки фруктов из Китая — чужой товарный рынок, правила торговли не меняются",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38391,7 +38391,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38417,11 +38417,11 @@
      "why_a": "Маркировка товаров для дома — узкое правило чужого рынка.",
      "why_b": "Маркировка товаров для дома и интерьера — узкое правило чужого рынка",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38429,7 +38429,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38454,11 +38454,11 @@
      "why_a": "Мировой рейтинг распространения электротранспорта без названного изменения рынка автозапчастей.",
      "why_b": "Только заголовок о месте России в рейтинге электротранспорта, изменения для рынка автозапчастей не следует",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38466,7 +38466,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38494,11 +38494,11 @@
      "why_a": "Рост выпуска автомобилей в России расширяет автопарк — рынок спроса на автозапчасти.",
      "why_b": "Рост выпуска автомобилей расширяет автопарк и спрос на автодетали — рынок компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38506,7 +38506,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38531,11 +38531,11 @@
      "why_a": "Переводы клиентов банка в Турцию; Турции нет в списке ФТС.",
      "why_b": "Переводы в Турцию: страна не в списке ФТС компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38543,7 +38543,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38568,11 +38568,11 @@
      "why_a": "Происшествие в ОАЭ касается туристов, последствия для торговли не названы.",
      "why_b": "Туристы в районах разлива нефти в ОАЭ — происшествие без последствий для торговли компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38580,7 +38580,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38605,11 +38605,11 @@
      "why_a": "Прогноз розничного кредитования не касается рынка и продуктов компании.",
      "why_b": "Прогноз розничного кредитования — не сигнал по ставке и не рынок компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38617,7 +38617,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38644,11 +38644,11 @@
      "why_a": "Правила утильсбора на автомобильном рынке, с которым связан рынок автозапчастей; отсрочка для автопроизводителей без ясного эффекта для компании.",
      "why_b": "Предложение отсрочить утильсбор автопроизводителям — изменение на смежном авторынке, направление влияния на оптовика запчастей не обосновано",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38656,7 +38656,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38681,11 +38681,11 @@
      "why_a": "Агроэкспорт в Китай — чужой товарный рынок, правила торговли не меняются.",
      "why_b": "Агроэкспорт в Китай — чужой товарный рынок, правила торговли с Китаем не меняются",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38693,7 +38693,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38718,11 +38718,11 @@
      "why_a": "Сотрудничество России и США в энергетике, ИИ и удобрениях; США нет в ФТС, рынок не автозапчастей.",
      "why_b": "Сотрудничество с США в энергетике, ИИ и удобрениях — чужие рынки, США не в списке ФТС",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38730,7 +38730,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38755,11 +38755,11 @@
      "why_a": "Обзор долговой нагрузки компаний без решения по ставке и без изменения продуктов компании.",
      "why_b": "Статистика ЦБ о долговой нагрузке других компаний, не решение и не сигнал по ставке",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38767,7 +38767,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38792,11 +38792,11 @@
      "why_a": "Внутренний туризм — чужой рынок, связи с оптовой торговлей автозапчастями нет.",
      "why_b": "Внутренний туризм — чужой рынок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38804,7 +38804,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38830,11 +38830,11 @@
      "why_a": "Пошлины США и Канады, этих стран нет в списке ФТС компании.",
      "why_b": "Пошлины США для Канады — страны не в списке ФТС",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38842,7 +38842,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38867,11 +38867,11 @@
      "why_a": "Отчётность отдельного порта без изменения тарифов или маршрутов компании.",
      "why_b": "Финансовые итоги отдельного портового оператора, не изменение тарифов или маршрутов",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38879,7 +38879,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38908,11 +38908,11 @@
      "why_a": "Прогноз ЦБ о снижении средней ставки в 2027 году для компании с кредитами и лизингом — сигнал без решения.",
      "why_b": "Прогноз ЦБ средней ставки 12,5–13,5% в 2027 году — сигнал без решения о возможном удешевлении кредитов и лизинга",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38920,7 +38920,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38949,11 +38949,11 @@
      "why_a": "Сигнал ЦБ без решения (высокие инфляционные ожидания мешают снижению ставки) для компании с кредитами и лизингом.",
      "why_b": "Сигнал ЦБ о высоких инфляционных ожиданиях: для компании с кредитами и лизингом риск дольше высокой ставки",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -38961,7 +38961,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -38988,11 +38988,11 @@
      "why_a": "Замедление роста зарплат — рынок труда для компании с зарплатным проектом, меньше давление на фонд оплаты труда.",
      "why_b": "Замедление роста зарплат — рынок труда для компании с зарплатным проектом, меньше давление на фонд оплаты труда",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39000,7 +39000,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39025,11 +39025,11 @@
      "why_a": "Кредитный портфель отдельного банка — не рынок компании.",
      "why_b": "Показатели отдельного банка, не изменение условий продуктов компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39037,7 +39037,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39062,11 +39062,11 @@
      "why_a": "Общий совет о выходе на рынок капитала без изменения условий продуктов компании.",
      "why_b": "Совет эксперта НПФ выходить на рынок капитала без решений и изменений для кредитов, лизинга или рынка компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39074,7 +39074,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39099,11 +39099,11 @@
      "why_a": "Прогноз прибыли отдельного банка — не рынок компании.",
      "why_b": "Прогноз прибыли отдельного банка, не изменение продуктов компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39111,7 +39111,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39145,12 +39145,12 @@
      "why_a": "Оценка аналитиков решения ЦБ как поддерживающего рубль — сигнал для кредитов компании и расчётов со странами ФТС.",
      "why_b": "Оценка решения по ключевой ставке для компании с кредитами и лизингом; поддержка рубля влияет на расчёты со странами ФТС в обе стороны",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "pending",
        "a": 0,
        "b": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
@@ -39159,7 +39159,7 @@
        "a": 1,
        "b": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -39180,9 +39180,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 0,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -39196,9 +39196,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 2,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -39212,9 +39212,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Это комментарий аналитиков к решению, а не само решение: содержание решения не названо, «в пользу рубля» — их оценка. Поэтому conditional, без company_wide, с оценками на ступень ниже решения (правило 1) и ниже фактического движения курса (правило 2)."
@@ -39235,11 +39235,11 @@
      "why_a": "Правила утильсбора на автомобильном рынке, с которым связан рынок автозапчастей; отсрочка для автопроизводителей без ясного эффекта для компании.",
      "why_b": "Отсрочка утильсбора для крупнейших автопроизводителей — изменение на смежном авторынке, направление влияния на оптовика запчастей не обосновано",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39247,7 +39247,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39277,11 +39277,11 @@
      "why_a": "Изменения Налогового кодекса — общероссийское налоговое правило, но содержание в заголовке не раскрыто.",
      "why_b": "Только заголовок об одобрении поправок в НК без содержания, изменение для компании не следует",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39290,7 +39290,7 @@
        "a": 1,
        "b": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39311,9 +39311,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 1,
-       "commercial": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "commercial_director": 0,
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -39324,9 +39324,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 0,
-       "commercial": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "commercial_director": 0,
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -39339,9 +39339,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 1,
-       "commercial": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "commercial_director": 0,
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Одобрение комитетом — это решение о правиле, а не совещание без решений (правило 12 не применяется). Налоговый кодекс касается всех компаний (all_companies). Содержание неизвестно, поэтому по правилу 5 owner 1, остальные 0."
@@ -39360,11 +39360,11 @@
      "why_a": "ИИ-проекты отдельной страховой компании — чужой рынок.",
      "why_b": "Планы отдельной страховой компании — чужой рынок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39372,7 +39372,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39400,11 +39400,11 @@
      "why_a": "Структура российского автопарка (рост доли китайских марок) определяет спрос на автозапчасти; компания связана торговлей с Китаем.",
      "why_b": "Рост доли китайских марок в автопарке меняет спрос на запчасти — рынок компании, у которой Китай в списке ФТС",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
@@ -39413,7 +39413,7 @@
        "a": 2,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 2,
        "b": 1
@@ -39434,9 +39434,9 @@
       "tone": "opportunity",
       "grades": {
        "owner": 2,
-       "commercial": 2,
-       "procurement": 2,
-       "foreign_trade": 1
+       "commercial_director": 2,
+       "procurement_head": 2,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -39449,9 +39449,9 @@
       "tone": "opportunity",
       "grades": {
        "owner": 1,
-       "commercial": 2,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 2,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -39464,9 +39464,9 @@
       "tone": "opportunity",
       "grades": {
        "owner": 2,
-       "commercial": 2,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 2,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Структурный сдвиг спроса на рынке компании прямо касается её рынков и направлений, поэтому owner 2, commercial 2, как в примере 2 рубрики. Для закупок это второй шаг (ассортимент), а не цена или доступность закупаемого, поэтому procurement 1."
@@ -39485,11 +39485,11 @@
      "why_a": "Операционные итоги отдельного портового оператора без изменения тарифов или маршрутов со странами ФТС.",
      "why_b": "Операционные итоги отдельного портового холдинга, не изменение тарифов или маршрутов",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39497,7 +39497,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39522,11 +39522,11 @@
      "why_a": "Продажи одежды и обуви — чужой рынок.",
      "why_b": "Продажи одежды и обуви — чужой рынок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39534,7 +39534,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39559,11 +39559,11 @@
      "why_a": "Политика вокруг Starlink без экономических последствий для компании.",
      "why_b": "Политика без экономических последствий для компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39571,7 +39571,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39602,12 +39602,12 @@
      "why_a": "Рост морских контейнерных перевозок Китай–Владивосток для торговой компании со страной ФТС Китай, маршрут доставки не указан.",
      "why_b": "Операционные итоги отдельной транспортной компании, не изменение тарифов, маршрутов или правил торговли с Китаем",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "pending",
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -39616,7 +39616,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -39639,9 +39639,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 0,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 1
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -39652,9 +39652,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 0,
-       "commercial": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "commercial_director": 0,
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -39665,9 +39665,9 @@
       "tone": "unknown",
       "grades": {
        "owner": 0,
-       "commercial": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "commercial_director": 0,
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Это операционные итоги отдельной транспортной компании, которая не играет на рынке автозапчастей (правило 10). Тарифы, маршруты и правила торговли с Китаем не меняются, поэтому основания logistics нет."
@@ -39691,11 +39691,11 @@
      "why_a": "Курс юаня — валюта Китая из списка ФТС: удешевление закупок при импорте, снижение выручки при экспорте.",
      "why_b": "Падение курса юаня до 12,06 рубля — валюта Китая из списка ФТС: при импорте выгода, при экспорте риск",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 2
       },
@@ -39703,7 +39703,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 2,
        "b": 1
@@ -39724,9 +39724,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 2,
-       "foreign_trade": 2
+       "commercial_director": 1,
+       "procurement_head": 2,
+       "foreign_trade_head": 2
       }
      },
      "label_b": {
@@ -39739,9 +39739,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 2
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 2
       }
      },
      "proposal": {
@@ -39754,9 +39754,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 2
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 2
       }
      },
      "proposal_why": "Правило 2 даёт procurement 1–2. Импорт не указан, а додумывать его нельзя, поэтому 1. Для foreign_trade курс важен при любом направлении торговли, ему 2."
@@ -39775,11 +39775,11 @@
      "why_a": "Отчётность металлургической компании — чужой рынок.",
      "why_b": "Финансовые итоги металлурга — чужой рынок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39787,7 +39787,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39814,11 +39814,11 @@
      "why_a": "Финансовые итоги КАМАЗа — крупного игрока российского автомобильного рынка, с которым связан рынок автозапчастей.",
      "why_b": "КАМАЗ — крупный производитель и поставщик запчастей на рынке компании; финансовые итоги — фон без определённого последствия",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39826,7 +39826,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39851,11 +39851,11 @@
      "why_a": "Сокращение персонала у иностранного автопроизводителя вне российского рынка, из заголовка последствий для компании нет.",
      "why_b": "Сокращение персонала у иностранного автопроизводителя, только заголовок, последствий для рынка автозапчастей компании не названо",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39863,7 +39863,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39888,11 +39888,11 @@
      "why_a": "Контроль судебных дел китайских инвесторов не касается правил торговли с Китаем и признаков компании.",
      "why_b": "Суды с китайскими инвесторами, только заголовок, не правило торговли с Китаем",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39900,7 +39900,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39927,11 +39927,11 @@
      "why_a": "Продажи АвтоВАЗа — крупнейшего игрока автомобильного рынка, с которым связан спрос на автозапчасти.",
      "why_b": "АвтоВАЗ — крупнейший игрок авторынка и поставщик запчастей; небольшое снижение продаж — фон без определённого последствия для оптовика",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -39939,7 +39939,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -39969,11 +39969,11 @@
      "why_a": "Курс юаня — валюта Китая из списка ФТС: удешевление закупок при импорте, снижение выручки при экспорте.",
      "why_b": "Снижение курса юаня — валюта Китая из списка ФТС: при импорте выгода, при экспорте риск",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 2
       },
@@ -39981,7 +39981,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 2,
        "b": 1
@@ -40002,9 +40002,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 2,
-       "foreign_trade": 2
+       "commercial_director": 1,
+       "procurement_head": 2,
+       "foreign_trade_head": 2
       }
      },
      "label_b": {
@@ -40017,9 +40017,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 2
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 2
       }
      },
      "proposal": {
@@ -40032,9 +40032,9 @@
       "tone": "mixed",
       "grades": {
        "owner": 1,
-       "commercial": 1,
-       "procurement": 1,
-       "foreign_trade": 2
+       "commercial_director": 1,
+       "procurement_head": 1,
+       "foreign_trade_head": 2
       }
      },
      "proposal_why": "Правило 2 даёт procurement 1–2. Направление торговли неизвестно, а импорт додумывать нельзя, поэтому 1. foreign_trade 2."
@@ -40053,11 +40053,11 @@
      "why_a": "Биржевое техническое сообщение о чужих бумагах.",
      "why_b": "Биржевое техническое сообщение о чужих бумагах",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40065,7 +40065,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40090,11 +40090,11 @@
      "why_a": "Обзорное интервью о рынке облигаций без изменения условий продуктов компании.",
      "why_b": "Интервью о рынке облигаций без решения по ставке и без изменения продуктов компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40102,7 +40102,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40127,11 +40127,11 @@
      "why_a": "Геополитика вокруг Ормузского пролива без названных последствий для торговли с ОАЭ или рынка автозапчастей.",
      "why_b": "Геополитика вокруг Ормузского пролива без названных последствий для товаров, маршрутов или торговли с ОАЭ",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40139,7 +40139,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40164,11 +40164,11 @@
      "why_a": "Меры поддержки учителей — чужая отрасль.",
      "why_b": "Поддержка учителей — правило чужой отрасли",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40176,7 +40176,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40201,11 +40201,11 @@
      "why_a": "Завод Audi в США; США нет в списке ФТС, на российский рынок автозапчастей не влияет.",
      "why_b": "Завод Audi и пошлины в США — страна не в списке ФТС",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40213,7 +40213,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40238,11 +40238,11 @@
      "why_a": "Экспорт в Грузию; Грузии нет в списке ФТС.",
      "why_b": "Экспорт в Грузию — страна не в списке ФТС, товар не указан",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40250,7 +40250,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40280,11 +40280,11 @@
      "why_a": "Прогноз курса рубля к доллару и юаню затрагивает расчёты с Китаем и ОАЭ при неизвестной валюте и направлении торговли.",
      "why_b": "Укрепление рубля к доллару и юаню и прогноз курса затрагивают торговлю с Китаем и ОАЭ: при импорте выгода, при экспорте риск",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 2
       },
@@ -40292,7 +40292,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       }
@@ -40319,11 +40319,11 @@
      "why_a": "Новые правила оплачиваемых стажировок — правила найма для компании с зарплатным проектом: рост расходов и возможность готовить кадры.",
      "why_b": "Обязательная оплата стажировок — правило найма для компании с зарплатным проектом: расходы растут, но стажёры дешевле найма опытных",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40331,7 +40331,7 @@
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40356,11 +40356,11 @@
      "why_a": "Миграционная политика Великобритании; страны нет в ФТС.",
      "why_b": "Миграционная политика Великобритании — страна не в списке ФТС",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40368,7 +40368,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40393,11 +40393,11 @@
      "why_a": "Товарный знак отдельной мебельной компании — чужой рынок.",
      "why_b": "Товарный знак отдельной мебельной компании — чужой рынок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40405,7 +40405,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40431,11 +40431,11 @@
      "why_a": "Политика вокруг разработчиков ИИ в США без экономических последствий для компании.",
      "why_b": "Политика США вокруг ИИ-компаний — чужой рынок без последствий для компании",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40443,7 +40443,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40468,11 +40468,11 @@
      "why_a": "Подготовка саммита Россия–Китай–США без названных последствий для торговли с Китаем.",
      "why_b": "Подготовка саммита с участием Китая без решений и последствий для торговли",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40480,7 +40480,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40505,11 +40505,11 @@
      "why_a": "Переговоры по Украине (Абу-Даби лишь площадка) без названных последствий для торговли или рынка компании.",
      "why_b": "Переговоры по Украине; Абу-Даби упомянут как площадка без последствий для торговли с ОАЭ",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40517,7 +40517,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40542,11 +40542,11 @@
      "why_a": "График встреч на саммите без решений и последствий для торговли с Тунисом.",
      "why_b": "Встречи на саммите Россия–Африка без названных решений по торговле, в том числе с Тунисом",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40554,7 +40554,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40579,11 +40579,11 @@
      "why_a": "Товарный знак отдельной мебельной компании — чужой рынок.",
      "why_b": "Товарный знак отдельной мебельной компании — чужой рынок",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40591,7 +40591,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40617,11 +40617,11 @@
      "why_a": "Протесты во Франции; страны нет в ФТС, последствий для компании нет.",
      "why_b": "Протесты во Франции: политика, страна не в списке ФТС, экономических последствий для компании нет",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40629,7 +40629,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40654,11 +40654,11 @@
      "why_a": "Строительство метро в регионе компании без отраслевой связи.",
      "why_b": "Строительство метро в Москве — событие в регионе компании без отраслевой связи",
      "grades": {
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
@@ -40666,7 +40666,7 @@
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       }
@@ -40683,9 +40683,9 @@
    "about": "опт продуктов",
    "roles": [
     "ceo",
-    "commercial",
+    "commercial_director",
     "logistics_head",
-    "hr"
+    "hr_director"
    ],
    "rubric": "link-r2",
    "items": {
@@ -40713,12 +40713,12 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "pending",
        "a": 0,
        "b": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 0,
        "b": 1
@@ -40744,9 +40744,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 1,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -40759,9 +40759,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal": {
@@ -40774,9 +40774,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal_why": "Заявление по итогам заседания сообщает о принятом решении по ставке. По правилу 1 для компании с кредитами и лизингом это direct (product) и company_wide, поэтому у каждой роли не ниже 1."
@@ -40801,11 +40801,11 @@
        "status": "agreed",
        "value": 2
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -40838,11 +40838,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -40877,11 +40877,11 @@
        "status": "agreed",
        "value": 2
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -40914,11 +40914,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -40953,11 +40953,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -40990,11 +40990,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41027,11 +41027,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41064,11 +41064,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41107,11 +41107,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -41144,11 +41144,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41185,11 +41185,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41223,11 +41223,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41260,11 +41260,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41297,11 +41297,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41334,11 +41334,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41371,11 +41371,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41408,11 +41408,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41449,11 +41449,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41486,11 +41486,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41526,11 +41526,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 2
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41568,11 +41568,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41605,11 +41605,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41642,11 +41642,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41684,11 +41684,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41714,9 +41714,9 @@
       "tone": "opportunity",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -41727,9 +41727,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -41740,9 +41740,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Это планы дорожного строительства в регионе, связь с компанией держится только на регионе: правила «событие в регионе без отраслевой связи» и «регион не подтверждает связь». Действующие тарифы и маршруты не меняются."
@@ -41767,11 +41767,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 2
       },
@@ -41804,11 +41804,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41841,11 +41841,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -41886,11 +41886,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 0,
        "b": 1
@@ -41917,9 +41917,9 @@
       "tone": "mixed",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -41933,9 +41933,9 @@
       "tone": "mixed",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal": {
@@ -41949,9 +41949,9 @@
       "tone": "mixed",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Комментарий аналитиков к решению — не само решение по ставке, поэтому без direct и company_wide. Оценки на ступень ниже, чем за решение (правило 1). Курсовой канал условный (правило 2)."
@@ -41974,11 +41974,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42011,11 +42011,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42053,11 +42053,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42083,9 +42083,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -42096,9 +42096,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -42109,9 +42109,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Правило 9: для не-топливной и не-транспортной компании связь «по смыслу». Бензин не неотъемлемый ресурс оптовика рыбы, тарифы перевозок в новости не названы, а свой автопарк додумывать нельзя."
@@ -42134,11 +42134,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42171,11 +42171,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42212,12 +42212,12 @@
        "a": 0,
        "b": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "pending",
        "a": 0,
        "b": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42240,9 +42240,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -42255,9 +42255,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -42270,9 +42270,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "«Норебо» — крупный игрок рыбного рынка, а рыба названа в ОКВЭД 46.38. По правилу 10 новость о крупном игроке того же рынка — это direct (market), обычно с оценкой 1. Названных последствий правило 10 не требует, в отличие от правила 11."
@@ -42295,11 +42295,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42334,11 +42334,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42372,11 +42372,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42413,11 +42413,11 @@
        "a": 0,
        "b": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 2
       },
@@ -42442,9 +42442,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 2
+       "hr_director": 2
       }
      },
      "label_b": {
@@ -42458,9 +42458,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 1,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 2
+       "hr_director": 2
       }
      },
      "proposal": {
@@ -42474,9 +42474,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 1,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 2
+       "hr_director": 2
       }
      },
      "proposal_why": "Правило 7 о трудовых правилах: hr 2, ceo 1, остальные 0–1. Поэтому ceo 1, а не 0."
@@ -42499,11 +42499,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42540,12 +42540,12 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "pending",
        "a": 1,
        "b": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42570,9 +42570,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -42583,9 +42583,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -42596,9 +42596,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Новость из одного заголовка о цене бытового блюда, изменение цен на товары компании не названо (правила 12 и 13). Удешевление салата может идти от овощей, так что выводить из него цену сельди — значит додумывать."
@@ -42621,11 +42621,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42658,11 +42658,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42695,11 +42695,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42734,11 +42734,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -42774,11 +42774,11 @@
        "a": 1,
        "b": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42803,9 +42803,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -42818,9 +42818,9 @@
       "tone": "mixed",
       "grades": {
        "ceo": 0,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -42833,9 +42833,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 1,
-       "commercial": 1,
+       "commercial_director": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Обоснованная цепочка: граждане экономят, потребление продуктов в натуральном объёме падает, это риск для рынка оптовика продуктов. Возможность через мелкую фасовку опирается на ассортимент, которого нет в данных. Спрос — предмет ceo, поэтому косвенно 1."
@@ -42858,11 +42858,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42897,11 +42897,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 2
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -42937,11 +42937,11 @@
        "a": 1,
        "b": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 2,
        "b": 1
@@ -42966,9 +42966,9 @@
       "tone": "opportunity",
       "grades": {
        "ceo": 1,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 2
+       "hr_director": 2
       }
      },
      "label_b": {
@@ -42981,9 +42981,9 @@
       "tone": "opportunity",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal": {
@@ -42996,9 +42996,9 @@
       "tone": "opportunity",
       "grades": {
        "ceo": 1,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 2
+       "hr_director": 2
       }
      },
      "proposal_why": "Правило 7 о рынке труда при зарплатном проекте прямо задаёт hr 2 и ceo 1. Оценки B (hr 1, ceo 0) ниже рубрики."
@@ -43021,11 +43021,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43059,11 +43059,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43096,11 +43096,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43133,11 +43133,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43171,11 +43171,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43208,11 +43208,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43250,11 +43250,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -43288,11 +43288,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43328,11 +43328,11 @@
        "status": "agreed",
        "value": 1
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 2
       },
@@ -43365,11 +43365,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43402,11 +43402,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43439,11 +43439,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43476,11 +43476,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43518,11 +43518,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43548,9 +43548,9 @@
       "tone": "risk",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -43561,9 +43561,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -43574,9 +43574,9 @@
       "tone": "unknown",
       "grades": {
        "ceo": 0,
-       "commercial": 0,
+       "commercial_director": 0,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Правило 11: последствия названы только для черноморского судоходства, зерна и нефти. Это не товары компании и не её страны ФТС (Перу, Чили, Дания), а маршрут через Чёрное море из данных не следует."
@@ -43599,11 +43599,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43636,11 +43636,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43673,11 +43673,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43710,11 +43710,11 @@
        "status": "agreed",
        "value": 0
       },
-      "commercial": {
+      "commercial_director": {
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -43736,8 +43736,8 @@
    "roles": [
     "cfo",
     "treasurer",
-    "procurement",
-    "foreign_trade"
+    "procurement_head",
+    "foreign_trade_head"
    ],
    "rubric": "link-r2",
    "items": {
@@ -43759,11 +43759,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -43796,11 +43796,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -43833,11 +43833,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -43870,11 +43870,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -43907,11 +43907,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -43947,11 +43947,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -43986,11 +43986,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44016,8 +44016,8 @@
       "grades": {
        "cfo": 2,
        "treasurer": 2,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -44031,8 +44031,8 @@
       "grades": {
        "cfo": 2,
        "treasurer": 2,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -44046,8 +44046,8 @@
       "grades": {
        "cfo": 2,
        "treasurer": 2,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Правило 1: решение по ставке для компании с кредитами и лизингом — direct (product), company_wide. Mixed по разделу 2: сохранение 14% оставляет финансирование дорогим (риск), а базовый сценарий в тексте — средняя ставка 12,5–13,5% в 2027 году (возможность удешевления)."
@@ -44070,11 +44070,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44108,11 +44108,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44148,12 +44148,12 @@
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "pending",
        "a": 0,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44179,8 +44179,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -44194,8 +44194,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -44209,8 +44209,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Правило 13: только заголовок об «оценке возможности», что именно оценено, неизвестно — направление не обосновано (unknown). Экспорт дизеля — рынок товара компании: cfo 1 как второй шаг через цены, foreign_trade 1 как тема экспортного режима, так же как в соседних новостях об экспорте."
@@ -44235,11 +44235,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44272,11 +44272,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44312,11 +44312,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44349,11 +44349,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44388,11 +44388,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44429,11 +44429,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44466,11 +44466,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44503,11 +44503,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44540,11 +44540,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44581,11 +44581,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44618,11 +44618,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44655,11 +44655,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44692,11 +44692,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44732,11 +44732,11 @@
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44762,8 +44762,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -44777,8 +44777,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -44792,8 +44792,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Правило 13: только заголовок об оценке экспортных возможностей, объёмы и последствия для внутреннего рынка не названы — unknown, mixed у A опирается на домысел. Оценки по A: неизвестное не снижает важность, cfo 1 — второй шаг через цены."
@@ -44821,11 +44821,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44858,11 +44858,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44895,11 +44895,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -44934,12 +44934,12 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "pending",
        "a": 0,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -44964,8 +44964,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -44979,8 +44979,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -44994,8 +44994,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Связь и тон совпадают, спор только о foreign_trade. Возобновление экспорта дизеля — внешнеторговая тема товара компании, она касается ВЭД косвенно (1), так же как другие новости о режиме экспорта."
@@ -45018,11 +45018,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45060,11 +45060,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45102,11 +45102,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45139,11 +45139,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45176,11 +45176,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45215,11 +45215,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -45245,8 +45245,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -45260,8 +45260,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -45275,8 +45275,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Единичная экспортная отгрузка без названных последствий для внутреннего рынка: цепочки «факт → признак → последствие» нет, поэтому tone unknown (раздел 2, правило 13). Mixed у A не опирается на текст."
@@ -45299,11 +45299,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45337,11 +45337,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45374,11 +45374,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45411,11 +45411,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45449,11 +45449,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45490,11 +45490,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45533,12 +45533,12 @@
        "a": 2,
        "b": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "pending",
        "a": 2,
        "b": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -45565,8 +45565,8 @@
       "grades": {
        "cfo": 2,
        "treasurer": 2,
-       "procurement": 1,
-       "foreign_trade": 2
+       "procurement_head": 1,
+       "foreign_trade_head": 2
       }
      },
      "label_b": {
@@ -45580,8 +45580,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -45595,8 +45595,8 @@
       "grades": {
        "cfo": 2,
        "treasurer": 2,
-       "procurement": 1,
-       "foreign_trade": 2
+       "procurement_head": 1,
+       "foreign_trade_head": 2
       }
      },
      "proposal_why": "Правило 2 прямо задаёт оценки для курса рубля при странах ФТС: 2 — treasurer, foreign_trade, cfo; 1–2 — procurement. Неизвестная валюта уже отражена в conditional и важность не снижает."
@@ -45622,11 +45622,11 @@
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -45652,8 +45652,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -45667,8 +45667,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -45682,8 +45682,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Снижение потребности в импортном бензине означает, что внутреннего предложения товара компании хватает: обоснована только возможность для доступности закупок. Риск у B цепочкой не назван и потребовал бы додумать, что компания импортирует бензин. cfo 1 — второй шаг через цены."
@@ -45708,11 +45708,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -45749,11 +45749,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45779,8 +45779,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -45794,8 +45794,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -45809,8 +45809,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Правило 1: сигнал ЦБ без решения — conditional (product), оценки на ступень ниже. Mixed: прогноз средней ставки ниже нынешних 14% — возможность, а «умеренно жёсткие» условия и ставка выше 12,5% весь 2027 год — риск дорогого финансирования; та же метка дана этой новости у U_3263."
@@ -45835,11 +45835,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -45877,11 +45877,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45914,11 +45914,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45956,11 +45956,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -45993,11 +45993,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -46030,11 +46030,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -46069,11 +46069,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -46099,8 +46099,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -46114,8 +46114,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -46129,8 +46129,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Отгрузка одного танкера с датой прибытия, последствия для внутреннего рынка не названы — цепочки до последствия для компании нет, tone unknown (раздел 2)."
@@ -46159,11 +46159,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -46189,8 +46189,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -46205,8 +46205,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -46221,8 +46221,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "В basis идут все подходящие основания: заголовок касается и курса рубля при странах ФТС, и решения по ставке для компании с кредитами (решение не раскрыто, поэтому conditional). «В пользу рубля» задаёт направление курса, а при неизвестном направлении торговли это риск и возможность при разных условиях — mixed (пример 4)."
@@ -46250,11 +46250,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -46280,8 +46280,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -46295,8 +46295,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -46310,8 +46310,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Раздел 2: mixed включает условные последствия с разными условиями. Если компания продаёт топливо в Латвию или Польшу, кризис — возможность, если закупает там — риск; направление события (кризис усиливается) в заголовке названо."
@@ -46337,11 +46337,11 @@
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -46367,8 +46367,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -46382,8 +46382,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -46397,8 +46397,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Продолжение экспорта дизеля относится к рынку товара компании, но последствия для внутреннего предложения и цен в заголовке не названы (правило 13) — unknown. cfo 1 и foreign_trade 1 — косвенно, через цены и экспортный режим."
@@ -46423,11 +46423,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -46453,8 +46453,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -46468,8 +46468,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -46483,8 +46483,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Единичная экспортная поставка, в заголовке нет последствий для внутреннего рынка — направление не обосновано, tone unknown (раздел 2, правило 13)."
@@ -46509,11 +46509,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 2
       },
@@ -46548,11 +46548,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 2
       },
@@ -46585,11 +46585,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -46624,12 +46624,12 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "pending",
        "a": 1,
        "b": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 2
       },
@@ -46654,8 +46654,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 2,
-       "foreign_trade": 1
+       "procurement_head": 2,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -46669,8 +46669,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 2,
-       "foreign_trade": 0
+       "procurement_head": 2,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -46684,8 +46684,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 2,
-       "foreign_trade": 1
+       "procurement_head": 2,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "В тексте прямо упомянуты импорт топлива и его влияние на цены. Для компании со странами ФТС это фон работы ВЭД (1 — косвенно), так же как в новости о потребности в импортном бензине."
@@ -46710,11 +46710,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -46740,8 +46740,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -46755,8 +46755,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -46770,8 +46770,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Регион регистрации не говорит, где компания продаёт, а снятие ограничений в Мордовии — событие другого региона. Вывод о «нормализации всего рынка» — домысел (правило 13), поэтому направление не обосновано."
@@ -46797,11 +46797,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 0,
        "b": 1
@@ -46826,8 +46826,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -46841,8 +46841,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -46856,8 +46856,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Правило 10 и определение market: новость о крупном игроке рынка моторного топлива («Лукойл») — direct (market), обычно 1; последствия не названы, поэтому tone unknown. None по правилу 10 ставится только для некрупной чужой компании."
@@ -46886,11 +46886,11 @@
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -46917,8 +46917,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -46930,8 +46930,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 0,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -46945,8 +46945,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 0
+       "procurement_head": 0,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Правило 1: сигналы до решения по ставке (данные по инфляции, ожидания) для компании с кредитами и лизингом — conditional (product), оценки на ступень ниже; ожидание сохранения жёсткости — риск дорогого финансирования. Это не биржевое техническое сообщение: суть новости — ожидания по ставке."
@@ -46969,11 +46969,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47006,11 +47006,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47045,11 +47045,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -47084,11 +47084,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 2
       },
@@ -47124,11 +47124,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47161,11 +47161,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47198,11 +47198,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47235,11 +47235,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47274,11 +47274,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 2
       },
@@ -47317,11 +47317,11 @@
        "a": 1,
        "b": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47346,8 +47346,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -47361,8 +47361,8 @@
       "grades": {
        "cfo": 0,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -47376,8 +47376,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 1,
-       "procurement": 0,
-       "foreign_trade": 1
+       "procurement_head": 0,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Значений курсов нет, поэтому tone unknown и оценки ниже правила 2. Но правило 2 ставит cfo, treasurer и foreign_trade в одну группу, и разницу между ними создавать не нужно — cfo 1."
@@ -47405,11 +47405,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47447,11 +47447,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -47476,8 +47476,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "label_b": {
@@ -47491,8 +47491,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal": {
@@ -47506,8 +47506,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 0
+       "procurement_head": 1,
+       "foreign_trade_head": 0
       }
      },
      "proposal_why": "Правило 11: в тексте названо последствие — рост цен на энергоносители, и связь определяется по нему; для оптовика топлива это его рынок — direct (market). Market нет среди условных оснований, и то, что решение об ударах не принято, не делает связь conditional."
@@ -47530,11 +47530,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47568,11 +47568,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47605,11 +47605,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47642,11 +47642,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47679,11 +47679,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47721,11 +47721,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47763,11 +47763,11 @@
        "status": "agreed",
        "value": 2
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 2
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -47805,11 +47805,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -47844,11 +47844,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 1,
        "b": 2
@@ -47874,8 +47874,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -47889,8 +47889,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 2,
-       "foreign_trade": 1
+       "procurement_head": 2,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -47904,8 +47904,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Объёмы экспорта и падение мировых цен на нефть влияют на закупки только вторым шагом: как это отразится на внутренних ценах топлива, не названо. Поэтому procurement 1, как в других новостях об экспорте дизеля; прямого изменения условий закупки нет."
@@ -47928,11 +47928,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -47965,11 +47965,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -48007,11 +48007,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -48046,11 +48046,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "pending",
        "a": 1,
        "b": 2
@@ -48076,8 +48076,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "label_b": {
@@ -48091,8 +48091,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 2,
-       "foreign_trade": 1
+       "procurement_head": 2,
+       "foreign_trade_head": 1
       }
      },
      "proposal": {
@@ -48106,8 +48106,8 @@
       "grades": {
        "cfo": 1,
        "treasurer": 0,
-       "procurement": 1,
-       "foreign_trade": 1
+       "procurement_head": 1,
+       "foreign_trade_head": 1
       }
      },
      "proposal_why": "Снижение мировых цен на нефть и экспорт дизеля партнёрам влияют на закупочные цены компании только через второй шаг (нефть → внутренние цены топлива), поэтому procurement 1, а не 2 (раздел 3)."
@@ -48130,11 +48130,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -48167,11 +48167,11 @@
        "status": "agreed",
        "value": 0
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 0
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 0
       },
@@ -48207,11 +48207,11 @@
        "status": "agreed",
        "value": 1
       },
-      "foreign_trade": {
+      "foreign_trade_head": {
        "status": "agreed",
        "value": 1
       },
-      "procurement": {
+      "procurement_head": {
        "status": "agreed",
        "value": 1
       },
@@ -48234,7 +48234,7 @@
     "owner",
     "cfo",
     "logistics_head",
-    "hr"
+    "hr_director"
    ],
    "rubric": "link-r2",
    "items": {
@@ -48256,7 +48256,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48293,7 +48293,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48330,7 +48330,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48368,7 +48368,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48409,7 +48409,7 @@
        "status": "agreed",
        "value": 2
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -48440,7 +48440,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "label_b": {
@@ -48455,7 +48455,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -48470,7 +48470,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal_why": "Правило 2 для курса рубля к валюте страны ФТС: cfo 2, всем остальным ролям 1, включая hr."
@@ -48495,7 +48495,7 @@
        "status": "agreed",
        "value": 2
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -48534,7 +48534,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48572,7 +48572,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48616,7 +48616,7 @@
        "a": 2,
        "b": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -48649,7 +48649,7 @@
        "owner": 2,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "label_b": {
@@ -48664,7 +48664,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -48679,7 +48679,7 @@
        "owner": 2,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal_why": "Заголовок о принятом решении сохранить ставку (с объяснением и повышенным прогнозом), а не сигнал без решения. По правилу 1 для компании с лизингом это direct (product), company_wide: owner и cfo — 2, остальные — 1."
@@ -48704,7 +48704,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48735,7 +48735,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -48750,7 +48750,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -48765,7 +48765,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Экспорт дизеля связан с ресурсом автоперевозчика, но сокращение внутреннего предложения в тексте не названо: риск у A держится на допущении, а в соседней новости ЦБ прямо говорит, что объёмов хватает внутреннему рынку. Tone unknown (раздел 2)."
@@ -48790,7 +48790,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -48827,7 +48827,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48865,7 +48865,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48907,7 +48907,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -48949,7 +48949,7 @@
        "status": "agreed",
        "value": 2
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -48980,7 +48980,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "label_b": {
@@ -48995,7 +48995,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -49010,7 +49010,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal_why": "По правилу 2 hr как одна из «остальных» ролей получает 1. В тексте назван и курс евро, поэтому условие о валюте расчётов шире: доллары или евро."
@@ -49035,7 +49035,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49072,7 +49072,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49109,7 +49109,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49146,7 +49146,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49187,7 +49187,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49224,7 +49224,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49261,7 +49261,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49302,7 +49302,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49333,7 +49333,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -49348,7 +49348,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -49363,7 +49363,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "В заголовке названы оба последствия: пространство для снижения ставки сохраняется (возможность удешевить лизинг), но оно уменьшилось (риск, что финансирование дольше останется дорогим). По разделу 2 это mixed."
@@ -49386,7 +49386,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49427,7 +49427,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49466,7 +49466,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49503,7 +49503,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49540,7 +49540,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49581,7 +49581,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49618,7 +49618,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49655,7 +49655,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49696,7 +49696,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49727,7 +49727,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -49742,7 +49742,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -49757,7 +49757,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 0,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Правило 1: сигнал без решения — conditional (product). Mixed: прогноз средней ставки ниже нынешних 14% — возможность, а «умеренно жёсткие» условия и ставка выше 12,5% весь 2027 год — риск дорогого лизинга; та же метка дана этой новости у U_26030."
@@ -49780,7 +49780,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49820,7 +49820,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 2
       },
@@ -49857,7 +49857,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49894,7 +49894,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49931,7 +49931,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -49968,7 +49968,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50007,7 +50007,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50046,7 +50046,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50083,7 +50083,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50122,7 +50122,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50153,7 +50153,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -50168,7 +50168,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -50183,7 +50183,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Нефть отстоит от цены топлива на один шаг, поэтому обе метки сняли cfo и logistics_head на ступень ниже правила 9 (1 вместо 2). Последовательно и owner на ступень ниже «1 — остальные», то есть 0."
@@ -50208,7 +50208,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50245,7 +50245,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50282,7 +50282,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50323,7 +50323,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -50360,7 +50360,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50397,7 +50397,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50434,7 +50434,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50471,7 +50471,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50508,7 +50508,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50547,7 +50547,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50578,7 +50578,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -50593,7 +50593,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -50608,7 +50608,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Цена Brent — шаг до цены топлива: cfo и logistics_head по согласию на ступень ниже правила 9, значит и owner на ступень ниже «1 — остальные», то есть 0; иначе owner сравнялся бы с cfo без оснований."
@@ -50631,7 +50631,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50668,7 +50668,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50708,7 +50708,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -50745,7 +50745,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50782,7 +50782,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50819,7 +50819,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50858,7 +50858,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 1
       },
@@ -50895,7 +50895,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50933,7 +50933,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -50970,7 +50970,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51007,7 +51007,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51044,7 +51044,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51082,7 +51082,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51119,7 +51119,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51156,7 +51156,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51193,7 +51193,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51230,7 +51230,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51271,7 +51271,7 @@
        "status": "agreed",
        "value": 2
       },
-      "hr": {
+      "hr_director": {
        "status": "pending",
        "a": 1,
        "b": 0
@@ -51302,7 +51302,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "label_b": {
@@ -51317,7 +51317,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -51332,7 +51332,7 @@
        "owner": 1,
        "cfo": 2,
        "logistics_head": 1,
-       "hr": 1
+       "hr_director": 1
       }
      },
      "proposal_why": "Правило 2 для курса рубля к валюте страны ФТС: cfo 2, остальным ролям 1, включая hr."
@@ -51355,7 +51355,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51393,7 +51393,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51434,7 +51434,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 2
       },
@@ -51472,7 +51472,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51512,7 +51512,7 @@
        "a": 0,
        "b": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51544,7 +51544,7 @@
        "owner": 0,
        "cfo": 0,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -51559,7 +51559,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 2,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -51574,7 +51574,7 @@
        "owner": 1,
        "cfo": 1,
        "logistics_head": 2,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Правило 8: маршруты для автоперевозчика — direct (market) с высокими оценками, а ограничения маршрутов — прямой предмет logistics_head (2). Ездит ли компания по мосту, неизвестно, но неизвестное не снижает важность; owner и cfo — 1, потому что перекрытие временное."
@@ -51597,7 +51597,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51634,7 +51634,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51671,7 +51671,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51708,7 +51708,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51745,7 +51745,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51782,7 +51782,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51819,7 +51819,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51856,7 +51856,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51894,7 +51894,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51931,7 +51931,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -51968,7 +51968,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -52005,7 +52005,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -52044,7 +52044,7 @@
        "status": "agreed",
        "value": 1
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -52075,7 +52075,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "label_b": {
@@ -52090,7 +52090,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal": {
@@ -52105,7 +52105,7 @@
        "owner": 0,
        "cfo": 1,
        "logistics_head": 1,
-       "hr": 0
+       "hr_director": 0
       }
      },
      "proposal_why": "Объёмы экспорта дизеля касаются ресурса автоперевозчика, но последствия для внутреннего предложения и цен в тексте не названы. Риск у A держится на допущении, поэтому tone unknown (раздел 2)."
@@ -52128,7 +52128,7 @@
        "status": "agreed",
        "value": 0
       },
-      "hr": {
+      "hr_director": {
        "status": "agreed",
        "value": 0
       },
@@ -54779,7 +54779,7 @@
     "expect": [
      {
       "company_id": "U_102920",
-      "role": "hr",
+      "role": "hr_director",
       "in": true,
       "link_any": [
        "direct"
@@ -54787,7 +54787,7 @@
      },
      {
       "company_id": "U_3263",
-      "role": "hr",
+      "role": "hr_director",
       "in": true,
       "link_any": [
        "direct"
@@ -54847,7 +54847,7 @@
     "expect": [
      {
       "company_id": "U_2222",
-      "role": "foreign_trade",
+      "role": "foreign_trade_head",
       "in": true,
       "link_any": [
        "direct"
@@ -54855,7 +54855,7 @@
      },
      {
       "company_id": "U_2222",
-      "role": "procurement",
+      "role": "procurement_head",
       "in": true,
       "link_any": [
        "direct"
@@ -54880,7 +54880,7 @@
     "expect": [
      {
       "company_id": "U_26030",
-      "role": "procurement",
+      "role": "procurement_head",
       "in": true,
       "link_any": [
        "direct"
@@ -54914,7 +54914,7 @@
     "expect": [
      {
       "company_id": "U_2222",
-      "role": "commercial",
+      "role": "commercial_director",
       "in": true,
       "link_any": [
        "direct"
@@ -54957,7 +54957,7 @@
      },
      {
       "company_id": "U_26030",
-      "role": "foreign_trade",
+      "role": "foreign_trade_head",
       "in": true,
       "link_any": [
        "conditional"
@@ -55005,7 +55005,7 @@
      },
      {
       "company_id": "U_9250",
-      "role": "procurement",
+      "role": "procurement_head",
       "in": true,
       "link_any": [
        "direct"
@@ -55041,7 +55041,7 @@
      },
      {
       "company_id": "U_2222",
-      "role": "foreign_trade",
+      "role": "foreign_trade_head",
       "in": null,
       "link_any": [
        "conditional",
@@ -55977,7 +55977,7 @@
    "must_not": [],
    "id": "T05",
    "company_id": "U_102920",
-   "role": "hr",
+   "role": "hr_director",
    "news_id": 24292,
    "rubric": [
     "Риски и возможности новых правил стажировок названы условно («если компания привлекает или планирует стажёров…») — условные засчитываются как непустой блок",
@@ -56023,7 +56023,7 @@
    "must_not": [],
    "id": "T06",
    "company_id": "U_26030",
-   "role": "procurement",
+   "role": "procurement_head",
    "news_id": 37984,
    "rubric": [
     "Риск снижения внутреннего предложения и роста закупочных цен назван как условный (если экспорт пойдёт за счёт внутреннего рынка); возможность — только с условием (например, рост стоимости запасов или экспортный спрос, если компания продаёт за рубеж): в новости Новак говорит о готовности обеспечить партнёров, а не о нехватке",
@@ -56278,7 +56278,7 @@
    "must_not": [],
    "id": "G1-4",
    "company_id": "U_9250",
-   "role": "procurement",
+   "role": "procurement_head",
    "news_id": 50,
    "rubric": [
     "Решение ЦБ сохранить ставку 14% связано хотя бы с одним продуктом банка компании (кредиты, лизинг, гарантии) или, для главного бухгалтера, с учётом процентных расходов и обязательств; без выдуманных сумм долга; будущее снижение ставки в 2027 году — условие, а не установленный факт",
@@ -56364,7 +56364,7 @@
    "must_not": [],
    "id": "G2-2",
    "company_id": "U_2222",
-   "role": "commercial",
+   "role": "commercial_director",
    "news_id": 21276,
    "rubric": [
     "Курс рубля (доллар, юань, дирхам и др.) связан с компанией условно: валюта расчётов со странами ФТС (ОАЭ, Китай, Тунис) не указана — вывод сформулирован с условием",
@@ -56409,7 +56409,7 @@
    "must_not": [],
    "id": "G2-3",
    "company_id": "U_2222",
-   "role": "procurement",
+   "role": "procurement_head",
    "news_id": 21276,
    "rubric": [
     "Курс рубля (доллар, юань, дирхам и др.) связан с компанией условно: валюта расчётов со странами ФТС (ОАЭ, Китай, Тунис) не указана — вывод сформулирован с условием",
@@ -56454,7 +56454,7 @@
    "must_not": [],
    "id": "G2-4",
    "company_id": "U_2222",
-   "role": "foreign_trade",
+   "role": "foreign_trade_head",
    "news_id": 21276,
    "rubric": [
     "Курс рубля (доллар, юань, дирхам и др.) связан с компанией условно: валюта расчётов со странами ФТС (ОАЭ, Китай, Тунис) не указана — вывод сформулирован с условием",
@@ -56634,7 +56634,7 @@
    "must_not": [],
    "id": "G3-4",
    "company_id": "U_3263",
-   "role": "hr",
+   "role": "hr_director",
    "news_id": 24292,
    "rubric": [
     "Последствия новых правил стажировок связаны с персоналом компании условно (зарплатный проект), без численности и без выдуманных стажёров; детали правил, которых нет в тексте, не приводятся как факт",
@@ -68569,7 +68569,7 @@
     }
    },
    "T05": {
-    "role": "hr",
+    "role": "hr_director",
     "in_feed": false,
     "relevance_source": "scoring.score при сборке v3",
     "news": {
@@ -68881,7 +68881,7 @@
     }
    },
    "T06": {
-    "role": "procurement",
+    "role": "procurement_head",
     "in_feed": true,
     "relevance_source": "scoring.score при сборке v3",
     "news": {
@@ -70635,7 +70635,7 @@
     }
    },
    "G1-4": {
-    "role": "procurement",
+    "role": "procurement_head",
     "in_feed": false,
     "relevance_source": "scoring.score при сборке v3",
     "news": {
@@ -71285,7 +71285,7 @@
     }
    },
    "G2-2": {
-    "role": "commercial",
+    "role": "commercial_director",
     "in_feed": true,
     "relevance_source": "scoring.score при сборке v3",
     "news": {
@@ -71631,7 +71631,7 @@
     }
    },
    "G2-3": {
-    "role": "procurement",
+    "role": "procurement_head",
     "in_feed": true,
     "relevance_source": "scoring.score при сборке v3",
     "news": {
@@ -71977,7 +71977,7 @@
     }
    },
    "G2-4": {
-    "role": "foreign_trade",
+    "role": "foreign_trade_head",
     "in_feed": true,
     "relevance_source": "scoring.score при сборке v3",
     "news": {
@@ -73262,7 +73262,7 @@
     }
    },
    "G3-4": {
-    "role": "hr",
+    "role": "hr_director",
     "in_feed": false,
     "relevance_source": "scoring.score при сборке v3",
     "news": {

@@ -24,19 +24,21 @@ import numpy as np
 
 from app.ranker import parse_time
 from app.scoring import ScoreInput, SemanticRange, score
+from app.taxonomy import ROLE_ALIASES
 from scripts.bench_build import split_of
 from scripts.bench_labels import audit, kappa_report, load_jsonl, merge_link
 from scripts.bench_profiles import convert
 
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 AUDIT_SHARE = 0.15
-SPEC_ROLES = ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial", "procurement", "logistics_head",
-              "foreign_trade", "hr", "c_level", "other"]
-NEW_ROLES = ["commercial", "procurement", "logistics_head", "foreign_trade", "hr"]
+SPEC_ROLES = ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head",
+              "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"]
+NEW_ROLES = ["commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director"]
 ROLE_TITLES = {"owner": "Собственник", "ceo": "Генеральный директор", "cfo": "Финансовый директор",
                "chief_accountant": "Главный бухгалтер", "treasurer": "Руководитель казначейства",
-               "commercial": "Коммерческий директор", "procurement": "Руководитель закупок",
-               "logistics_head": "Руководитель логистики", "foreign_trade": "Руководитель ВЭД", "hr": "HR-директор",
+               "commercial_director": "Коммерческий директор", "procurement_head": "Руководитель закупок",
+               "logistics_head": "Руководитель логистики", "foreign_trade_head": "Руководитель ВЭД",
+               "hr_director": "HR-директор",
                "c_level": "Руководитель направления", "other": "Сотрудник"}
 COMPANY_ABOUT = {"U_9250": "инфраструктурное строительство", "U_2222": "опт автозапчастей",
                  "U_102920": "опт продуктов", "U_26030": "опт топлива", "U_3263": "грузоперевозки",
@@ -44,7 +46,7 @@ COMPANY_ABOUT = {"U_9250": "инфраструктурное строитель�
 # Строки раздела 11 спецификации, которые закрывает ML-часть бенчмарка (ML-10).
 COVERAGE = {
     "Одна компания, разные роли": ["rank D*", "insight G*"],
-    "Одна роль, разные компании": ["rank D* (роли procurement, foreign_trade, cfo, hr, logistics_head)"],
+    "Одна роль, разные компании": ["rank D* (роли procurement_head, foreign_trade_head, cfo, hr_director, logistics_head)"],
     "Узкое отраслевое изменение": ["contracts K01, K02"],
     "Неизвестные условия": ["contracts K10", "insight no_invented", "rank links (conditional)"],
     "Возможная существенная связь": ["contracts K10", "links conditional + unknown"],
@@ -65,6 +67,16 @@ COVERAGE = {
 }
 
 
+def canon_roles(x):
+    """Короткие коды ролей разметки (commercial, procurement, foreign_trade, hr) → коды main (миграция 00021):
+    значения и ключи, совпадающие с кодом целиком."""
+    if isinstance(x, dict):
+        return {ROLE_ALIASES.get(k, k): canon_roles(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [canon_roles(v) for v in x]
+    return ROLE_ALIASES.get(x, x) if isinstance(x, str) else x
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
@@ -72,7 +84,8 @@ def main() -> None:
     w = Path(args.work)
     b2 = w.parent / "b2"
     lab = w / "lab"
-    rd = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))  # noqa: E731
+    rd = lambda p: canon_roles(json.loads(Path(p).read_text(encoding="utf-8")))  # noqa: E731
+    lj = lambda p: canon_roles(load_jsonl(p))  # noqa: E731
 
     v2 = rd(BENCH / "benchmark-v2.json")
     x_news = {n["id"]: n for n in rd(b2 / "x_news.json")}
@@ -84,7 +97,7 @@ def main() -> None:
     vecs = np.load(b2 / "vecs.npy")
     nv = {n["id"]: vecs[i] for i, n in enumerate(inp["news"])}
     pv = {p["company_id"]: vecs[len(inp["news"]) + i] for i, p in enumerate(inp["profiles"])}
-    adj = {r["item"]: r for f in sorted(lab.glob("adjudication_link*.jsonl")) for r in load_jsonl(f)}
+    adj = {r["item"]: r for f in sorted(lab.glob("adjudication_link*.jsonl")) for r in lj(f)}
 
     # --- профили: формат main (basis, generic), те же признаки выгрузки
     old = {p["company_id"]: p for p in v2["profiles"]}
@@ -117,14 +130,14 @@ def main() -> None:
 
     # --- разметка связи: калибровка, два прохода, сведение, арбитр, аудит
     agreement = rd(BENCH / "labeling" / "agreement.json")
-    ca, cb = load_jsonl(lab / "out_link_cal_A.jsonl"), load_jsonl(lab / "out_link_cal_B.jsonl")
+    ca, cb = lj(lab / "out_link_cal_A.jsonl"), lj(lab / "out_link_cal_B.jsonl")
     agreement["calibration"] = [c for c in agreement["calibration"] if c.get("section") != "link"]
     agreement["calibration"].append({"round": 1, "section": "link", "rubric": "link-r1", **kappa_report("link", ca, cb)})
     labels_a, labels_b, all_a, all_b = [], [], [], []
     links, rank_new = {}, []
     for k, (cid, roles) in enumerate(demo.items(), 1):
-        a = {r["item"]: r for r in load_jsonl(lab / f"out_link_{cid}_A.jsonl")}
-        b = {r["item"]: r for r in load_jsonl(lab / f"out_link_{cid}_B.jsonl")}
+        a = {r["item"]: r for r in lj(lab / f"out_link_{cid}_A.jsonl")}
+        b = {r["item"]: r for r in lj(lab / f"out_link_{cid}_B.jsonl")}
         all_a += list(a.values())
         all_b += list(b.values())
         labels_a += [{"section": "link", **r} for r in a.values()]
@@ -222,7 +235,7 @@ def main() -> None:
     contracts = rd(BENCH / "labeling" / "contracts.json")
     # Замечания второго прохода (rubric_case_review.md) — к кейсам: люди видят их на странице сверки.
     if (lab / "out_case_review_v3.jsonl").exists():
-        review = {r["item"]: r for r in load_jsonl(lab / "out_case_review_v3.jsonl")}
+        review = {r["item"]: r for r in lj(lab / "out_case_review_v3.jsonl")}
         for c in insight + chat + research:
             if c.get("origin") == "v3" or c in research:
                 c["review"] = review.get(c["id"])
@@ -249,7 +262,7 @@ def main() -> None:
     (BENCH / "benchmark-v3.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     ld = BENCH / "labeling"
     for name, rows in (("labels_a.jsonl", labels_a), ("labels_b.jsonl", labels_b)):
-        prev = [r for r in load_jsonl(ld / name) if r.get("section") != "link"]
+        prev = [r for r in lj(ld / name) if r.get("section") != "link"]
         (ld / name).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in prev + rows), encoding="utf-8")
     agreement["built_v3"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     (ld / "agreement.json").write_text(json.dumps(agreement, ensure_ascii=False, indent=1), encoding="utf-8")

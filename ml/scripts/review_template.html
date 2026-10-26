@@ -124,7 +124,10 @@ const MINUTES = { pending: 1.5, audit: 0.4, case: 3, judge: 2.5 };
 const GRADE = { 0: "0 — не касается", 1: "1 — косвенно", 2: "2 — прямо" };
 const RGRADE = { 0: "0 — не отвечает", 1: "1 — контекст", 2: "2 — прямо отвечает" };
 const ROLE = { owner: "собственник", ceo: "гендиректор", cfo: "финдиректор", chief_accountant: "главный бухгалтер", treasurer: "казначей", c_level: "топ-менеджер",
-  commercial: "коммерческий директор", procurement: "закупки", logistics_head: "логистика", foreign_trade: "ВЭД", hr: "HR-директор" };
+  commercial_director: "коммерческий директор", procurement_head: "закупки", logistics_head: "логистика",
+  foreign_trade_head: "ВЭД", hr_director: "HR-директор", other: "сотрудник",
+  // короткие коды — в отчётах прогонов до миграции ролей main (00021)
+  commercial: "коммерческий директор", procurement: "закупки", foreign_trade: "ВЭД", hr: "HR-директор" };
 const LINK = { direct: "прямая связь", conditional: "условная связь", none: "нет связи" };
 const TONE = { risk: "риски", opportunity: "возможности", mixed: "риски и возможности", unknown: "не определено" };
 
