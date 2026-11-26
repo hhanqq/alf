@@ -82,10 +82,13 @@ type RankResult struct {
 // Match — новость в ленте компании для роли. Breakdown показывается пользователю в блоке «почему вам»
 // и отдаётся агенту инструментом relevance.
 type Match struct {
-	CompanyID string        `json:"company_id"`
-	UserRole  string        `json:"user_role"`
-	Score     float64       `json:"score"` // 0..1
-	Breakdown ToolRelevance `json:"breakdown"`
+	CompanyID       string        `json:"company_id"`
+	UserRole        string        `json:"user_role"`
+	Score           float64       `json:"score"` // 0..1
+	Breakdown       ToolRelevance `json:"breakdown"`
+	Priority        *float64      `json:"priority,omitempty"`
+	PriorityVersion string        `json:"priority_version,omitempty"`
+	PriorityReasons []string      `json:"priority_reasons,omitempty"`
 }
 
 // Enrichment — разметка новости. Factors — значения из taxonomy.Factors.

@@ -68,9 +68,12 @@ type ToolRelevance struct {
 	// Связь события с компанией до учёта роли: direct — признак компании объясняет канал влияния,
 	// conditional — связь есть, но существенное условие неизвестно (Unknowns), none — совпала только общая тема.
 	// Пусто — разметка ML до появления поля.
-	Link      string   `json:"link,omitzero"`
-	LinkBasis []string `json:"link_basis,omitzero"` // на каких признаках компании держится связь
-	Unknowns  []string `json:"unknowns,omitzero"`   // условия, от которых зависит вывод
+	Link            string   `json:"link,omitzero"`
+	LinkBasis       []string `json:"link_basis,omitzero"` // на каких признаках компании держится связь
+	Unknowns        []string `json:"unknowns,omitzero"`   // условия, от которых зависит вывод
+	Priority        *float64 `json:"priority,omitempty"`
+	PriorityVersion string   `json:"priority_version,omitempty"`
+	PriorityReasons []string `json:"priority_reasons,omitempty"`
 }
 
 // Состояния связи события с компанией (ToolRelevance.Link).

@@ -22,9 +22,10 @@ from datetime import datetime
 
 from app import scoring as S
 from app import taxonomy as T
+from app.priority import feed_priority, priority_reasons
 from app.ranker import parse_time
 from app.scoring import ScoreInput, SemanticRange
-from scripts.bench import BENCH, agreed_value, mean, ndcg, role_priority
+from scripts.bench import BENCH, agreed_value, mean, ndcg
 
 SEM = SemanticRange(0.45, 0.60)
 COMPONENT_KEYS = ("ROLE_FACTOR_WEIGHT", "POSITION", "FTS_WEIGHT", "GENERIC_WEIGHT", "ACTIVITY_INPUT_WEIGHT",
@@ -141,12 +142,12 @@ class Lab:
                     scores[nid], links[nid] = t, b["link"]
             order = v.get("ORDER", "score")
             if order == "product":
-                key = lambda n: (role_priority(role, self.ranked[n]["enrichment"]), -scores[n])  # noqa: E731
+                key = lambda n: (not priority_reasons(role, self.ranked[n]["enrichment"]), -scores[n])  # noqa: E731
             elif order == "link":
                 key = lambda n: (links[n] != "direct", -scores[n])  # noqa: E731
             elif order == "product_bonus":
                 bonus = v.get("ROLE_BONUS", 0.1)
-                key = lambda n: -(scores[n] + bonus * (role_priority(role, self.ranked[n]["enrichment"]) == 0))  # noqa: E731
+                key = lambda n: -feed_priority(scores[n], priority_reasons(role, self.ranked[n]["enrichment"]), bonus)  # noqa: E731
             else:
                 key = lambda n: -scores[n]  # noqa: E731
             out[(cid, role)] = (sorted(scores, key=key), scores)

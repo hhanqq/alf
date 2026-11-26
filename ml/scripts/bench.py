@@ -582,7 +582,8 @@ class Bench:
                     raise RuntimeError(f"разметка пула недоступна: {e}") from e
                 by_news = {r["news_id"]: r for r in resp["results"]}
             failed = sum(r["status"] == "failed" for r in by_news.values())
-            self.ranked = {"by_news": by_news, "seconds": round(time.monotonic() - t, 1), "failed": failed,
+            self.ranked = {"by_news": by_news, "published_at": {n["id"]: parse_time(n["published_at"]) for n in news},
+                           "seconds": round(time.monotonic() - t, 1), "failed": failed,
                            "frozen": bool(self.frozen)}
             self._stories = ranker.dedup.stories  # векторы пула — поиску публикации (как в ML: из индекса сюжетов)
             if not self.frozen:
@@ -641,16 +642,16 @@ class Bench:
             agreed = {int(k): v for k, v in case["grades"].items()}
             pending = {int(k): v["proposal"] for k, v in (case.get("pending") or {}).items()}
             scores = {}
+            priorities = {}
             for nid, r in ranked["by_news"].items():
-                s = [m["score"] for m in r["matches"] if m["company_id"] == case["company_id"]
-                     and m["user_role"] == case["role"]]
-                if s:
-                    scores[nid] = max(s)
+                match = max((m for m in r["matches"] if m["company_id"] == case["company_id"]
+                             and m["user_role"] == case["role"]), key=lambda m: m["score"], default=None)
+                if match is not None:
+                    scores[nid] = match["score"]
+                    priorities[nid] = match["priority"]
             feed = sorted(scores, key=lambda n: -scores[n])
-            # Порядок, который видит пользователь: SQL ленты backend прибавляет ROLE_BONUS к скору событий
-            # с «ролевым» первым фактором или типом (internal/api/feed.go).
-            product = sorted(scores, key=lambda n: -(scores[n] + ROLE_BONUS * (role_priority(
-                case["role"], ranked["by_news"][n].get("enrichment") or {}) == 0)))
+            roots = {nid: ranked["by_news"][nid].get("duplicate_of") or nid for nid in scores}
+            product = product_feed(scores, priorities, roots, ranked["published_at"])
             row = {"id": case["id"], "company_id": case["company_id"], "role": case["role"],
                    "feed_size": len(feed), "meta": meta(case)}
             for mode, grades in (("agreed", agreed), ("with_pending", {**agreed, **pending})):
@@ -1521,24 +1522,15 @@ class Bench:
             await h.aclose()
 
 
-# Ролевой приоритет ленты в SQL backend (internal/api/feed.go): первый фактор или тип события → 0, иначе 1.
-ROLE_BONUS = 0.15  # прибавка к скору события «своей» темы роли в ленте, как в internal/api/feed.go
-ROLE_PRIORITY = {
-    "chief_accountant": ({"tax_regulation"}, {"tax", "regulation"}),
-    "treasurer": ({"key_rate", "fx", "finance"}, {"monetary_policy", "fx", "markets"}),
-    "cfo": ({"key_rate", "fx", "tax_regulation", "inflation", "finance"}, {"monetary_policy", "fx", "tax", "markets"}),
-    "hr_director": ({"labor_market"}, {"labor"}),
-    "logistics_head": ({"logistics"}, set()),
-    "foreign_trade_head": ({"trade_sanctions", "fx"}, {"trade", "tariffs"}),
-    "commercial_director": ({"consumer_demand"}, {"demand"}),
-    "procurement_head": ({"logistics", "trade_sanctions"}, {"commodity_prices"}),
-}
-
-
-def role_priority(role: str, e: dict) -> int:
-    factors, types = ROLE_PRIORITY.get(role, (set(), set()))
-    first = (e.get("factors") or [None])[0]
-    return 0 if first in factors or e.get("event_type") in types else 1
+def product_feed(scores: dict, priorities: dict, roots: dict, published_at: dict) -> list[int]:
+    """Офлайн-порядок ленты после пересчёта. Представитель выбирается по score, порядок берётся из ответа ML."""
+    representatives = {}
+    for news_id in sorted(scores):
+        root = roots[news_id]
+        previous = representatives.get(root)
+        if previous is None or scores[news_id] > scores[previous]:
+            representatives[root] = news_id
+    return sorted(representatives.values(), key=lambda n: (priorities[n], scores[n], published_at[n], n), reverse=True)
 
 
 def pool_ids(data: dict, limit: int = 0) -> list[int]:

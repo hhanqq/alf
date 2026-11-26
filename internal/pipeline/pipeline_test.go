@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"slices"
@@ -13,6 +14,53 @@ import (
 	"alf/internal/dbtest"
 	"alf/internal/mlapi"
 )
+
+func TestSaveMatchesKeepsPriorityWithItsRepresentative(t *testing.T) {
+	pool := dbtest.Pool(t)
+	ctx := t.Context()
+	_, err := pool.Exec(ctx, `
+		INSERT INTO companies (id) VALUES ('C1');
+		INSERT INTO stories (id,title) OVERRIDING SYSTEM VALUE VALUES (1,'контроль');
+		INSERT INTO news (id,source_id,url,title,story_id) OVERRIDING SYSTEM VALUE VALUES
+			(1,'demo','demo://prio/1','представитель',1),(2,'demo','demo://prio/2','перепечатка',1);
+		INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown,selected)
+			VALUES ('C1','cfo',1,1,0.61,'{}',true);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	priority := float64(float32(0.61)) + 0.15
+	match := mlapi.Match{CompanyID: "C1", UserRole: "cfo", Score: 0.61, Priority: &priority,
+		PriorityVersion: "role-accent-v1", PriorityReasons: []string{"role_primary_factor:key_rate"}}
+	known := map[string]bool{"C1": true}
+	if _, err := saveMatches(ctx, pool, 1, 1, []mlapi.Match{match}, known); err != nil {
+		t.Fatal(err)
+	}
+	priority = float64(float32(0.61))
+	match.Priority = &priority
+	match.PriorityReasons = nil
+	if _, err := saveMatches(ctx, pool, 1, 1, []mlapi.Match{match}, known); err != nil {
+		t.Fatal(err)
+	}
+	higherPriority := 0.99
+	match.Priority = &higherPriority
+	if _, err := saveMatches(ctx, pool, 2, 1, []mlapi.Match{match}, known); err != nil {
+		t.Fatal(err)
+	}
+	var newsID int64
+	var selected bool
+	var breakdown []byte
+	if err := pool.QueryRow(ctx, `SELECT news_id,selected,score_breakdown FROM feed_items`).Scan(&newsID, &selected, &breakdown); err != nil {
+		t.Fatal(err)
+	}
+	var relevance mlapi.ToolRelevance
+	if err := json.Unmarshal(breakdown, &relevance); err != nil {
+		t.Fatal(err)
+	}
+	if newsID != 1 || !selected || relevance.Priority == nil || *relevance.Priority != priority ||
+		relevance.PriorityVersion != "role-accent-v1" || !slices.Equal(relevance.PriorityReasons, match.PriorityReasons) {
+		t.Fatalf("representative=%d selected=%v breakdown=%s", newsID, selected, breakdown)
+	}
+}
 
 func TestClaimSkipsExhaustedAttempts(t *testing.T) {
 	pool := dbtest.Pool(t)

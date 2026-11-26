@@ -374,6 +374,10 @@ func saveMatches(ctx context.Context, db batcher, newsID, storyID int64, matches
 		}
 		b := m.Breakdown
 		b.Score = m.Score
+		b.Priority, b.PriorityVersion, b.PriorityReasons = nil, "", nil
+		if m.Priority != nil && !math.IsNaN(*m.Priority) && !math.IsInf(*m.Priority, 0) && m.PriorityVersion != "" {
+			b.Priority, b.PriorityVersion, b.PriorityReasons = m.Priority, m.PriorityVersion, m.PriorityReasons
+		}
 		if b.Components == nil {
 			b.Components = map[string]float64{}
 		}
@@ -384,7 +388,13 @@ func saveMatches(ctx context.Context, db batcher, newsID, storyID int64, matches
 			VALUES ($1, $2, $3, $4, $5, $6)
 			ON CONFLICT (company_id, user_role, story_id) DO UPDATE
 			SET score = EXCLUDED.score, score_breakdown = EXCLUDED.score_breakdown, news_id = EXCLUDED.news_id
-			WHERE feed_items.score < EXCLUDED.score`,
+			WHERE feed_items.score < EXCLUDED.score
+				OR (feed_items.news_id = EXCLUDED.news_id AND feed_items.score = EXCLUDED.score
+					AND EXCLUDED.score_breakdown ? 'priority'
+					AND (feed_items.score_breakdown->'priority', feed_items.score_breakdown->'priority_version',
+						feed_items.score_breakdown->'priority_reasons') IS DISTINCT FROM
+					(EXCLUDED.score_breakdown->'priority', EXCLUDED.score_breakdown->'priority_version',
+						EXCLUDED.score_breakdown->'priority_reasons'))`,
 			m.CompanyID, m.UserRole, storyID, newsID, m.Score, raw)
 	}
 	n := batch.Len()

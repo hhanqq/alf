@@ -152,11 +152,6 @@ type feedItem struct {
 	RunStatus *string `json:"run_status"`
 }
 
-// roleAccentBonus — прибавка к скору события «своей» темы роли в порядке ленты (значение — в SQL ниже, в бенчмарке —
-// ROLE_BONUS). Раньше такие события шли строго первыми, и слабое событие темы роли обгоняло сильное общее; прибавка
-// 0,15 подобрана в rank_lab на разметке rank-v6 (26.10.2026).
-const roleAccentBonus = 0.15
-
 func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 	var storyID int64
 	if raw := r.URL.Query().Get("story_id"); raw != "" {
@@ -196,7 +191,11 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
 			AND n.source_id <> 'demo' AND coalesce(n.published_at, n.fetched_at) <= now()
  AND ($5::bigint=0 OR f.story_id=$5)
-		ORDER BY f.score + CASE
+		-- The historical rule is used for existing feed rows, manual selections and the standalone ML stub.
+		ORDER BY coalesce(
+			CASE WHEN jsonb_typeof(f.score_breakdown->'priority') = 'number'
+				THEN (f.score_breakdown->>'priority')::double precision END,
+			f.score + CASE
 			WHEN $2='chief_accountant' AND (e.factors[1]='tax_regulation' OR e.event_type IN ('tax','regulation')) THEN 0.15
 			WHEN $2='treasurer' AND (e.factors[1] IN ('key_rate','fx','finance') OR e.event_type IN ('monetary_policy','fx','markets')) THEN 0.15
 			WHEN $2='cfo' AND (e.factors[1] IN ('key_rate','fx','tax_regulation','inflation','finance') OR e.event_type IN ('monetary_policy','fx','tax','markets')) THEN 0.15
@@ -205,7 +204,7 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 			WHEN $2='foreign_trade_head' AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0.15
 			WHEN $2='commercial_director' AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0.15
 			WHEN $2='procurement_head' AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0.15
-			ELSE 0 END DESC, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID,
+			ELSE 0 END) DESC, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC, n.id DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID,
 		s.insightVersions(ctx))
 	if err != nil {
 		return nil, err

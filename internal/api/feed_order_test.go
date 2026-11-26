@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"testing"
 )
+
+const roleAccentBonus = 0.15
 
 // The role accent changes reading order only, after the company/role ML gate: an event of the role's own theme gets
 // roleAccentBonus on top of its score (internal/api/feed.go). The stored score is still returned unchanged, and
@@ -89,6 +92,75 @@ func TestFeedRoleAccentPreservesScoreAndContextIsolation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFeedKeepsOrderWhenStoredPriorityReplacesLegacyRule(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	raw, err := os.ReadFile("../../contracts/feed_priority_v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		ID        int64
+		Role      string
+		Score     float64
+		Factors   []string
+		EventType string `json:"event_type"`
+		Priority  float64
+		Reasons   []string
+	}
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if _, err := f.pool.Exec(ctx, `INSERT INTO stories (id,title) OVERRIDING SYSTEM VALUE VALUES($1,'контроль')`, row.ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `INSERT INTO news (id,source_id,url,title,story_id,published_at) OVERRIDING SYSTEM VALUE
+			VALUES($1,'rbc','https://example.test/prio/'||($1::bigint)::text,'контроль',$1,'2026-01-01T12:00:00Z')`, row.ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `INSERT INTO news_enrichment (news_id,factors,event_type) VALUES($1,$2,$3)`, row.ID, row.Factors, row.EventType); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(ctx, `INSERT INTO feed_items (company_id,user_role,story_id,news_id,score,score_breakdown)
+			VALUES('C1',$1,$2,$2,$3,'{}')`, row.Role, row.ID, row.Score); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func() {
+		t.Helper()
+		items, err := f.srv.feedItems(ctx, User{CompanyID: "C1", Role: "treasurer"}, 100, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []int64
+		for _, item := range items {
+			ids = append(ids, item.NewsID)
+		}
+		if want := []int64{105, 104, 101, 103, 102}; !slices.Equal(ids, want) {
+			t.Fatalf("feed order %v, want %v", ids, want)
+		}
+	}
+	check()
+	for parity := range 2 {
+		for index, row := range rows {
+			if index%2 != parity {
+				continue
+			}
+			if _, err := f.pool.Exec(ctx, `UPDATE feed_items SET score_breakdown=jsonb_build_object(
+				'priority',$1::float8,'priority_version','role-accent-v1','priority_reasons',$2::text[]) WHERE news_id=$3`,
+				row.Priority, row.Reasons, row.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		check()
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE news_enrichment SET factors='{}', event_type='other' WHERE news_id=101`); err != nil {
+		t.Fatal(err)
+	}
+	check() // Сохранённый приоритет имеет преимущество над запасным правилом SQL.
 }
 
 func TestFeedRoleAliasesDoNotGrantSessionPermissions(t *testing.T) {

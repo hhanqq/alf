@@ -69,10 +69,18 @@
                 "items": {
                   "type": "object",
                   "required": ["company_id", "user_role", "score", "breakdown"],
+                  "dependentRequired": {
+                    "priority": ["priority_version", "priority_reasons"],
+                    "priority_version": ["priority"],
+                    "priority_reasons": ["priority"]
+                  },
                   "properties": {
                     "company_id": {"type": "string"},
                     "user_role": {"enum": ["owner", "ceo", "cfo", "chief_accountant", "treasurer", "commercial_director", "procurement_head", "logistics_head", "foreign_trade_head", "hr_director", "c_level", "other"]},
                     "score": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                    "priority": {"type": "number", "description": "Ключ порядка выдачи после допуска; может превышать 1"},
+                    "priority_version": {"type": "string", "minLength": 1},
+                    "priority_reasons": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
                     "breakdown": {
                       "type": "object",
                       "description": "Разложение скора: блок «почему вам» и ответ инструмента relevance",

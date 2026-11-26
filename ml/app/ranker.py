@@ -9,6 +9,7 @@ import numpy as np
 
 from .classifier import ClassifyFailed, Classifier
 from .embed import Embedder
+from .priority import PRIORITY_VERSION, feed_priority, priority_reasons
 from .scoring import ScoreInput, SemanticRange, score
 from .vectors import ProfileVectors
 from .dedup import Deduper
@@ -116,13 +117,17 @@ class Ranker:
                     res["dedup_checked"] = True  # ответ «не дубль» окончательный: backend не склеит по заголовку
                 res["enrichment"] = e
                 inp = ScoreInput(e, 0.0, float(n.get("trust") or 1), published)
+                reasons_by_role = {role: priority_reasons(role, e) for role in roles}
                 for company_id, (pvec, features) in profiles.items():
                     inp.semantic = float(np.dot(vecs[i], pvec))
                     for role in roles:
                         b, ok = score(inp, features, canonical_role(role), now, self.semantic)
                         if ok:
+                            reasons = reasons_by_role[role]
                             res["matches"].append({"company_id": company_id, "user_role": role,
-                                                   "score": b["score"], "breakdown": b})
+                                                   "score": b["score"], "breakdown": b,
+                                                   "priority": feed_priority(b["score"], reasons),
+                                                   "priority_version": PRIORITY_VERSION, "priority_reasons": reasons})
                 results.append(res)
         return {"results": results}
 

@@ -1,0 +1,15 @@
+[
+  {"id": 101, "role": "treasurer", "score": 0.61, "factors": ["key_rate"], "event_type": "monetary_policy", "reasons": ["role_primary_factor:key_rate", "role_event_type:monetary_policy"], "priority": 0.7600000143051148},
+  {"id": 102, "role": "treasurer", "score": 0.76, "factors": [], "event_type": "other", "reasons": [], "priority": 0.7599999904632568},
+  {"id": 103, "role": "treasurer", "score": 0.76, "factors": [], "event_type": "other", "reasons": [], "priority": 0.7599999904632568},
+  {"id": 104, "role": "treasurer", "score": 0.9, "factors": ["oil_fuel", "key_rate"], "event_type": "other", "reasons": [], "priority": 0.8999999761581421},
+  {"id": 105, "role": "treasurer", "score": 1.0, "factors": [], "event_type": "fx", "reasons": ["role_event_type:fx"], "priority": 1.15},
+  {"id": 106, "role": "chief_accountant", "score": 0.3, "factors": ["tax_regulation"], "event_type": "other", "reasons": ["role_primary_factor:tax_regulation"], "priority": 0.450000011920929},
+  {"id": 107, "role": "cfo", "score": 0.55, "factors": ["inflation"], "event_type": "other", "reasons": ["role_primary_factor:inflation"], "priority": 0.700000011920929},
+  {"id": 108, "role": "hr_director", "score": 0.5, "factors": [], "event_type": "labor", "reasons": ["role_event_type:labor"], "priority": 0.65},
+  {"id": 109, "role": "logistics_head", "score": 0.38, "factors": ["logistics"], "event_type": "other", "reasons": ["role_primary_factor:logistics"], "priority": 0.5299999952316284},
+  {"id": 110, "role": "foreign_trade_head", "score": 0.41, "factors": [], "event_type": "tariffs", "reasons": ["role_event_type:tariffs"], "priority": 0.5599999964237213},
+  {"id": 111, "role": "commercial_director", "score": 0.42, "factors": [], "event_type": "demand", "reasons": ["role_event_type:demand"], "priority": 0.5699999868869782},
+  {"id": 112, "role": "procurement_head", "score": 0.48, "factors": ["trade_sanctions"], "event_type": "commodity_prices", "reasons": ["role_primary_factor:trade_sanctions", "role_event_type:commodity_prices"], "priority": 0.629999989271164},
+  {"id": 113, "role": "ceo", "score": 0.92, "factors": ["key_rate"], "event_type": "monetary_policy", "reasons": [], "priority": 0.9200000166893005}
+]
