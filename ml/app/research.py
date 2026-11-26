@@ -9,18 +9,21 @@ confirmed, ambiguous или not_confirmed. Поиск не создаёт нов
 import asyncio
 import hashlib
 import re
+import textwrap
 import time
 
 import numpy as np
 
 from .agent import Run
+from .ranker import news_text
 from .tools import ToolError, Tools
 
 JUDGE_CORPUS = 5  # кандидатов корпуса для оценки моделью
 WEB_QUERIES = 2  # запросов web_search на поиск (у backend квота 6 на запуск)
 WEB_RESULTS = 8
 WEB_PAGES = 3  # страниц fetch_page (квота backend — 10)
-PAGE_CHARS = 12000  # нужное место на странице часто далеко от начала
+PAGE_CHARS = 12000
+PASSAGE_CHARS = 2000
 JUDGE_MAX_TOKENS = 1500  # вердикт с причиной по каждому из ≤13 кандидатов
 VERDICTS = ("match", "related", "unrelated")
 OUTCOMES = ("confirmed", "ambiguous", "not_confirmed")
@@ -56,6 +59,37 @@ async def _quiet(_):
 
 def normalized_title(value: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", value.casefold()))
+
+
+def page_excerpt(text: str, query: str) -> str:
+    """Вступление и релевантные места по всей странице, в исходном порядке."""
+    if len(text) <= PAGE_CHARS:
+        return text
+    passages = []
+    for paragraph in re.split(r"\n+", text):
+        if len(paragraph) > PASSAGE_CHARS:
+            passages.extend(textwrap.wrap(paragraph, width=PASSAGE_CHARS, break_on_hyphens=False))
+        elif paragraph.strip():
+            passages.append(paragraph.strip())
+    if not passages:
+        return ""
+
+    term_pattern = r"\d+(?:[.,]\d+)*|[^\W\d_]{4,}"
+    terms = set(re.findall(term_pattern, query.casefold()))
+
+    def relevance(passage: str) -> int:
+        matches = terms.intersection(re.findall(term_pattern, passage.casefold()))
+        return sum(3 if term[0].isdigit() else 1 for term in matches)
+
+    separator = "\n\n[…]\n\n"
+    selected = {0}
+    used = len(passages[0])
+    for index in sorted(range(1, len(passages)), key=lambda i: -relevance(passages[i])):
+        cost = len(separator) + len(passages[index])
+        if used + cost <= PAGE_CHARS:
+            selected.add(index)
+            used += cost
+    return separator.join(passages[i] for i in sorted(selected))
 
 
 def select_matches(items: list[dict], scores: list[float], limit: int, exact: bool = False) -> dict:
@@ -112,7 +146,7 @@ class NewsResearch:
         elif not items:
             result = select_matches([], [], wide)
         else:
-            texts = [(item["title"] + ". " + (item.get("summary") or ""))[:1200] for item in items]
+            texts = [news_text(item) for item in items]
             keys = [hashlib.sha256(text.encode()).hexdigest() for text in texts]
             async with self.lock:
                 # Ранжирование уже хранит векторы этих публикаций в Qdrant.
@@ -154,6 +188,7 @@ class NewsResearch:
         by_id = {item["id"]: item for item in items}
         corpus = [(f"C{i + 1}", m, by_id.get(m["news_id"]) or {}) for i, m in enumerate(found["matches"])]
         web: list[tuple[str, dict, dict | None]] = []
+        queries = []
         if req.get("web_search"):
             plan, _ = await self.agent._llm(run, self.agent.models.plan, RESEARCH_PLAN_SYSTEM,
                                             f"<user>\n{query}\n</user>", 400, "Запросы для веб-поиска")
@@ -182,13 +217,20 @@ class NewsResearch:
 
         lines = [f"<user>\n{query}\n</user>", "", "КАНДИДАТЫ ИЗ ЗАГРУЖЕННЫХ ПУБЛИКАЦИЙ:"]
         lines += [f"[{cid}] {item.get('title', '')} ({item.get('published_at', '')}, {item.get('source', '')}): "
-                  f"{(item.get('summary') or '')[:600]}" for cid, _, item in corpus] or ["—"]
+                  f"{item.get('summary') or ''}" for cid, _, item in corpus] or ["—"]
         lines += ["", "КАНДИДАТЫ ИЗ ИНТЕРНЕТА:"]
+        evidence_query = " ".join([query, *queries[:WEB_QUERIES]])
         for wid, r, page in web:
-            scope = (page or {}).get("content_scope") or "snippet"
-            text = ((page or {}).get("text") or r.get("snippet") or "")[:PAGE_CHARS]
+            page = page or {}
+            body = (page.get("text") or "").strip()
+            text = page_excerpt(body or (r.get("snippet") or ""), evidence_query)
+            scope = "фрагмент"
+            if len(body) > PAGE_CHARS:
+                scope = "выбранные фрагменты страницы"
+            elif body and page.get("content_scope") == "full" and not (page.get("truncated") or page.get("restricted")):
+                scope = "полный текст"
             lines.append(f"[{wid}] {r.get('title', '')} — {r.get('source', '')}, {r.get('published_at', '')}; "
-                         f"{r.get('url')}; доступно: {'полный текст' if scope == 'full' else 'фрагмент'}\n"
+                         f"{r.get('url')}; доступно: {scope}\n"
                          f"<page>\n{text}\n</page>")
         if not web:
             lines.append("—")

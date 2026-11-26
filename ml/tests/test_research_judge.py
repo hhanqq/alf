@@ -119,6 +119,35 @@ def test_web_candidates_only_from_results_and_page_is_data(make):
     assert llm.users["plan"] == "<user>\nНовак что-то говорил про дизель для США, найдите\n</user>"
 
 
+def test_judge_receives_full_lead_and_evidence_from_end_of_page(make, monkeypatch):
+    lead_end = "Решение не касается ранее заключённых договоров."
+    late = "Уточнение: Новак сообщил, что поставки дизеля в США составят ровно 750 тысяч тонн."
+    full = "Вступление о рынке.\n\n" + "Общие сведения об отрасли. " * 650 + "\n\n" + late
+    assert full.index(late) > research.PAGE_CHARS
+    monkeypatch.setitem(CORPUS["items"][1], "summary", "Важно. " * 120 + lead_end)
+    long_page = {**WEB[0], "content_scope": "full", "text": full}
+    get = Tools.get
+
+    async def fetch(self, name, **params):
+        if name == "fetch_page" and params["url"] == long_page["url"]:
+            return long_page
+        return await get(self, name, **params)
+
+    monkeypatch.setattr(Tools, "get", fetch)
+    service, _, llm = make(lambda u: {
+        "corpus": [],
+        "web": [{"id": "W1", "verdict": "match" if late in u else "related", "reason": "Объём поставок"}],
+        "outcome": "confirmed"})
+    result = asyncio.run(service.search(req("Новак про дизель в США 750 тысяч тонн", web=True)))
+    user = llm.users["judge"]
+    assert lead_end in user
+    region = user.split("[W1]", 1)[1].split("[W2]", 1)[0]
+    excerpt = region.split("<page>\n", 1)[1].split("\n</page>", 1)[0]
+    assert "выбранные фрагменты страницы" in region and "полный текст" not in region
+    assert excerpt.startswith("Вступление о рынке.") and late in excerpt and len(excerpt) <= research.PAGE_CHARS
+    assert result["outcome"] == "confirmed"
+
+
 def test_confirmed_without_match_is_downgraded(make):
     """Выдуманное событие: модель не может «подтвердить» его без совпадения."""
     service, _, _ = make(lambda u: {"corpus": [{"id": "C1", "verdict": "related"}], "outcome": "confirmed"})

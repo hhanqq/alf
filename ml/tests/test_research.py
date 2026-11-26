@@ -90,3 +90,4 @@ def test_semantic_search_reuses_rank_vectors_and_keeps_choice(monkeypatch):
     assert len(first["matches"]) == 1 and first["matches"][0]["story_id"] == 10
     assert FakeTools.calls == 1
     assert len(calls) == 3  # missing publication once, query twice; existing rank vectors reused
+    assert calls[0] == [ITEMS[1]["title"]]  # тот же формат, что у ранкера при пустом лиде

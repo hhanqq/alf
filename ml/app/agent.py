@@ -31,7 +31,7 @@ from .tools import ToolError, Tools
 log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "insight-v6"  # v6: неизвестное о компании — только с «если», действия обязательны; v5 — полный текст
-CHAT_PROMPT_VERSION = "chat-v3"  # v3: полный текст новости и оговорки о его полноте
+CHAT_PROMPT_VERSION = "chat-v4"  # условия пользователя сохраняются в общем бюджете запроса
 # Явные пределы вместо молчаливой обрезки конца статьи или источника: превышение — ContextExceeded.
 MAX_NEWS_CONTEXT_BYTES = 120_000
 MAX_LLM_CONTEXT_BYTES = 240_000
@@ -221,23 +221,36 @@ def capitalize(s: str) -> str:
     return s[:1].upper() + s[1:]
 
 
-HISTORY_RECENT = 6  # последние реплики — целиком; более ранние вопросы пользователя — дословно, без ответов
-EARLY_QUESTION_CHARS = 4000  # ранние вопросы — дословно: в них условия пользователя (ML-7)
+HISTORY_RECENT = 6
 
 
-def chat_history(messages: list[dict]) -> str:
-    """История диалога для модели (ML-7): последние реплики целиком, а из более ранних — вопросы пользователя
-    дословно: в них его условия и допущения («допустим, курс будет 100»), которые действуют и дальше. Ответы
-    ассистента из ранней части не нужны — их основания модель видит в источниках."""
-    early = [m["content"].strip()[:EARLY_QUESTION_CHARS] for m in messages[:-HISTORY_RECENT]
-             if m.get("role") == "user"]
-    recent = [f"{m.get('role')}: {m['content'].strip()[:1500]}" for m in messages[-HISTORY_RECENT:]]
-    out = []
-    if early:
-        out.append("Ранее пользователь писал (дословно):\n" + "\n".join(f"- {x}" for x in early))
-    if recent:
-        out.append("Последние реплики:\n" + "\n".join(recent))
-    return "\n".join(out)
+def chat_history(messages: list[dict], budget: int) -> tuple[str, list[str]]:
+    """Пользовательские реплики важнее ответов. Внутри каждой роли сначала отбираются более свежие."""
+    recent_start = max(0, len(messages) - HISTORY_RECENT)
+    headings = ("Ранее пользователь писал (дословно):\n", "Последние реплики:\n")
+    selected: tuple[dict[int, str], dict[int, str]] = ({}, {})
+    conditions = []
+    for role in ("user", "assistant"):
+        start = 0 if role == "user" else recent_start
+        for index in range(len(messages) - 1, start - 1, -1):
+            message = messages[index]
+            text = message["content"].strip()
+            if message.get("role") != role or not text:
+                continue
+            group = int(index >= recent_start)
+            line = (f"{role}: " if group else "- ") + text + "\n"
+            cost = len(line.encode("utf-8"))
+            if not selected[group]:
+                cost += len(headings[group].encode("utf-8"))
+            if cost > budget:
+                break  # Иначе старое условие может остаться после пропуска более нового, которое его заменило.
+            selected[group][index] = line
+            budget -= cost
+            if role == "user":
+                conditions.append(text)
+    history = "".join(heading + "".join(lines[i] for i in sorted(lines))
+                      for heading, lines in zip(headings, selected) if lines)
+    return history, list(reversed(conditions))
 
 
 def sentence(s: str) -> str:
@@ -585,9 +598,12 @@ class Agent:
 
         context = self._context(news, profile, relevance, factors, role, plan["mechanism"])
         await run.say("llm", "Пишу разбор")
+        prefix = context + "\n\n"
+        sources = await self._bounded_sources(run, DRAFT_SYSTEM, prefix)
         try:
-            raw, usage = await self._llm(run, self.models.draft, DRAFT_SYSTEM,
-                                         context + "\n\n" + self._sources_block(run), 2500, "Черновик разбора")
+            raw, usage = await self._llm(run, self.models.draft, DRAFT_SYSTEM, prefix + sources, 2500, "Черновик разбора")
+        except ContextExceeded:
+            raise
         except AgentError as e:
             return await self._template(run, news, relevance, factors, fcs, mks, cps, e)
         models = [usage.model]
@@ -902,6 +918,25 @@ class Agent:
         return "ИСТОЧНИКИ (ссылайся только на них, ref — ровно как в квадратных скобках):\n<sources>\n" + \
             run.sources.prompt_block() + "\n</sources>" + note + stale + context
 
+    async def _bounded_sources(self, run: Run, system: str, fixed_prompt: str) -> str:
+        """При переполнении убираем целиком вспомогательные новости, чтобы их ссылки не прошли проверку."""
+        budget = MAX_LLM_CONTEXT_BYTES - len((system + fixed_prompt).encode("utf-8"))
+        block = self._sources_block(run)
+        removed = []
+        related = [ref for ref in run.sources.text if ref in run.sources.related]
+        for ref in reversed(related):
+            if len(block.encode("utf-8")) <= budget:
+                break
+            run.sources.related.remove(ref)
+            run.sources.text.pop(ref)
+            run.sources.limited.pop(ref, None)
+            run.sources.unverified.discard(ref)
+            removed.append(ref)
+            block = self._sources_block(run)
+        if removed:
+            await run.log("check", "Связанные публикации не вошли в контекст", ", ".join(removed))
+        return block
+
     async def _verify(self, run: Run, ins: dict, what: str = "каждое утверждение",
                       title: str = "Самопроверка утверждений по источникам") -> tuple[dict, list[str]]:
         """LLM-проверка: подтверждает ли источник каждое утверждение. Неподтверждённые переписываются
@@ -1065,28 +1100,36 @@ class Agent:
         await self._insight_sources(run, insight)
 
         messages = [m for m in req.get("history") or [] if isinstance(m, dict) and isinstance(m.get("content"), str)]
-        history = chat_history(messages)
-        said = " ".join([question] + [m["content"] for m in messages if m.get("role") == "user"])
         brief = (f"Разбор: {insight.get('headline', '')}\n"
                  + "\n".join(f"- {c.get('text', '')}" for b in BLOCKS for c in (insight.get(b) or [])[:3]))
-        head = f"{brief}\n\nИстория:\n{history or '—'}\n\nВопрос: {question}\n\n"
+        prefix = f"{brief}\n\nИстория:\n"
+        current = f"\nВопрос: {question}\n\n"
+
+        async def prompt(suffix: str = "") -> tuple[str, list[str]]:
+            fixed = prefix + current + suffix
+            sources = await self._bounded_sources(run, CHAT_SYSTEM, fixed)
+            budget = MAX_LLM_CONTEXT_BYTES - len((CHAT_SYSTEM + fixed + sources).encode("utf-8"))
+            history, conditions = chat_history(messages, budget)
+            return prefix + history + current + sources + suffix, conditions
+
         # Короткий путь (ML-6): ответ по разбору и его источникам одним вызовом. Новые данные — только если модель
         # прямо их запросила (need): тогда собираем их и спрашиваем второй раз.
         try:
-            raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, head + self._sources_block(run), 1200,
-                                         "Ответ на вопрос")
+            user, conditions = await prompt()
+            raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 1200, "Ответ на вопрос")
             need = raw.get("need") if isinstance(raw.get("need"), dict) else {}
             if need:
                 found = await self._chat_data(run, need)
                 await run.log("search", "Данные для ответа", ", ".join(found) or "запрошенных данных нет")
-                raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM,
-                                             head + self._sources_block(run) + "\n\n" + CHAT_DATA_READY, 1200,
+                user, conditions = await prompt("\n\n" + CHAT_DATA_READY)
+                raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 1200,
                                              "Ответ на вопрос с новыми данными")
             else:
                 await run.log("search", "Данные для ответа", "короткий путь: разбор, его источники и профиль")
         except LLMOff as e:
             return await self._no_llm_answer(run, e)
 
+        said = " ".join([question, *conditions])
         claims, rejected = [], []
         for c in raw.get("claims") or []:
             claim = check_claim(c, run.sources, "chat")
@@ -1320,7 +1363,8 @@ fact — ссылки news:, market:, counterparty:; alfa_analytics — толь
 (получатель — не обязательно поставщик). Без инвестиционных рекомендаций.
 Если вопрос задаёт условие («допустим, курс будет 100») — это допущение пользователя, а не факт: выводы из него
 помечай «Если исходить из вашего допущения…», kind=model. Условия и допущения из истории диалога действуют и для
-следующих вопросов, пока пользователь их не отменил: учитывай их так же. Прогноз ключевой ставки — не ставка по кредитам компании;
+следующих вопросов, пока пользователь их не отменил или не заменил более новым условием. Если условие, на которое
+ссылается пользователь, отсутствует в истории, попроси его уточнить. Прогноз ключевой ставки — не ставка по кредитам компании;
 ущерб или выгоду в рублях не считай. Обращайся на «вы», без вступлений. Даты — как «11 сентября 2026» (число
 и год цифрами). Без служебных слов (названий полей, ref, JSON) и внутренних весов и скоров.
 """ + CHAT_NEED

@@ -643,6 +643,82 @@ def test_chat_history_keeps_early_user_conditions(setup):
     assert "пока пользователь их не отменил" in agent_mod.CHAT_SYSTEM
 
 
+def test_chat_keeps_long_user_conditions_and_their_order(setup):
+    a, llm, *_ = setup
+    first = "Подробности. " * 180 + "Первое условие: курс 91 рубль."
+    latest = "Уточнение. " * 210 + "Новое условие: вместо прежнего курса берём 95 рублей."
+    history = [{"role": "user", "content": first}, {"role": "user", "content": latest}]
+    llm.hooks["chat"] = lambda m, u: {"claims": [
+        {"text": "Если исходить из вашего допущения о курсе 95, импорт подорожает.", "kind": "model",
+         "sources": ["feature:profile"]}]}
+    response = asyncio.run(a.chat({**CHAT_REQ, "insight": {}, "history": history, "question": "А что с маржой?"}))
+    user = llm.users("chat")[0]
+    assert user.index(first) < user.index(latest)
+    assert "курсе 95" in response["answer"]
+
+
+def test_chat_history_budget_prioritizes_user_and_does_not_keep_older_replaced_condition():
+    messages = [{"role": "user", "content": "Курс 91."},
+                {"role": "assistant", "content": "Длинный ответ." * 30},
+                {"role": "user", "content": "Курс 95 вместо 91."}]
+    budget = 76
+    history, conditions = agent_mod.chat_history(messages, budget)
+    assert len(history.encode("utf-8")) <= budget
+    assert "Курс 95 вместо 91." in history
+    assert "Длинный ответ." not in history and "Курс 91." not in history
+    assert conditions == ["Курс 95 вместо 91."]
+    messages[-1]["content"] = "Очень длинное новое условие." * 50
+    history, conditions = agent_mod.chat_history(messages, budget)
+    assert "Курс 91." not in history and conditions == []
+
+
+def test_chat_number_check_uses_only_history_in_final_prompt(setup):
+    a, llm, *_ = setup
+    history = [{"role": "user", "content": "Длинный вопрос. " * 20_000 + "Допустим, курс 97854."}]
+    llm.hooks["chat"] = lambda m, u: {"claims": [
+        {"text": "Если исходить из вашего допущения о курсе 97854, импорт подорожает.", "kind": "model",
+         "sources": ["feature:profile"]}]}
+    response = asyncio.run(a.chat({**CHAT_REQ, "insight": {}, "history": history, "question": "А что с маржой?"}))
+    user = llm.users("chat")[0]
+    assert len((agent_mod.CHAT_SYSTEM + user).encode("utf-8")) <= agent_mod.MAX_LLM_CONTEXT_BYTES
+    assert "97854" not in user and response["claims"] == []
+
+
+def test_overflow_drops_related_article_before_chat_but_keeps_primary_article(setup, monkeypatch):
+    a, llm, _, log_steps, _ = setup
+    client = tool_api(log_steps, related=[{**RELATED, "body": "я" * agent_mod.MAX_NEWS_CONTEXT_BYTES}])
+    monkeypatch.setattr(agent_mod, "Tools", lambda access: Tools(access, client))
+    llm.hooks["chat"] = lambda m, u: {"claims": [
+        {"text": "Компании обсуждают кредиты.", "kind": "fact", "sources": ["news:8"]}]}
+    response = asyncio.run(a.chat({**CHAT_REQ, "insight": {}, "question": "Что пишут по теме?"}))
+    user = llm.users("chat")[0]
+    assert "[news:7]" in user and "[news:8]" not in user
+    assert response["claims"] == []
+    assert any(s["title"] == "Связанные публикации не вошли в контекст" for s in log_steps)
+
+
+def test_chat_recomputes_history_budget_after_loading_additional_sources(setup, monkeypatch):
+    a, llm, *_ = setup
+    history = [{"role": "user", "content": "Детали. " * 260 + "Допустим, курс 97854."}]
+    llm.hooks["chat"] = lambda m, u: {"need": {"analytics_query": "Уточнить данные"}}
+    llm.hooks["chat_data"] = lambda m, u: {"claims": [
+        {"text": "Если исходить из вашего допущения о курсе 97854, импорт подорожает.", "kind": "model",
+         "sources": ["feature:profile"]}]}
+
+    async def chat_data(run, need):
+        first = llm.users("chat")[0]
+        spare = agent_mod.MAX_LLM_CONTEXT_BYTES - len((agent_mod.CHAT_SYSTEM + first).encode("utf-8"))
+        run.sources.add("chunk:116", "X" * (spare + 200))
+        return ["chunk:116"]
+
+    monkeypatch.setattr(a, "_chat_data", chat_data)
+    response = asyncio.run(a.chat({**CHAT_REQ, "insight": {}, "history": history, "question": "А что с маржой?"}))
+    assert "97854" in llm.users("chat")[0]
+    second = llm.users("chat_data")[0]
+    assert "[chunk:116]" in second and "97854" not in second
+    assert response["claims"] == []
+
+
 def test_chat_numbers_come_from_sources_or_user(setup):
     """ML-7: число ответа — из его источников или из слов пользователя; выдуманное отбрасывается."""
     a, llm, _, log_steps, _ = setup
