@@ -234,6 +234,8 @@ func (s *Server) finishRun(runID int64, runErr error) {
 	switch {
 	case runErr != nil && s.bg.Err() != nil && errors.Is(runErr, context.Canceled):
 		status, errText = "cancelled", "api остановлен во время запуска"
+	case errors.Is(runErr, mlapi.ErrContextExceeded):
+		status, errText = "failed", mlapi.ErrContextExceeded.Error()
 	case runErr != nil:
 		status, errText = "failed", runErr.Error()
 	}
@@ -742,12 +744,18 @@ func findCounterparty(f profile.Features, id string) (profile.Counterparty, bool
 // sanitizeHistory оставляет только реплики пользователя и ассистента в разумных пределах:
 // клиент не может подсунуть модели системные сообщения.
 func sanitizeHistory(in []mlapi.ChatMessage) []mlapi.ChatMessage {
-	const maxMessages, maxLen = 20, 2000
+	const maxAssistantLen = 2000
 	out := []mlapi.ChatMessage{}
-	for _, m := range in[max(0, len(in)-maxMessages):] {
-		if m.Role == "user" || m.Role == "assistant" {
-			out = append(out, mlapi.ChatMessage{Role: m.Role, Content: truncate(m.Content, maxLen)})
+	for _, m := range in[max(0, len(in)-historyForML):] {
+		switch m.Role {
+		case "user":
+			m.Content = questionText(m.Content)
+		case "assistant":
+			m.Content = truncate(m.Content, maxAssistantLen)
+		default:
+			continue
 		}
+		out = append(out, m)
 	}
 	return out
 }

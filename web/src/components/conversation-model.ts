@@ -1,13 +1,5 @@
 import type {ConversationMessage} from '../api';
 
-/** A stable id for one question: retries of the same text must not create a second question on the server. */
-export function newClientId(): string {
-    const crypto = globalThis.crypto;
-    // randomUUID exists only in secure contexts; the app may be opened over plain http on a LAN address.
-    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-}
-
 /** Polled and earlier pages update messages by id; the result is in server order. */
 export function mergeMessages(current: ConversationMessage[], incoming: ConversationMessage[]) {
     const byId = new Map(current.map(message => [message.id, message]));

@@ -104,3 +104,13 @@ test('все stories загружаются без ошибок React и отс�
    expect(missing,`Missing images: ${id}`).toEqual([]);expect(errors,`Runtime errors: ${id}`).toEqual([]);
  }
 });
+
+test('форма поиска открывается и отправляет запрос без crypto.randomUUID', async ({page}) => {
+    await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', {value: undefined}));
+    await page.goto('/iframe.html?id=project-news-research--research&viewMode=story');
+    const query = page.getByRole('textbox', {name: 'Опишите новость и что хотите узнать'});
+    await query.fill('Новость о банковских платежах');
+    await page.getByRole('button', {name: 'Найти и разобрать'}).click();
+    await expect(page.getByRole('alert')).toContainText('поиск выполняется приложением');
+    await expect(query).toHaveValue('Новость о банковских платежах');
+});

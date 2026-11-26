@@ -20,8 +20,8 @@ export function researchHeading(result:NewsResearchResult):{title:string;detail:
     if(result.status==='searching')return {title:'Ищем публикации',detail:'Результат появится после ответа сервиса поиска.'};
     if(result.status==='checking')return {title:'Проверяем найденные публикации',detail:'Сопоставляем материалы с описанным событием.'};
     if(result.status==='error')return {title:'Поиск не завершён',detail:researchErrorMessage(result)};
-    if(result.status==='not_confirmed'||result.outcome==='not_confirmed')return {title:'Описанное событие не подтверждено',detail:'Найденные материалы не подтверждают описание. Уточните участников, место или дату либо укажите ссылку.'};
     const count=result.matches.length+(result.web_candidates?.length??0);
+    if(result.outcome==='not_confirmed'||(result.status==='not_confirmed'&&count>0))return {title:'Описанное событие не подтверждено',detail:'Найденные материалы не подтверждают описание. Уточните участников, место или дату либо укажите ссылку.'};
     if(result.status==='ambiguous'||result.ambiguous||result.outcome==='ambiguous')return {title:'Нужно уточнить публикацию',detail:'Найдено несколько возможных совпадений. Проверьте источники и выберите нужную публикацию.'};
     return count ? {title:'Найдены публикации',detail:'Выберите публикацию, чтобы продолжить разбор.'}
         : {title:'Публикацию не нашли',detail:'Уточните участников, место или примерную дату либо укажите ссылку.'};

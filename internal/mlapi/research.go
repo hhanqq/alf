@@ -58,7 +58,7 @@ type ResearchResponse struct {
 }
 
 func (c *Client) Research(ctx context.Context, req ResearchRequest) (ResearchResponse, error) {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, c.timeouts.Research)
 	defer cancel()
 	var out ResearchResponse
 	err := c.postJSON(ctx, "/v1/research", req, &out)

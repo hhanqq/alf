@@ -131,6 +131,27 @@ func (f insightFixture) runs(t *testing.T) string {
 	return out
 }
 
+func TestInsightCapacityFailureIsTerminal(t *testing.T) {
+	f := newInsightFixture(t)
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "event: error\ndata: {\"code\":\"context_exceeded\",\"message\":\"article too long\"}\n\n")
+	}))
+	defer ml.Close()
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	stream := f.open(t.Context())
+	if strings.Contains(stream, "event: done") || !strings.Contains(stream, "event: error") || !strings.Contains(stream, insightCapacityMessage) {
+		t.Fatalf("unexpected stream: %s", stream)
+	}
+	response := httptest.NewRecorder()
+	f.srv.listRuns(response, httptest.NewRequest("GET", "/api/runs", nil), f.user)
+	var runs []runView
+	mustDecode(t, response.Body.Bytes(), &runs)
+	if len(runs) != 1 || runs[0].Status != "failed" || runs[0].FinishedAt == nil || runs[0].Message != insightCapacityMessage {
+		t.Fatalf("unexpected runs: %+v", runs)
+	}
+}
+
 // Ушедший пользователь не отменяет разбор, второе открытие во время работы подключается к тому же запуску,
 // а после — разбор берётся из кэша. ML вызывается один раз.
 func TestInsightRunSurvivesDisconnect(t *testing.T) {

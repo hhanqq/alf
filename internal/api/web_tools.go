@@ -79,7 +79,7 @@ func (s *Server) registerWebTools(mux *http.ServeMux) {
 			// Внешние запросы — только у идущего поиска публикаций: агенты разбора и чата держат в контексте
 			// профиль и платежи компании, и их токен не должен открывать канал наружу.
 			if rn.Kind != "research" || rn.Status != "running" {
-				denied := webToolError{http.StatusForbidden, "веб-инструменты доступны только идущему поиску публикаций"}
+				denied := webToolError{http.StatusForbidden, "инструмент доступен только идущему поиску публикаций"}
 				s.logToolCall(r.Context(), rn.ID, name, r.URL.Query(), nil, denied, 0)
 				httpError(w, denied.status, denied.msg)
 				return
@@ -99,6 +99,7 @@ func (s *Server) registerWebTools(mux *http.ServeMux) {
 			writeJSON(w, result)
 		})
 	}
+	tool("research_articles", s.toolResearchArticles)
 	tool("web_search", s.toolWebSearch)
 	tool("fetch_page", s.toolFetchPage)
 }

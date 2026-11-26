@@ -553,12 +553,12 @@ paths:
               properties:
                 query: {type: string, description: Описание события своими словами — непроверенная версия}
                 question: {type: string, description: Вопрос о влиянии на бизнес}
-                request_id: {type: string, description: Идемпотентность — повтор возвращает тот же поиск}
+                request_id: {type: string, description: Точный повтор активного запроса возвращает его research_id и текущее состояние для опроса}
       responses:
         "200": {description: Состояние поиска, content: {application/json: {schema: {$ref: "#/components/schemas/Research"}}}}
         "400": {description: Пустое или слишком длинное описание}
-        "409": {description: Поиск с этим request_id уже идёт или request_id использован для другого запроса}
-        "502": {description: "ML не ответил (error_reason: ml_unavailable)"}
+        "409": {description: request_id использован для другого запроса}
+        "502": {description: "Ошибка ML. Тело содержит research_id, status=error, error и error_reason (timeout либо ml_unavailable)"}
   /api/news/research/{id}:
     get:
       tags: [feed]
@@ -855,6 +855,38 @@ paths:
                         source: {type: string}
                         url: {type: string}
                         published_at: {type: string, format: date-time}
+  /internal/tools/research_articles:
+    get:
+      tags: [tools]
+      summary: Сохранённые тексты кандидатов для проверки события
+      description: Доступен во время запуска research. Читает из БД публикации текущего news_corpus. Записи без тела и выбывшие из корпуса пропускаются.
+      security: [{runToken: []}]
+      parameters:
+        - name: id
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema: {type: array, minItems: 1, maxItems: 5, items: {type: integer, minimum: 1}}
+      responses:
+        "200":
+          description: Сопоставлять по id и story_id. Текст полный только при content_scope=full и truncated=false.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, story_id, text, content_scope, truncated]
+                  properties:
+                    id: {type: integer}
+                    story_id: {type: integer}
+                    text: {type: string, maxLength: 6000}
+                    content_scope: {type: string}
+                    truncated: {type: boolean}
+        "400": {description: Некорректный список идентификаторов}
+        "401": {description: Недействительный токен запуска}
+        "403": {description: Требуется активный поиск публикаций}
   /internal/tools/related_news:
     get:
       tags: [tools]

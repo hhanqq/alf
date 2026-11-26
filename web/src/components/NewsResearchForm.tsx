@@ -1,20 +1,21 @@
 import {useId,useRef,useState,type FormEvent} from 'react';
 import {Button} from '@alfalab/core-components/button';
 import {Textarea} from '@alfalab/core-components/textarea';
+import {newClientId} from './client-id';
 import './news-research-form.css';
 
 export type NewsResearchDraft={query:string;question?:string;request_id:string};
 /** A single composer. Search progress and clarification belong to the transcript. */
 export function NewsResearchForm({onSubmit,initialQuery='',disabled=false}:{onSubmit:(draft:NewsResearchDraft)=>Promise<void>;initialQuery?:string;disabled?:boolean}) {
  const [query,setQuery]=useState(initialQuery),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const requestId=useRef(crypto.randomUUID()),lastPayload=useRef(''),queryId=useId();
+ const attempt=useRef<{query:string;id:string}>(),queryId=useId();
  async function submit(event:FormEvent){
   event.preventDefault();if(busy||disabled)return;
   const value=query.trim();
   if([...value].length<10){setError('Добавьте подробности: что произошло, где или с кем.');return;}
-  if(lastPayload.current&&lastPayload.current!==value)requestId.current=crypto.randomUUID();lastPayload.current=value;
+  if(attempt.current?.query!==value)attempt.current={query:value,id:newClientId()};
   setBusy(true);setError('');
-  try{await onSubmit({query:value,request_id:requestId.current});setQuery('');}
+  try{await onSubmit({query:value,request_id:attempt.current.id});setQuery('');}
   catch(failure){setError(failure instanceof Error?failure.message:'Не удалось найти публикации. Попробуйте ещё раз.');}
   finally{setBusy(false);}
  }

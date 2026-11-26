@@ -22,6 +22,14 @@ test('Confirmed corpus is selectable; ambiguous and unconfirmed results never au
  assert.match(researchHeading(result({status:'ambiguous',matches:[match]})).title,/уточнить/);
  assert.match(researchHeading(result({status:'not_confirmed',matches:[match]})).title,/не подтверждено/);
 });
+test('Empty corpus results and unconfirmed events explain the outcome without opening a story',()=>{
+ const empty=result({status:'not_confirmed'});
+ assert.equal(researchHeading(empty).title,'Публикацию не нашли');
+ assert.equal(automaticResearchChoice(empty),null);
+ const filtered=result({status:'not_confirmed',outcome:'not_confirmed'});
+ assert.equal(researchHeading(filtered).title,'Описанное событие не подтверждено');
+ assert.equal(automaticResearchChoice(filtered),null);
+});
 test('Provider failure and limit remain errors rather than a claim that no publication exists',()=>{
  const failed=result({status:'error',error_reason:'search_limit'});
  assert.match(researchErrorMessage(failed),/лимит/);

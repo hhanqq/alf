@@ -213,17 +213,21 @@ def capitalize(s: str) -> str:
     return s[:1].upper() + s[1:]
 
 
-HISTORY_RECENT = 6  # последние реплики — целиком; более ранние вопросы пользователя — дословно, без ответов
-EARLY_QUESTION_CHARS = 4000  # ранние вопросы — дословно: в них условия пользователя (ML-7)
+HISTORY_RECENT = 6  # для более ранних реплик сохраняем только вопросы пользователя
+HISTORY_QUESTION_CHARS = 4000  # тот же предел, что при сохранении вопроса в Go
 
 
 def chat_history(messages: list[dict]) -> str:
-    """История диалога для модели (ML-7): последние реплики целиком, а из более ранних — вопросы пользователя
-    дословно: в них его условия и допущения («допустим, курс будет 100»), которые действуют и дальше. Ответы
+    """История диалога для модели (ML-7): сохраняем вопросы пользователя дословно в пределах лимита Go
+    и включаем последние ответы ассистента. Вопросы важны, поскольку в них его условия и допущения («допустим, курс будет 100»), которые действуют и дальше. Ответы
     ассистента из ранней части не нужны — их основания модель видит в источниках."""
-    early = [m["content"].strip()[:EARLY_QUESTION_CHARS] for m in messages[:-HISTORY_RECENT]
+    early = [m["content"].strip()[:HISTORY_QUESTION_CHARS] for m in messages[:-HISTORY_RECENT]
              if m.get("role") == "user"]
-    recent = [f"{m.get('role')}: {m['content'].strip()[:1500]}" for m in messages[-HISTORY_RECENT:]]
+    recent = []
+    for message in messages[-HISTORY_RECENT:]:
+        role = message.get("role")
+        limit = HISTORY_QUESTION_CHARS if role == "user" else 1500
+        recent.append(f"{role}: {message['content'].strip()[:limit]}")
     out = []
     if early:
         out.append("Ранее пользователь писал (дословно):\n" + "\n".join(f"- {x}" for x in early))

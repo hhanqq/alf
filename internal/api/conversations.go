@@ -225,6 +225,12 @@ func scanMessage(row pgx.CollectableRow) (messageView, error) {
 
 var errConversationBusy = errors.New("conversation has a pending question")
 
+// questionText ограничивает сохранённый вопрос и его копию в истории одним числом рун.
+func questionText(text string) string {
+	runes := []rune(text)
+	return string(runes[:min(len(runes), maxQuestionLen)])
+}
+
 // postMessage принимает вопрос: сохраняет его и заготовку ответа (pending) и готовит ответ в фоне.
 // Отвечает сразу 202; результат читается через GET сообщений. Повтор с тем же client_id возвращает
 // уже принятую пару и второй запуск не создаёт.
@@ -243,7 +249,7 @@ func (s *Server) postMessage(w http.ResponseWriter, r *http.Request, u User) {
 		httpError(w, http.StatusBadRequest, "пустой вопрос")
 		return
 	}
-	text := truncate(strings.TrimSpace(req.Text), maxQuestionLen)
+	text := questionText(strings.TrimSpace(req.Text))
 	ctx := r.Context()
 	conv, err := s.conversation(ctx, u, id)
 	if err != nil {

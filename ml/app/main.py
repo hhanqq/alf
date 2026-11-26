@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
 from .agent import CHAT_PROMPT_VERSION, PROMPT_VERSION as INSIGHT_VERSION, TEMPLATE_VERSION
-from .agent import Agent, AgentError, AgentModels, request_role
+from .agent import Agent, AgentError, AgentModels, ContextExceeded, request_role
 from .assessment import PROMPT_VERSION as IMPACT_VERSION, QuickAssessment
 from .card_preview import CardPreview
 from .analytics import AnalyticsIndex, QdrantAnalytics
@@ -161,7 +161,10 @@ async def insight(request: Request) -> StreamingResponse:
             await queue.put(_sse("insight", ins))
         except AgentError as e:
             log.error("insight run=%s: %s", req.get("run_id"), e)
-            await queue.put(_sse("error", {"message": str(e)}))
+            detail = {"message": str(e)}
+            if isinstance(e, ContextExceeded):
+                detail["code"] = "context_exceeded"
+            await queue.put(_sse("error", detail))
         except Exception as e:  # поток обязан закончиться insight или error
             log.exception("insight run=%s", req.get("run_id"))
             await queue.put(_sse("error", {"message": f"внутренняя ошибка ML: {type(e).__name__}"}))

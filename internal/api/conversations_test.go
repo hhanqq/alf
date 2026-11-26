@@ -109,7 +109,7 @@ func newConversationFixture(t *testing.T) conversationFixture {
 	}
 	mlSrv := newMLTestServer(f.ml)
 	t.Cleanup(mlSrv.Close)
-	f.srv = New(Config{Secret: "test"}, pool, mlapi.NewClient(mlSrv.URL, mlapi.DefaultTimeouts()), nil, slog.New(slog.DiscardHandler))
+	f.srv = New(Config{Secret: "test", IgnoreStubCache: true}, pool, mlapi.NewClient(mlSrv.URL, mlapi.DefaultTimeouts()), nil, slog.New(slog.DiscardHandler))
 	t.Cleanup(func() { f.srv.runs.wg.Wait() })
 	f.cfo = &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_cfo")}
 	f.ceo = &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, "c1_ceo")}
@@ -148,7 +148,7 @@ func TestConversationHistory(t *testing.T) {
 
 	code, body := call(t, h, "POST", "/api/conversations", "", `{"story_id": 1, "client_id": "c-1"}`, f.cfo)
 	var conv conversationView
-	if code != http.StatusOK || json.Unmarshal([]byte(body), &conv) != nil || conv.Title != "Ставка" || conv.Role != "cfo" {
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &conv) != nil || conv.Title != "новость" || conv.Role != "cfo" {
 		t.Fatalf("create: status %d, body %s", code, body)
 	}
 	// Повторная отправка формы — тот же диалог.
@@ -162,16 +162,17 @@ func TestConversationHistory(t *testing.T) {
 			fmt.Sprintf(`{"text": %q, "client_id": %q}`, text, clientID), f.cfo)
 		return code
 	}
-	if code := ask("Что со ставкой?", "q-1"); code != http.StatusAccepted {
+	firstQuestion := strings.Repeat("я", 3950) + " Учитывай только платежи в юанях."
+	if code := ask(firstQuestion, "q-1"); code != http.StatusAccepted {
 		t.Fatalf("ask: status %d", code)
 	}
 	page := f.waitAnswered(t, conv.ID)
-	if len(page.Messages) != 2 || page.Messages[1].Status != "done" || page.Messages[1].Text != "Ответ на: Что со ставкой?" ||
+	if len(page.Messages) != 2 || page.Messages[1].Status != "done" || page.Messages[1].Text != "Ответ на: "+firstQuestion ||
 		page.Conversation.InsightID == nil || *page.Conversation.InsightID != f.insightID {
 		t.Fatalf("after first answer: %+v", page)
 	}
 	// Тот же client_id — уже принятая пара, без второго запуска.
-	if code := ask("Что со ставкой?", "q-1"); code != http.StatusAccepted {
+	if code := ask(firstQuestion, "q-1"); code != http.StatusAccepted {
 		t.Errorf("repeated ask: status %d", code)
 	}
 	if code := ask("А курс?", "q-2"); code != http.StatusAccepted {
@@ -184,7 +185,7 @@ func TestConversationHistory(t *testing.T) {
 	f.ml.mu.Lock()
 	histories := f.ml.histories
 	f.ml.mu.Unlock()
-	if len(histories) != 2 || len(histories[0]) != 0 || len(histories[1]) != 2 || histories[1][0].Content != "Что со ставкой?" ||
+	if len(histories) != 2 || len(histories[0]) != 0 || len(histories[1]) != 2 || histories[1][0].Content != firstQuestion ||
 		histories[1][1].Role != "assistant" {
 		t.Errorf("histories sent to ML = %+v", histories)
 	}

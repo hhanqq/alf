@@ -137,7 +137,8 @@ func (s *Server) researchNews(w http.ResponseWriter, r *http.Request, u User) {
 		httpError(w, 409, "Этот запрос уже использован для другого поиска. Начните новый поиск.")
 		return
 	}
-	if exists && slices.Contains(researchFinished, status) {
+	inProgress := (status == "searching" || status == "checking") && time.Since(updated) < researchStale
+	if exists && (slices.Contains(researchFinished, status) || inProgress) {
 		if err = tx.Commit(ctx); err != nil {
 			s.serverError(w, r, err)
 			return
@@ -148,10 +149,6 @@ func (s *Server) researchNews(w http.ResponseWriter, r *http.Request, u User) {
 			return
 		}
 		writeJSON(w, view)
-		return
-	}
-	if exists && (status == "searching" || status == "checking") && time.Since(updated) < researchStale {
-		httpError(w, 409, "Поиск уже выполняется. Дождитесь результата и повторите запрос.")
 		return
 	}
 	if !exists {
@@ -183,9 +180,15 @@ func (s *Server) researchNews(w http.ResponseWriter, r *http.Request, u User) {
 		err = errLegacyOutput
 	}
 	if err != nil {
-		s.failResearch(ctx, id, runID, "ml_unavailable", err)
-		s.log.Error("research failed", "run", runID, "err", err)
-		httpError(w, http.StatusBadGateway, "Не удалось найти публикации. Повторите поиск.")
+		reason := "ml_unavailable"
+		if errors.Is(err, context.DeadlineExceeded) {
+			reason = "timeout"
+		}
+		s.failResearch(ctx, id, runID, reason, err)
+		s.log.Error("research failed", "request_id", req.RequestID, "research_id", id, "run_id", runID, "reason", reason, "err", err)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusBadGateway)
+		writeJSON(w, map[string]any{"research_id": id, "status": "error", "error_reason": reason, "error": researchErrors[reason]})
 		return
 	}
 	// Treat ML IDs and scores as untrusted: only existing public RSS publications can be offered.
@@ -235,6 +238,9 @@ func (s *Server) researchNews(w http.ResponseWriter, r *http.Request, u User) {
 		runErr = errors.New(res.errorReason)
 	}
 	s.finishRun(runID, runErr)
+	s.log.Info("research completed", "request_id", req.RequestID, "research_id", id, "run_id", runID,
+		"ml_outcome", response.Outcome, "status", res.status, "ml_matches", len(response.Matches), "matches", len(matches),
+		"ml_web_candidates", len(response.WebCandidates), "web_candidates", len(res.candidates))
 	view, err := s.researchView(ctx, u, id)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -284,7 +290,10 @@ func (s *Server) researchResult(ctx context.Context, runID int64, response mlapi
 		}
 		// Отброшенный первый кандидат не подменяется следующим без подтверждения пользователя.
 		webConfirmed := primaryKept && res.candidates[0].Verdict == "match"
-		corpusConfirmed := len(matches) > 0 && !corpusAmbiguous
+		// ML не сообщает отдельный вердикт для каждой RSS-карточки. При потере
+		// подтверждённой веб-ссылки оставшаяся RSS-карточка может быть лишь связанной.
+		lostWebMatch := !primaryKept && len(response.WebCandidates) > 0 && response.WebCandidates[0].Verdict == "match"
+		corpusConfirmed := len(matches) > 0 && !corpusAmbiguous && !lostWebMatch
 		switch {
 		case response.Outcome == mlapi.OutcomeConfirmed && (webConfirmed || corpusConfirmed):
 			res.status, res.outcome, res.ambiguous = "ready", mlapi.OutcomeConfirmed, false
@@ -293,6 +302,10 @@ func (s *Server) researchResult(ctx context.Context, runID int64, response mlapi
 		default:
 			res.status, res.outcome, res.ambiguous = "not_confirmed", mlapi.OutcomeNotConfirmed, false
 		}
+	} else if len(matches) == 0 {
+		res.status = "not_confirmed"
+	} else if corpusAmbiguous {
+		res.status = "ambiguous"
 	}
 	// Веб-поиск не выполнился ни разу: ошибка провайдера не выдаётся за «ничего не найдено».
 	if searched == 0 && limited+failed > 0 {
@@ -321,7 +334,9 @@ func cleanReason(s string) string {
 func (s *Server) failResearch(ctx context.Context, id, runID int64, reason string, cause error) {
 	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	s.db.Exec(finish, `UPDATE research_sessions SET status='error',error_reason=$3,updated_at=now() WHERE id=$1 AND run_id=$2`, id, runID, reason) //nolint:errcheck
+	if _, err := s.db.Exec(finish, `UPDATE research_sessions SET status='error',error_reason=$3,updated_at=now() WHERE id=$1 AND run_id=$2`, id, runID, reason); err != nil {
+		s.log.Error("save research failure", "research_id", id, "run_id", runID, "reason", reason, "err", err)
+	}
 	s.finishRun(runID, cause)
 }
 
@@ -380,6 +395,17 @@ func (s *Server) researchView(ctx context.Context, u User, id int64) (researchVi
 			return view, err
 		}
 		view.WebCandidates[i].StoryID = storyID
+	}
+	// Между POST и опросом публикация могла исчезнуть из публичного корпуса.
+	// Не переносим подтверждение на следующую по счёту карточку.
+	missingPrimary := len(matches) > 0 && (len(view.Matches) == 0 || view.Matches[0].Item.NewsID != matches[0].NewsID)
+	webMatch := len(view.WebCandidates) > 0 && view.WebCandidates[0].Verdict == "match" && view.Outcome == mlapi.OutcomeConfirmed
+	if missingPrimary && !webMatch && (view.Status == "ready" || view.Status == "ambiguous") {
+		if len(view.Matches)+len(view.WebCandidates) == 0 {
+			view.Status, view.Outcome, view.Ambiguous = "not_confirmed", mlapi.OutcomeNotConfirmed, false
+		} else {
+			view.Status, view.Outcome, view.Ambiguous = "ambiguous", mlapi.OutcomeAmbiguous, true
+		}
 	}
 	return view, nil
 }
@@ -681,10 +707,13 @@ func (s *Server) writeSelection(w http.ResponseWriter, r *http.Request, u User, 
 	writeJSON(w, map[string]any{"research_id": id, "item": item, "question": question, "query": query})
 }
 
+// Оба инструмента работают с одним окном публичных RSS-публикаций.
+var researchCorpusRowsSQL = `
+        FROM news n JOIN sources src ON src.id=n.source_id WHERE src.kind='rss' AND ` + production.NewsSQL("n") + ` AND n.story_id IS NOT NULL
+        AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id) ORDER BY coalesce(n.published_at,n.fetched_at) DESC,n.id DESC LIMIT 500`
+
 func (s *Server) toolNewsCorpus(r *http.Request, _ run) (any, error) {
-	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,n.title,left(coalesce(n.summary,''),3000),src.name,n.url,coalesce(n.published_at,n.fetched_at)
-        FROM news n JOIN sources src ON src.id=n.source_id WHERE src.kind='rss' AND `+production.NewsSQL("n")+` AND n.story_id IS NOT NULL
-        AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id) ORDER BY coalesce(n.published_at,n.fetched_at) DESC,n.id DESC LIMIT 500`)
+	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,n.title,left(coalesce(n.summary,''),3000),src.name,n.url,coalesce(n.published_at,n.fetched_at)`+researchCorpusRowsSQL)
 	if err != nil {
 		return nil, err
 	}
@@ -701,6 +730,43 @@ func (s *Server) toolNewsCorpus(r *http.Request, _ run) (any, error) {
 		version = fmt.Sprintf("%d:%d:%s", len(items), items[0].ID, items[0].PublishedAt.UTC().Format(time.RFC3339Nano))
 	}
 	return mlapi.NewsCorpus{Version: version, Items: items}, nil
+}
+
+type researchArticle struct {
+	ID           int64  `json:"id"`
+	StoryID      int64  `json:"story_id"`
+	Text         string `json:"text"`
+	ContentScope string `json:"content_scope"`
+	Truncated    bool   `json:"truncated"`
+}
+
+// toolResearchArticles читает сохранённые тексты только для финального сравнения кандидатов.
+func (s *Server) toolResearchArticles(r *http.Request, _ run) (any, error) {
+	rawIDs := r.URL.Query()["id"]
+	if len(rawIDs) == 0 || len(rawIDs) > 5 {
+		return nil, webToolError{http.StatusBadRequest, "укажите от 1 до 5 идентификаторов публикаций"}
+	}
+	ids := make([]int64, 0, len(rawIDs))
+	for _, raw := range rawIDs {
+		id, ok := parseID(raw)
+		if !ok {
+			return nil, webToolError{http.StatusBadRequest, "некорректный идентификатор публикации"}
+		}
+		ids = append(ids, id)
+	}
+	const maxArticleChars = 6000
+	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,left(n.body,$2),n.content_scope,
+	    n.content_truncated OR length(n.body)>$2 FROM news n
+	    WHERE n.id=ANY($1::bigint[]) AND n.id IN (SELECT n.id`+researchCorpusRowsSQL+`)
+	      AND coalesce(n.body,'')<>''`, ids, maxArticleChars)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (researchArticle, error) {
+		var a researchArticle
+		err := row.Scan(&a.ID, &a.StoryID, &a.Text, &a.ContentScope, &a.Truncated)
+		return a, err
+	})
 }
 
 func (s *Server) toolRelatedNews(r *http.Request, rn run) (any, error) {

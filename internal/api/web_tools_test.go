@@ -618,9 +618,12 @@ func TestResearchWebOutcomes(t *testing.T) {
 		{"provider_down", fmt.Errorf("%w: test", websearch.ErrUnavailable), func([]webResult) mlapi.ResearchResponse {
 			return mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{}}
 		}, "error", "corpus", "search_unavailable"},
+		{"filtered_all", nil, func([]webResult) mlapi.ResearchResponse {
+			return mlapi.ResearchResponse{Model: "test-model", Outcome: "confirmed", Matches: []mlapi.ResearchMatch{{NewsID: 99999, StoryID: 99999, Score: 1}}}
+		}, "not_confirmed", "web", ""},
 		{"no_web_fields", nil, func([]webResult) mlapi.ResearchResponse {
 			return mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{}}
-		}, "ready", "web", ""},
+		}, "not_confirmed", "web", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -640,6 +643,10 @@ func TestResearchWebOutcomes(t *testing.T) {
 			mustDecode(t, []byte(raw), &view)
 			if view.Status != test.status || view.SearchScope != test.scope || view.ErrorReason != test.reason || (test.reason != "" && view.ErrorMessage == "") {
 				t.Fatalf("view=%+v", view)
+			}
+			code, polled := call(t, f.srv.Handler(), "GET", fmt.Sprintf("/api/news/research/%d", view.ID), "", "", cookie)
+			if code != http.StatusOK || polled != raw {
+				t.Fatalf("poll differs from POST: %d %s", code, polled)
 			}
 		})
 	}
