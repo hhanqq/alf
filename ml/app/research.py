@@ -24,7 +24,7 @@ WEB_RESULTS = 8
 WEB_PAGES = 3  # страниц fetch_page (квота backend — 10)
 PAGE_CHARS = 12000
 PASSAGE_CHARS = 2000
-JUDGE_MAX_TOKENS = 1500  # вердикт с причиной по каждому из ≤13 кандидатов
+JUDGE_MAX_TOKENS = 3000  # вердикт с причиной по каждому из ≤13 кандидатов
 VERDICTS = ("match", "related", "unrelated")
 OUTCOMES = ("confirmed", "ambiguous", "not_confirmed")
 PERIODS = ("day", "week", "month", "year")
@@ -219,7 +219,7 @@ class NewsResearch:
         queries = []
         if req.get("web_search"):
             plan, _ = await self.agent._llm(run, self.agent.models.plan, RESEARCH_PLAN_SYSTEM,
-                                            f"<user>\n{query}\n</user>", 400, "Запросы для веб-поиска",
+                                            f"<user>\n{query}\n</user>", 1000, "Запросы для веб-поиска",
                                             schema=RESEARCH_PLAN_SCHEMA)
             queries = [q.strip()[:300] for q in plan.get("queries") or [] if isinstance(q, str) and len(q.strip()) >= 3]
             period = plan.get("period") if plan.get("period") in PERIODS else ""

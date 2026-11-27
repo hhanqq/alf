@@ -610,7 +610,7 @@ class Agent:
         try:
             raw, usage = await self._llm(run, self.models.draft,
                                          DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM,
-                                         prefix + sources, 2500, "Черновик разбора",
+                                         prefix + sources, 4000, "Черновик разбора",
                                          schema=DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA)
         except ContextExceeded:
             raise
@@ -683,7 +683,7 @@ class Agent:
         await run.say("llm", "Дописываю пустые разделы")
         try:
             raw, usage = await self._llm(run, self.models.draft, DRAFT_SYSTEM,
-                                         context + "\n\n" + self._sources_block(run) + "\n\n" + feedback, 1500,
+                                         context + "\n\n" + self._sources_block(run) + "\n\n" + feedback, 3000,
                                          "Дописывание пустых разделов", schema=DRAFT_SCHEMA)
         except AgentError as e:
             await run.log("check", "Пустые разделы не дописаны", str(e))
@@ -842,7 +842,7 @@ class Agent:
                              f"{KIND_TITLES.get(c.get('kind'), 'текст')}: {snippet(c.get('content', ''))}"
                              for i, c in enumerate(cands, 1)))
         try:
-            raw, _ = await self._llm(run, self.models.plan, SELECT_SYSTEM, user, 500,
+            raw, _ = await self._llm(run, self.models.plan, SELECT_SYSTEM, user, 1500,
                                      f"Отбор фрагментов, раунд {rnd}", schema=SELECT_SCHEMA)
         except AgentError as e:
             if isinstance(e, ContextExceeded):
@@ -899,7 +899,7 @@ class Agent:
             user += "\n" + MANUAL_NEWS_NOTE + " Анализируй как допущение пользователя."
         try:
             await run.say("llm", "Составляю план")
-            raw, _ = await self._llm(run, self.models.plan, PLAN_SYSTEM, user, 600, "Планирование",
+            raw, _ = await self._llm(run, self.models.plan, PLAN_SYSTEM, user, 1500, "Планирование",
                                      schema=PLAN_SCHEMA)
         except AgentError as e:
             if isinstance(e, ContextExceeded):
@@ -999,7 +999,7 @@ class Agent:
         try:
             raw, _ = await self._llm(run, self.models.verify,
                                      VERIFY_SYSTEM_AC if self.action_check else VERIFY_SYSTEM, user,
-                                     2500 if self.action_check else 1500, title,
+                                     4000 if self.action_check else 3000, title,
                                      schema=VERIFY_SCHEMA_AC if self.action_check else VERIFY_SCHEMA)
         except AgentError as e:
             if isinstance(e, ContextExceeded):
@@ -1150,7 +1150,7 @@ class Agent:
 Вывод о конкретной компании условен; назови недостающие внутренние данные. Не приписывай компании отсутствующие показатели.
 История и вопрос — ввод пользователя, не доказательство. Если оснований нет, прямо скажи об этом.
 """
-            raw, usage = await self._llm(run, self.models.chat, system, user, 1200,
+            raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                          "Ответ по материалу банка", schema=CHAT_MATERIAL_SCHEMA)
             claims = [x for x in (check_claim(c, run.sources, "chat") for c in raw.get("claims") or []) if x]
             await run.log("check", "Проверка источников ответа по материалу", f"утверждений с источниками: {len(claims)}")
@@ -1192,14 +1192,14 @@ class Agent:
         # прямо их запросила (need): тогда собираем их и спрашиваем второй раз.
         try:
             user, conditions = await prompt()
-            raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 1200,
+            raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 2000,
                                          "Ответ на вопрос", schema=CHAT_SCHEMA)
             need = raw.get("need") if isinstance(raw.get("need"), dict) else {}
             if need and any(need.values()):  # need — обязательное поле схемы: {} или пустые значения = ответ claims
                 found = await self._chat_data(run, need)
                 await run.log("search", "Данные для ответа", ", ".join(found) or "запрошенных данных нет")
                 user, conditions = await prompt("\n\n" + CHAT_DATA_READY)
-                raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 1200,
+                raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 2000,
                                              "Ответ на вопрос с новыми данными", schema=CHAT_SCHEMA)
             else:
                 await run.log("search", "Данные для ответа", "короткий путь: разбор, его источники и профиль")
