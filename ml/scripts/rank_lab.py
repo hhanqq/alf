@@ -112,7 +112,9 @@ class Lab:
 
     def enrichment(self, nid: int, v: dict) -> dict:
         original = self.ranked[nid]["enrichment"]
-        if v.get("MARKETS_SOURCE") == "gold" and nid in self.gold_markets:
+        gold_ids = v.get("GOLD_IDS")
+        if nid in self.gold_markets and (v.get("MARKETS_SOURCE") == "gold"
+                                       or (gold_ids is not None and nid in gold_ids)):
             return {**original, "markets": self.gold_markets[nid]}
         return original
 
