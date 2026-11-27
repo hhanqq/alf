@@ -24,7 +24,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.claims import Sources, all_claims  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.llm import LLM  # noqa: E402
-from app.verification import VERIFY_SYSTEM, apply_review, review_prompt  # noqa: E402
+from app.verification import VERIFY_SCHEMA, apply_review, review_prompt  # noqa: E402
+
+# Реплейные варианты до ac2: issues + legacy-поле abstain (строка; "" — поля нет).
+REPLAY_SCHEMA = {**VERIFY_SCHEMA,
+                 "required": ["issues", "abstain"],
+                 "properties": {**VERIFY_SCHEMA["properties"],
+                                "abstain": {"type": "string"}}}
 
 VERIFY_A1 = VERIFY_SYSTEM + """
 
@@ -73,7 +79,8 @@ async def replay_case(llm, case_row: dict, prompt: str, model: str) -> dict:
     sources = rebuild_sources(vio)
     claims = all_claims(ins)
     user = review_prompt(claims, sources)
-    raw, usage = await llm.chat_json(model, PROMPTS[prompt], user, max_tokens=3000)
+    raw, usage = await llm.chat_json(model, PROMPTS[prompt], user, max_tokens=3000,
+                                     schema=REPLAY_SCHEMA)
     review = apply_review(ins, claims, sources, raw)
     abstain = raw.get("abstain") if isinstance(raw, dict) else None
     return {
