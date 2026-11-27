@@ -94,15 +94,21 @@ _FIELD_RE = re.compile(r"\b(" + "|".join(FIELD_WORDS) + r")\b")
 
 _ISO_DATE = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
 _DOT_DATE = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b")
+# Внутренние ссылки-источники (news:12, [chunk:3], feature:profile): в тексте для пользователя их быть не должно —
+# модель иногда вставляет ref в text, подражая списку ИСТОЧНИКИ. Сами ссылки живут в поле sources.
+_REF_TOKEN = re.compile(r"\[?\b(?:news|chunk|forecast|market|counterparty|feature):[A-Za-z0-9_-]+\]?", re.I)
 
 
 def plain(text: str) -> str:
-    """Убирает из пользовательского текста служебные названия полей («bank_view пуст» → «оценка банка пуст») и
-    приводит даты источников (2026-10-24 в данных ЦБ, 23.10.2026 в заголовках) к виду «24 октября 2026»."""
+    """Убирает из пользовательского текста служебные названия полей («bank_view пуст» → «оценка банка пуст»),
+    внутренние ссылки-источники и приводит даты источников (2026-10-24 в данных ЦБ, 23.10.2026 в заголовках)
+    к виду «24 октября 2026»."""
     text = _FIELD_RE.sub(lambda m: FIELD_WORDS[m.group()], text)
     text = _ISO_DATE.sub(lambda m: human_date(m.group()), text)
-    return _DOT_DATE.sub(lambda m: human_date(f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}")
+    text = _DOT_DATE.sub(lambda m: human_date(f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}")
                          if 1 <= int(m.group(2)) <= 12 else m.group(), text)
+    text = _REF_TOKEN.sub("", text)
+    return re.sub(r"\s+([,.;:!?»])", r"\1", re.sub(r" {2,}", " ", text))
 
 # ---------- тексты прогресса для пользователя ----------
 
