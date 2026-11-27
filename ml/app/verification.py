@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from .claims import BLOCKS, NEWS_CONTENT_RULES, Sources, check_claim
+from .claims import BLOCKS, NEWS_CONTENT_RULES, Sources, check_claim, unsupported_numbers
 
 
 VERIFY_SYSTEM = """Ты — проверяющий. Даны ИСТОЧНИКИ (каждый один раз, ref в квадратных скобках) и УТВЕРЖДЕНИЯ:
@@ -61,6 +61,10 @@ def apply_review(insight: dict, claims: list[tuple[str, int, dict]], sources: So
             continue
         text = issue.get("text") if issue.get("action") == "rewrite" else None
         replacement = check_claim({**claim, "text": text}, sources, block) if isinstance(text, str) and text.strip() else None
+        if replacement and unsupported_numbers(replacement["text"], replacement["sources"], sources):
+            # Переписанный текст проходит те же проверки чисел, что и черновик в check_insight: иначе
+            # проверяющая модель могла бы «вписать» цифру, которой нет в источниках.
+            replacement = None
         insight[block][index] = replacement
         review = ReviewIssue(claim_id, block, claim, issue.get("problem", ""), replacement)
         (result.rewritten if replacement else result.rejected).append(review)
