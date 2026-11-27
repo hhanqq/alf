@@ -50,6 +50,22 @@ def test_role_weights():
     assert treasurer["score"] > accountant["score"]
 
 
+def test_specialized_food_retail_does_not_match_drinks_or_tobacco_shops():
+    food = ScoreInput({"markets": ["food"], "importance": 0.65}, E5.low, 1.0, NOW)
+    for okved, own_market in (("47.25.1", "drinks"), ("47.26", "tobacco")):
+        profile = {"okved_code": okved}
+        breakdown, admitted = score(food, profile, "owner", NOW, E5)
+        assert not admitted and breakdown["link"] == "none" and breakdown["components"]["sector"] == 0
+
+        own_news = ScoreInput({"markets": [own_market], "importance": 0.65}, E5.low, 1.0, NOW)
+        breakdown, admitted = score(own_news, profile, "owner", NOW, E5)
+        assert admitted and breakdown["link"] == "direct" and breakdown["components"]["sector"] == 1
+
+    for okved in ("47.11", "47.21", "47.22", "47.23", "47.24", "47.29.1"):
+        breakdown, admitted = score(food, {"okved_code": okved}, "owner", NOW, E5)
+        assert admitted and breakdown["link"] == "direct" and breakdown["components"]["sector"] == 1
+
+
 def test_recency():
     inp = ScoreInput({"factors": ["oil_fuel"], "importance": 0.8}, 0.8, 1, NOW)
     fresh, _ = score(inp, fuel_trader(), "cfo", NOW, E5)

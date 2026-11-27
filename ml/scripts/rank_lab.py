@@ -12,6 +12,9 @@
 Подбор — на split=main, проверка — на holdout_time.
 
   python -m scripts.rank_lab --frozen rank-<время>.json [--grid baseline,recency,threshold,...] [--out bench/lab]
+
+Срез v4-dev: исходные даты и as_of, допуск из scoring.score, порядок сюжетов из product_feed.
+Сравнение baseline и oracle_markets меняет только markets у уже размеченных классификатором новостей.
 """
 import argparse
 import contextlib
@@ -19,13 +22,15 @@ import copy
 import json
 import math
 from datetime import datetime
+from hashlib import sha256
 
 from app import scoring as S
 from app import taxonomy as T
 from app.priority import feed_priority, priority_reasons
 from app.ranker import parse_time
 from app.scoring import ScoreInput, SemanticRange
-from scripts.bench import BENCH, agreed_value, mean, ndcg
+from scripts.bench import BENCH, agreed_value, mean, ndcg, product_feed, rank_pool_ids
+from scripts.bench_v4 import ACCEPTED, development_slice
 
 SEM = SemanticRange(0.45, 0.60)
 COMPONENT_KEYS = ("ROLE_FACTOR_WEIGHT", "POSITION", "FTS_WEIGHT", "GENERIC_WEIGHT", "ACTIVITY_INPUT_WEIGHT",
@@ -74,18 +79,69 @@ def patched(v: dict):
 
 
 class Lab:
-    def __init__(self, data: dict, frozen: dict):
+    def __init__(self, data: dict, frozen: dict, gold_markets: dict | None = None):
         self.data, self.frozen = data, frozen
+        self.v4_dev = data.get("evaluation_slice") == "v4-dev"
+        self.gold_markets = gold_markets or {}
         self.news = {n["id"]: n for n in data["news"]}
         self.as_of = parse_time(data["as_of"])
         self.profiles = {p["company_id"]: (p["features"] if isinstance(p["features"], dict)
                                            else json.loads(p["features"])) for p in data["profiles"]}
         self.cases = [c for c in data["rank"] if c.get("status") != "dropped"]
+        demo_roles = (data.get("spec") or {}).get("demo") or {}
+        self.link_roles = {cid: block["roles"] if self.v4_dev else demo_roles.get(cid) or []
+                           for cid, block in (data.get("links") or {}).items()}
         self.pairs = sorted({(c["company_id"], c["role"]) for c in self.cases}
-                            | {(cid, r) for cid in (data.get("links") or {})
-                               for r in (data.get("spec") or {}).get("demo", {}).get(cid, [])})
-        self.ranked = {int(k): v for k, v in frozen["news"].items() if v["status"] == "ranked"}
+                            | {(cid, r) for cid, roles in self.link_roles.items() for r in roles})
+        self.pool = rank_pool_ids(data) if self.v4_dev else list(map(int, frozen["news"]))
+        if self.v4_dev:
+            if parse_time(frozen["as_of"]) != self.as_of:
+                raise ValueError("frozen as_of must match the v4-dev benchmark as_of")
+            missing = [nid for nid in self.pool if str(nid) not in frozen["news"]]
+            if missing:
+                raise ValueError(f"frozen snapshot has no labels for v4-dev news: {missing}")
+        self.ranked = {nid: frozen["news"][str(nid)] for nid in self.pool
+                       if frozen["news"][str(nid)]["status"] == "ranked"}
+        if self.v4_dev:
+            for cid in {cid for cid, _ in self.pairs}:
+                cosine = frozen["cosine"].get(cid, {})
+                missing = [nid for nid in self.ranked if str(nid) not in cosine]
+                if missing:
+                    raise ValueError(f"frozen snapshot has no cosine for {cid}, v4-dev news: {missing}")
         self._components: dict[str, dict] = {}
+
+    def enrichment(self, nid: int, v: dict) -> dict:
+        original = self.ranked[nid]["enrichment"]
+        if v.get("MARKETS_SOURCE") == "gold" and nid in self.gold_markets:
+            return {**original, "markets": self.gold_markets[nid]}
+        return original
+
+    def v4_feeds(self, v: dict) -> dict:
+        out = {}
+        for cid, role in self.pairs:
+            scores = {}
+            for nid in self.ranked:
+                news = self.news[nid]
+                cosine = self.frozen["cosine"][cid][str(nid)]
+                inp = ScoreInput(self.enrichment(nid, v), cosine, float(news.get("trust") or 1),
+                                 parse_time(news["published_at"]))
+                breakdown, admitted = S.score(inp, self.profiles[cid], role, self.as_of, SEM)
+                if admitted:
+                    scores[nid] = breakdown["score"]
+            out[(cid, role)] = (list(scores), scores)
+        return out
+
+    def region_status(self, nid: int, cid: str) -> str:
+        """match/mismatch только при доказанной ограниченной территории: scope=limited и есть коды.
+        Федеральные, неизвестные и безтерриториальные события сигнала не дают."""
+        mark = self.news[nid].get("jury_v4") or {}
+        if mark.get("scope") != "limited":
+            return "none"
+        codes = set(mark.get("region_codes") or [])
+        company_code = COMPANY_REGION_CODES.get((self.profiles.get(cid) or {}).get("region"))
+        if not codes or not company_code:
+            return "unknown"
+        return "match" if company_code in codes else "mismatch"
 
     # --- уровень 1: компоненты и связь (с подменой констант)
     def components(self, v: dict) -> dict:
@@ -128,6 +184,8 @@ class Lab:
         return round(total, 4)
 
     def feeds(self, v: dict) -> dict:
+        if self.v4_dev:
+            return self.v4_feeds(v)
         comps = self.components(v)
         thr = v.get("MIN_SCORE", S.MIN_SCORE)
         out = {}
@@ -160,8 +218,27 @@ class Lab:
         new_roles = set((self.data.get("spec") or {}).get("new_roles") or [])
         for c in self.cases:
             feed, scores = feeds[(c["company_id"], c["role"])]
+            if self.v4_dev:
+                scores = {nid: scores[nid] for nid in c["pool"] if nid in scores}
+                priorities = {nid: feed_priority(score, priority_reasons(c["role"], self.enrichment(nid, v)))
+                              for nid, score in scores.items()}
+                if "REGION_MATCH" in v or "REGION_MISMATCH" in v:
+                    stages = set(v.get("REGION_MISMATCH_STAGES") or [])
+                    for nid in scores:
+                        status = self.region_status(nid, c["company_id"])
+                        if status == "match":
+                            priorities[nid] += v.get("REGION_MATCH", 0.0)
+                        elif status == "mismatch" and (not stages or
+                                (self.news[nid].get("jury_v4") or {}).get("event_stage") in stages):
+                            priorities[nid] -= v.get("REGION_MISMATCH", 0.0)
+                roots = {nid: self.ranked[nid].get("duplicate_of") or nid for nid in scores}
+                published_at = {nid: parse_time(self.news[nid]["published_at"]) for nid in scores}
+                feed = product_feed(scores, priorities, roots, published_at)
             grades = {int(k): g for k, g in c["grades"].items()}
             row = {"id": c["id"], "role": c["role"], "new_role": c["role"] in new_roles, "empty": not feed}
+            if self.v4_dev:
+                row["company_id"] = c["company_id"]
+                row["top5"] = feed[:5]
             for split in ("all", "main", "holdout_time"):
                 g = grades if split == "all" else {n: x for n, x in grades.items()
                                                    if (self.news[n].get("split") or "main") == split}
@@ -190,16 +267,19 @@ class Lab:
             "by_role": {role: agg(lambda r, role=role: r["role"] == role) for role in sorted({r["role"] for r in rows})},
         }
         out.update(self.link_metrics(feeds))
+        if self.v4_dev:
+            out["empty_feeds"] = sum(row["empty"] for row in rows)
+            out["cases"] = rows
         return out
 
     def link_metrics(self, feeds: dict) -> dict:
-        demo_roles = (self.data.get("spec") or {}).get("demo") or {}
         none_in = none_all = cw_ok = cw_all = 0
+        pool = set(self.pool)
         for cid, block in (self.data.get("links") or {}).items():
-            roles = demo_roles.get(cid) or []
+            roles = self.link_roles[cid]
             for nid_s, lab in block["items"].items():
                 nid = int(nid_s)
-                if nid_s not in self.frozen["news"]:  # как в бенчмарке: нерелевантные новости пула тоже считаются
+                if nid not in pool:  # нерелевантные новости оценённого пула тоже считаются
                     continue
                 in_feed = [r for r in roles if nid in feeds[(cid, r)][1]]
                 link = agreed_value(lab["link"])
@@ -209,8 +289,12 @@ class Lab:
                 if agreed_value(lab["company_wide"]) is True and link in ("direct", "conditional"):
                     cw_all += 1
                     cw_ok += len(in_feed) == len(roles)
-        return {"none_in_feed_share": round(none_in / none_all, 3) if none_all else 0.0,
-                "company_wide_coverage": round(cw_ok / cw_all, 3) if cw_all else 1.0}
+        result = {"none_in_feed_share": round(none_in / none_all, 3) if none_all else 0.0,
+                  "company_wide_coverage": round(cw_ok / cw_all, 3) if cw_all else 1.0}
+        if self.v4_dev:
+            result["none_pairs"] = none_all
+            result["company_wide_pairs"] = cw_all
+        return result
 
 
 def scaled_role_weights(power: float) -> dict:
@@ -246,8 +330,50 @@ GRIDS = {
     "company_wide": [{"COMPANY_WIDE_IMPORTANCE": x} for x in (0.7, 0.9, 1.01)],
 }
 
+V4_GRIDS = {"baseline": [{}], "oracle_markets": [{"MARKETS_SOURCE": "gold"}],
+            "region_bonus": [{"REGION_MATCH": b} for b in (0.03, 0.05, 0.10)],
+            "region_penalty": [{"REGION_MISMATCH": p} for p in (0.03, 0.05, 0.10)],
+            "region_both": [{"REGION_MATCH": b, "REGION_MISMATCH": b} for b in (0.03, 0.05, 0.10)],
+            # Штраф только для мер (decision/proposal): наблюдения и прогнозы могут иметь межрегиональные
+            # последствия (инцидент в Омске для логистики Татарстана), локальная мера — нет.
+            "region_measures": [{"REGION_MISMATCH": p, "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
+                                for p in (0.03, 0.05, 0.10)],
+            "region_measures_both": [{"REGION_MATCH": b, "REGION_MISMATCH": b,
+                                      "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
+                                     for b in (0.05, 0.10)]}
+
+# Коды субъектов РФ в формате ГИБДД/vehicle (совпадает с region_codes разметки v4: 24 — Красноярский край,
+# 50 — Московская область). Сопоставление только для регионов, встречающихся в профилях бенчмарка.
+COMPANY_REGION_CODES = {
+    "Москва": "77",
+    "Московская область": "50",
+    "Санкт-Петербург": "78",
+    "Башкортостан (Республика)": "02",
+    "Республика Башкортостан": "02",
+    "Республика Татарстан": "16",
+    "Татарстан": "16",
+    "Ростовская область": "61",
+    "Иркутская область": "38",
+    "Челябинская область": "74",
+}
+
+
+def accepted_markets(data: dict, manifest: dict) -> dict[int, list[str]]:
+    pending = set(manifest["review_r3"]["targeted_review"]["field_pending"])
+    markets = {}
+    for news in data["news"]:
+        mark = news.get("jury_v4") or {}
+        if mark.get("status") not in ACCEPTED or mark.get("market_gaps"):
+            continue
+        if f"{news['id']}:markets_gold" not in pending and "markets_gold" in mark:
+            markets[news["id"]] = mark["markets_gold"]
+    return markets
+
+
 SHOW = ("ndcg@5", "main_ndcg@5", "holdout_ndcg@5", "v2_ndcg@5", "demo_ndcg@5", "new_roles_ndcg@5", "precision", "recall",
         "empty_demo_feeds", "none_in_feed_share", "company_wide_coverage")
+V4_SHOW = ("ndcg@5", "precision", "recall", "empty_feeds", "none_in_feed_share", "none_pairs",
+           "company_wide_coverage", "company_wide_pairs")
 
 
 def describe(v: dict) -> str:
@@ -260,29 +386,61 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--frozen", required=True, help="файл в bench/frozen/")
     ap.add_argument("--file", default="benchmark-v3.json")
-    ap.add_argument("--grid", default=",".join(GRIDS))
+    ap.add_argument("--slice", choices=("v4-dev",))
+    ap.add_argument("--grid", help="группы вариантов через запятую")
     ap.add_argument("--out", default="lab")
     args = ap.parse_args()
-    data = json.loads((BENCH / args.file).read_text(encoding="utf-8"))
-    frozen = json.loads((BENCH / "frozen" / args.frozen).read_text(encoding="utf-8"))
-    lab = Lab(data, frozen)
+    data_bytes = (BENCH / args.file).read_bytes()
+    frozen_bytes = (BENCH / "frozen" / args.frozen).read_bytes()
+    data, frozen = json.loads(data_bytes), json.loads(frozen_bytes)
+    spec = (data.get("spec") or {}).get("jury_v4")
+    if spec and not args.slice:
+        ap.error("benchmark-v4 requires --slice v4-dev")
+    grids = V4_GRIDS if args.slice else GRIDS
+    columns = V4_SHOW if args.slice else SHOW
+    selected_grids = args.grid.split(",") if args.grid else list(grids)
+    if set(selected_grids) - grids.keys():
+        ap.error(f"available grids: {', '.join(grids)}")
+    gold_markets = {}
+    try:
+        if args.slice:
+            data = development_slice(data, args.slice)
+            if "oracle_markets" in selected_grids:
+                manifest = json.loads((BENCH / spec["manifest"]).read_bytes())
+                gold_markets = accepted_markets(data, manifest)
+        lab = Lab(data, frozen, gold_markets)
+    except ValueError as exc:
+        ap.error(str(exc))
     base = lab.metrics({})
     rows = []
-    for name in args.grid.split(","):
-        for v in GRIDS[name]:
+    for name in selected_grids:
+        for v in grids[name]:
             m = base if not v else lab.metrics(v)
-            rows.append({"group": name, "variant": describe(v), "params": v, **{k: m[k] for k in SHOW},
-                         "by_role": m["by_role"]})
+            row = {"group": name, "variant": describe(v), "params": v, **{k: m[k] for k in columns},
+                   "by_role": m["by_role"]}
+            if args.slice:
+                row["cases"] = m["cases"]
+            rows.append(row)
     out = BENCH / args.out
     out.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    (out / f"lab-{stamp}.json").write_text(json.dumps({"frozen": args.frozen, "baseline": base, "rows": rows},
-                                                      ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    head = "| группа | вариант | " + " | ".join(SHOW) + " |"
-    lines = [head, "|" + "---|" * (len(SHOW) + 2)]
+    report = {"frozen": args.frozen, "baseline": base, "rows": rows}
+    if args.slice:
+        oracle_ids = lab.gold_markets.keys() & lab.ranked.keys()
+        report.update(file=args.file, slice=args.slice, as_of=data["as_of"],
+                      benchmark_sha256=sha256(data_bytes).hexdigest(), frozen_sha256=sha256(frozen_bytes).hexdigest(),
+                      rank_prompt_version=frozen.get("rank_prompt_version"),
+                      cases=len(lab.cases), pool_news=len(lab.pool), ranked_news=len(lab.ranked),
+                      oracle_markets_news=len(oracle_ids),
+                      oracle_markets_changed=sum(lab.ranked[nid]["enrichment"].get("markets") != lab.gold_markets[nid]
+                                                 for nid in oracle_ids))
+    (out / f"lab-{stamp}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str),
+                                         encoding="utf-8")
+    head = "| группа | вариант | " + " | ".join(columns) + " |"
+    lines = [head, "|" + "---|" * (len(columns) + 2)]
     for r in rows:
         cells = []
-        for k in SHOW:
+        for k in columns:
             x, b = r[k], base[k]
             d = "" if x is None or b is None or x == b or isinstance(x, int) else f" ({x - b:+.3f})"
             cells.append(f"{x}{d}")

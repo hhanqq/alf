@@ -93,7 +93,7 @@ def test_rank_llm():
     assert e["countries"] == ["КИТАЙ"] and e["currencies"] == ["CNY"]
     # Классы и разделы выводятся из рынка, а не пишутся моделью; неизвестный рынок отброшен.
     assert e["markets"] == ["finance"] and e["okved_divisions"] == [64, 65, 66] and e["okved_sections"] == ["K"]
-    assert e["model"] == "m1" and e["prompt_version"] == "rank-v6"
+    assert e["model"] == "m1" and e["prompt_version"] == "rank-v7"
     assert e["key_facts"] == ["Ставка сохранена на уровне 14%."]
     assert e["entities"] == [{"name": "Банк России", "type": "regulator"}]  # дубль сущности убран
     assert dup["status"] == "ranked" and dup["duplicate_of"] == 1
