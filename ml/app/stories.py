@@ -22,7 +22,7 @@ class Indexed:
     root: int  # первая новость сюжета
     published: datetime
     vec: np.ndarray
-    text: str  # заголовок и лид — для проверки дубля LLM
+    text: str  # заголовок, лид и доступное тело для проверки дубля LLM
 
 
 @dataclass
