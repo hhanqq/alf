@@ -896,3 +896,20 @@ def test_action_check_off_keeps_mandatory_actions(setup):
          "sources": ["feature:exposure.key_rate", "news:7"], "product": "loan"}]}
     ins = run_insight(a)
     assert ins["actions"] and ins["prompt_version"] == agent_mod.PROMPT_VERSION
+
+
+def test_action_check_contradictory_verdict_is_invalid(setup):
+    """A1: status=refuted + verdict=keep — противоречие, вердикт невалиден: шаг остаётся,
+    воздержание не выводится."""
+    a, llm, _, _, _ = setup
+    a.action_check = True
+
+    def verify(model, user):
+        ids = claim_ids(user, "Проверить долг с плавающей ставкой.")
+        return {"issues": [],
+                "action_verdicts": [{"id": ids[0], "status": "refuted", "verdict": "keep",
+                                     "reason": "противоречивый ответ модели"}]}
+
+    llm.hooks["verify"] = verify
+    ins = run_insight(a)
+    assert len(ins["actions"]) == 1

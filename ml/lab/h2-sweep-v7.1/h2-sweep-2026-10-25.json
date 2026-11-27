@@ -1,0 +1,492 @@
+{
+ "frozen": "rank-v7.1-20261127.json",
+ "file": "benchmark-v4.json",
+ "slice": "v4-dev",
+ "as_of": "2026-10-25T17:00:00Z",
+ "diff_ids": [
+  109,
+  119,
+  125,
+  132,
+  135,
+  159,
+  213,
+  289,
+  325,
+  376,
+  379,
+  385,
+  426,
+  449,
+  459
+ ],
+ "sweeps": [
+  {
+   "news_id": 109,
+   "title": "ФАС запросила у производителей коксующегося угля объяснения роста цен",
+   "markets_before": [
+    "metals"
+   ],
+   "markets_gold": [
+    "fuel"
+   ],
+   "cases": [
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "admitted": [
+      false,
+      false
+     ],
+     "link": [
+      null,
+      "direct"
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      50,
+      326,
+      337,
+      202,
+      324
+     ],
+     "top5_after": [
+      50,
+      326,
+      337,
+      202,
+      324
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "admitted": [
+      false,
+      false
+     ],
+     "link": [
+      null,
+      "direct"
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      337,
+      324,
+      54,
+      326,
+      202
+     ],
+     "top5_after": [
+      337,
+      324,
+      54,
+      326,
+      202
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "admitted": [
+      true,
+      true
+     ],
+     "link": [
+      "direct",
+      "direct"
+     ],
+     "ndcg5_delta": 0.0425,
+     "top5_before": [
+      132,
+      109,
+      322,
+      325
+     ],
+     "top5_after": [
+      132,
+      322,
+      325,
+      109
+     ],
+     "in_top5_before": true,
+     "in_top5_after": true
+    }
+   ]
+  },
+  {
+   "news_id": 119,
+   "title": "Частные инвестиции в городские ГЧП и концессии превысили 1 трлн рублей",
+   "markets_before": [
+    "infrastructure"
+   ],
+   "markets_gold": [],
+   "cases": [
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "admitted": [
+      true,
+      false
+     ],
+     "link": [
+      "direct",
+      null
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      50,
+      449,
+      132,
+      248,
+      260
+     ],
+     "top5_after": [
+      50,
+      449,
+      132,
+      248,
+      260
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "admitted": [
+      true,
+      false
+     ],
+     "link": [
+      "direct",
+      null
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      362,
+      144,
+      63,
+      50,
+      248
+     ],
+     "top5_after": [
+      362,
+      144,
+      63,
+      50,
+      248
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 132,
+   "title": "ЦБ понизил официальный курс доллара на 24 октября до 80,5381 рубля",
+   "markets_before": [],
+   "markets_gold": [
+    "finance"
+   ],
+   "cases": [
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "admitted": [
+      false,
+      false
+     ],
+     "link": [
+      null,
+      "conditional"
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "top5_after": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 159,
+   "title": "Никитин: с июня почти 100 крупных судов перешли под российский флаг",
+   "markets_before": [
+    "logistics"
+   ],
+   "markets_gold": [],
+   "cases": [
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "admitted": [
+      true,
+      false
+     ],
+     "link": [
+      "direct",
+      null
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      213,
+      192,
+      159,
+      151,
+      376
+     ],
+     "top5_after": [
+      213,
+      192,
+      151,
+      376,
+      385
+     ],
+     "in_top5_before": true,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 213,
+   "title": "Выручка НМТП по РСБУ снизилась за 9 месяцев на 12,7%",
+   "markets_before": [
+    "logistics"
+   ],
+   "markets_gold": [],
+   "cases": [
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "admitted": [
+      true,
+      true
+     ],
+     "link": [
+      "direct",
+      "direct"
+     ],
+     "ndcg5_delta": 0.1252,
+     "top5_before": [
+      213,
+      192,
+      159,
+      151,
+      376
+     ],
+     "top5_after": [
+      192,
+      159,
+      151,
+      376,
+      385
+     ],
+     "in_top5_before": true,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 376,
+   "title": "Морской контейнерооборот терминалов «Глобал Портс» вырос в 3 квартале на 2,6%",
+   "markets_before": [
+    "logistics"
+   ],
+   "markets_gold": [],
+   "cases": [
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "admitted": [
+      true,
+      false
+     ],
+     "link": [
+      "direct",
+      null
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      213,
+      192,
+      159,
+      151,
+      376
+     ],
+     "top5_after": [
+      213,
+      192,
+      159,
+      151,
+      385
+     ],
+     "in_top5_before": true,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 385,
+   "title": "FESCO за 9 месяцев увеличила морские контейнерные перевозки между Владивостоком и Китаем на 31%",
+   "markets_before": [
+    "logistics"
+   ],
+   "markets_gold": [],
+   "cases": [
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "admitted": [
+      true,
+      false
+     ],
+     "link": [
+      "direct",
+      null
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      213,
+      192,
+      159,
+      151,
+      376
+     ],
+     "top5_after": [
+      213,
+      192,
+      159,
+      151,
+      376
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 449,
+   "title": "Курс юаня в пятницу обновил минимум с начала августа",
+   "markets_before": [],
+   "markets_gold": [
+    "finance"
+   ],
+   "cases": [
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "admitted": [
+      false,
+      false
+     ],
+     "link": [
+      null,
+      "conditional"
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "top5_after": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "admitted": [
+      false,
+      false
+     ],
+     "link": [
+      null,
+      "conditional"
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      426,
+      133,
+      371,
+      163,
+      73
+     ],
+     "top5_after": [
+      426,
+      133,
+      371,
+      163,
+      73
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    }
+   ]
+  },
+  {
+   "news_id": 459,
+   "title": "Российские дорожные строители погрязли в долгах",
+   "markets_before": [
+    "infrastructure"
+   ],
+   "markets_gold": [],
+   "cases": [
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "admitted": [
+      true,
+      false
+     ],
+     "link": [
+      "direct",
+      null
+     ],
+     "ndcg5_delta": 0.0,
+     "top5_before": [
+      50,
+      449,
+      132,
+      248,
+      260
+     ],
+     "top5_after": [
+      50,
+      449,
+      132,
+      248,
+      260
+     ],
+     "in_top5_before": false,
+     "in_top5_after": false
+    }
+   ]
+  }
+ ]
+}

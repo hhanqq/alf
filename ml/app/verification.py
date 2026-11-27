@@ -97,9 +97,15 @@ def apply_review(insight: dict, claims: list[tuple[str, int, dict]], sources: So
         if not isinstance(v, dict):
             continue
         try:
-            verdicts[int(v.get("id"))] = v
+            cid = int(v.get("id"))
         except (TypeError, ValueError):
             continue
+        # Противоречивый ответ невалиден: refuted не может оставить шаг, confirmed не может его убрать.
+        # Такой вердикт не учитывается ни при применении, ни при выводе воздержания.
+        status, verdict = v.get("status"), v.get("verdict")
+        if (status == "refuted" and verdict != "remove") or (status == "confirmed" and verdict == "remove"):
+            continue
+        verdicts[cid] = v
 
     abstain = raw.get("abstain")
     if isinstance(abstain, dict):
