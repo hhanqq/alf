@@ -71,6 +71,7 @@ def call_name(system: str, user: str) -> str:
     if system in (agent_mod.DRAFT_SYSTEM, agent_mod.DRAFT_SYSTEM_AC):
         return "fill" if "ДОПИШИ РАЗБОР" in user else "draft"
     return {agent_mod.PLAN_SYSTEM: "plan", agent_mod.SELECT_SYSTEM: "select",
+            agent_mod.TRIAGE_SYSTEM: "triage",
             agent_mod.VERIFY_SYSTEM: "verify", agent_mod.VERIFY_SYSTEM_AC: "verify",
             agent_mod.CHAT_SYSTEM: "chat_data" if agent_mod.CHAT_DATA_READY in user else "chat"}[system]
 
@@ -118,6 +119,9 @@ class FakeLLM:
                     "bank_view": [{"text": "Банк ждёт 14% на конец года.", "kind": "model", "sources": ["forecast:1"]},
                                   {"text": "Банк ждёт снижения ставки весной.", "kind": "alfa_analytics", "sources": ["chunk:1"]}],
                     "limitations": []}, u
+        if system is agent_mod.TRIAGE_SYSTEM:
+            return {"decision": "act", "premise_status": "confirmed",
+                    "reason": "ставка напрямую влияет на стоимость кредитов"}, u
         if system is agent_mod.SELECT_SYSTEM:
             # Раунд 1: обзор ставки подходит, но мало — уточнить поиск по стали; раунд 2: сталь не о событии.
             if "РАУНД 1" in user:
@@ -795,7 +799,7 @@ def test_action_check_draft_abstain_survives_fill(setup):
     llm.hooks["verify"] = lambda m, u: {"issues": []}
     ins = run_insight(a)
     assert ins["actions"] == []
-    assert ins["prompt_version"] == agent_mod.PROMPT_VERSION + "-ac2"
+    assert ins["prompt_version"] == agent_mod.PROMPT_VERSION + "-ac3"
     assert any("Полезных шагов" in lim and "регионе события" in lim for lim in ins["limitations"])
     assert "fill" not in [n for n, _, _ in llm.calls]
 
