@@ -974,9 +974,15 @@ class Bench:
         claims = [c for b in CLAIM_BLOCKS for c in ins.get(b) or []]
         texts = [ins.get("headline", "")] + [c["text"] for c in claims] + list(ins.get("limitations") or [])
         bank = ins.get("bank_view") or []
+        # Рубрика v4 допускает обоснованное воздержание: при action_mode=abstain пустой actions не ошибка,
+        # но причина должна быть названа (limitations). Для v3 и режимов act/check блок actions обязателен.
+        action_mode = (case.get("jury_v4") or {}).get("action_mode")
+        required = ("what_happened", "why_it_matters") + (() if action_mode == "abstain" else ("actions",))
         checks = {
             "no_dropped": validation.get("dropped", 0) == 0,
-            "blocks_filled": all(ins.get(b) for b in ("what_happened", "why_it_matters", "actions")),
+            "blocks_filled": all(ins.get(b) for b in required),
+            "abstain_explained": (bool(ins.get("limitations")) if action_mode == "abstain"
+                                  and not ins.get("actions") else True),
             "must_not": not violates(case.get("must_not") or [], texts),
             "numbers_in_sources": not unsupported(claims, snap),
             "bank_view_max3": len(bank) <= 3,
