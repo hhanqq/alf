@@ -27,7 +27,7 @@ from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
 from .templates import FACTOR_CONDITIONS, FACTOR_TEMPLATES
 from .tools import ToolError, Tools
-from .verification import VERIFY_SYSTEM, apply_review, review_prompt
+from .verification import VERIFY_SYSTEM, VERIFY_SYSTEM_AC, apply_review, review_prompt
 
 log = logging.getLogger(__name__)
 
@@ -388,9 +388,10 @@ def layer_key(news: dict, profile: dict, corpus_version: str) -> str:
 
 class Agent:
     def __init__(self, llm: LLM, budget: Budget, index: AnalyticsIndex, models: AgentModels,
-                 chat_verify: bool = False):
+                 chat_verify: bool = False, action_check: bool = False):
         self.llm, self.budget, self.index, self.models = llm, budget, index, models
         self.chat_verify = chat_verify  # LLM-проверка утверждений ответа чата: +1 вызов на вопрос
+        self.action_check = action_check  # A1: контракт воздержания в actions (ACTION_CHECK=1)
         self.layers: OrderedDict[str, CompanyLayer] = OrderedDict()
         self.layer_locks: dict[str, asyncio.Lock] = {}
 
@@ -605,13 +606,23 @@ class Agent:
         prefix = context + "\n\n"
         sources = await self._bounded_sources(run, DRAFT_SYSTEM, prefix)
         try:
-            raw, usage = await self._llm(run, self.models.draft, DRAFT_SYSTEM, prefix + sources, 2500, "Черновик разбора")
+            raw, usage = await self._llm(run, self.models.draft,
+                                         DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM,
+                                         prefix + sources, 2500, "Черновик разбора")
         except ContextExceeded:
             raise
         except AgentError as e:
             return await self._template(run, news, relevance, factors, fcs, mks, cps, e)
         models = [usage.model]
         ins, dropped = check_insight(raw, run.sources)
+        draft_abstain = None
+        if self.action_check:
+            # A1: черновик может осознанно вернуть пустой actions с причиной; она нужна _fill,
+            # чтобы не восстанавливать корректно удалённые шаги.
+            draft_abstain = raw.get("abstain_reason")
+            draft_abstain = draft_abstain.strip() if isinstance(draft_abstain, str) else None
+            if draft_abstain and ins.get("actions"):
+                draft_abstain = None  # abstain имеет смысл только при пустом actions
         await run.log("check", "Проверка источников кодом",
                       f"утверждений: {len(all_claims(ins))}, отброшено: {len(dropped)}"
                       + "".join(f"\n— {d}" for d in dropped))
@@ -620,14 +631,24 @@ class Agent:
                       + " со ссылками на источники"
                       + (f"; без подтверждённого источника убрал {len(dropped)}" if dropped else ""))
 
-        ins, removed = await self._verify(run, ins)
+        ins, removed, verify_abstain = await self._verify(run, ins)
 
         empty = [b for b in REQUIRED_BLOCKS if not ins[b]]
+        abstain = (verify_abstain or draft_abstain) if self.action_check and "actions" in empty else None
+        if abstain:
+            # Явное воздержание: пустой actions — решение, а не потерянный шаг; _fill его не трогает,
+            # причина уходит в limitations (по ней оценка засчитывает обоснованное abstention).
+            empty.remove("actions")
+            if not any(abstain[:20] in lim for lim in ins["limitations"]):
+                ins["limitations"].append(f"Полезных шагов по этому событию не найдено: {abstain}.")
+            await run.log("check", "Действия опущены — обоснованное воздержание", abstain)
+            await run.say("check", "Оснований для конкретных шагов не нашлось", abstain[:200])
         if empty:
             model = await self._fill(run, context, ins, empty, dropped + removed)
             if model and model not in models:
                 models.append(model)
-        return self._finish(run, ins, news, relevance, ", ".join(models))
+        version = PROMPT_VERSION + "-ac1" if self.action_check else PROMPT_VERSION
+        return self._finish(run, ins, news, relevance, ", ".join(models), version)
 
     async def _fill(self, run: Run, context: str, ins: dict, empty: list[str], rejected: list[str]) -> str | None:
         """Дописывает пустые обязательные блоки в уже проверенный разбор. Модель видит, что и почему отброшено,
@@ -653,7 +674,7 @@ class Agent:
         await run.log("check", "Проверка дописанного кодом",
                       f"утверждений: {len(all_claims(part))}, отброшено: {len(dropped)}"
                       + "".join(f"\n— {d}" for d in dropped))
-        part, _ = await self._verify(run, part, "дописанные утверждения", "Самопроверка дописанных утверждений")
+        part, _, _ = await self._verify(run, part, "дописанные утверждения", "Самопроверка дописанных утверждений")
         for b in empty:
             ins[b] = part[b]
         filled = [BLOCK_TITLES[b] for b in empty if ins[b]]
@@ -942,20 +963,22 @@ class Agent:
         return block
 
     async def _verify(self, run: Run, ins: dict, what: str = "каждое утверждение",
-                      title: str = "Самопроверка утверждений по источникам") -> tuple[dict, list[str]]:
+                      title: str = "Самопроверка утверждений по источникам") -> tuple[dict, list[str], str | None]:
         """LLM-проверка: подтверждает ли источник каждое утверждение. Неподтверждённые переписываются
-        по замечанию или удаляются; переписанное ещё раз проходит проверку кодом. Возвращает разбор
-        и удалённые утверждения с замечаниями проверяющего.
+        по замечанию или удаляются; переписанное ещё раз проходит проверку кодом. Возвращает разбор,
+        удалённые утверждения с замечаниями проверяющего и его решение о воздержании (A1, или None).
 
         Источник в промпте — один раз и целиком, как в черновике: факт из конца длинного фрагмента
         проверяющий видит так же, как автор черновика."""
         claims = all_claims(ins)
         if not claims:
-            return ins, []
-        user = review_prompt(claims, run.sources)
+            return ins, [], None
+        user = review_prompt(claims, run.sources, profile=self.action_check)
         await run.say("llm", f"Сверяю {what} с источником")
         try:
-            raw, _ = await self._llm(run, self.models.verify, VERIFY_SYSTEM, user, 1500, title)
+            raw, _ = await self._llm(run, self.models.verify,
+                                     VERIFY_SYSTEM_AC if self.action_check else VERIFY_SYSTEM, user,
+                                     2500 if self.action_check else 1500, title)
         except AgentError as e:
             if isinstance(e, ContextExceeded):
                 raise
@@ -963,7 +986,7 @@ class Agent:
             await run.log("check", "LLM-проверка пропущена", str(e))
             await run.say("check", "Перепроверку по источникам пропустил",
                           f"{why_no_llm(e)}, ссылки проверены кодом")
-            return ins, []
+            return ins, [], None
         review = apply_review(ins, claims, run.sources, raw)
         removed = [f"{issue.original['text'][:80]} — {issue.reason}" for issue in review.rejected]
         rewritten = len(review.rewritten)
@@ -974,7 +997,7 @@ class Agent:
                       detail)
         fixed = [s for n, s in ((rewritten, f"исправил {rewritten}"), (len(removed), f"убрал {len(removed)}")) if n]
         await run.say("check", f"Сверил {what} с источником", ", ".join(fixed) or "все подтвердились")
-        return ins, removed
+        return ins, removed, review.abstain
 
     def _finish(self, run: Run, ins: dict, news: dict, relevance: dict, model: str,
                 version: str = PROMPT_VERSION) -> dict:
@@ -1173,7 +1196,7 @@ class Agent:
                 claims.append(claim)
         if self.chat_verify and claims:
             sub = {b: [] for b in BLOCKS} | {"what_happened": claims}
-            sub, removed = await self._verify(run, sub, "утверждения ответа", "Самопроверка ответа по источникам")
+            sub, removed, _ = await self._verify(run, sub, "утверждения ответа", "Самопроверка ответа по источникам")
             claims, rejected = sub["what_happened"], rejected + removed
         # Ответ — только прошедшие проверку утверждения: свободного текста модели пользователь не видит ни на экране
         # (без утверждений фронт показывает answer), ни в истории следующего вопроса.
@@ -1390,5 +1413,31 @@ PLAN_SYSTEM += NEWS_CONTENT_RULES
 SELECT_SYSTEM += NEWS_CONTENT_RULES
 DRAFT_SYSTEM += NEWS_CONTENT_RULES
 CHAT_SYSTEM += NEWS_CONTENT_RULES
+
+# A1 (ACTION_CHECK=1): черновик может осознанно вернуть пустой actions с abstain_reason — проверяющий
+# и дозаполнение отличают обоснованное воздержание от потерянного шага.
+_DRAFT_SCHEMA_AC_OLD = '"limitations": ["чего не хватило для вывода"]}'
+_DRAFT_SCHEMA_AC_NEW = ('"limitations": ["чего не хватило для вывода"], '
+                        '"abstain_reason": "почему actions пуст — только если actions пуст"}')
+_DRAFT_ACTIONS_AC_OLD = """   actions: 1–3 шага для этой роли, хотя бы один — пустой блок не допускается. Если прямых оснований мало,
+   шаг — проверка: «Проверьте, …» — что сверить в своих данных, чтобы понять, касается ли событие компании.
+   Шаг начинай с «Проверьте…», «Сравните…» или «Можно рассмотреть…» и строй так: что проверить → почему это
+   касается компании → какое условие меняет вывод; 1–2 предложения. Срок или срочность — только если в источниках
+   есть реальная дата."""
+_DRAFT_ACTIONS_AC_NEW = """   actions: 0–3 шага для этой роли. Каждый шаг опирается на основание: факт события, признак компании
+   или проверяемое по её данным условие. Если ни один шаг не имеет подтверждённой предпосылки и проверка
+   по своим данным ничего не даст — actions: [], а в abstain_reason одной фразой объясни, чего не хватало
+   для полезного шага. Если прямых оснований мало, шаг — проверка: «Проверьте, …» — что сверить в своих
+   данных, чтобы понять, касается ли событие компании. Шаг начинай с «Проверьте…», «Сравните…» или
+   «Можно рассмотреть…» и строй так: что проверить → почему это касается компании → какое условие меняет
+   вывод; 1–2 предложения. Срок или срочность — только если в источниках есть реальная дата.
+   abstain_reason заполняй только при пустом actions; иначе опусти поле."""
+
+if _DRAFT_SCHEMA_AC_OLD in DRAFT_SYSTEM and _DRAFT_ACTIONS_AC_OLD in DRAFT_SYSTEM:
+    DRAFT_SYSTEM_AC = (DRAFT_SYSTEM
+                       .replace(_DRAFT_SCHEMA_AC_OLD, _DRAFT_SCHEMA_AC_NEW)
+                       .replace(_DRAFT_ACTIONS_AC_OLD, _DRAFT_ACTIONS_AC_NEW))
+else:  # промпт изменился — AC-вариант собрался бы молча неверно; падаем при импорте
+    raise RuntimeError("DRAFT_SYSTEM: не найден фрагмент для ACTION_CHECK-варианта промпта")
 
 assert set(FACTOR_FORECASTS) <= set(FACTORS)

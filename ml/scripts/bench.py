@@ -898,7 +898,7 @@ class Bench:
             s = self.s
             self._agent = Agent(self.llm_agent, self.budgets["agent"], index,
                                 AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
-                                            _models(s.chat_models)))
+                                            _models(s.chat_models)), action_check=s.action_check)
             self._tools = ToolServer()
         return self._agent
 
@@ -906,7 +906,8 @@ class Bench:
         """Агент чата — со своей статьёй расхода: чат идёт параллельно с другими разделами."""
         if self._chat_agent is None:
             main = await self.agent()
-            self._chat_agent = Agent(self.llm_agent, self.budgets["chat"], main.index, main.models)
+            self._chat_agent = Agent(self.llm_agent, self.budgets["chat"], main.index, main.models,
+                                     action_check=main.action_check)
         return self._chat_agent
 
     def snapshot(self, case_id: str) -> Snapshot:

@@ -28,12 +28,25 @@ STATES = []  # события проверок текущего кейса: chec
 def _wrap():
     orig_check = agent_mod.check_insight
     orig_review = agent_mod.apply_review
+    orig_verify = agent_mod.Agent._verify
 
     def check_insight(raw, sources):
         ins, dropped = orig_check(raw, sources)
         STATES.append({"stage": "check_insight", "dropped": list(dropped),
+                       "abstain_reason": raw.get("abstain_reason") if isinstance(raw, dict) else None,
                        "ins": copy.deepcopy(ins)})
         return ins, dropped
+
+    async def verify_spy(self, run, ins, what="каждое утверждение", title="Самопроверка"):
+        # Для A1-replay: точный набор доказательств и вход проверяющей модели.
+        if not any(s.get("stage") == "verify_io" for s in STATES):
+            src = run.sources
+            STATES.append({"stage": "verify_io",
+                           "sources": {"text": dict(src.text), "unverified": sorted(src.unverified),
+                                       "stale": dict(src.stale), "limited": dict(src.limited),
+                                       "related": sorted(src.related)},
+                           "ins": copy.deepcopy(ins)})
+        return await orig_verify(self, run, ins, what, title)
 
     def apply_review(insight, claims, sources, raw):
         review = orig_review(insight, claims, sources, raw)
@@ -43,11 +56,13 @@ def _wrap():
                        "rewritten": [{"text": i.original.get("text"), "reason": i.reason,
                                       "replacement": (i.replacement or {}).get("text")}
                                      for i in review.rewritten],
-                       "has_issues": review.has_issues})
+                       "has_issues": review.has_issues,
+                       "abstain": getattr(review, "abstain", None)})
         return review
 
     agent_mod.check_insight = check_insight
     agent_mod.apply_review = apply_review
+    agent_mod.Agent._verify = verify_spy
     return orig_check, orig_review
 
 
