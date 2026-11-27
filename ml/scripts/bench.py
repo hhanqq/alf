@@ -77,6 +77,7 @@ from scripts.bench_tools import (CLAIM_BLOCKS, ResearchSnapshot, Snapshot, ToolS
                                  filter_claims, internals, invented, mechanism_gaps, stale_docs, stale_forecasts,
                                  unsupported, violates)
 from scripts.bench_tools import normalize_url as normalize  # noqa: E402
+from scripts.bench_v4 import V4_SECTIONS, development_slice  # noqa: E402
 
 BENCH = Path(__file__).resolve().parents[1] / "bench"
 API_URL = os.environ.get("BENCH_API_URL", "http://api:8080")
@@ -571,7 +572,8 @@ class Bench:
                                     self.s.classify_body_chars)
             ranker = Ranker(self.embedder, classifier, self.deduper(budget),
                             SemanticRange(self.s.semantic_low, self.s.semantic_high))
-            news = sorted((self.item(i) for i in self.pool_ids()), key=lambda n: n["published_at"])
+            news = sorted((self.item(i) for i in rank_pool_ids(self.data, self.limit)),
+                          key=lambda n: n["published_at"])
             t = time.monotonic()
             if self.frozen:
                 by_news = await self.rank_frozen(ranker, news)
@@ -643,7 +645,10 @@ class Bench:
             pending = {int(k): v["proposal"] for k, v in (case.get("pending") or {}).items()}
             scores = {}
             priorities = {}
+            candidates = set(case["pool"]) if self.data.get("evaluation_slice") == "v4-dev" else None
             for nid, r in ranked["by_news"].items():
+                if candidates is not None and nid not in candidates:
+                    continue
                 match = max((m for m in r["matches"] if m["company_id"] == case["company_id"]
                              and m["user_role"] == case["role"]), key=lambda m: m["score"], default=None)
                 if match is not None:
@@ -691,7 +696,7 @@ class Bench:
         demo_roles = (self.data.get("spec") or {}).get("demo") or {}
         out, none_in, none_all, cw_ok, cw_all, rep, agree, agree_n = {}, 0, 0, 0, 0, [], 0, 0
         for cid, block in self.data["links"].items():
-            roles = demo_roles.get(cid) or []
+            roles = block["roles"] if self.data.get("evaluation_slice") == "v4-dev" else demo_roles.get(cid) or []
             per = {"none_labeled": 0, "none_in_feed": [], "company_wide": 0, "company_wide_missing": []}
             for nid_s, lab in block["items"].items():
                 nid = int(nid_s)
@@ -1390,6 +1395,9 @@ class Bench:
                 outcome = "confirmed"
             exp = case["expected"]
             checks = {"outcome": outcome in exp["outcome_any"]}
+            if self.data.get("evaluation_slice") == "v4-dev" and outcome == "confirmed":
+                web_match = any(c.get("verdict") == "match" and c.get("url") for c in resp.get("web_candidates") or [])
+                checks["usable_candidate"] = bool(matches or web_match)
             if exp.get("news_ids") and outcome == "confirmed" and matches:
                 checks["right_event"] = matches[0]["news_id"] in exp["news_ids"]
             if exp.get("news_ids") and outcome == "ambiguous":
@@ -1547,6 +1555,14 @@ def pool_ids(data: dict, limit: int = 0) -> list[int]:
     return list(dict.fromkeys(keep + ids[:15 * limit]))
 
 
+def rank_pool_ids(data: dict, limit: int = 0) -> list[int]:
+    if data.get("evaluation_slice") != "v4-dev":
+        return pool_ids(data, limit)
+    if limit:
+        return list(dict.fromkeys(n for row in data["rank"][:limit] for n in row["pool"]))
+    return [n["id"] for n in data["news"] if "jury_v4" in n]
+
+
 def estimate(data: dict, only: list[str], judge: str, limit: int) -> dict:
     """Смета одного прогона, ₽: число вызовов LLM по разделам × цены PRICE."""
     def n(name):
@@ -1554,7 +1570,7 @@ def estimate(data: dict, only: list[str], judge: str, limit: int) -> dict:
         return min(k, limit) if limit else k
     rows = {}
     if "rank" in only or "classify" in only:
-        pool = len(pool_ids(data, limit))
+        pool = len(rank_pool_ids(data, limit))
         rows["rank+classify"] = {"calls": round(pool * (1 + DEDUP_CHECKS_PER_NEWS)),
                                  "rub": pool * (PRICE["classify"] + DEDUP_CHECKS_PER_NEWS * PRICE["dedup_check"])}
     if "dedup" in only:
@@ -1647,7 +1663,8 @@ def flat(d: dict, prefix: str = "") -> dict:
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default="benchmark-v3.json", help="файл бенчмарка в bench/ (v2: benchmark-v2.json)")
-    ap.add_argument("--only", default=",".join(SECTIONS))
+    ap.add_argument("--only")
+    ap.add_argument("--slice", choices=V4_SECTIONS, help="рабочая разметка по замечаниям жюри")
     ap.add_argument("--repeat", type=int, default=1, help="прогонов подряд; в отчёте среднее и разброс")
     ap.add_argument("--max-rub", type=float, default=100.0, help="потолок расхода на весь запуск, ₽")
     ap.add_argument("--judge", choices=["offline", "kimi", "none"], default="offline")
@@ -1665,10 +1682,19 @@ async def main() -> None:
     if args.sequential:
         args.parallel, args.llm_concurrency = 1, 8
     judge = "none" if args.no_judge else args.judge
-    only = [s for s in SECTIONS if s in args.only.split(",")]
+    supported = V4_SECTIONS[args.slice] if args.slice else SECTIONS
+    selected = args.only.split(",") if args.only is not None else supported
+    if args.slice and set(selected) - set(supported):
+        ap.error(f"--slice {args.slice} supports {', '.join(supported)}")
+    only = [s for s in SECTIONS if s in selected]
     if "chat" in only and "insight" not in only:
         only.insert(only.index("chat"), "insight")  # чату нужен готовый разбор
     data = json.loads((BENCH / args.file).read_text(encoding="utf-8"))
+    if args.slice:
+        try:
+            data = development_slice(data, args.slice)
+        except ValueError as exc:
+            ap.error(str(exc))
     est = estimate(data, only, judge, args.limit)
     print(f"СМЕТА одного прогона: {est['rub']} ₽ (верхняя оценка {est['rub_upper']} ₽), повторов {args.repeat}, "
           f"потолок {args.max_rub} ₽")
@@ -1690,6 +1716,8 @@ async def main() -> None:
               "judge": {"mode": judge, "rubric": "labeling/rubric_judge.md" if judge == "offline" else None,
                         "model": JUDGE_MODEL if judge == "kimi" else None},
               "runs": []}
+    if args.slice:
+        report["slice"] = args.slice
     out = BENCH / f"report-{started:%Y%m%d-%H%M}.json"
     state = {"stopped": False}
     for run in range(args.repeat):

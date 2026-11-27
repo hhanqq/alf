@@ -1,0 +1,5016 @@
+{
+  "rubric": "rubric_v4_dev.md",
+  "as_of": "2026-10-25T17:00:00Z",
+  "seed": [
+    241,
+    727
+  ],
+  "benchmark_v3_sha256": "1b387e017aa9c4c4fdf0467fb0b5a72d2ea13c69d5632c6511767a948e6dc1db",
+  "selection": "purposive stress matrix and separately selected negative controls, v3 main only",
+  "batches": [
+    {
+      "batch": 1,
+      "purpose": "calibration",
+      "events": [
+        16,
+        21,
+        50,
+        102,
+        176,
+        192,
+        324,
+        325
+      ],
+      "pairs": [
+        {
+          "id": "16:U_9250",
+          "news_id": 16,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "16:U_34911",
+          "news_id": 16,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "16:U_99802",
+          "news_id": 16,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "16:U_4909",
+          "news_id": 16,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "21:U_9250",
+          "news_id": 21,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "21:U_99802",
+          "news_id": 21,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "21:U_102920",
+          "news_id": 21,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "21:U_4909",
+          "news_id": 21,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "50:U_9250",
+          "news_id": 50,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "50:U_26030",
+          "news_id": 50,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "50:U_1941",
+          "news_id": 50,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "50:U_4909",
+          "news_id": 50,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "102:U_1941",
+          "news_id": 102,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "102:U_1595",
+          "news_id": 102,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "102:U_44245",
+          "news_id": 102,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "102:U_212593",
+          "news_id": 102,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "176:U_1595",
+          "news_id": 176,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "176:U_1941",
+          "news_id": 176,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "176:U_81081",
+          "news_id": 176,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "176:U_200890",
+          "news_id": 176,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "192:U_3263",
+          "news_id": 192,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "192:U_1941",
+          "news_id": 192,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "192:U_44245",
+          "news_id": 192,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "192:U_99802",
+          "news_id": 192,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "324:U_26030",
+          "news_id": 324,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "324:U_3263",
+          "news_id": 324,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "324:U_1941",
+          "news_id": 324,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "324:U_2222",
+          "news_id": 324,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "325:U_200890",
+          "news_id": 325,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "325:U_9250",
+          "news_id": 325,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "325:U_81081",
+          "news_id": 325,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "325:U_99802",
+          "news_id": 325,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "I01",
+          "news_id": 50,
+          "company_id": "U_9250",
+          "role": "cfo"
+        },
+        {
+          "id": "I04",
+          "news_id": 176,
+          "company_id": "U_1595",
+          "role": "owner"
+        },
+        {
+          "id": "I05",
+          "news_id": 192,
+          "company_id": "U_3263",
+          "role": "cfo"
+        },
+        {
+          "id": "I08",
+          "news_id": 325,
+          "company_id": "U_200890",
+          "role": "treasurer"
+        },
+        {
+          "id": "C01",
+          "news_id": 50,
+          "company_id": "U_9250",
+          "role": "cfo",
+          "scenario_fact": "В тестовом сценарии подтверждён рублёвый кредит с плавающей ставкой «ключевая + 3 п. п.». Договор уже действует, для пересмотра нужны условия договора."
+        },
+        {
+          "id": "C02",
+          "news_id": 50,
+          "company_id": "U_9250",
+          "role": "cfo",
+          "scenario_fact": "В тестовом сценарии подтверждена фиксированная ставка действующего кредита. Новые заявки и рефинансирование отсутствуют."
+        }
+      ],
+      "comparisons": [
+        {
+          "id": "X01",
+          "news_ids": [
+            192,
+            203,
+            34
+          ]
+        },
+        {
+          "id": "X03",
+          "news_ids": [
+            50,
+            76,
+            64
+          ]
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "purpose": "controls",
+      "events": [
+        25,
+        63,
+        73,
+        87,
+        109,
+        132,
+        135
+      ],
+      "pairs": [
+        {
+          "id": "25:U_26030",
+          "news_id": 25,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "25:U_3263",
+          "news_id": 25,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "25:U_212593",
+          "news_id": 25,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "25:U_200890",
+          "news_id": 25,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "63:U_26030",
+          "news_id": 63,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "63:U_9250",
+          "news_id": 63,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "63:U_44245",
+          "news_id": 63,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "63:U_81081",
+          "news_id": 63,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "73:U_2222",
+          "news_id": 73,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "73:U_44245",
+          "news_id": 73,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "73:U_26030",
+          "news_id": 73,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "73:U_9250",
+          "news_id": 73,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "87:U_200890",
+          "news_id": 87,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "87:U_4909",
+          "news_id": 87,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "87:U_3263",
+          "news_id": 87,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "87:U_102920",
+          "news_id": 87,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "109:U_200890",
+          "news_id": 109,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "109:U_4909",
+          "news_id": 109,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "109:U_99802",
+          "news_id": 109,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "109:U_1941",
+          "news_id": 109,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "132:U_1941",
+          "news_id": 132,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "132:U_9250",
+          "news_id": 132,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "132:U_81081",
+          "news_id": 132,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "132:U_200890",
+          "news_id": 132,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "135:U_99802",
+          "news_id": 135,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "135:U_1941",
+          "news_id": 135,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "135:U_212593",
+          "news_id": 135,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "135:U_26030",
+          "news_id": 135,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "I06",
+          "news_id": 135,
+          "company_id": "U_99802",
+          "role": "cfo"
+        }
+      ],
+      "comparisons": [
+        {
+          "id": "X04",
+          "news_ids": [
+            132,
+            340,
+            436
+          ]
+        },
+        {
+          "id": "X02",
+          "news_ids": [
+            179,
+            329,
+            110
+          ]
+        }
+      ]
+    },
+    {
+      "batch": 3,
+      "purpose": "trade",
+      "events": [
+        54,
+        84,
+        125,
+        144,
+        151,
+        163,
+        166,
+        183
+      ],
+      "pairs": [
+        {
+          "id": "54:U_26030",
+          "news_id": 54,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "54:U_3263",
+          "news_id": 54,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "54:U_44245",
+          "news_id": 54,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "54:U_1595",
+          "news_id": 54,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "84:U_102920",
+          "news_id": 84,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "84:U_1941",
+          "news_id": 84,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "84:U_4909",
+          "news_id": 84,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "84:U_1595",
+          "news_id": 84,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "125:U_1595",
+          "news_id": 125,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "125:U_2222",
+          "news_id": 125,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "125:U_1941",
+          "news_id": 125,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "125:U_3263",
+          "news_id": 125,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "144:U_9250",
+          "news_id": 144,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "144:U_99802",
+          "news_id": 144,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "144:U_102920",
+          "news_id": 144,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "144:U_34911",
+          "news_id": 144,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "151:U_3263",
+          "news_id": 151,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "151:U_102920",
+          "news_id": 151,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "151:U_26030",
+          "news_id": 151,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "151:U_212593",
+          "news_id": 151,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "163:U_2222",
+          "news_id": 163,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "163:U_44245",
+          "news_id": 163,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "163:U_81081",
+          "news_id": 163,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "163:U_102920",
+          "news_id": 163,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "166:U_3263",
+          "news_id": 166,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "166:U_1941",
+          "news_id": 166,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "166:U_44245",
+          "news_id": 166,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "166:U_200890",
+          "news_id": 166,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "183:U_3263",
+          "news_id": 183,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "183:U_212593",
+          "news_id": 183,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "183:U_4909",
+          "news_id": 183,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "183:U_44245",
+          "news_id": 183,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        }
+      ],
+      "insights": [],
+      "comparisons": []
+    },
+    {
+      "batch": 4,
+      "purpose": "regions",
+      "events": [
+        206,
+        213,
+        218,
+        234,
+        242,
+        248,
+        260,
+        265,
+        240
+      ],
+      "pairs": [
+        {
+          "id": "206:U_4909",
+          "news_id": 206,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "206:U_9250",
+          "news_id": 206,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "206:U_44245",
+          "news_id": 206,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "206:U_81081",
+          "news_id": 206,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "213:U_3263",
+          "news_id": 213,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "213:U_34911",
+          "news_id": 213,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "213:U_102920",
+          "news_id": 213,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "213:U_99802",
+          "news_id": 213,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "218:U_3263",
+          "news_id": 218,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "218:U_26030",
+          "news_id": 218,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "218:U_99802",
+          "news_id": 218,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "218:U_102920",
+          "news_id": 218,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "234:U_1595",
+          "news_id": 234,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "234:U_1941",
+          "news_id": 234,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "234:U_4909",
+          "news_id": 234,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "234:U_34911",
+          "news_id": 234,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "242:U_34911",
+          "news_id": 242,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "242:U_102920",
+          "news_id": 242,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "242:U_99802",
+          "news_id": 242,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "242:U_81081",
+          "news_id": 242,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "248:U_9250",
+          "news_id": 248,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "248:U_99802",
+          "news_id": 248,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "248:U_1941",
+          "news_id": 248,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "248:U_1595",
+          "news_id": 248,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "260:U_9250",
+          "news_id": 260,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "260:U_102920",
+          "news_id": 260,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "260:U_212593",
+          "news_id": 260,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "260:U_1595",
+          "news_id": 260,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "265:U_3263",
+          "news_id": 265,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "265:U_212593",
+          "news_id": 265,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "265:U_1941",
+          "news_id": 265,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "265:U_102920",
+          "news_id": 265,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "240:U_3263",
+          "news_id": 240,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "240:U_9250",
+          "news_id": 240,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "240:U_4909",
+          "news_id": 240,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "240:U_34911",
+          "news_id": 240,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "T02",
+          "news_id": 206,
+          "company_id": "U_4909",
+          "role": "ceo"
+        }
+      ],
+      "comparisons": []
+    },
+    {
+      "batch": 5,
+      "purpose": "sectors",
+      "events": [
+        275,
+        289,
+        292,
+        304,
+        317,
+        322,
+        326
+      ],
+      "pairs": [
+        {
+          "id": "275:U_4909",
+          "news_id": 275,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "275:U_9250",
+          "news_id": 275,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "275:U_212593",
+          "news_id": 275,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "275:U_2222",
+          "news_id": 275,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "289:U_4909",
+          "news_id": 289,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "289:U_9250",
+          "news_id": 289,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "289:U_212593",
+          "news_id": 289,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "289:U_2222",
+          "news_id": 289,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "292:U_4909",
+          "news_id": 292,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "292:U_26030",
+          "news_id": 292,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "292:U_9250",
+          "news_id": 292,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "292:U_1941",
+          "news_id": 292,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "304:U_1941",
+          "news_id": 304,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "304:U_1595",
+          "news_id": 304,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "304:U_9250",
+          "news_id": 304,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "304:U_26030",
+          "news_id": 304,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "317:U_34911",
+          "news_id": 317,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "317:U_212593",
+          "news_id": 317,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "317:U_102920",
+          "news_id": 317,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "317:U_1595",
+          "news_id": 317,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "322:U_200890",
+          "news_id": 322,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "322:U_4909",
+          "news_id": 322,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "322:U_1941",
+          "news_id": 322,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "322:U_9250",
+          "news_id": 322,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "326:U_26030",
+          "news_id": 326,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "326:U_3263",
+          "news_id": 326,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "326:U_99802",
+          "news_id": 326,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "326:U_102920",
+          "news_id": 326,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "T08",
+          "news_id": 289,
+          "company_id": "U_4909",
+          "role": "ceo"
+        },
+        {
+          "id": "I12",
+          "news_id": 317,
+          "company_id": "U_34911",
+          "role": "ceo"
+        },
+        {
+          "id": "T01",
+          "news_id": 326,
+          "company_id": "U_3263",
+          "role": "logistics_head"
+        },
+        {
+          "id": "C05",
+          "news_id": 326,
+          "company_id": "U_3263",
+          "role": "logistics_head",
+          "scenario_fact": "В тестовом сценарии сотрудничество с перевозчиками и маршруты в Мордовии письменно подтверждены. Место заправки и фактические лимиты известны только диспетчеру."
+        },
+        {
+          "id": "C06",
+          "news_id": 326,
+          "company_id": "U_3263",
+          "role": "logistics_head",
+          "scenario_fact": "В тестовом сценарии подтверждено отсутствие перевозок, заправок и договоров в Мордовии."
+        }
+      ],
+      "comparisons": []
+    },
+    {
+      "batch": 6,
+      "purpose": "business",
+      "events": [
+        332,
+        337,
+        343,
+        344,
+        362,
+        369,
+        379,
+        381,
+        382
+      ],
+      "pairs": [
+        {
+          "id": "332:U_3263",
+          "news_id": 332,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "332:U_4909",
+          "news_id": 332,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "332:U_9250",
+          "news_id": 332,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "332:U_1595",
+          "news_id": 332,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "337:U_26030",
+          "news_id": 337,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "337:U_3263",
+          "news_id": 337,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "337:U_9250",
+          "news_id": 337,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "337:U_2222",
+          "news_id": 337,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "343:U_81081",
+          "news_id": 343,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "343:U_212593",
+          "news_id": 343,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "343:U_2222",
+          "news_id": 343,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "343:U_26030",
+          "news_id": 343,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "344:U_212593",
+          "news_id": 344,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "344:U_34911",
+          "news_id": 344,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "344:U_1595",
+          "news_id": 344,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "344:U_26030",
+          "news_id": 344,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "362:U_4909",
+          "news_id": 362,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "362:U_9250",
+          "news_id": 362,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "362:U_212593",
+          "news_id": 362,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "362:U_81081",
+          "news_id": 362,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "369:U_4909",
+          "news_id": 369,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "369:U_200890",
+          "news_id": 369,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "369:U_212593",
+          "news_id": 369,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "369:U_1595",
+          "news_id": 369,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "379:U_9250",
+          "news_id": 379,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "379:U_99802",
+          "news_id": 379,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "379:U_200890",
+          "news_id": 379,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "379:U_81081",
+          "news_id": 379,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "381:U_3263",
+          "news_id": 381,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "381:U_212593",
+          "news_id": 381,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "381:U_26030",
+          "news_id": 381,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "381:U_4909",
+          "news_id": 381,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "382:U_212593",
+          "news_id": 382,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "382:U_3263",
+          "news_id": 382,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "382:U_1595",
+          "news_id": 382,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "382:U_200890",
+          "news_id": 382,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "I10",
+          "news_id": 343,
+          "company_id": "U_81081",
+          "role": "owner"
+        },
+        {
+          "id": "I07",
+          "news_id": 344,
+          "company_id": "U_212593",
+          "role": "ceo"
+        },
+        {
+          "id": "I09",
+          "news_id": 362,
+          "company_id": "U_4909",
+          "role": "chief_accountant"
+        }
+      ],
+      "comparisons": []
+    },
+    {
+      "batch": 7,
+      "purpose": "markets",
+      "events": [
+        383,
+        385,
+        4007,
+        411,
+        420,
+        424,
+        426,
+        435
+      ],
+      "pairs": [
+        {
+          "id": "383:U_1595",
+          "news_id": 383,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "383:U_1941",
+          "news_id": 383,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "383:U_9250",
+          "news_id": 383,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "383:U_44245",
+          "news_id": 383,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "385:U_3263",
+          "news_id": 385,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "385:U_1941",
+          "news_id": 385,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "385:U_200890",
+          "news_id": 385,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "385:U_4909",
+          "news_id": 385,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "4007:U_1941",
+          "news_id": 4007,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "4007:U_9250",
+          "news_id": 4007,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "4007:U_200890",
+          "news_id": 4007,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "4007:U_2222",
+          "news_id": 4007,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "411:U_4909",
+          "news_id": 411,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "411:U_9250",
+          "news_id": 411,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "411:U_1941",
+          "news_id": 411,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "411:U_34911",
+          "news_id": 411,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "420:U_2222",
+          "news_id": 420,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "420:U_44245",
+          "news_id": 420,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "420:U_26030",
+          "news_id": 420,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "420:U_34911",
+          "news_id": 420,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "424:U_200890",
+          "news_id": 424,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "424:U_9250",
+          "news_id": 424,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "424:U_81081",
+          "news_id": 424,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "424:U_102920",
+          "news_id": 424,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "426:U_44245",
+          "news_id": 426,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "426:U_2222",
+          "news_id": 426,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "426:U_200890",
+          "news_id": 426,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "426:U_212593",
+          "news_id": 426,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "435:U_3263",
+          "news_id": 435,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "435:U_102920",
+          "news_id": 435,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "435:U_2222",
+          "news_id": 435,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "435:U_200890",
+          "news_id": 435,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "I11",
+          "news_id": 426,
+          "company_id": "U_44245",
+          "role": "c_level"
+        }
+      ],
+      "comparisons": []
+    },
+    {
+      "batch": 8,
+      "purpose": "funding",
+      "events": [
+        439,
+        449,
+        459,
+        463,
+        482,
+        512,
+        35,
+        226
+      ],
+      "pairs": [
+        {
+          "id": "439:U_9250",
+          "news_id": 439,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "439:U_4909",
+          "news_id": 439,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "439:U_1941",
+          "news_id": 439,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "439:U_102920",
+          "news_id": 439,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "449:U_1941",
+          "news_id": 449,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "449:U_9250",
+          "news_id": 449,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "449:U_81081",
+          "news_id": 449,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "449:U_4909",
+          "news_id": 449,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "459:U_9250",
+          "news_id": 459,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "459:U_3263",
+          "news_id": 459,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "459:U_99802",
+          "news_id": 459,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "459:U_34911",
+          "news_id": 459,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "463:U_99802",
+          "news_id": 463,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "463:U_9250",
+          "news_id": 463,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "463:U_44245",
+          "news_id": 463,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "463:U_212593",
+          "news_id": 463,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "482:U_9250",
+          "news_id": 482,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "482:U_26030",
+          "news_id": 482,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "482:U_1941",
+          "news_id": 482,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "482:U_81081",
+          "news_id": 482,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "512:U_9250",
+          "news_id": 512,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "512:U_26030",
+          "news_id": 512,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "512:U_99802",
+          "news_id": 512,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "512:U_1941",
+          "news_id": 512,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "35:U_26030",
+          "news_id": 35,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "35:U_1941",
+          "news_id": 35,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "35:U_4909",
+          "news_id": 35,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "35:U_34911",
+          "news_id": 35,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "226:U_102920",
+          "news_id": 226,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "226:U_212593",
+          "news_id": 226,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "226:U_26030",
+          "news_id": 226,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "226:U_1941",
+          "news_id": 226,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        }
+      ],
+      "insights": [
+        {
+          "id": "I14",
+          "news_id": 449,
+          "company_id": "U_1941",
+          "role": "owner"
+        },
+        {
+          "id": "I15",
+          "news_id": 459,
+          "company_id": "U_9250",
+          "role": "ceo"
+        },
+        {
+          "id": "C03",
+          "news_id": 449,
+          "company_id": "U_1941",
+          "role": "owner",
+          "scenario_fact": "В тестовом сценарии подтверждён подписанный контракт с ближайшим платежом в юанях, без действующего хеджа. Суммы и дата не указаны."
+        },
+        {
+          "id": "C04",
+          "news_id": 449,
+          "company_id": "U_1941",
+          "role": "owner",
+          "scenario_fact": "В тестовом сценарии компания письменно проверила, что у неё нет платежей, поступлений и обязательств в CNY и CNY-привязки."
+        }
+      ],
+      "comparisons": []
+    },
+    {
+      "batch": 9,
+      "purpose": "additional_insights",
+      "events": [],
+      "pairs": [],
+      "insights": [
+        {
+          "id": "V01",
+          "news_id": 21,
+          "company_id": "U_9250",
+          "role": "ceo"
+        },
+        {
+          "id": "V02",
+          "news_id": 102,
+          "company_id": "U_1941",
+          "role": "owner"
+        },
+        {
+          "id": "V03",
+          "news_id": 73,
+          "company_id": "U_2222",
+          "role": "procurement_head"
+        },
+        {
+          "id": "V04",
+          "news_id": 463,
+          "company_id": "U_99802",
+          "role": "cfo"
+        },
+        {
+          "id": "V05",
+          "news_id": 125,
+          "company_id": "U_1595",
+          "role": "owner"
+        },
+        {
+          "id": "V06",
+          "news_id": 242,
+          "company_id": "U_34911",
+          "role": "ceo"
+        },
+        {
+          "id": "V07",
+          "news_id": 265,
+          "company_id": "U_3263",
+          "role": "hr_director"
+        },
+        {
+          "id": "V08",
+          "news_id": 381,
+          "company_id": "U_3263",
+          "role": "hr_director"
+        },
+        {
+          "id": "V09",
+          "news_id": 383,
+          "company_id": "U_1595",
+          "role": "owner"
+        },
+        {
+          "id": "V10",
+          "news_id": 369,
+          "company_id": "U_4909",
+          "role": "ceo"
+        },
+        {
+          "id": "V11",
+          "news_id": 248,
+          "company_id": "U_99802",
+          "role": "cfo"
+        },
+        {
+          "id": "V12",
+          "news_id": 304,
+          "company_id": "U_1941",
+          "role": "owner"
+        },
+        {
+          "id": "V13",
+          "news_id": 50,
+          "company_id": "U_9250",
+          "role": "chief_accountant",
+          "bank_refs": [
+            "chunk:1"
+          ]
+        },
+        {
+          "id": "V14",
+          "news_id": 449,
+          "company_id": "U_1941",
+          "role": "owner",
+          "bank_refs": [
+            "forecast:9"
+          ]
+        }
+      ],
+      "comparisons": []
+    },
+    {
+      "batch": 10,
+      "purpose": "noise",
+      "events": [
+        12,
+        20,
+        39,
+        154,
+        186,
+        249,
+        255,
+        453
+      ],
+      "pairs": [
+        {
+          "id": "12:U_99802",
+          "news_id": 12,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "12:U_1595",
+          "news_id": 12,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "12:U_200890",
+          "news_id": 12,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "12:U_44245",
+          "news_id": 12,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "20:U_9250",
+          "news_id": 20,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "20:U_1941",
+          "news_id": 20,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "20:U_3263",
+          "news_id": 20,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "20:U_44245",
+          "news_id": 20,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "39:U_102920",
+          "news_id": 39,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "39:U_212593",
+          "news_id": 39,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "39:U_26030",
+          "news_id": 39,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "39:U_3263",
+          "news_id": 39,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "154:U_3263",
+          "news_id": 154,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "154:U_26030",
+          "news_id": 154,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "154:U_102920",
+          "news_id": 154,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "154:U_4909",
+          "news_id": 154,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "186:U_2222",
+          "news_id": 186,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "186:U_44245",
+          "news_id": 186,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "186:U_212593",
+          "news_id": 186,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "186:U_34911",
+          "news_id": 186,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "249:U_1595",
+          "news_id": 249,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "249:U_81081",
+          "news_id": 249,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "249:U_1941",
+          "news_id": 249,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "249:U_2222",
+          "news_id": 249,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "255:U_4909",
+          "news_id": 255,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "255:U_200890",
+          "news_id": 255,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "255:U_2222",
+          "news_id": 255,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "255:U_44245",
+          "news_id": 255,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "453:U_3263",
+          "news_id": 453,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "453:U_26030",
+          "news_id": 453,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "453:U_4909",
+          "news_id": 453,
+          "company_id": "U_4909",
+          "roles": [
+            "ceo",
+            "chief_accountant"
+          ]
+        },
+        {
+          "id": "453:U_99802",
+          "news_id": 453,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        }
+      ],
+      "insights": [],
+      "comparisons": []
+    },
+    {
+      "batch": 11,
+      "purpose": "positive_market_controls",
+      "events": [
+        119,
+        202,
+        229,
+        371,
+        452,
+        133,
+        363,
+        448,
+        376,
+        74,
+        312,
+        159
+      ],
+      "pairs": [
+        {
+          "id": "119:U_9250",
+          "news_id": 119,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "119:U_99802",
+          "news_id": 119,
+          "company_id": "U_99802",
+          "roles": [
+            "cfo"
+          ]
+        },
+        {
+          "id": "119:U_34911",
+          "news_id": 119,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "119:U_3263",
+          "news_id": 119,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "202:U_26030",
+          "news_id": 202,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "202:U_3263",
+          "news_id": 202,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "202:U_9250",
+          "news_id": 202,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "202:U_34911",
+          "news_id": 202,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "229:U_102920",
+          "news_id": 229,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "229:U_212593",
+          "news_id": 229,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "229:U_34911",
+          "news_id": 229,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "229:U_81081",
+          "news_id": 229,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "371:U_2222",
+          "news_id": 371,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "371:U_44245",
+          "news_id": 371,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "371:U_1941",
+          "news_id": 371,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "371:U_212593",
+          "news_id": 371,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "452:U_102920",
+          "news_id": 452,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "452:U_212593",
+          "news_id": 452,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "452:U_34911",
+          "news_id": 452,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "452:U_9250",
+          "news_id": 452,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "133:U_44245",
+          "news_id": 133,
+          "company_id": "U_44245",
+          "roles": [
+            "c_level"
+          ]
+        },
+        {
+          "id": "133:U_2222",
+          "news_id": 133,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "133:U_26030",
+          "news_id": 133,
+          "company_id": "U_26030",
+          "roles": [
+            "cfo",
+            "treasurer",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "133:U_212593",
+          "news_id": 133,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "363:U_102920",
+          "news_id": 363,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "363:U_212593",
+          "news_id": 363,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "363:U_9250",
+          "news_id": 363,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "363:U_34911",
+          "news_id": 363,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "448:U_102920",
+          "news_id": 448,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "448:U_212593",
+          "news_id": 448,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "448:U_1595",
+          "news_id": 448,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "448:U_2222",
+          "news_id": 448,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "376:U_3263",
+          "news_id": 376,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "376:U_2222",
+          "news_id": 376,
+          "company_id": "U_2222",
+          "roles": [
+            "owner",
+            "commercial_director",
+            "procurement_head",
+            "foreign_trade_head"
+          ]
+        },
+        {
+          "id": "376:U_1941",
+          "news_id": 376,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "376:U_102920",
+          "news_id": 376,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "74:U_3263",
+          "news_id": 74,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "74:U_102920",
+          "news_id": 74,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "74:U_9250",
+          "news_id": 74,
+          "company_id": "U_9250",
+          "roles": [
+            "ceo",
+            "cfo",
+            "chief_accountant",
+            "procurement_head"
+          ]
+        },
+        {
+          "id": "74:U_1941",
+          "news_id": 74,
+          "company_id": "U_1941",
+          "roles": [
+            "treasurer",
+            "owner"
+          ]
+        },
+        {
+          "id": "312:U_212593",
+          "news_id": 312,
+          "company_id": "U_212593",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "312:U_102920",
+          "news_id": 312,
+          "company_id": "U_102920",
+          "roles": [
+            "ceo",
+            "commercial_director",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "312:U_1595",
+          "news_id": 312,
+          "company_id": "U_1595",
+          "roles": [
+            "owner"
+          ]
+        },
+        {
+          "id": "312:U_34911",
+          "news_id": 312,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "159:U_3263",
+          "news_id": 159,
+          "company_id": "U_3263",
+          "roles": [
+            "owner",
+            "cfo",
+            "logistics_head",
+            "hr_director"
+          ]
+        },
+        {
+          "id": "159:U_34911",
+          "news_id": 159,
+          "company_id": "U_34911",
+          "roles": [
+            "ceo"
+          ]
+        },
+        {
+          "id": "159:U_200890",
+          "news_id": 159,
+          "company_id": "U_200890",
+          "roles": [
+            "treasurer"
+          ]
+        },
+        {
+          "id": "159:U_81081",
+          "news_id": 159,
+          "company_id": "U_81081",
+          "roles": [
+            "owner"
+          ]
+        }
+      ],
+      "insights": [],
+      "comparisons": []
+    }
+  ],
+  "excluded": {
+    "342": "already_represented_event_family",
+    "62": "related_published_item_in_holdout_time",
+    "330": "related_published_item_in_holdout_time",
+    "257": "already_represented_event_family"
+  },
+  "event_aliases": {
+    "16": [
+      16
+    ],
+    "21": [
+      21
+    ],
+    "50": [
+      48,
+      50,
+      64,
+      76,
+      219,
+      247,
+      279,
+      280
+    ],
+    "102": [
+      102
+    ],
+    "176": [
+      176,
+      401
+    ],
+    "192": [
+      34,
+      38,
+      192,
+      203,
+      270,
+      285,
+      320
+    ],
+    "324": [
+      324
+    ],
+    "325": [
+      325,
+      394
+    ],
+    "25": [
+      25,
+      211
+    ],
+    "63": [
+      63
+    ],
+    "73": [
+      73
+    ],
+    "87": [
+      87,
+      342
+    ],
+    "109": [
+      109,
+      257,
+      900014
+    ],
+    "132": [
+      43,
+      132,
+      340,
+      436
+    ],
+    "135": [
+      135
+    ],
+    "54": [
+      54
+    ],
+    "84": [
+      84
+    ],
+    "125": [
+      125
+    ],
+    "144": [
+      144
+    ],
+    "151": [
+      151
+    ],
+    "163": [
+      163,
+      338
+    ],
+    "166": [
+      166
+    ],
+    "183": [
+      183
+    ],
+    "206": [
+      206
+    ],
+    "213": [
+      213
+    ],
+    "218": [
+      218
+    ],
+    "234": [
+      234
+    ],
+    "242": [
+      242
+    ],
+    "248": [
+      248
+    ],
+    "260": [
+      260
+    ],
+    "265": [
+      265
+    ],
+    "240": [
+      240
+    ],
+    "275": [
+      275
+    ],
+    "289": [
+      289
+    ],
+    "292": [
+      292
+    ],
+    "304": [
+      304
+    ],
+    "317": [
+      317
+    ],
+    "322": [
+      322
+    ],
+    "326": [
+      326
+    ],
+    "332": [
+      332
+    ],
+    "337": [
+      337
+    ],
+    "343": [
+      343
+    ],
+    "344": [
+      344
+    ],
+    "362": [
+      362
+    ],
+    "369": [
+      369
+    ],
+    "379": [
+      379
+    ],
+    "381": [
+      381
+    ],
+    "382": [
+      382
+    ],
+    "383": [
+      383
+    ],
+    "385": [
+      385
+    ],
+    "4007": [
+      4007
+    ],
+    "411": [
+      411
+    ],
+    "420": [
+      420
+    ],
+    "424": [
+      424
+    ],
+    "426": [
+      426
+    ],
+    "435": [
+      435
+    ],
+    "439": [
+      439
+    ],
+    "449": [
+      449
+    ],
+    "459": [
+      459
+    ],
+    "463": [
+      463
+    ],
+    "482": [
+      482
+    ],
+    "512": [
+      512
+    ],
+    "35": [
+      35
+    ],
+    "226": [
+      226
+    ],
+    "12": [
+      12
+    ],
+    "20": [
+      20
+    ],
+    "39": [
+      39
+    ],
+    "154": [
+      154
+    ],
+    "186": [
+      186
+    ],
+    "249": [
+      249
+    ],
+    "255": [
+      255
+    ],
+    "453": [
+      453
+    ],
+    "119": [
+      119
+    ],
+    "202": [
+      202
+    ],
+    "229": [
+      229
+    ],
+    "371": [
+      371
+    ],
+    "452": [
+      452
+    ],
+    "133": [
+      133
+    ],
+    "363": [
+      363
+    ],
+    "448": [
+      448
+    ],
+    "376": [
+      376
+    ],
+    "74": [
+      74
+    ],
+    "312": [
+      312
+    ],
+    "159": [
+      159
+    ]
+  },
+  "research_ids": [
+    "Q01",
+    "Q07",
+    "Q08",
+    "Q13",
+    "Q14",
+    "Q15"
+  ],
+  "reviewed_batches": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "counts": {
+    "events": {
+      "agreed": 47,
+      "reviewed_by_ai": 36,
+      "pending": 1
+    },
+    "pairs": {
+      "agreed": 259,
+      "reviewed_by_ai": 77
+    },
+    "insights": {
+      "reviewed_by_ai": 35
+    },
+    "comparisons": {
+      "reviewed_by_ai": 4
+    }
+  },
+  "distribution": {
+    "scope": {
+      "federal": 26,
+      "not_applicable": 14,
+      "unknown": 15,
+      "limited": 28
+    },
+    "event_stage": {
+      "decision": 18,
+      "retrospective": 11,
+      "observation": 31,
+      "proposal": 19,
+      "forecast": 4
+    },
+    "text_source": {
+      "title": 79,
+      "body": 2,
+      "summary": 2
+    },
+    "links": {
+      "none": 290,
+      "direct": 14,
+      "conditional": 32
+    },
+    "grades": {
+      "0": 733,
+      "2": 13,
+      "1": 62
+    },
+    "actions": {
+      "abstain": 18,
+      "check": 12,
+      "act": 5
+    },
+    "counts": {
+      "synthetic_insight": 6,
+      "company_wide": 1,
+      "rank_cases": 21,
+      "companies": 14,
+      "news_with_raw_article": 10
+    },
+    "source_comparisons": {
+      "aligned": 2,
+      "not_comparable": 1,
+      "insufficient": 1
+    }
+  },
+  "audit_file": "v4_dev_audit.json.gz",
+  "agreement_before_review": {
+    "action_mode": {
+      "n": 35,
+      "agreement": 0.886,
+      "kappa": 0.815
+    },
+    "company_wide": {
+      "n": 336,
+      "agreement": 0.994,
+      "kappa": 0.498
+    },
+    "event_stage": {
+      "n": 81,
+      "agreement": 0.963,
+      "kappa": 0.95
+    },
+    "grade": {
+      "n": 808,
+      "agreement": 0.962,
+      "kappa": 0.872
+    },
+    "link": {
+      "n": 336,
+      "agreement": 0.964,
+      "kappa": 0.863
+    },
+    "markets_gold": {
+      "n": 81,
+      "agreement": 0.877,
+      "kappa": 0.832
+    },
+    "region_codes": {
+      "n": 81,
+      "agreement": 0.988,
+      "kappa": 0.951
+    },
+    "relation": {
+      "n": 4,
+      "agreement": 1.0,
+      "kappa": 1.0
+    },
+    "scope": {
+      "n": 81,
+      "agreement": 0.926,
+      "kappa": 0.897
+    }
+  },
+  "rubric_revisions": {
+    "calibration_batch": 1,
+    "rest": "r2 after calibration",
+    "r2_changes": [
+      "geography of market vs single entity",
+      "a proved company channel vs possible association",
+      "bank evidence by date"
+    ]
+  },
+  "dependent_groups_for_resampling": [
+    {
+      "news_ids": [
+        25,
+        324
+      ],
+      "why": "Заявления и совещание об одном топливном рынке в один день."
+    },
+    {
+      "news_ids": [
+        87,
+        322,
+        362,
+        439
+      ],
+      "why": "Связанные бюджетно-налоговые новости одного окна. Темы и стадии оставлены отдельными."
+    },
+    {
+      "news_ids": [
+        183,
+        382
+      ],
+      "why": "Разные сообщения о будущем режима для самозанятых в одном окне."
+    }
+  ],
+  "independent_groups_after_clustering": 79,
+  "source_detail": {
+    "body": 10,
+    "title": 54,
+    "summary": 20
+  },
+  "distinct_feed_sources": 11,
+  "published_range": [
+    "2026-10-21T21:31:15+00:00",
+    "2026-10-24T19:52:46+00:00"
+  ],
+  "insight_cohorts": {
+    "main": {
+      "slice": "v4-dev",
+      "case_ids": [
+        "C01",
+        "C02",
+        "C05",
+        "C06",
+        "I01",
+        "I05",
+        "I06",
+        "I07",
+        "T01",
+        "T02",
+        "T08",
+        "V01",
+        "V13",
+        "V4F01",
+        "V4F02",
+        "V4F03",
+        "V4I01",
+        "V4I02",
+        "V4I03",
+        "V4I04",
+        "V4I05",
+        "V4I06",
+        "V4I07",
+        "V4I08",
+        "V4I09",
+        "V4I10",
+        "V4I11",
+        "V4I12",
+        "V4I13",
+        "V4I14",
+        "V4I15",
+        "V4I16",
+        "V4I17",
+        "V4I18",
+        "V4I19",
+        "V4I20",
+        "V4I21",
+        "V4I22"
+      ],
+      "count": 38,
+      "source_detail": {
+        "summary": 31,
+        "body": 7
+      },
+      "synthetic": 6,
+      "action_modes": {
+        "act": 6,
+        "abstain": 23,
+        "check": 9
+      },
+      "action_modes_real_profiles": {
+        "check": 9,
+        "abstain": 20,
+        "act": 3
+      }
+    },
+    "limited_text": {
+      "slice": "v4-limited-text",
+      "case_ids": [
+        "C03",
+        "C04",
+        "I04",
+        "I08",
+        "I09",
+        "I10",
+        "I11",
+        "I12",
+        "I14",
+        "I15",
+        "V02",
+        "V03",
+        "V04",
+        "V05",
+        "V06",
+        "V07",
+        "V08",
+        "V09",
+        "V10",
+        "V11",
+        "V12",
+        "V14"
+      ],
+      "count": 22
+    },
+    "replacements": [
+      {
+        "case_id": "V4I01",
+        "replaces": "I04",
+        "news_id": 143,
+        "company_id": "U_1595",
+        "role": "owner",
+        "evidence_field": "summary",
+        "synthetic": false,
+        "action_mode": "check",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I02",
+        "replaces": "I08",
+        "news_id": 313,
+        "company_id": "U_200890",
+        "role": "treasurer",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I03",
+        "replaces": "I09",
+        "news_id": 87,
+        "company_id": "U_4909",
+        "role": "chief_accountant",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I04",
+        "replaces": "I10",
+        "news_id": 164,
+        "company_id": "U_81081",
+        "role": "owner",
+        "evidence_field": "summary",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I05",
+        "replaces": "I11",
+        "news_id": 338,
+        "company_id": "U_44245",
+        "role": "c_level",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I06",
+        "replaces": "I12",
+        "news_id": 514,
+        "company_id": "U_34911",
+        "role": "ceo",
+        "evidence_field": "body",
+        "synthetic": false,
+        "action_mode": "check",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I07",
+        "replaces": "I14",
+        "news_id": 385,
+        "company_id": "U_1941",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I08",
+        "replaces": "I15",
+        "news_id": 139,
+        "company_id": "U_9250",
+        "role": "ceo",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I09",
+        "replaces": "C03",
+        "news_id": 132,
+        "company_id": "U_1941",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": true,
+        "action_mode": "act",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I10",
+        "replaces": "C04",
+        "news_id": 132,
+        "company_id": "U_1941",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": true,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I11",
+        "replaces": "V06",
+        "news_id": 355,
+        "company_id": "U_102920",
+        "role": "ceo",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I12",
+        "replaces": "V02",
+        "news_id": 382,
+        "company_id": "U_1941",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I13",
+        "replaces": "V14",
+        "news_id": 132,
+        "company_id": "U_1941",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "check",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I14",
+        "replaces": "V12",
+        "news_id": 479,
+        "company_id": "U_1941",
+        "role": "owner",
+        "evidence_field": "body",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I15",
+        "replaces": "V11",
+        "news_id": 466,
+        "company_id": "U_99802",
+        "role": "cfo",
+        "evidence_field": "body",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I16",
+        "replaces": "V08",
+        "news_id": 174,
+        "company_id": "U_3263",
+        "role": "hr_director",
+        "evidence_field": "summary",
+        "synthetic": false,
+        "action_mode": "act",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I17",
+        "replaces": "V09",
+        "news_id": 153,
+        "company_id": "U_1595",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I18",
+        "replaces": "V10",
+        "news_id": 299,
+        "company_id": "U_4909",
+        "role": "ceo",
+        "evidence_field": "summary",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I19",
+        "replaces": "V05",
+        "news_id": 181,
+        "company_id": "U_1595",
+        "role": "owner",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "check",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I20",
+        "replaces": "V04",
+        "news_id": 512,
+        "company_id": "U_99802",
+        "role": "cfo",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I21",
+        "replaces": "V07",
+        "news_id": 315,
+        "company_id": "U_3263",
+        "role": "logistics_head",
+        "evidence_field": "summary",
+        "synthetic": false,
+        "action_mode": "abstain",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      },
+      {
+        "case_id": "V4I22",
+        "replaces": "V03",
+        "news_id": 371,
+        "company_id": "U_2222",
+        "role": "procurement_head",
+        "evidence_field": "title",
+        "synthetic": false,
+        "action_mode": "act",
+        "annotation_method": "two_blind_ai_passes_and_ai_adjudication"
+      }
+    ],
+    "review": "Ранние 13 принятых кейсов из исходного A/B. Все 22 замены и три новых контроля получили два слепых прохода ИИ и арбитраж. Режимы A/B даны отдельно для каждого состава."
+  },
+  "coverage_additions_r3": {
+    "chat": [
+      "H05",
+      "H06",
+      "H07"
+    ],
+    "research": [
+      "Q13",
+      "Q14",
+      "Q15"
+    ],
+    "comparisons": [
+      "X05",
+      "XC01"
+    ],
+    "source_comparisons_main_scope": "X05 remains a v3 diagnostic; XC01 is an archival positive control separate from v4-dev and the November intake.",
+    "insight": [
+      "V4F01",
+      "V4F02",
+      "V4F03"
+    ]
+  },
+  "holdout_intake": {
+    "file": "v4_holdout_rss_candidates.json.gz",
+    "status": "blind_ai_labeled_provisional",
+    "window_start": "2026-11-23T00:00:00+00:00",
+    "as_of": "2026-11-26T14:51:14+00:00",
+    "eligible_publications": 1027,
+    "candidates": 60,
+    "sources": 30,
+    "with_lead": 47,
+    "sha256": "13d1ee54656e4b56486a6989f623d966217df4df66b4e7e0023a7069be1d53fe",
+    "eligible_events": 48,
+    "pairs": 144,
+    "insight_candidates": 25,
+    "full_articles": 0,
+    "ai_vote_coverage": {
+      "A": {
+        "events": 48,
+        "pairs": 144,
+        "insights": 25
+      },
+      "B": {
+        "events": 48,
+        "pairs": 144,
+        "insights": 25
+      }
+    },
+    "common_ai_vote_coverage": {
+      "events": 48,
+      "pairs": 144,
+      "insights": 25
+    },
+    "pending_B_batches": [],
+    "review_queue": {
+      "events": 13,
+      "pairs": 4,
+      "insights": 1
+    },
+    "editorial_ai_review": 18,
+    "editorial_ai_pending": [
+      "E01",
+      "E21",
+      "E24"
+    ],
+    "temporal_novelty_exclusions": [
+      "E36"
+    ],
+    "lexical_overlap_candidate_groups": 1,
+    "source_followup": {
+      "verified_legislative_stage": [
+        "E01",
+        "E21"
+      ],
+      "verified_release_identity": [
+        "E41"
+      ],
+      "full_primary_act_pending": [
+        "E24"
+      ]
+    }
+  },
+  "review_r3": {
+    "rubric_for_new_work": "v4-dev-r3",
+    "rubric_for_blind_passes": "v4-dev-r2",
+    "agreement_scope_note": "agreement_before_review records the original cohort. The 22 replacements and the 3 supplemental cases are separate cohorts.",
+    "replacement_action_mode": {
+      "n": 22,
+      "agree": 21,
+      "agreement": 0.954545,
+      "kappa": 0.91635,
+      "a_counts": {
+        "act": 3,
+        "check": 5,
+        "abstain": 14
+      },
+      "b_counts": {
+        "act": 3,
+        "check": 6,
+        "abstain": 13
+      },
+      "matrix": {
+        "act": {
+          "act": 3
+        },
+        "check": {
+          "check": 5
+        },
+        "abstain": {
+          "abstain": 13,
+          "check": 1
+        }
+      }
+    },
+    "supplement_action_mode": {
+      "n": 3,
+      "agree": 3,
+      "agreement": 1.0,
+      "kappa": 1.0,
+      "a_counts": {
+        "abstain": 2,
+        "act": 1
+      },
+      "b_counts": {
+        "abstain": 2,
+        "act": 1
+      },
+      "matrix": {
+        "abstain": {
+          "abstain": 2
+        },
+        "act": {
+          "act": 1
+        }
+      }
+    },
+    "replacement_decisions": {
+      "A": 12,
+      "B": 7,
+      "edit": 3
+    },
+    "changed_replacement_modes": 9,
+    "targeted_review": {
+      "events": 24,
+      "pairs": 23,
+      "changed_role_grade_pairs": 4,
+      "scope_changes": 1,
+      "field_pending": [
+        "424:markets_gold"
+      ],
+      "unchanged_pending_events": [
+        312
+      ]
+    },
+    "human_review": "not_performed"
+  },
+  "historical_agreement_audit": {
+    "scope": "Raw original cohort, before targeted reviews and substitution. Arbitration includes targeted and sampled agreements. Market arrays are compared as sets in this summary.",
+    "fields": {
+      "scope": {
+        "denominator": 81,
+        "matches": 75,
+        "kappa": 0.897,
+        "arbitrated_rows": 34,
+        "arbitrated_disagreements": 6,
+        "disagreement_ids": [
+          325,
+          218,
+          317,
+          369,
+          379,
+          411
+        ],
+        "class_contingency": [
+          {
+            "A": "federal",
+            "B": "federal",
+            "n": 27
+          },
+          {
+            "A": "federal",
+            "B": "unknown",
+            "n": 2
+          },
+          {
+            "A": "limited",
+            "B": "limited",
+            "n": 25
+          },
+          {
+            "A": "limited",
+            "B": "not_applicable",
+            "n": 2
+          },
+          {
+            "A": "not_applicable",
+            "B": "not_applicable",
+            "n": 14
+          },
+          {
+            "A": "unknown",
+            "B": "not_applicable",
+            "n": 2
+          },
+          {
+            "A": "unknown",
+            "B": "unknown",
+            "n": 9
+          }
+        ]
+      },
+      "markets_gold": {
+        "denominator": 81,
+        "matches": 71,
+        "kappa": 0.832,
+        "arbitrated_rows": 34,
+        "arbitrated_disagreements": 10,
+        "disagreement_ids": [
+          176,
+          135,
+          73,
+          125,
+          292,
+          379,
+          226,
+          482,
+          459,
+          119
+        ],
+        "class_contingency": [
+          {
+            "A": [
+              "auto",
+              "finance"
+            ],
+            "B": [
+              "auto",
+              "finance"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "auto"
+            ],
+            "B": [
+              "auto",
+              "chemicals"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "auto"
+            ],
+            "B": [
+              "auto"
+            ],
+            "n": 3
+          },
+          {
+            "A": [
+              "clothing"
+            ],
+            "B": [
+              "clothing"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "commercial_realty"
+            ],
+            "B": [
+              "commercial_realty",
+              "ecommerce"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "commercial_realty"
+            ],
+            "B": [
+              "commercial_realty"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "ecommerce",
+              "logistics"
+            ],
+            "B": [
+              "ecommerce",
+              "logistics"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "finance"
+            ],
+            "B": [
+              "ecommerce",
+              "finance"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "finance"
+            ],
+            "B": [
+              "finance"
+            ],
+            "n": 4
+          },
+          {
+            "A": [
+              "finance"
+            ],
+            "B": [],
+            "n": 1
+          },
+          {
+            "A": [
+              "food"
+            ],
+            "B": [
+              "food"
+            ],
+            "n": 5
+          },
+          {
+            "A": [
+              "food"
+            ],
+            "B": [],
+            "n": 1
+          },
+          {
+            "A": [
+              "fuel"
+            ],
+            "B": [
+              "fuel",
+              "infrastructure"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "fuel"
+            ],
+            "B": [
+              "fuel"
+            ],
+            "n": 5
+          },
+          {
+            "A": [
+              "grain"
+            ],
+            "B": [
+              "grain"
+            ],
+            "n": 2
+          },
+          {
+            "A": [
+              "horeca"
+            ],
+            "B": [
+              "horeca"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "household"
+            ],
+            "B": [
+              "household"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "infrastructure"
+            ],
+            "B": [
+              "infrastructure"
+            ],
+            "n": 4
+          },
+          {
+            "A": [
+              "logistics"
+            ],
+            "B": [
+              "logistics"
+            ],
+            "n": 2
+          },
+          {
+            "A": [
+              "metals"
+            ],
+            "B": [
+              "metals"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "pharma"
+            ],
+            "B": [
+              "pharma"
+            ],
+            "n": 1
+          },
+          {
+            "A": [
+              "wood_materials"
+            ],
+            "B": [
+              "wood_materials"
+            ],
+            "n": 1
+          },
+          {
+            "A": [],
+            "B": [
+              "finance"
+            ],
+            "n": 1
+          },
+          {
+            "A": [],
+            "B": [
+              "housing"
+            ],
+            "n": 1
+          },
+          {
+            "A": [],
+            "B": [
+              "infrastructure"
+            ],
+            "n": 2
+          },
+          {
+            "A": [],
+            "B": [],
+            "n": 37
+          }
+        ]
+      },
+      "link": {
+        "denominator": 336,
+        "matches": 324,
+        "kappa": 0.863,
+        "arbitrated_rows": 77,
+        "arbitrated_disagreements": 12,
+        "disagreement_ids": [
+          "325:U_9250",
+          "16:U_9250",
+          "324:U_26030",
+          "25:U_26030",
+          "163:U_44245",
+          "304:U_1941",
+          "344:U_212593",
+          "435:U_102920",
+          "435:U_3263",
+          "435:U_2222",
+          "459:U_9250",
+          "119:U_9250"
+        ],
+        "class_contingency": [
+          {
+            "A": "conditional",
+            "B": "conditional",
+            "n": 27
+          },
+          {
+            "A": "conditional",
+            "B": "direct",
+            "n": 2
+          },
+          {
+            "A": "conditional",
+            "B": "none",
+            "n": 4
+          },
+          {
+            "A": "direct",
+            "B": "conditional",
+            "n": 3
+          },
+          {
+            "A": "direct",
+            "B": "direct",
+            "n": 14
+          },
+          {
+            "A": "direct",
+            "B": "none",
+            "n": 1
+          },
+          {
+            "A": "none",
+            "B": "conditional",
+            "n": 2
+          },
+          {
+            "A": "none",
+            "B": "none",
+            "n": 283
+          }
+        ]
+      },
+      "company_wide": {
+        "denominator": 336,
+        "matches": 334,
+        "kappa": 0.498,
+        "arbitrated_rows": 77,
+        "arbitrated_disagreements": 2,
+        "disagreement_ids": [
+          "371:U_44245",
+          "133:U_44245"
+        ],
+        "class_contingency": [
+          {
+            "A": false,
+            "B": false,
+            "n": 333
+          },
+          {
+            "A": true,
+            "B": false,
+            "n": 2
+          },
+          {
+            "A": true,
+            "B": true,
+            "n": 1
+          }
+        ]
+      },
+      "action_mode": {
+        "denominator": 35,
+        "matches": 31,
+        "kappa": 0.815,
+        "arbitrated_rows": 35,
+        "arbitrated_disagreements": 4,
+        "disagreement_ids": [
+          "I07",
+          "I15",
+          "V12",
+          "V09"
+        ],
+        "class_contingency": [
+          {
+            "A": "abstain",
+            "B": "abstain",
+            "n": 14
+          },
+          {
+            "A": "act",
+            "B": "act",
+            "n": 4
+          },
+          {
+            "A": "check",
+            "B": "abstain",
+            "n": 2
+          },
+          {
+            "A": "check",
+            "B": "act",
+            "n": 2
+          },
+          {
+            "A": "check",
+            "B": "check",
+            "n": 13
+          }
+        ]
+      }
+    }
+  }
+}
