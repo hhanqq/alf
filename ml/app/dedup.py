@@ -57,6 +57,11 @@ class Deduper:
     async def assign(self, news: dict, published, vec, text: str, find_duplicate: bool) -> int:
         """Кладёт новость в индекс сюжетов. С find_duplicate возвращает первую новость сюжета, к которому
         она относится (0 — новый сюжет)."""
+        body = news.get("body")
+        if isinstance(body, str):
+            body = body.strip()
+            if body and body not in (news.get("title"), news.get("summary")):
+                text += "\nФрагмент статьи:\n" + body
         root = 0
         if find_duplicate:
             self.stats.checked += 1

@@ -316,6 +316,24 @@ def test_dedup_high_cosine_still_checked_by_llm():
     assert root == 0 and len(llm.prompts) == 1 and d.stats.llm_calls == 1
 
 
+def test_dedup_llm_receives_full_body_of_each_article():
+    llm = DedupLLM(answer=0)
+    dedup = Deduper(StoryIndex(timedelta(hours=72)), llm, Budget(100), ["g"], DedupConfig())
+    now = datetime.now(timezone.utc)
+    previous_body = "А" * 2400 + "Первый эмитент" + "Б" * 2400
+    new_body = "В" * 2400 + "Второй эмитент" + "Г" * 2400
+
+    async def assign():
+        await dedup.assign({"id": 1, "body": previous_body}, now - timedelta(hours=1),
+                           vec(1.0), "Регистрация облигаций", False)
+        return await dedup.assign({"id": 2, "body": new_body}, now,
+                                  vec(1.0), "Регистрация облигаций", True)
+
+    assert run(assign()) == 0
+    assert len(llm.prompts) == 1
+    assert new_body in llm.prompts[0] and previous_body in llm.prompts[0]
+
+
 def test_dedup_llm_decides_in_band():
     llm = DedupLLM(answer=1)
     root, d, budget = run_dedup(llm, 0.80)
