@@ -1431,7 +1431,8 @@ _DRAFT_ACTIONS_AC_NEW = """   actions: 0–3 шага для этой роли. 
    данных, чтобы понять, касается ли событие компании. Шаг начинай с «Проверьте…», «Сравните…» или
    «Можно рассмотреть…» и строй так: что проверить → почему это касается компании → какое условие меняет
    вывод; 1–2 предложения. Срок или срочность — только если в источниках есть реальная дата.
-   abstain_reason заполняй только при пустом actions; иначе опусти поле."""
+   Пустой actions без abstain_reason недопустим: actions: [] → abstain_reason обязателен,
+   при непустом actions поле опусти."""
 
 if _DRAFT_SCHEMA_AC_OLD in DRAFT_SYSTEM and _DRAFT_ACTIONS_AC_OLD in DRAFT_SYSTEM:
     DRAFT_SYSTEM_AC = (DRAFT_SYSTEM
