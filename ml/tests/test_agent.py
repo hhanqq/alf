@@ -795,31 +795,76 @@ def test_action_check_draft_abstain_survives_fill(setup):
     llm.hooks["verify"] = lambda m, u: {"issues": []}
     ins = run_insight(a)
     assert ins["actions"] == []
-    assert ins["prompt_version"] == agent_mod.PROMPT_VERSION + "-ac1"
+    assert ins["prompt_version"] == agent_mod.PROMPT_VERSION + "-ac2"
     assert any("Полезных шагов" in lim and "регионе события" in lim for lim in ins["limitations"])
     assert "fill" not in [n for n, _, _ in llm.calls]
 
 
 def test_action_check_verify_abstain_after_removing_last_action(setup):
-    """A1: проверяющий удалил последнее действие по опровергнутой предпосылке и вернул abstain —
-    пустой actions сохраняется, _fill его не дописывает."""
+    """A1: проверяющий вернул remove-вердикт по последнему действию (предпосылка опровергнута) —
+    код выводит воздержание из вердиктов, _fill не дописывает шаги."""
     a, llm, _, _, _ = setup
     a.action_check = True
 
     def verify(model, user):
         ids = claim_ids(user, "Проверить долг с плавающей ставкой.")
         assert ids, "действие черновика должно попасть в проверку"
-        return {"issues": [{"id": n, "problem": "предпосылка опровергнута профилем", "action": "remove"}
-                           for n in ids],
-                "abstain": {"reason": "в профиле нет кредитов с плавающей ставкой"}}
+        return {"issues": [],
+                "action_verdicts": [{"id": n, "channel": "feature:exposure.key_rate",
+                                     "premise": "есть кредит с плавающей ставкой",
+                                     "status": "refuted", "verdict": "remove",
+                                     "reason": "в профиле подтверждена фиксированная ставка"}
+                                    for n in ids]}
 
     llm.hooks["verify"] = verify
     ins = run_insight(a)
     assert ins["actions"] == []
-    assert any("плавающей ставкой" in lim for lim in ins["limitations"])
+    assert any("фиксированная ставка" in lim for lim in ins["limitations"])
     assert "fill" not in [n for n, _, _ in llm.calls]
     # Проверяющий видел факты профиля, даже если черновик на них не ссылался.
     assert "ФАКТЫ ПРОФИЛЯ КОМПАНИИ" in llm.users("verify")[0]
+
+
+def test_action_check_incomplete_verdicts_fall_back_to_fill(setup):
+    """A1: вердикт есть не по всем действиям — воздержание не выводится, _fill работает."""
+    a, llm, _, _, _ = setup
+    a.action_check = True
+    extra = {"text": "Сравнить график платежей.", "kind": "model",
+             "sources": ["feature:exposure.key_rate", "news:7"], "product": "loan"}
+
+    def draft(model, user):
+        base = _minimal_draft(actions=[{"text": "Проверить долг с плавающей ставкой.", "kind": "model",
+                                         "sources": ["feature:products"], "product": "loan"}, extra])
+        return base
+
+    def verify(model, user):
+        ids = claim_ids(user, "Проверить долг с плавающей ставкой.")
+        return {"issues": [],
+                "action_verdicts": [{"id": ids[0], "status": "refuted", "verdict": "remove",
+                                     "reason": "предпосылка опровергнута"}]}
+
+    llm.hooks["draft"] = draft
+    llm.hooks["verify"] = verify
+    ins = run_insight(a)
+    # Второе действие без вердикта осталось — воздержания нет, блок не пуст.
+    assert [c["text"] for c in ins["actions"]] == ["Сравнить график платежей."]
+
+
+def test_action_check_check_verdict_rewrites_action(setup):
+    """A1: вердикт check заменяет шаг конкретной проверкой — действие сохраняется."""
+    a, llm, _, _, _ = setup
+    a.action_check = True
+
+    def verify(model, user):
+        ids = claim_ids(user, "Проверить долг с плавающей ставкой.")
+        return {"issues": [],
+                "action_verdicts": [{"id": ids[0], "status": "unknown", "verdict": "check",
+                                     "reason": "предпосылка неизвестна",
+                                     "text": "Проверьте, есть ли кредит с плавающей ставкой, если он есть."}]}
+
+    llm.hooks["verify"] = verify
+    ins = run_insight(a)
+    assert len(ins["actions"]) == 1 and "плавающей ставкой" in ins["actions"][0]["text"]
 
 
 def test_action_check_empty_actions_without_abstain_still_filled(setup):

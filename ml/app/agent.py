@@ -27,7 +27,7 @@ from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
 from .templates import FACTOR_CONDITIONS, FACTOR_TEMPLATES
 from .tools import ToolError, Tools
-from .verification import VERIFY_SYSTEM, VERIFY_SYSTEM_AC, apply_review, review_prompt
+from .verification import VERIFY_SYSTEM, VERIFY_SYSTEM_AC, Review, apply_review, review_prompt
 
 log = logging.getLogger(__name__)
 
@@ -631,10 +631,26 @@ class Agent:
                       + " со ссылками на источники"
                       + (f"; без подтверждённого источника убрал {len(dropped)}" if dropped else ""))
 
-        ins, removed, verify_abstain = await self._verify(run, ins)
+        ins, removed, review = await self._verify(run, ins)
 
         empty = [b for b in REQUIRED_BLOCKS if not ins[b]]
-        abstain = (verify_abstain or draft_abstain) if self.action_check and "actions" in empty else None
+        abstain = None
+        if self.action_check and "actions" in empty:
+            # Явное воздержание двумя путями: (1) черновик сам вернул пустой actions с причиной;
+            # (2) все действия, дошедшие до проверяющего, получили вердикт remove — код выводит
+            # abstain из полного набора вердиктов. Шаги, потерянные при технической проверке кода,
+            # вердиктов не имеют — для них остаётся дозаполнение (_fill).
+            if draft_abstain:
+                abstain = draft_abstain
+            else:
+                tech_loss = any(d.startswith("actions:") for d in dropped)
+                verdicts = review.action_verdicts if review else {}
+                if (not tech_loss and review and review.action_ids
+                        and review.action_ids <= set(verdicts)
+                        and all(verdicts[i].get("verdict") == "remove" for i in review.action_ids)):
+                    reasons = [str(verdicts[i].get("reason") or verdicts[i].get("premise") or "").strip()
+                               for i in review.action_ids]
+                    abstain = "; ".join(r for r in reasons if r)[:300] or "проверяющий отклонил все шаги"
         if abstain:
             # Явное воздержание: пустой actions — решение, а не потерянный шаг; _fill его не трогает,
             # причина уходит в limitations (по ней оценка засчитывает обоснованное abstention).
@@ -647,7 +663,7 @@ class Agent:
             model = await self._fill(run, context, ins, empty, dropped + removed)
             if model and model not in models:
                 models.append(model)
-        version = PROMPT_VERSION + "-ac1" if self.action_check else PROMPT_VERSION
+        version = PROMPT_VERSION + "-ac2" if self.action_check else PROMPT_VERSION
         return self._finish(run, ins, news, relevance, ", ".join(models), version)
 
     async def _fill(self, run: Run, context: str, ins: dict, empty: list[str], rejected: list[str]) -> str | None:
@@ -963,10 +979,10 @@ class Agent:
         return block
 
     async def _verify(self, run: Run, ins: dict, what: str = "каждое утверждение",
-                      title: str = "Самопроверка утверждений по источникам") -> tuple[dict, list[str], str | None]:
+                      title: str = "Самопроверка утверждений по источникам") -> tuple[dict, list[str], Review | None]:
         """LLM-проверка: подтверждает ли источник каждое утверждение. Неподтверждённые переписываются
         по замечанию или удаляются; переписанное ещё раз проходит проверку кодом. Возвращает разбор,
-        удалённые утверждения с замечаниями проверяющего и его решение о воздержании (A1, или None).
+        удалённые утверждения с замечаниями проверяющего и сам Review (вердикты по действиям, A1).
 
         Источник в промпте — один раз и целиком, как в черновике: факт из конца длинного фрагмента
         проверяющий видит так же, как автор черновика."""
@@ -997,7 +1013,7 @@ class Agent:
                       detail)
         fixed = [s for n, s in ((rewritten, f"исправил {rewritten}"), (len(removed), f"убрал {len(removed)}")) if n]
         await run.say("check", f"Сверил {what} с источником", ", ".join(fixed) or "все подтвердились")
-        return ins, removed, review.abstain
+        return ins, removed, review
 
     def _finish(self, run: Run, ins: dict, news: dict, relevance: dict, model: str,
                 version: str = PROMPT_VERSION) -> dict:
