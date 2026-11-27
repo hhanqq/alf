@@ -1,4 +1,6 @@
+import {assertLiveMode, requiresLiveMode, type RuntimeMode} from './runtime-mode';
 import type {NewsContentMetadata} from "./components/source-content";
+import type {CenterNotification} from './notification-center-model';
 // Клиент API backend. Типы повторяют internal/api и internal/mlapi.
 
 export type ClaimKind = 'fact' | 'alfa_analytics' | 'model';
@@ -25,6 +27,8 @@ export interface Insight {
 }
 
 export interface User {
+    mode?: RuntimeMode;
+    saved_at?: string;
     id: number;
     login: string;
     display_name: string;
@@ -138,13 +142,17 @@ export interface PreparationView {
 }
 
 
+export type NewsResearchChoice = {story_id:number}|{candidate:number}|{url:string};
+export interface NewsResearchWebCandidate {
+    url:string; title:string; source:string; snippet:string; published_at?:string;
+    content_scope:string; verdict:'match'|'related'|'unrelated'; reason:string; story_id?:number;
+}
 export interface NewsResearchResult {
-    research_id: number;
-    query: string;
-    question: string;
-    search_scope: 'connected_sources';
-    ambiguous: boolean;
-    matches: {item: FeedItem; score: number}[];
+    research_id:number; query:string; question:string;
+    status:'searching'|'checking'|'ready'|'ambiguous'|'not_confirmed'|'error';
+    search_scope:'corpus'|'web'; outcome?:'confirmed'|'ambiguous'|'not_confirmed';
+    ambiguous:boolean; matches:{item:FeedItem;score:number}[];
+    web_candidates:NewsResearchWebCandidate[]; error_reason?:string; error_message?:string; selected_story_id?:number;
 }
 export interface NewsResearchSelection {research_id:number;item:FeedItem;query:string;question:string}
 
@@ -180,6 +188,11 @@ export interface Features {
     group_size: number;
     linked_companies: number;
 }
+
+export interface BankMaterialFragment {ref:string;page:number;kind:string;origin:'ocr'|'digest';text:string}
+export interface BankMaterial {id:string;title:string;published_on:string;stale:boolean;selection_reasons:string[];fragments:BankMaterialFragment[]}
+export interface BankMaterialView {company_id:string;user_role:string;profile_hash:string;corpus_version:string;material?:BankMaterial|null}
+export interface BankMaterialChat {run_id:number;response:{answer:string;claims:Claim[];suggested_questions:string[]};validation?:unknown;sources:Record<string,Source>}
 
 export interface Profile {
     company_id: string;
@@ -382,9 +395,10 @@ function sessionExpired(message: string): UnauthorizedError {
 }
 
 function contextHeaders(init?:HeadersInit):Headers {
-    const headers=new Headers(init);if(expectedSession){headers.set('X-Alfa-User',String(expectedSession.id));headers.set('X-Alfa-Company',expectedSession.company_id);headers.set('X-Alfa-Role',expectedSession.role);}return headers;
+    const headers=new Headers(init);if(expectedSession){headers.set('X-Alfa-User',String(expectedSession.id));headers.set('X-Alfa-Company',expectedSession.company_id);headers.set('X-Alfa-Role',expectedSession.role);if(expectedSession.mode)headers.set('X-Alfa-Mode',expectedSession.mode);if(expectedSession.saved_at)headers.set('X-Alfa-Saved-At',expectedSession.saved_at);}return headers;
 }
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    if(requiresLiveMode(path,init?.method))assertLiveMode(expectedSession);
     const headers=path==='/api/me'||path==='/api/session'?new Headers(init?.headers):contextHeaders(init?.headers);
     if(init?.body)headers.set('Content-Type','application/json');
     const r = await fetch(path, {
@@ -413,6 +427,10 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 export const api = {
+    notifications:(signal?:AbortSignal)=>request<{items:CenterNotification[]}>('/api/notifications',{signal}),
+    recommendedBankMaterial:(signal?:AbortSignal)=>request<BankMaterialView>('/api/analytics/recommended',{signal}),
+    bankMaterial:(id:string,signal?:AbortSignal)=>request<BankMaterialView>(`/api/analytics/docs/${encodeURIComponent(id)}`,{signal}),
+    bankMaterialChat:(id:string,question:string,history:{role:string;content:string}[])=>request<BankMaterialChat>(`/api/analytics/docs/${encodeURIComponent(id)}/chat`,{method:'POST',body:JSON.stringify({question,history})}),
     companies: () => request<CompanyLogin[]>('/api/companies'),
     sessionCompanies: () => request<SessionCompany[]>('/api/session/companies'),
     switchCompany: (company_id:string) => request<User>('/api/session/company',{method:'POST',body:JSON.stringify({company_id})}),
@@ -420,8 +438,10 @@ export const api = {
     sessionRoles: () => request<SessionRoles>('/api/session/roles'),
     selectRole: (role:string) => request<User>('/api/session/role',{method:'POST',body:JSON.stringify({role})}),
     users: () => request<User[]>('/api/users'),
-    login: (login: string, password: string) =>
-        request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password }) }),
+    login: async (login: string, password: string, mode?:RuntimeMode) => {
+        const user=await request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password, mode }) });expectedSession=user;return user;
+    },
+    sessionMode: async (mode:RuntimeMode) => {const user=await request<User>('/api/session/mode',{method:'POST',body:JSON.stringify({mode})});expectedSession=user;return user;},
     logout: async () => {expectedSession=null;return request<null>('/api/session', { method: 'DELETE' });},
     me: async () => {const user=await request<User>('/api/me');expectedSession=user;return user;},
     profile: () => request<Profile>('/api/profile'),
@@ -430,8 +450,9 @@ export const api = {
     backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
     prepareHome: (draft: {story_id?: number; retry?: boolean}, signal?: AbortSignal) => request<PreparationView>('/api/home/prepare', {method:'POST',body:JSON.stringify(draft),signal}),
     homePreparation: (signal?: AbortSignal) => request<PreparationView>('/api/home/preparation', {signal}),
-    researchNews: (draft: {query: string; question?: string; request_id: string}) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft)}),
-    selectResearchNews: (id:number, storyId:number) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify({story_id:storyId})}),
+    researchNews: (draft: {query: string; question?: string; request_id: string},signal?:AbortSignal) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft),signal}),
+    newsResearch: (id:number,signal?:AbortSignal) => request<NewsResearchResult>(`/api/news/research/${id}`,{signal}),
+    selectResearchNews: (id:number, choice:number|NewsResearchChoice) => request<NewsResearchSelection>(`/api/news/research/${id}/select`, {method:'POST',body:JSON.stringify(typeof choice==='number'?{story_id:choice}:choice)}),
     manualEvents: () => request<FeedItem[]>('/api/manual-events'),
     createManualEvent: (draft: {text: string; source_url?: string; request_id: string}) => request<FeedItem>('/api/manual-events', {method: 'POST', body: JSON.stringify(draft)}),
     cardPreview:(id:number,signal?:AbortSignal)=>request<CardPreview>(`/api/stories/${id}/preview`,{signal}),
@@ -478,6 +499,7 @@ export async function runInsight(
     signal?: AbortSignal,
     onSection?: (section:InsightSectionEvent)=>void,
 ): Promise<number> {
+    assertLiveMode(expectedSession);
     const r = await fetch(`/api/stories/${storyId}/insight${refresh ? '?refresh=1' : ''}`, {
         method: 'POST',
         credentials: 'same-origin',

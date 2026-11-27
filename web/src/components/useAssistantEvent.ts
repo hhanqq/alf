@@ -1,3 +1,5 @@
+import {useSession} from '../App';
+import {modeCacheKey} from '../runtime-mode';
 import {useEffect,useState} from 'react';
 import {api,type FeedItem} from '../api';
 
@@ -19,7 +21,9 @@ async function savedDialogEvent(storyId:number,role:string,signal:AbortSignal):P
 }
 
 /** Resolve links outside the first feed page without starting analysis or widening access. */
-export function useAssistantEvent(scope:string,role:string,storyId:number|null|undefined,localItems:FeedItem[],manualLoading:boolean) {
+export function useAssistantEvent(baseScope:string,role:string,storyId:number|null|undefined,localItems:FeedItem[],manualLoading:boolean) {
+    const {me}=useSession();
+    const scope=`${baseScope}:${modeCacheKey(me)}`;
     const [attempt,setAttempt]=useState(0);
     const [cache,setCache]=useState<EventCache>({scope,items:[]});
     const [state,setState]=useState<LookupState>({key:'',status:'loading'});

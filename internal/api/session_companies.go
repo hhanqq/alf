@@ -130,6 +130,7 @@ func (s *Server) selectSessionCompany(w http.ResponseWriter, r *http.Request, u 
 		s.serverError(w, r, err)
 		return
 	}
+	next.Mode, next.SavedAt = u.Mode, u.SavedAt
 	next.RoleSelected = false
 	s.setSession(w, next)
 	writeJSON(w, next)

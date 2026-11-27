@@ -36,11 +36,14 @@ class Stories:
 class Tools:
     def __init__(self, access, web=True):
         self.calls, self.steps, self.web = [], [], web
+        self.articles = None
 
     async def get(self, name, **params):
         self.calls.append((name, params))
         if name == "news_corpus":
             return CORPUS
+        if name == "research_articles":
+            return self.articles
         if name == "web_search":
             if not self.web:
                 raise research.ToolError("tool web_search: status 503")
@@ -171,3 +174,29 @@ def test_model_failure_falls_back_to_corpus(make):
     out = asyncio.run(service.search(req("ЦБ оставил ставку 14% в пятницу")))
     assert "outcome" not in out and out["ambiguous"] is True and len(out["matches"]) <= 3
     assert any(s[1] == "Оценка публикаций моделью не выполнена" for s in tools.steps)
+
+
+@pytest.mark.parametrize(("scope", "truncated", "label"), [
+    ("full", False, "полный текст"), ("full", True, "фрагмент"), ("unknown", False, "фрагмент")
+])
+def test_shortlisted_rss_body_reaches_judge(make, scope, truncated, label):
+    evidence = "Решение распространяется только на действующие договоры."
+    def judge(prompt):
+        verdict = "match" if evidence in prompt.split("КАНДИДАТЫ ИЗ ЗАГРУЖЕННЫХ ПУБЛИКАЦИЙ:")[1] else "related"
+        return {"corpus": [{"id": "C1", "verdict": verdict}], "outcome": "confirmed"}
+
+    service, tools, llm = make(judge)
+    tools.articles = [{"id": 1, "story_id": 10, "text": evidence, "content_scope": scope, "truncated": truncated}]
+    result = asyncio.run(service.search(req("Как изменились условия по ставке?")))
+    assert result["outcome"] == "confirmed"
+    assert ("research_articles", {"id": [1]}) in tools.calls
+    assert f"Доступно: {label}\n<page>\n{evidence}" in llm.users["judge"]
+
+
+def test_older_backend_still_supplies_entire_lead(make, monkeypatch):
+    service, _, llm = make(lambda _: {"corpus": [], "outcome": "not_confirmed"})
+    end = "Условие в конце лида."
+    monkeypatch.setitem(CORPUS["items"][0], "summary", "я" * 800 + end)
+    asyncio.run(service.search(req("Как изменились условия по ставке?")))
+    assert end in llm.users["judge"]
+    assert "Доступны только заголовок и лид." in llm.users["judge"]

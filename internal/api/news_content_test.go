@@ -67,6 +67,11 @@ func TestInsightCacheFingerprintsTheTextActuallyRead(t *testing.T) {
 	f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
 	var readHash string
 	ml := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Остальные методы ML (например, /v1/versions) этому тесту не нужны.
+		if r.URL.Path != "/v1/insight" {
+			http.NotFound(w, r)
+			return
+		}
 		var req mlapi.InsightRequest
 		json.NewDecoder(r.Body).Decode(&req)
 		request, _ := http.NewRequestWithContext(r.Context(), "GET", req.Tools.BaseURL+"/news_fulltext", nil)
@@ -145,7 +150,7 @@ func TestOldInsightChatRecoversNewsAndUsesFulltext(t *testing.T) {
 		if n.ContentScope != "full" {
 			t.Errorf("old chat did not hydrate: %+v", n)
 		}
-		json.NewEncoder(w).Encode(mlapi.ChatResponse{Answer: "Подробный ответ", Claims: []mlapi.Claim{{Kind: mlapi.KindFact, Text: "Банк России объявил о новых требованиях к проверке платежей.", Sources: []string{n.Ref}}}})
+		json.NewEncoder(w).Encode(mlapi.ChatResponse{Model: "test", Answer: "Подробный ответ", Claims: []mlapi.Claim{{Kind: mlapi.KindFact, Text: "Банк России объявил о новых требованиях к проверке платежей.", Sources: []string{n.Ref}}}})
 	}))
 	defer ml.Close()
 	f.srv.ml = mlapi.NewClient(ml.URL)

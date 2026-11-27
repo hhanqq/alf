@@ -89,7 +89,7 @@ async def lifespan(app: FastAPI):
     if app.state.c["qdrant"]:
         await setup_qdrant(app.state.c)
     if not settings.llm_api_key:
-        log.warning("LLM_API_KEY не задан: разметка правилами, разборы по шаблонам, чат без ответов по существу")
+        log.warning("LLM_API_KEY не задан: новая разметка и разборы недоступны; правила не подменяют ML")
     yield
 
 
@@ -164,7 +164,10 @@ async def insight(request: Request) -> StreamingResponse:
             await queue.put(_sse("error", {"code": "context_exceeded", "message": str(e)}))
         except AgentError as e:
             log.error("insight run=%s: %s", req.get("run_id"), e)
-            await queue.put(_sse("error", {"message": str(e)}))
+            detail = {"message": str(e)}
+            if isinstance(e, ContextExceeded):
+                detail["code"] = "context_exceeded"
+            await queue.put(_sse("error", detail))
         except Exception as e:  # поток обязан закончиться insight или error
             log.exception("insight run=%s", req.get("run_id"))
             await queue.put(_sse("error", {"message": f"внутренняя ошибка ML: {type(e).__name__}"}))

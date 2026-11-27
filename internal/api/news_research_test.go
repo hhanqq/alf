@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"alf/internal/mlapi"
 )
@@ -45,6 +46,45 @@ func addResearchPublication(t *testing.T, f fixture, source, title string) resea
 		t.Fatal(err)
 	}
 	return p
+}
+
+func TestResearchArticlesOnlyReturnPublicShortlist(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	h := f.srv.ToolsHandler()
+	token := f.srv.runToken(researchRun(t, f, "running"))
+	pub := addResearchPublication(t, f, "rbc", "Текст публикации")
+	other := addResearchPublication(t, f, "demo", "Закрытый материал")
+	if _, err := f.pool.Exec(ctx, `UPDATE news SET body=repeat('я',6001),content_scope='full' WHERE id=$1`, pub.news); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("research_articles?id=%d&id=%d", pub.news, other.news)
+	code, raw := toolGet(t, h, token, path)
+	var articles []researchArticle
+	mustDecode(t, []byte(raw), &articles)
+	if code != http.StatusOK || len(articles) != 1 || articles[0].ID != pub.news || articles[0].StoryID != pub.story ||
+		articles[0].Text != strings.Repeat("я", 6000) || !articles[0].Truncated || articles[0].ContentScope != "full" {
+		t.Fatalf("unexpected candidate text or scope (status %d, rows %d)", code, len(articles))
+	}
+	for _, invalid := range []string{"research_articles", "research_articles?id=-2", "research_articles?id=1&id=2&id=3&id=4&id=5&id=6"} {
+		if code, _ := toolGet(t, h, token, invalid); code != http.StatusBadRequest {
+			t.Errorf("%s: status %d", invalid, code)
+		}
+	}
+	if code, _ := toolGet(t, h, f.srv.runToken(f.run), path); code != http.StatusForbidden {
+		t.Errorf("non-research run: status %d", code)
+	}
+	_, err := f.pool.Exec(ctx, `INSERT INTO news(source_id,url,title,story_id,published_at)
+		SELECT 'rbc','https://example.com/newer/' || i,'Более свежий материал',$1,now() + interval '1 day'
+		FROM generate_series(1,500) i`, pub.story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, raw = toolGet(t, h, token, path)
+	mustDecode(t, []byte(raw), &articles)
+	if code != http.StatusOK || len(articles) != 0 {
+		t.Fatalf("out-of-window or synthetic article returned: %d rows %d", code, len(articles))
+	}
 }
 
 func TestResearchPublicCandidatesSelectionAndEvidence(t *testing.T) {
@@ -96,7 +136,7 @@ func TestResearchPublicCandidatesSelectionAndEvidence(t *testing.T) {
 				t.Error("private or demo entered public corpus")
 			}
 		}
-		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Ambiguous: true, Matches: []mlapi.ResearchMatch{
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Ambiguous: true, Matches: []mlapi.ResearchMatch{
 			{NewsID: private.NewsID, StoryID: private.StoryID, Score: .99}, {NewsID: demo.news, StoryID: demo.story, Score: .98},
 			{NewsID: 999999, StoryID: 999999, Score: .97}, {NewsID: first.news, StoryID: related.story, Score: .96},
 			{NewsID: first.news, StoryID: first.story, Score: .9}, {NewsID: first.news, StoryID: first.story, Score: .8},
@@ -114,7 +154,7 @@ func TestResearchPublicCandidatesSelectionAndEvidence(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &view); err != nil {
 		t.Fatal(err)
 	}
-	if view.ID <= 0 || !view.Ambiguous || view.SearchScope != "corpus" || view.Status != "ready" || len(view.Matches) != 2 || view.Matches[0].Item.NewsID != first.news {
+	if view.ID <= 0 || !view.Ambiguous || view.SearchScope != "corpus" || view.Status != "ambiguous" || len(view.Matches) != 2 || view.Matches[0].Item.NewsID != first.news {
 		t.Fatalf("view=%+v", view)
 	}
 	var afterNews, afterStories, afterFeed int
@@ -197,7 +237,7 @@ func TestResearchNotFoundAndRetry(t *testing.T) {
 			http.Error(w, "test error", 503)
 			return
 		}
-		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{}, Ambiguous: false})
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{}, Ambiguous: false})
 	}))
 	defer ml.Close()
 	f.srv.ml = mlapi.NewClient(ml.URL)
@@ -212,12 +252,106 @@ func TestResearchNotFoundAndRetry(t *testing.T) {
 	}
 	var view researchView
 	json.Unmarshal([]byte(raw), &view)
-	if len(view.Matches) != 0 || view.ID <= 0 || view.Ambiguous {
+	if len(view.Matches) != 0 || view.ID <= 0 || view.Ambiguous || view.Status != "not_confirmed" {
 		t.Fatalf("empty=%+v", view)
 	}
 	code, raw = call(t, f.srv.Handler(), "POST", "/api/news/research", "", body, cookie)
 	if code != 200 || calls.Load() != 2 {
 		t.Fatalf("cached empty=%d calls%d %s", code, calls.Load(), raw)
+	}
+}
+
+func TestResearchFilteredCandidates(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	a := addResearchPublication(t, f, "rbc", "Основная публикация")
+	b := addResearchPublication(t, f, "interfax", "Связанная публикация")
+	response := mlapi.ResearchResponse{Model: "test-model", Outcome: "confirmed", Matches: []mlapi.ResearchMatch{
+		{NewsID: a.news, StoryID: a.story, Score: .95}, {NewsID: b.news, StoryID: b.story, Score: .8},
+	}}
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req mlapi.ResearchRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+			return
+		}
+		result := response
+		if req.Query == "Совпадение только в вебе" {
+			result.WebCandidates = []mlapi.WebCandidate{{URL: "https://example.com/absent", Verdict: "match"}}
+		}
+		json.NewEncoder(w).Encode(result)
+	}))
+	defer ml.Close()
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	h, owner := f.srv.Handler(), sessionFor(f, "c1_cfo")
+	read := func(method, path, body string) researchView {
+		t.Helper()
+		code, raw := call(t, h, method, path, "", body, owner)
+		if code != http.StatusOK {
+			t.Fatalf("%s %s: %d %s", method, path, code, raw)
+		}
+		var v researchView
+		mustDecode(t, []byte(raw), &v)
+		return v
+	}
+	path := "/api/news/research"
+	withLostWeb := read("POST", path, `{"query":"Совпадение только в вебе","request_id":"filtered-web"}`)
+	if withLostWeb.Status != "ambiguous" || !withLostWeb.Ambiguous {
+		t.Fatalf("removed web match promoted an RSS candidate: %+v", withLostWeb)
+	}
+	v := read("POST", path, `{"query":"Совпадение в корпусе","request_id":"filtered-rss"}`)
+	if v.Status != "ready" || v.Outcome != "confirmed" {
+		t.Fatalf("initial search: %+v", v)
+	}
+	for i, id := range []int64{a.news, b.news} {
+		if _, err := f.pool.Exec(ctx, `UPDATE news SET story_id=NULL WHERE id=$1`, id); err != nil {
+			t.Fatal(err)
+		}
+		state := read("GET", fmt.Sprintf("%s/%d", path, v.ID), "")
+		if i == 0 && (state.Status != "ambiguous" || !state.Ambiguous || len(state.Matches) != 1 || state.Matches[0].Item.NewsID != b.news) {
+			t.Fatalf("remaining candidate should require a choice: %+v", state)
+		}
+		if i == 1 && (state.Status != "not_confirmed" || len(state.Matches) != 0) {
+			t.Fatalf("all candidates disappeared: %+v", state)
+		}
+	}
+}
+
+func TestResearchMLTimeout(t *testing.T) {
+	f := newFixture(t)
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req mlapi.ResearchRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+			return
+		}
+		<-r.Context().Done()
+	}))
+	defer ml.Close()
+	timeouts := mlapi.DefaultTimeouts()
+	timeouts.Research = 100 * time.Millisecond
+	f.srv.ml = mlapi.NewClient(ml.URL, timeouts)
+	h, owner := f.srv.Handler(), sessionFor(f, "c1_cfo")
+	code, raw := call(t, h, "POST", "/api/news/research", "", `{"query":"Новость о банковских платежах","request_id":"deadline-1"}`, owner)
+	var failure struct {
+		researchView
+		Error string
+	}
+	mustDecode(t, []byte(raw), &failure)
+	if code != http.StatusBadGateway || failure.ID == 0 || failure.Status != "error" || failure.ErrorReason != "timeout" || failure.Error != researchErrors["timeout"] {
+		t.Fatalf("timed out POST: %d %s", code, raw)
+	}
+	code, raw = call(t, h, "GET", fmt.Sprintf("/api/news/research/%d", failure.ID), "", "", owner)
+	var polled researchView
+	mustDecode(t, []byte(raw), &polled)
+	if code != http.StatusOK || polled.Status != failure.Status || polled.ErrorReason != failure.ErrorReason || polled.ErrorMessage != failure.Error {
+		t.Fatalf("poll after timeout: %d %s", code, raw)
+	}
+	var finished bool
+	mustScan(t, f.pool.QueryRow(t.Context(), `SELECT ar.status='failed' AND ar.finished_at IS NOT NULL
+		FROM agent_runs ar JOIN research_sessions s ON s.run_id=ar.id WHERE s.id=$1 AND s.request_id='deadline-1'`, failure.ID), &finished)
+	if !finished {
+		t.Fatal("timed out research run was not closed")
 	}
 }
 
@@ -242,7 +376,7 @@ func TestResearchWeakCandidateAndRemovedPrimaryNeedConfirmation(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: test.matches, Ambiguous: test.ambiguous})
+				json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Matches: test.matches, Ambiguous: test.ambiguous})
 			}))
 			defer ml.Close()
 			f.srv.ml = mlapi.NewClient(ml.URL)
@@ -253,7 +387,7 @@ func TestResearchWeakCandidateAndRemovedPrimaryNeedConfirmation(t *testing.T) {
 			}
 			var view researchView
 			json.Unmarshal([]byte(raw), &view)
-			if !view.Ambiguous || len(view.Matches) != test.wantCount {
+			if view.Status != "ambiguous" || !view.Ambiguous || len(view.Matches) != test.wantCount {
 				t.Fatalf("unexpected result %+v", view)
 			}
 		})
@@ -333,7 +467,7 @@ func researchMLServer(t *testing.T, match mlapi.ResearchMatch, calls *atomic.Int
 				return
 			}
 		}
-		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{match}}) //nolint:errcheck
+		json.NewEncoder(w).Encode(mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{match}}) //nolint:errcheck
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -421,8 +555,11 @@ func TestResearchInProgressStaleAndRetry(t *testing.T) {
 		first <- code
 	}()
 	receive(t, started, "research ML call")
-	if code, raw := call(t, h, "POST", "/api/news/research", "", body, owner); code != http.StatusConflict {
-		t.Errorf("same request while searching: %d %s", code, raw)
+	code, raw := call(t, h, "POST", "/api/news/research", "", body, owner)
+	var pending researchView
+	mustDecode(t, []byte(raw), &pending)
+	if code != http.StatusOK || pending.ID == 0 || pending.Status != "searching" {
+		t.Fatalf("same request while searching: %d %s", code, raw)
 	}
 	unblock()
 	if code := <-first; code != http.StatusOK {
@@ -461,6 +598,9 @@ func TestResearchInProgressStaleAndRetry(t *testing.T) {
 		}
 		return v
 	}
+	if v := get(pending.ID); v.Status != "ready" || len(v.Matches) != 1 {
+		t.Fatalf("poll after completion: %+v", v)
+	}
 	for requestID, want := range map[string]struct{ status, reason string }{
 		"stale-search-1": {"error", "timeout"}, "fresh-search-1": {"checking", ""}, "interrupted-search-1": {"error", "interrupted"},
 	} {
@@ -479,8 +619,8 @@ func TestResearchInProgressStaleAndRetry(t *testing.T) {
 		}
 		return code, v
 	}
-	if code, _ := retry("fresh-search-1"); code != http.StatusConflict {
-		t.Errorf("retry of a running search: %d", code)
+	if code, v := retry("fresh-search-1"); code != http.StatusOK || v.ID != sessions["fresh-search-1"] || v.Status != "checking" {
+		t.Errorf("retry of a running search: %d %+v", code, v)
 	}
 	for _, requestID := range []string{"stale-search-1", "interrupted-search-1"} {
 		before := calls.Load()

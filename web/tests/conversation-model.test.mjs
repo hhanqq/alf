@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeMessages,newClientId,toTurns} from '../src/components/conversation-model.ts';
+import {newClientId} from '../src/components/client-id.ts';
+import {mergeMessages,toTurns} from '../src/components/conversation-model.ts';
 
 const message=(id,author,extra={})=>({id,author,text:`m${id}`,status:'done',reply_to:null,created_at:'2026-10-26T10:00:00Z',...extra});
 

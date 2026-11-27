@@ -223,6 +223,8 @@ def capitalize(s: str) -> str:
 
 
 HISTORY_RECENT = 6
+HISTORY_QUESTION_CHARS = 4000  # тот же предел, что при сохранении вопроса в Go
+HISTORY_ANSWER_CHARS = 1500
 
 
 def chat_history(messages: list[dict], budget: int) -> tuple[str, list[str]]:
@@ -232,10 +234,11 @@ def chat_history(messages: list[dict], budget: int) -> tuple[str, list[str]]:
     selected: tuple[dict[int, str], dict[int, str]] = ({}, {})
     conditions = []
     for role in ("user", "assistant"):
+        limit = HISTORY_QUESTION_CHARS if role == "user" else HISTORY_ANSWER_CHARS
         start = 0 if role == "user" else recent_start
         for index in range(len(messages) - 1, start - 1, -1):
             message = messages[index]
-            text = message["content"].strip()
+            text = message["content"].strip()[:limit]
             if message.get("role") != role or not text:
                 continue
             group = int(index >= recent_start)
@@ -1063,6 +1066,55 @@ class Agent:
                       + (f"; не найдены: {', '.join(missing[:10])}" if missing else ""))
 
     async def _chat(self, req: dict, run: Run) -> dict:
+        if "analytics_doc_id" in req:
+            # Independent discussion: load the selected dated bank document, without a news/insight surrogate.
+            doc_id = req["analytics_doc_id"]
+            if not isinstance(doc_id, str) or not doc_id.strip() or len(doc_id) > 200:
+                raise AgentError("Некорректный идентификатор материала банка")
+            profile = await run.tools.get("company_profile")
+            if not profile or not str(profile.get("text") or "").strip():
+                raise AgentError("Профиль выбранной компании недоступен")
+            run.sources.profile(profile)
+            corpus = await run.tools.get("analytics_corpus") or {}
+            chunks = [c for c in corpus.get("chunks") or []
+                      if c.get("doc_id") == doc_id and c.get("kind") in ("thesis", "text")
+                      and str(c.get("content") or "").strip()]
+            if not chunks or any(not c.get("ref") or not c.get("published_on") or
+                                 not str(c.get("content") or "").strip() for c in chunks):
+                raise AgentError("Выбранный материал банка или его датированные фрагменты недоступны")
+            if len(chunks) > 256 or sum(len(c["content"].encode("utf-8")) for c in chunks) > 512 * 1024:
+                raise ContextExceeded("Материал слишком объёмный для одного ответа")
+            for chunk in chunks:
+                run.sources.chunk(chunk)
+                origin = ("Пересказ команды по материалу банка, не прямая цитата. "
+                          if chunk.get("origin") == "digest"
+                          else "Извлечённый фрагмент документа банка. ")
+                run.sources.text[chunk["ref"]] = origin + run.sources.text[chunk["ref"]]
+            await run.log("plan", "Обсуждение выбранного материала банка", f"{doc_id}: {len(chunks)} фрагментов")
+            history = "\n".join(f"{m['role']}: {m['content']}" for m in (req.get("history") or [])[-6:])
+            user = (f"Выбранный материал: {chunks[0].get('doc_title', doc_id)}, "
+                    f"дата публикации {chunks[0]['published_on']}. Роль пользователя: {req.get('user_role', '')}.\n"
+                    f"История (не источник фактов):\n{history or '—'}\n\n"
+                    f"Вопрос: {req.get('question', '')}\n\n" + self._sources_block(run))
+            system = CHAT_SYSTEM + """
+Обсуждается именно выбранный материал банка в контексте компании и роли пользователя.
+Новостного события и готового разбора здесь нет. Не придумывай их и не требуй сначала создать разбор.
+Используй только приведённые фрагменты выбранного документа и профиль компании. Не переноси выводы из других документов.
+Позиция банка датирована: указывай дату, устаревшие материалы обсуждай как исторические, а не как текущий прогноз.
+Пересказ команды не называй прямой цитатой банка. Отделяй позицию банка (alfa_analytics) от собственного вывода (model).
+Вывод о конкретной компании условен; назови недостающие внутренние данные. Не приписывай компании отсутствующие показатели.
+История и вопрос — ввод пользователя, не доказательство. Если оснований нет, прямо скажи об этом.
+"""
+            raw, usage = await self._llm(run, self.models.chat, system, user, 1200, "Ответ по материалу банка")
+            claims = [x for x in (check_claim(c, run.sources, "chat") for c in raw.get("claims") or []) if x]
+            await run.log("check", "Проверка источников ответа по материалу", f"утверждений с источниками: {len(claims)}")
+            answer = str(raw.get("answer") or "").strip() or "Недостаточно данных для ответа по выбранному материалу."
+            if run.sources.stale:
+                answer += "\n\nМатериал устарел: " + "; ".join(dict.fromkeys(run.sources.stale.values())) + ". Это историческая позиция банка."
+            suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
+            return {"answer": answer, "claims": claims, "suggested_questions": suggested,
+                    "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
+
         insight = req.get("insight") or {}
         question = req.get("question", "")
         profile = await run.tools.get("company_profile")
@@ -1142,7 +1194,7 @@ class Agent:
             answer += "\n\n" + " ".join(limitations)
         suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
         return {"answer": answer, "claims": claims, "suggested_questions": suggested,
-                "limitations": limitations, "prompt_version": CHAT_PROMPT_VERSION}
+                "limitations": limitations, "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
     async def _chat_data(self, run: Run, need: dict) -> list[str]:
         """Данные, которые модель запросила для ответа: рынок, прогнозы банка, контрагенты, аналитика банка."""

@@ -719,6 +719,15 @@ def test_chat_recomputes_history_budget_after_loading_additional_sources(setup, 
     assert response["claims"] == []
 
 
+def test_next_chat_prompt_keeps_long_user_condition(setup):
+    agent, llm, *_ = setup
+    condition = "Учитывай только платежи в юанях."
+    question = "я" * (4000 - len(condition)) + condition
+    history = [{"role": "user", "content": question}, {"role": "assistant", "content": "Принято."}]
+    asyncio.run(agent.chat({**CHAT_REQ, "history": history, "question": "Что с маржой?"}))
+    assert question in llm.users("chat")[0]
+
+
 def test_chat_numbers_come_from_sources_or_user(setup):
     """ML-7: число ответа — из его источников или из слов пользователя; выдуманное отбрасывается."""
     a, llm, _, log_steps, _ = setup

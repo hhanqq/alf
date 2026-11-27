@@ -95,7 +95,7 @@ func newInsightFixture(t *testing.T) insightFixture {
 		INSERT INTO users (login, display_name, role, company_id) VALUES ('c1_cfo', 'Финдиректор', 'cfo', 'C1');
 		INSERT INTO stories (id, title) OVERRIDING SYSTEM VALUE VALUES (1, 'сюжет');
 		INSERT INTO news (id, source_id, url, title, story_id, status) OVERRIDING SYSTEM VALUE
-			VALUES (7, 'demo', 'demo://7', 'новость', 1, 'matched');
+			VALUES (7, 'rbc', 'https://test.invalid/7', 'новость', 1, 'matched');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown)
 			VALUES ('C1', 'cfo', 1, 7, 0.5, '{}')`)
 	if err != nil {
@@ -129,6 +129,27 @@ func (f insightFixture) runs(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+func TestInsightCapacityFailureIsTerminal(t *testing.T) {
+	f := newInsightFixture(t)
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "event: error\ndata: {\"code\":\"context_exceeded\",\"message\":\"article too long\"}\n\n")
+	}))
+	defer ml.Close()
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	stream := f.open(t.Context())
+	if strings.Contains(stream, "event: done") || !strings.Contains(stream, "event: error") || !strings.Contains(stream, insightCapacityMessage) {
+		t.Fatalf("unexpected stream: %s", stream)
+	}
+	response := httptest.NewRecorder()
+	f.srv.listRuns(response, httptest.NewRequest("GET", "/api/runs", nil), f.user)
+	var runs []runView
+	mustDecode(t, response.Body.Bytes(), &runs)
+	if len(runs) != 1 || runs[0].Status != "failed" || runs[0].FinishedAt == nil || runs[0].Message != insightCapacityMessage {
+		t.Fatalf("unexpected runs: %+v", runs)
+	}
 }
 
 // Ушедший пользователь не отменяет разбор, второе открытие во время работы подключается к тому же запуску,

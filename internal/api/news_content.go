@@ -23,6 +23,12 @@ func (s *Server) fulltextNews(ctx context.Context, id int64, actor run) (mlapi.T
 	if err != nil {
 		return n, err
 	}
+	if actor.Mode == modeSaved || ctx.Value(requestModeKey{}) == modeSaved {
+		if n.ContentReason == "" && n.ContentScope != "full" {
+			n.ContentReason = "saved_mode_no_fetch"
+		}
+		return s.recordNewsRead(ctx, n, actor)
+	}
 	if n.ContentOrigin == "user" || n.ContentScope == "full" {
 		return s.recordNewsRead(ctx, n, actor)
 	}
@@ -137,7 +143,7 @@ func (s *Server) currentNewsHash(ctx context.Context, id int64, actor run) (stri
 	return hash, err
 }
 
-func actorForUser(u User) run { return run{CompanyID: u.CompanyID, Role: u.Role} }
+func actorForUser(u User) run { return run{CompanyID: u.CompanyID, Role: u.Role, Mode: u.Mode} }
 
 func contentPageStatus(p websearch.Page) string {
 	if p.Restricted {
@@ -164,10 +170,18 @@ func (s *Server) recordNewsRead(ctx context.Context, n mlapi.ToolNews, actor run
 	return n, err
 }
 
+const insightCapacityMessage = "Материал слишком объёмный для одного разбора. Выберите более короткую публикацию."
+
 // Only recognized capacity errors are shown; arbitrary upstream responses stay in logs.
 func contextCapacityMessage(err error) string {
-	if err != nil && (strings.Contains(err.Error(), "превышает предел контекста") || strings.Contains(err.Error(), "контекст превышает")) {
-		return "Материал слишком объёмный для одного разбора. Текст сохранён без сокращений; выберите меньшую подборку или задайте вопрос по более короткой публикации."
+	if err == nil {
+		return ""
+	}
+	// Старые версии ML отправляют только сообщение.
+	message := err.Error()
+	if errors.Is(err, mlapi.ErrContextExceeded) || strings.Contains(message, "контекст запроса превышает") ||
+		strings.Contains(message, "превышает предел контекста") || strings.Contains(message, "контекст превышает") {
+		return insightCapacityMessage
 	}
 	return ""
 }

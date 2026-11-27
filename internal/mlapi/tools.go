@@ -105,7 +105,8 @@ type ToolChunk struct {
 	PublishedOn string   `json:"published_on"`
 	Stale       bool     `json:"stale"`
 	Page        int      `json:"page"`
-	Kind        string   `json:"kind"` // thesis, text, table, chart
+	Kind        string   `json:"kind"`             // thesis, text, table, chart
+	Origin      string   `json:"origin,omitempty"` // digest (team paraphrase), ocr (document text)
 	Content     string   `json:"content"`
 	Score       float64  `json:"score,omitzero"`
 }

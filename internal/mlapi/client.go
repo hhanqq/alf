@@ -25,11 +25,11 @@ type Client struct {
 // при первом запуске ML на CPU считает эмбеддинги всех профилей до ответа на /v1/rank, а агент разбора
 // делает несколько вызовов LLM, каждый с запасной моделью.
 type Timeouts struct {
-	Rank, Insight, Chat time.Duration
+	Rank, Insight, Chat, Research time.Duration
 }
 
 func DefaultTimeouts() Timeouts {
-	return Timeouts{Rank: 15 * time.Minute, Insight: 10 * time.Minute, Chat: 3 * time.Minute}
+	return Timeouts{Rank: 15 * time.Minute, Insight: 10 * time.Minute, Chat: 3 * time.Minute, Research: 3 * time.Minute}
 }
 
 // TimeoutsFromEnv читает ML_RANK_TIMEOUT, ML_INSIGHT_TIMEOUT, ML_CHAT_TIMEOUT в формате time.ParseDuration
@@ -61,6 +61,9 @@ func NewClient(url string, configured ...Timeouts) *Client {
 	t := DefaultTimeouts()
 	if len(configured) > 0 {
 		t = configured[0]
+		if t.Research == 0 {
+			t.Research = DefaultTimeouts().Research
+		}
 	}
 	// Таймаут задаёт контекст запроса, а не http.Client: агент отдаёт SSE-поток, и его нельзя обрывать по общему лимиту.
 	return &Client{url: strings.TrimSuffix(url, "/"), http: &http.Client{}, timeouts: t}
@@ -82,6 +85,9 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error
 	err := c.postJSON(ctx, "/v1/chat", req, &out)
 	return out, err
 }
+
+// ErrContextExceeded означает, что материал или запрос не поместился в контекст ML.
+var ErrContextExceeded = errors.New("context_exceeded")
 
 // Insight запускает агента и читает SSE-поток: шаги передаются в onStep, готовые блоки —
 // необязательным onSection сразу при получении, итог — результатом. Старый ML без section совместим.
@@ -128,9 +134,13 @@ func (c *Client) Insight(ctx context.Context, req InsightRequest, onStep func(St
 				return ins, nil
 			case "error":
 				var e struct {
+					Code    string `json:"code"`
 					Message string `json:"message"`
 				}
 				json.Unmarshal([]byte(data), &e) //nolint:errcheck
+				if e.Code == "context_exceeded" {
+					return Insight{}, fmt.Errorf("%w: %s", ErrContextExceeded, e.Message)
+				}
 				return Insight{}, fmt.Errorf("ml insight: %s", e.Message)
 			}
 			event, data = "", ""

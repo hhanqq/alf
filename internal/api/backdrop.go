@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -58,11 +59,14 @@ type backdropView struct {
 }
 
 // templateModel — шаблонные разборы (заглушка, демо) направление влияния не оценивают.
-var templateModel = regexp.MustCompile(`(?i)stub|mock|demo|fallback`)
+var templateModel = regexp.MustCompile("(?i)" + production.LegacyModelPattern)
 
 func (s *Server) backdrop(w http.ResponseWriter, r *http.Request, u User) {
 	hours := queryInt(r, "hours", 24, 168)
 	now := time.Now()
+	if u.Mode == modeSaved && u.SavedAt != nil {
+		now = *u.SavedAt
+	}
 	v := backdropView{PeriodHours: hours, From: now.Add(-time.Duration(hours) * time.Hour), To: now, Entries: []backdropEntry{}}
 	// Только публикации с датой в периоде: ручные, будущие и без даты публикации в срез не входят.
 	rows, err := s.db.Query(r.Context(), `
@@ -78,7 +82,7 @@ func (s *Server) backdrop(w http.ResponseWriter, r *http.Request, u User) {
 				AND `+insightVersionSQL("5")+`
 			ORDER BY i.id DESC LIMIT 1) i ON true
 		WHERE f.company_id = $1 AND f.user_role = $2 AND n.published_at > $3 AND n.published_at <= $4
-			AND n.source_id <> 'demo'
+			AND `+production.NewsSQL("n")+savedNewsSQL("n", u)+`
 			AND NOT EXISTS (SELECT 1 FROM manual_events m WHERE m.story_id = f.story_id)
 		ORDER BY n.published_at DESC`, u.CompanyID, u.Role, v.From, v.To, s.insightVersions(r.Context()))
 	if err != nil {

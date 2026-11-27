@@ -1,0 +1,55 @@
+name: Deploy main
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alf-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node.js 24
+        with:
+          persist-credentials: false
+
+      - name: Build web, Go and ML images
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "alf-go:$GITHUB_SHA" .
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "alf-ml:$GITHUB_SHA" ./ml
+          docker run --rm "alf-go:$GITHUB_SHA" /app/prepareddata -check
+          docker run --rm "alf-ml:$GITHUB_SHA" python -c 'import app.main'
+
+      - name: Deploy release to the final server
+        env:
+          DEPLOY_KEY: ${{ secrets.ALF_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.ALF_DEPLOY_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is already on main. Skipping $GITHUB_SHA."
+            exit 0
+          fi
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$work/known_hosts"
+          unset DEPLOY_KEY GH_TOKEN
+          git archive --format=tar.gz -o "$work/source.tar.gz" "$GITHUB_SHA"
+          docker save "alf-go:$GITHUB_SHA" "alf-ml:$GITHUB_SHA" | gzip -1 > "$work/images.tar.gz"
+          tar -C "$work" -cf - source.tar.gz images.tar.gz |
+            ssh -T -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$work/known_hosts" -o ConnectTimeout=15 -o ServerAliveInterval=15 \
+              root@217.25.93.239 "deploy $GITHUB_SHA $GITHUB_RUN_NUMBER"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 https://217.25.93.239/api/health

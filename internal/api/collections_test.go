@@ -33,12 +33,12 @@ func TestCollectionClaimsAndAnswerAreSnapshotScoped(t *testing.T) {
 			t.Fatalf("unsafe claim retained: %+v", got)
 		}
 	}
-	response := mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Answer: "НЕВЫБРАННЫЙ секрет 999", Claims: append([]mlapi.Claim{good}, bad...), SuggestedQuestions: []string{"секрет"}}, Summary: []mlapi.Claim{good}, Limitations: []string{"секретная оговорка"}}
+	response := mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Model: "test", Answer: "НЕВЫБРАННЫЙ секрет 999", Claims: append([]mlapi.Claim{good}, bad...), SuggestedQuestions: []string{"секрет"}}, Summary: []mlapi.Claim{good}, Limitations: []string{"секретная оговорка"}}
 	got, refs, err := verifyCollectionResponse(response, collectionSnapshot{Sources: sources})
 	if err != nil || got.Answer != good.Text || len(got.Claims) != 1 || len(refs) != 1 || strings.Contains(fmt.Sprint(got), "секрет") {
 		t.Fatalf("verified %+v refs%+v err%v", got, refs, err)
 	}
-	if _, _, err := verifyCollectionResponse(mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Answer: "без источников"}}, collectionSnapshot{Sources: sources}); err == nil {
+	if _, _, err := verifyCollectionResponse(mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Model: "test", Answer: "без источников"}}, collectionSnapshot{Sources: sources}); err == nil {
 		t.Fatal("unsupported prose accepted")
 	}
 }
@@ -55,7 +55,7 @@ func TestCollectionKeepsVerifiedParaphraseAndCrossNewsReasoning(t *testing.T) {
 		{Text: "Горючее стало дороже", Kind: "fact", Sources: []string{"news:7"}},
 		{Text: "Альфа-Банк (материал: 2026-09-11): нагрузка на себестоимость повышается", Kind: "alfa_analytics", Sources: []string{"chunk:1"}},
 	}
-	got, refs, err := verifyCollectionResponse(mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Claims: claims}, Summary: claims[:1]}, collectionSnapshot{Sources: sources})
+	got, refs, err := verifyCollectionResponse(mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Model: "test", Claims: claims}, Summary: claims[:1]}, collectionSnapshot{Sources: sources})
 	if err != nil || len(got.Claims) != 3 || got.Answer != claims[0].Text || refs["chunk:1"].Kind != "analytics" {
 		t.Fatalf("verified paraphrases %+v refs%+v err%v", got, refs, err)
 	}
@@ -143,7 +143,7 @@ func newCollectionFixture(t *testing.T) *collectionFixture {
 			return
 		}
 		c := mlapi.Claim{Text: "Ключевая ставка снижена до 15 процентов.", Kind: "fact", Sources: []string{"news:7"}}
-		json.NewEncoder(w).Encode(mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Answer: "Секрет не из подборки", Claims: []mlapi.Claim{c}}, Summary: []mlapi.Claim{c}})
+		json.NewEncoder(w).Encode(mlapi.CollectionResponse{ChatResponse: mlapi.ChatResponse{Model: "test", Answer: "Секрет не из подборки", Claims: []mlapi.Claim{c}}, Summary: []mlapi.Claim{c}})
 	}))
 	t.Cleanup(ml.Close)
 	f.srv = New(Config{Secret: "test"}, pool, mlapi.NewClient(ml.URL), nil, slog.New(slog.DiscardHandler))

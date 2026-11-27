@@ -1,5 +1,6 @@
 """Full-text regressions at Agent/Tool API boundaries; no paid model calls."""
 import asyncio
+import json
 import httpx
 import pytest
 from app import agent as mod
@@ -171,6 +172,26 @@ def test_context_overflow_has_a_distinct_chat_status_and_insight_event(monkeypat
     assert chat.status_code == 413 and chat.json()["code"] == "context_exceeded"
     assert insight.status_code == 200 and "event: error" in insight.text and '"code": "context_exceeded"' in insight.text
     assert "event: insight" not in insight.text and budget.calls == 0
+
+
+def test_oversized_insight_stream_has_terminal_capacity_code(monkeypatch):
+    from app.main import app
+    full = {**FULL_NEWS, "body": "я" * 61_000}
+    agent, _, budget = harness(monkeypatch, full=full)
+    monkeypatch.setattr(app.state, "c", {"agent": agent}, raising=False)
+
+    async def request():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            return await client.post("/v1/insight", json=REQ)
+
+    response = asyncio.run(request())
+    assert response.status_code == 200
+    events = response.text.strip().split("\n\n")
+    event, data = events[-1].splitlines()
+    assert event == "event: error"
+    assert json.loads(data.removeprefix("data: "))["code"] == "context_exceeded"
+    assert all(not e.startswith("event: insight") for e in events)
+    assert budget.calls == 0
 
 
 def test_fulltext_loading_keeps_real_published_section_ready_before_slow_fetch(monkeypatch):

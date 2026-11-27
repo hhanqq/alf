@@ -216,8 +216,27 @@ class NewsResearch:
             web = [(f"W{i + 1}", r, pages.get(r["url"])) for i, r in enumerate(hits)]
 
         lines = [f"<user>\n{query}\n</user>", "", "КАНДИДАТЫ ИЗ ЗАГРУЖЕННЫХ ПУБЛИКАЦИЙ:"]
-        lines += [f"[{cid}] {item.get('title', '')} ({item.get('published_at', '')}, {item.get('source', '')}): "
-                  f"{item.get('summary') or ''}" for cid, _, item in corpus] or ["—"]
+        texts = {}
+        if corpus:
+            try:
+                articles = await tools.get("research_articles", id=[m["news_id"] for _, m, _ in corpus[:JUDGE_CORPUS]])
+                texts = {(a["id"], a["story_id"]): a for a in articles or []}
+            except ToolError as e:
+                await tools.log_step("check", "Сохранённые тексты недоступны", str(e)[:300])
+        for cid, match, item in corpus:
+            lines.append(f"[{cid}] {item.get('title', '')} ({item.get('published_at', '')}, {item.get('source', '')})")
+            summary = item.get("summary") or ""
+            if summary:
+                lines.append(f"Лид: {summary}")
+            article = texts.get((match["news_id"], match["story_id"]))
+            if article:
+                full = article["content_scope"] == "full" and not article["truncated"]
+                scope = "полный текст" if full else "фрагмент"
+                lines.append(f"Доступно: {scope}\n<page>\n{article['text']}\n</page>")
+            else:
+                lines.append("Доступны только заголовок и лид." if summary else "Доступен только заголовок.")
+        if not corpus:
+            lines.append("—")
         lines += ["", "КАНДИДАТЫ ИЗ ИНТЕРНЕТА:"]
         evidence_query = " ".join([query, *queries[:WEB_QUERIES]])
         for wid, r, page in web:

@@ -8,7 +8,8 @@ import { useSession } from '../App';
 import { FeedItem } from '../api';
 import { HomeMarket } from '../components/HomeMarket';
 import {BankResearchWidget} from '../components/OverviewWidgets';
-import {bankResearchExcerpt} from '../components/bank-research';
+import {bankMaterialWidget} from '../components/bank-material-model';
+import {useRecommendedBankMaterial} from '../components/useRecommendedBankMaterial';
 import {NewsImpact,getNewsImpact} from '../components/NewsImpact';
 import {HomeGreeting,personalGreetingName} from '../components/HomeGreeting';
 import {RefreshStatus} from '../components/RefreshStatus';
@@ -46,7 +47,7 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
 export function Home({navigation}:{navigation?:ReactNode}) {
     const {me,profile,feed,feedUpdatedAt,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
-    const [readAttempt,setReadAttempt]=useState(0);
+    const [bankAttempt,setBankAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
     const backdropOpener=useRef<HTMLElement|null>(null);
     const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
@@ -54,8 +55,9 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const {now,briefing}=useHomeBriefing(me.id,me.company_id,feed);
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
     const scope=`${me.id}:${me.company_id}:${me.role}:${JSON.stringify(profile)}`;
-    const {insights,loading,failedIds}=useHomeInsights(feed,now,attempt+readAttempt,scope);
-    const failed=failedIds.length>0&&Object.keys(insights).length===0;
+    const {insights,loading}=useHomeInsights(feed,now,attempt,scope);
+    const bank=useRecommendedBankMaterial(`${scope}:${me.mode??'unknown'}:${me.saved_at??''}`,me.company_id,me.role,attempt+bankAttempt);
+    const material=useMemo(()=>bankMaterialWidget(bank.value),[bank.value]);
     const backdropRevision=`${attempt}:${feed.map(item=>`${item.story_id}:${item.insight_id??''}`).join(',')}`;
     const {value:backdropSnapshot,refresh:refreshBackdrop}=useNewsBackdrop(scope,backdropRevision);
     const preparation=useHomePreparation(scope,feed,attempt,async()=>{
@@ -81,17 +83,6 @@ export function Home({navigation}:{navigation?:ReactNode}) {
         if(backdropFilter){const heading=document.getElementById('news-backdrop-details-title');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'nearest'});}
     },[backdropFilter]);
     const closeBackdrop=()=>{setBackdropFilter(null);backdropOpener.current?.focus({preventScroll:true});};
-    const materials=Object.entries(insights).flatMap(([storyId,view])=>Object.values(view.sources).filter(source=>source.kind==='analytics').map(source=>({source,storyId:Number(storyId)}))).sort((a,b)=>(b.source.date??'').localeCompare(a.source.date??''));
-    const documents=[...new Map(materials.map(({source})=>[JSON.stringify([source.title,source.date??'']),source])).values()].map(source=>{
-        const entries=materials.filter(entry=>entry.source.title===source.title&&entry.source.date===source.date);
-        const fragments=[...new Set(entries.map(entry=>entry.source.text).filter((text):text is string=>!!text?.trim()))];
-        return {source,entries,fragments,excerpt:bankResearchExcerpt(fragments)};
-    });
-    // Prefer the most recent available document with a self-contained quotation; never invent one from a table.
-    const selected=documents.find(document=>document.excerpt)??documents[0];
-    const material=selected?{id:JSON.stringify([selected.source.title,selected.source.date??'']),title:selected.source.title,date:selected.source.date?new Date(selected.source.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'Дата оценки не указана',dateISO:selected.source.date,excerpt:selected.excerpt,fragments:selected.fragments,discussionHref:`#/assistant/${selected.entries.find(entry=>selected.excerpt&&bankResearchExcerpt([entry.source.text??''])===selected.excerpt)?.storyId??selected.entries[0].storyId}`,stale:selected.entries.some(entry=>entry.source.stale)}:undefined;
-
-
     const refresh=async()=>{if(busy)return;setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
     const preview=useCardPreview(scope,top,attempt);
     const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
@@ -139,7 +130,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             </div>
             <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
             {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
-            {tab!=='payments'&&<BankResearchWidget key={material?.id??'empty'} material={material} loading={loading} failed={failed} onRetry={()=>setReadAttempt(x=>x+1)}/>}
+            {tab!=='payments'&&<BankResearchWidget key={material?.id??'empty'} material={material} loading={bank.loading} failed={Boolean(bank.error)&&!material} notice={bank.error&&material?'Не удалось обновить материал. Показан предыдущий результат.':undefined} onRetry={()=>setBankAttempt(x=>x+1)}/>}
             {tab==='payments'&&<Payments/>}
             </div>
         </div>

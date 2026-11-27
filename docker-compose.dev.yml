@@ -1,0 +1,25 @@
+# Dev-окружение для экспериментов на ветке ml.
+# Запуск: docker compose -p alf-dev --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# Отличия от prod: API на порту 8081, код ml/ смонтирован с hot-reload,
+# bench-скрипты доступны внутри контейнера ml для прогонов без LLM (--estimate, contracts, rank_lab).
+
+services:
+  api:
+    ports:
+      - "127.0.0.1:${API_PORT:-8180}:8080"
+
+  # Переиспользуем локальную модель bge-m3 с прода — скачивание ~2.3 ГБ не нужно.
+  embeddings:
+    command: ["--model-id", "/models/bge-m3", "--max-batch-tokens", "4096"]
+    volumes:
+      - /opt/alf-model/bge-m3:/models/bge-m3:ro
+
+  ml:
+    volumes:
+      - mlbudgets:/srv/budgets
+      # Код смонтирован с хоста: правки применяются по --reload без пересборки образа.
+      - ./ml/app:/srv/app
+      - ./ml/scripts:/srv/scripts
+      - ./ml/bench:/srv/bench
+      - ./ml/tests:/srv/tests
+    command: ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --reload --reload-dir /srv/app"]

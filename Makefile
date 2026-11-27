@@ -1,6 +1,13 @@
 DATABASE_URL ?= postgres://alf:alf@localhost:5432/alf?sslmode=disable
 
-.PHONY: up down reset build test test-integration lint import
+.PHONY: up live demo down reset build test test-integration lint import
+
+# Сохранённые реальные материалы без ML/embeddings/Qdrant и без ключа.
+demo:
+	docker compose up -d --build api
+
+live:
+	docker compose up -d --build
 
 up:
 	docker compose up -d --build

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -95,6 +96,9 @@ func (s *Server) collection(ctx context.Context, u User, id int64) (collectionVi
 	if err = json.Unmarshal(raw, &snap); err != nil {
 		return v, snap, err
 	}
+	if unsafeStoredPayload(raw) {
+		return v, snap, errLegacyOutput
+	}
 	v.Items = snap.Items
 	rows, err := s.db.Query(ctx, `SELECT id,question,status,created_at,response,sources,coalesce(error,'') FROM collection_turns WHERE collection_id=$1 ORDER BY id`, id)
 	if err != nil {
@@ -113,6 +117,12 @@ func scanCollectionTurn(row pgx.CollectableRow) (collectionTurn, error) {
 	}
 	if err == nil && len(sources) > 0 {
 		err = json.Unmarshal(sources, &v.Sources)
+	}
+	if unsafeStoredPayload(response) || unsafeStoredPayload(sources) {
+		v.Status = "error"
+		v.Error = legacyUnavailable
+		v.Response = nil
+		v.Sources = nil
 	}
 	return v, err
 }
@@ -240,13 +250,13 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 		var relevance []byte
 		err = s.db.QueryRow(ctx, `SELECT f.story_id,n.id,n.title,coalesce(n.summary,''),src.name,src.id,
 		 CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,coalesce(n.published_at,n.fetched_at),f.score::float8,f.score_breakdown,
-		 e.factors,coalesce(e.event_type,''),(SELECT count(*) FROM news x WHERE x.story_id=f.story_id),m.story_id IS NOT NULL,coalesce(n.body,''),
+		 e.factors,coalesce(e.event_type,''),(SELECT count(*) FROM news x WHERE x.story_id=f.story_id AND `+production.NewsSQL("x")+`),m.story_id IS NOT NULL,coalesce(n.body,''),
 		 (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id AND p.profile_hash=i.profile_hash
-		 WHERE i.story_id=f.story_id AND i.company_id=f.company_id AND i.user_role=f.user_role AND (NOT $5 OR i.model<>'rules-stub')`+s.insightContentSQL("n")+` AND `+insightVersionSQL("6")+` ORDER BY i.id DESC LIMIT 1)
+		 WHERE i.story_id=f.story_id AND i.company_id=f.company_id AND i.user_role=f.user_role AND ($5::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+` AND `+insightVersionSQL("6")+` ORDER BY i.id DESC LIMIT 1)
 		 FROM feed_items f JOIN news n ON n.id=f.news_id JOIN sources src ON src.id=n.source_id JOIN news_enrichment e ON e.news_id=n.id
 		 LEFT JOIN manual_events m ON m.story_id=f.story_id
-		 WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=$3 AND n.source_id<>'demo' AND coalesce(n.published_at,n.fetched_at)<=now()
-		 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2 AND m.created_by=$4))`, u.CompanyID, u.Role, id, u.ID, s.cfg.IgnoreStubCache, s.insightVersions(ctx)).Scan(
+		 WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=$3 AND `+production.NewsSQL("n")+` AND coalesce(n.published_at,n.fetched_at)<=now()
+		 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2 AND m.created_by=$4)) `+savedNewsSQL("n", u)+savedCreatedSQL("f", u), u.CompanyID, u.Role, id, u.ID, s.cfg.IgnoreStubCache, s.insightVersions(ctx)).Scan(
 			&it.StoryID, &it.NewsID, &it.Title, &it.Summary, &it.Source, &it.SourceID, &it.URL, &it.PublishedAt, &it.Score, &relevance, &it.Factors, &it.EventType, &it.Sources, &it.IsManual, &body, &it.InsightID)
 		if err != nil {
 			return snap, err
@@ -565,6 +575,9 @@ func collectionClaims(in []mlapi.Claim, sources map[string]mlapi.CollectionSourc
 }
 
 func verifyCollectionResponse(resp mlapi.CollectionResponse, snap collectionSnapshot) (mlapi.CollectionResponse, map[string]mlapi.CollectionSource, error) {
+	if !production.ModelAllowed(resp.Model) {
+		return resp, nil, errLegacyOutput
+	}
 	sources := map[string]mlapi.CollectionSource{}
 	blocks := []*[]mlapi.Claim{&resp.Claims, &resp.Summary, &resp.Connections, &resp.Risks, &resp.Opportunities, &resp.Actions}
 	dropped := false

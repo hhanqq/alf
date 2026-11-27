@@ -4,6 +4,7 @@ info:
   version: 0.1.0
   description: |
     Публичное API интерфейса (/api) работает от имени демо-пользователя: сессия — подписанная cookie `alf_session`.
+    Заголовки X-Alfa-Mode и X-Alfa-Saved-At защищают выбранный режим между вкладками; saved блокирует ML/парсинг POST с409 code=mode_unavailable.
     До выбора роли (POST /api/session/role) запросы аналитики возвращают 409; без сессии — 401.
     Tool API (/internal/tools, отдельный внутренний порт 8079, наружу не публикуется) вызывает агент ML с токеном запуска (Authorization: Bearer run:<id>.<подпись>);
     токен привязан к запуску агента и компании пользователя, действует час с начала запуска, каждый вызов пишется в agent_steps.
@@ -22,6 +23,29 @@ tags:
     description: Инструменты агента ML
 
 paths:
+  /api/session/mode:
+    post:
+      tags: [session]
+      summary: Выбрать сохранённые материалы или живые источники в текущей сессии
+      description: Подписанный mode сохраняет пользователя, компанию и роль. saved не запускает модели или загрузку источников; локальные подборки, диалоги и feedback разрешены. saved_at ограничивает новые новости, но не обещает неизменяемый снимок сортировки.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: {type: string, enum: [saved, live]}
+      responses:
+        "200":
+          description: Обновлённый контекст сессионной cookie
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        "400": {description: Некорректный режим}
+        "401": {description: Нужен вход}
+        "409": {description: Межвкладочный контекст изменился}
   /api/stories/{id}/preview:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -274,6 +298,7 @@ paths:
               properties:
                 login: {type: string, example: fuel}
                 password: {type: string, example: alfa-demo-2026}
+                mode: {type: string, enum: [saved, live], default: live, description: Явный выбор режима; старые клиенты без поля используют live}
       responses:
         "200": {description: Сессия создана, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "400": {description: Тело запроса не JSON}
@@ -372,6 +397,29 @@ paths:
         "200": {description: Состояние подготовки, content: {application/json: {schema: {$ref: "#/components/schemas/HomePreparation"}}}}
         "401": {description: Нет сессии}
         "409": {description: Роль ещё не выбрана}
+  /api/notifications:
+    get:
+      tags: [feed]
+      summary: Реальные результаты и подготовка задач текущего пользователя, компании и роли
+      description: |
+        Только чтение, без модели, поиска или подготовки отчёта. До30 записей за7дней.
+        Готовность подтверждается сохранённым разбором/ответом/общим обзором и завершением запуска.
+        В saved окно заканчивается saved_at и возвращаются только готовые результаты до этого времени.
+        Служебные preview и оценки не включаются; тестовые материалы исключены.
+        Новости, локальные снимки отчётов и календарные напоминания добавляет интерфейс из своих проверенных источников.
+        Прочтение хранится в браузере отдельно по пользователю, компании, роли и режиму.
+      responses:
+        "200":
+          description: Уведомления; Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, maxItems: 30, items: {$ref: '#/components/schemas/CenterNotification'}}
+        "401": {description: Нет сессии}
+        "409": {description: Контекст сессии изменился или не выбраны режим/роль}
   /api/runs:
     get:
       tags: [feed]
@@ -505,12 +553,12 @@ paths:
               properties:
                 query: {type: string, description: Описание события своими словами — непроверенная версия}
                 question: {type: string, description: Вопрос о влиянии на бизнес}
-                request_id: {type: string, description: Идемпотентность — повтор возвращает тот же поиск}
+                request_id: {type: string, description: Точный повтор активного запроса возвращает его research_id и текущее состояние для опроса}
       responses:
         "200": {description: Состояние поиска, content: {application/json: {schema: {$ref: "#/components/schemas/Research"}}}}
         "400": {description: Пустое или слишком длинное описание}
-        "409": {description: Поиск с этим request_id уже идёт или request_id использован для другого запроса}
-        "502": {description: "ML не ответил (error_reason: ml_unavailable)"}
+        "409": {description: request_id использован для другого запроса}
+        "502": {description: "Ошибка ML. Тело содержит research_id, status=error, error и error_reason (timeout либо ml_unavailable)"}
   /api/news/research/{id}:
     get:
       tags: [feed]
@@ -649,6 +697,56 @@ paths:
       summary: Каталог аналитики Альфа-Банка
       responses:
         "200": {description: Документы с датой, факторами и признаком устаревания}
+  /api/analytics/recommended:
+    get:
+      tags: [data]
+      summary: Материал банка по профилю текущей компании и роли без готового разбора
+      description: Только чтение. Совпадение факторов профиля и документа с ролевым весом, приоритет неархивного материала. Нет подходящего — material отсутствует. Ответ содержит company_id, user_role, profile_hash, corpus_version и полный набор сохранённых текстовых фрагментов выбранного документа. Кэш клиента 5 минут в пределах контекста.
+      responses:
+        "200": {description: "Контекст и необязательный material: id, title, published_on, stale, selection_reasons, fragments (ref, page, kind, origin OCR/digest, text)"}
+        "404": {description: Профиль компании отсутствует}
+        "413": {description: Явный предел 256 фрагментов или 512 KiB текста, без тихого сокращения}
+  /api/analytics/docs/{id}:
+    get:
+      tags: [data]
+      summary: Открыть материал банка в контексте текущей компании и роли
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Тот же формат материала и контекста, что в recommended}
+        "404": {description: Материал или профиль отсутствует}
+        "413": {description: Материал превышает предел полного ответа}
+  /api/analytics/docs/{id}/chat:
+    post:
+      tags: [insights]
+      summary: Обсудить выбранный материал банка без новости или готового инсайта
+      description: Только live. Сервер сам получает документ и профиль; клиент не передаёт текст документа. Источники ответа ограничены выбранным документом и текущей компанией. История интерфейса хранится в текущей вкладке, не создаёт фиктивной новости или подборки.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, maxLength: 200}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 4000}
+                history:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      role: {type: string, enum: [user, assistant]}
+                      content: {type: string}
+      responses:
+        "200": {description: "run_id, response (answer, claims, suggested_questions), validation, sources"}
+        "400": {description: Неверный вопрос или тело запроса}
+        "404": {description: Материал отсутствует}
+        "409": {description: Сохранённый режим или изменившийся контекст сессии}
+        "422": {description: Нет профиля или материал превышает допустимый контекст}
+        "502": {description: ML не ответил или вернул недопустимую модель}
   /api/sources:
     get:
       tags: [data]
@@ -757,6 +855,38 @@ paths:
                         source: {type: string}
                         url: {type: string}
                         published_at: {type: string, format: date-time}
+  /internal/tools/research_articles:
+    get:
+      tags: [tools]
+      summary: Сохранённые тексты кандидатов для проверки события
+      description: Доступен во время запуска research. Читает из БД публикации текущего news_corpus. Записи без тела и выбывшие из корпуса пропускаются.
+      security: [{runToken: []}]
+      parameters:
+        - name: id
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema: {type: array, minItems: 1, maxItems: 5, items: {type: integer, minimum: 1}}
+      responses:
+        "200":
+          description: Сопоставлять по id и story_id. Текст полный только при content_scope=full и truncated=false.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, story_id, text, content_scope, truncated]
+                  properties:
+                    id: {type: integer}
+                    story_id: {type: integer}
+                    text: {type: string, maxLength: 6000}
+                    content_scope: {type: string}
+                    truncated: {type: boolean}
+        "400": {description: Некорректный список идентификаторов}
+        "401": {description: Недействительный токен запуска}
+        "403": {description: Требуется активный поиск публикаций}
   /internal/tools/related_news:
     get:
       tags: [tools]
@@ -863,6 +993,17 @@ components:
   parameters:
     id: {name: id, in: path, required: true, schema: {type: integer}}
   schemas:
+    CenterNotification:
+      type: object
+      required: [id, kind, status, title, description, occurred_at, href]
+      properties:
+        id: {type: string, description: Стабильный ID результата с его состоянием}
+        kind: {type: string, enum: [insight, answer, collection]}
+        status: {type: string, enum: [preparing, ready, error]}
+        title: {type: string}
+        description: {type: string}
+        occurred_at: {type: string, format: date-time}
+        href: {type: string, description: Внутренняя ссылка на соответствующий сюжет или подборку}
     CardPreview:
       type: object
       required: [status, news_id]
@@ -955,6 +1096,8 @@ components:
         display_name: {type: string}
         role: {$ref: "#/components/schemas/Role"}
         role_selected: {type: boolean, description: Выбрана роль в текущей подписанной сессии}
+        mode: {type: string, enum: [saved, live]}
+        saved_at: {type: string, format: date-time, description: Подписанный cutoff сохранённых материалов; только в saved}
         companies: {type: integer, description: Сколько компаний доступно пользователю; больше одной — компания выбирается через /api/session/company}
         role_title: {type: string}
         roles:

@@ -1,3 +1,7 @@
+import {NewsCardPreview} from './NewsCardPreview';
+import {usefulRssDescription} from './rss-description';
+import {canGenerate} from '../runtime-mode';
+import {ModeRequirement} from './ModeRequirement';
 import { useEffect, useLayoutEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { IconButton } from '@alfalab/core-components/icon-button';
@@ -11,7 +15,8 @@ import { LightningMIcon } from '@alfalab/icons-glyph/LightningMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { api, ApiError, type ConversationMessage, type ConversationSummary, type FeedItem } from '../api';
 import { useSession } from '../App';
-import { mergeMessages, newClientId, toTurns } from './conversation-model';
+import { newClientId } from './client-id';
+import { mergeMessages, toTurns } from './conversation-model';
 import { EventAnalysis } from './InsightPanel';
 import { useEventAnalysis } from './useEventAnalysis';
 import { ResponseSources, sourcePanelId } from './ResponseSources';
@@ -61,7 +66,8 @@ function writeDraft(key: string, draft: Draft) {
 type LoadState = { status: 'loading' | 'ready' | 'error'; error?: string };
 
 export function AssistantConversation({ scope, story, onChanged = () => {}, initialRequest, onInitialRequestUsed, context }: { scope: string; story: FeedItem; onChanged?: () => void; initialRequest?:{id:string;question:string}; onInitialRequestUsed?:()=>void; context: ReactNode }) {
-    const { me } = useSession();
+    const { me,openModeSelection } = useSession();
+    const live=canGenerate(me);
     const draftKey = `${DRAFT_PREFIX}${scope}:story:${story.story_id}`;
     const [conversation, setConversationState] = useState<ConversationSummary | null>(null);
     const conversationRef = useRef<ConversationSummary | null>(null);
@@ -129,7 +135,7 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
     const conversationId = conversation?.id;
     const pending = conversation?.pending ?? false;
     useEffect(() => {
-        if (!conversationId || !pending) return;
+        if (!live || !conversationId || !pending) return;
         const ctl = new AbortController();
         let timer = 0;
         const schedule = () => { timer = window.setTimeout(poll, POLL_MS); };
@@ -153,11 +159,11 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
         setPollError('');
         schedule();
         return () => { ctl.abort(); window.clearTimeout(timer); };
-    }, [conversationId, pending, pollAttempt]);
+    }, [conversationId, pending, pollAttempt,live]);
 
     const consumedInitialRequest=useRef<string|null>(null);
     useEffect(()=>{
-        if(!initialRequest||load.status!=='ready'||consumedInitialRequest.current===initialRequest.id)return;
+        if(!live||!initialRequest||load.status!=='ready'||consumedInitialRequest.current===initialRequest.id)return;
         const timer=window.setTimeout(()=>{
             consumedInitialRequest.current=initialRequest.id;
             onInitialRequestUsed?.();
@@ -166,13 +172,13 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
         return ()=>window.clearTimeout(timer);
         // A request is consumed once, including React StrictMode's effect replay.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[initialRequest?.id, load.status]);
+    },[initialRequest?.id, load.status,live]);
 
     function setDraft(next: Draft, store = true) { draftRef.current = next; setDraftState(next); if (store) writeDraft(draftKey, next); }
 
     async function ask(raw: string, clientId = newClientId()) {
         const text = raw.trim();
-        if (!text || sendingRef.current || load.status !== 'ready' || conversationRef.current?.pending) return;
+        if (!live || !text || sendingRef.current || load.status !== 'ready' || conversationRef.current?.pending) return;
         sendingRef.current = true;
         const ctl = new AbortController();
         controller.current = ctl;
@@ -240,9 +246,10 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
     return <div ref={dialogue} className='assistant-dialogue'>
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
         {context}
+        {!live&&!analysis.preparing&&!analysisView&&!analysis.error&&<section className='assistant-saved-empty'><h2>Разбор ещё не сохранён</h2>{usefulRssDescription(story.title,story.summary)&&<NewsCardPreview status='ready' origin='rss' summary={usefulRssDescription(story.title,story.summary)} sourceUrl={story.url}/>}</section>}
         {analysis.error && <div className='assistant-response-error' role='alert'><h2>{analysis.partial?'Не удалось завершить разбор':'Не удалось открыть разбор'}</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
         {analysis.preparing && !analysisView && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
-        {analysisView && <EventAnalysis key={story.story_id} view={analysisView} item={story} partial={!analysis.view} pending={analysis.preparing} stage={analysis.stage} busy={busy || analysis.preparing} onRegenerate={()=>{if(!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
+        {analysisView && <EventAnalysis key={story.story_id} view={analysisView} item={story} partial={!analysis.view} pending={analysis.preparing} stage={analysis.stage} busy={!live || busy || analysis.preparing} onRegenerate={()=>{if(live&&!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
         {load.status === 'loading' && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>Загружаем историю диалога…</span></div>}
         {load.status === 'error' && <div className='assistant-response-error' role='alert'><h2>Не удалось загрузить историю диалога</h2><p>{load.error}</p><Button view='secondary' size={40} onClick={() => setLoadAttempt(value => value + 1)}>Повторить</Button></div>}
         {load.status === 'ready' && (turns.length > 0 || outgoing !== null) && <div className='assistant-conversation' aria-label='Диалог по выбранному событию'>
@@ -250,8 +257,8 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
             {hasMore && <Button view='text' size={32} loading={loadingEarlier} onClick={() => void loadEarlier()}>Показать более ранние сообщения</Button>}
             {earlierError && <p className='assistant-storage-note' role='alert'>{earlierError}</p>}
             {turns.map((turn, index) => <article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question}</p></div><div className='assistant-answer'>
-                {turn.answer?.status === 'error' ? <div className='assistant-response-error' role='alert'><p>{turn.answer.text || 'Не удалось подготовить ответ.'}</p><Button view='secondary' size={40} disabled={busy} onClick={() => void ask(turn.question)}>Повторить вопрос</Button></div>
-                : turn.answer?.status !== 'done' ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>Готовим ответ. Он сохранится в истории, даже если уйти со страницы.</span></div>
+                {turn.answer?.status === 'error' ? <div className='assistant-response-error' role='alert'><p>{turn.answer.text || 'Не удалось подготовить ответ.'}</p><Button view='secondary' size={40} disabled={!live || busy} onClick={() => void ask(turn.question)}>Повторить вопрос</Button></div>
+                : turn.answer?.status !== 'done'&&!live ? <p role='status'>Ответ ещё не был готов при входе в сохранённые материалы.</p> : turn.answer?.status !== 'done' ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>Готовим ответ. Он сохранится в истории, даже если уйти со страницы.</span></div>
                 : <AnswerView answer={turn.answer} model={model} panelId={sourcePanelId(story.story_id, index)} activeRef={openSources[turn.id] ?? null} onSource={ref => {
                     setOpenSources(current => ({...current, [turn.id]: ref}));
                 }} onCite={() => {
@@ -267,14 +274,15 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
                 <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Отправляем вопрос…'}</span></div>
             </div></article>}
             {pollError && <div className='assistant-response-error' role='alert'><p>Не удалось обновить ответ: {pollError}</p><Button view='secondary' size={40} onClick={() => setPollAttempt(value => value + 1)}>Обновить</Button></div>}
-            {!!suggested.length && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
+            {!!suggested.length && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
         </div>}
-        {load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
+        {load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={!live || busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
+        {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
         <form className='assistant-question' onSubmit={submit}>
             <label className='sr-only' htmlFor={questionId}>Вопрос по выбранному событию</label>
-            <Input className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={64} value={draft.text} onChange={event => { const text = event.target.value; setDraft({ text, clientId: text === draft.text ? draft.clientId : undefined }); }} placeholder='Что хотите узнать об этом событии?' maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label='Отправить вопрос' disabled={busy || !draft.text.trim()} />} />
+            <Input disabled={!live} className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={64} value={draft.text} onChange={event => { const text = event.target.value; setDraft({ text, clientId: text === draft.text ? draft.clientId : undefined }); }} placeholder='Что хотите узнать об этом событии?' maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label='Отправить вопрос' disabled={!live || busy || !draft.text.trim()} />} />
         </form>
 
     </div>;

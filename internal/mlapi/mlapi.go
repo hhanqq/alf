@@ -197,17 +197,19 @@ type ChatMessage struct {
 }
 
 type ChatRequest struct {
-	RunID     int64         `json:"run_id"`
-	CompanyID string        `json:"company_id"`
-	UserRole  string        `json:"user_role"`
-	Insight   Insight       `json:"insight"`
-	NewsID    int64         `json:"news_id"`
-	Question  string        `json:"question"`
-	History   []ChatMessage `json:"history"`
-	Tools     ToolsAccess   `json:"tools"`
+	AnalyticsDocID string        `json:"analytics_doc_id,omitempty"`
+	RunID          int64         `json:"run_id"`
+	CompanyID      string        `json:"company_id"`
+	UserRole       string        `json:"user_role"`
+	Insight        Insight       `json:"insight"`
+	NewsID         int64         `json:"news_id"`
+	Question       string        `json:"question"`
+	History        []ChatMessage `json:"history"`
+	Tools          ToolsAccess   `json:"tools"`
 }
 
 type ChatResponse struct {
+	Model              string   `json:"model,omitempty"`
 	Answer             string   `json:"answer"`
 	Claims             []Claim  `json:"claims"`
 	SuggestedQuestions []string `json:"suggested_questions"`

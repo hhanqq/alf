@@ -505,7 +505,7 @@ func TestResearchWebCandidates(t *testing.T) {
 	defer tools.Close()
 	f.srv.cfg.ToolsBaseURL = tools.URL + "/internal/tools"
 	ml := webML(t, "требования к проверке платежей", func(results []webResult) mlapi.ResearchResponse {
-		return mlapi.ResearchResponse{Outcome: mlapi.OutcomeAmbiguous, WebCandidates: []mlapi.WebCandidate{
+		return mlapi.ResearchResponse{Model: "test-model", Outcome: mlapi.OutcomeAmbiguous, WebCandidates: []mlapi.WebCandidate{
 			{URL: pages.URL + "/new", Verdict: "match", Reason: "Дата и организация\x07 совпадают"},
 			{URL: "https://evil.example/forged", Verdict: "match", Reason: "не из выдачи"},
 			{URL: knownURL, Verdict: "related", Reason: "Похожее событие"},
@@ -604,23 +604,26 @@ func TestResearchWebOutcomes(t *testing.T) {
 		reason    string
 	}{
 		{"confirmed", nil, func(r []webResult) mlapi.ResearchResponse {
-			return mlapi.ResearchResponse{Outcome: "confirmed", WebCandidates: []mlapi.WebCandidate{{URL: r[0].URL, Verdict: "match"}}}
+			return mlapi.ResearchResponse{Model: "test-model", Outcome: "confirmed", WebCandidates: []mlapi.WebCandidate{{URL: r[0].URL, Verdict: "match"}}}
 		}, "ready", "web", ""},
 		{"forged_primary", nil, func(r []webResult) mlapi.ResearchResponse {
-			return mlapi.ResearchResponse{Outcome: "confirmed", WebCandidates: []mlapi.WebCandidate{{URL: "https://forged.example/", Verdict: "match"}, {URL: r[0].URL, Verdict: "match"}}}
+			return mlapi.ResearchResponse{Model: "test-model", Outcome: "confirmed", WebCandidates: []mlapi.WebCandidate{{URL: "https://forged.example/", Verdict: "match"}, {URL: r[0].URL, Verdict: "match"}}}
 		}, "ambiguous", "web", ""},
 		{"not_confirmed", nil, func([]webResult) mlapi.ResearchResponse {
-			return mlapi.ResearchResponse{Outcome: "not_confirmed"}
+			return mlapi.ResearchResponse{Model: "test-model", Outcome: "not_confirmed"}
 		}, "not_confirmed", "web", ""},
 		{"provider_limit", fmt.Errorf("%w: test", websearch.ErrLimited), func([]webResult) mlapi.ResearchResponse {
-			return mlapi.ResearchResponse{Outcome: "not_confirmed"}
+			return mlapi.ResearchResponse{Model: "test-model", Outcome: "not_confirmed"}
 		}, "error", "corpus", "search_limit"},
 		{"provider_down", fmt.Errorf("%w: test", websearch.ErrUnavailable), func([]webResult) mlapi.ResearchResponse {
-			return mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{}}
+			return mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{}}
 		}, "error", "corpus", "search_unavailable"},
+		{"filtered_all", nil, func([]webResult) mlapi.ResearchResponse {
+			return mlapi.ResearchResponse{Model: "test-model", Outcome: "confirmed", Matches: []mlapi.ResearchMatch{{NewsID: 99999, StoryID: 99999, Score: 1}}}
+		}, "not_confirmed", "web", ""},
 		{"no_web_fields", nil, func([]webResult) mlapi.ResearchResponse {
-			return mlapi.ResearchResponse{Matches: []mlapi.ResearchMatch{}}
-		}, "ready", "web", ""},
+			return mlapi.ResearchResponse{Model: "test-model", Matches: []mlapi.ResearchMatch{}}
+		}, "not_confirmed", "web", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			f := newFixture(t)
@@ -640,6 +643,10 @@ func TestResearchWebOutcomes(t *testing.T) {
 			mustDecode(t, []byte(raw), &view)
 			if view.Status != test.status || view.SearchScope != test.scope || view.ErrorReason != test.reason || (test.reason != "" && view.ErrorMessage == "") {
 				t.Fatalf("view=%+v", view)
+			}
+			code, polled := call(t, f.srv.Handler(), "GET", fmt.Sprintf("/api/news/research/%d", view.ID), "", "", cookie)
+			if code != http.StatusOK || polled != raw {
+				t.Fatalf("poll differs from POST: %d %s", code, polled)
 			}
 		})
 	}

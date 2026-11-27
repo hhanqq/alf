@@ -1,0 +1,24 @@
+ .bank-material-page{max-width:1120px;margin:0 auto;display:grid;gap:20px;min-width:0}
+.bank-material-surface{background:#fff;border-radius:18px;padding:24px;min-width:0}
+.bank-material-surface h2{font-size:20px;line-height:28px;margin:0 0 12px;overflow-wrap:anywhere}
+.bank-material-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:#6c6872;font-size:13px;line-height:20px}
+.bank-material-meta strong{color:#786337;font-weight:500}
+.bank-material-reasons,.bank-material-note{color:#6c6872;font-size:13px;line-height:20px}
+.bank-material-document details{margin-top:16px}
+.bank-material-document summary{cursor:pointer;color:#695779;font-size:14px;line-height:22px;padding:8px 0}
+.bank-material-passages{max-height:420px;overflow:auto;margin-top:12px;padding-right:12px;overscroll-behavior:contain}
+.bank-material-passages section+section{border-top:1px solid #eeecf1;margin-top:20px;padding-top:16px}
+.bank-material-passages section>span{font-size:12px;color:#6c6872}
+.bank-material-passages p{font-size:15px;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bank-material-turn{margin:24px 0}
+.bank-material-question{display:flex;flex-direction:column;gap:6px;padding:16px;background:#f2edf7;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:24px}
+.bank-material-question strong{font-size:12px;font-weight:400;color:#6c6872}
+.bank-material-answer{font-size:15px;line-height:24px;overflow-wrap:anywhere}
+.bank-material-form{display:grid;gap:10px;margin-top:24px}
+.bank-material-form label{font-size:14px;font-weight:500}
+.bank-material-form textarea{box-sizing:border-box;width:100%;height:96px;resize:none;overflow:auto;border:1px solid #d9d1e3;border-radius:12px;padding:14px;font:inherit;line-height:22px;color:#29292b;background:#faf9fc}
+.bank-material-form button{justify-self:start}
+.bank-material-form textarea:focus-visible,.bank-material-document summary:focus-visible,.bank-material-passages:focus-visible{outline:2px solid #7753b4;outline-offset:3px}
+.bank-material-pending{color:#695779;font-size:14px;line-height:22px}
+.bank-material-error{color:#9d3e34;font-size:14px;line-height:22px}
+@media(max-width:760px){.bank-material-surface{padding:20px}.bank-material-page{gap:16px}.bank-material-surface h2{font-size:18px;line-height:26px}}

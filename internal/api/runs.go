@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"alf/internal/mlapi"
 )
 
 // runKey — ключ кэша разбора: один и тот же разбор нужен всем пользователям компании с этой ролью.
@@ -165,18 +167,22 @@ func (s *Server) listRuns(w http.ResponseWriter, r *http.Request, u User) {
 		SELECT ar.id, ar.kind, ar.status, ar.story_id, coalesce(st.title, ''), ar.company_id, coalesce(ar.user_role, ''),
 			coalesce((SELECT coalesce(nullif(x.result->>'title', ''), x.tool, x.kind) FROM agent_steps x
 				WHERE x.run_id = ar.id ORDER BY x.seq DESC, x.id DESC LIMIT 1), ''),
-			ar.started_at, ar.finished_at
+			ar.started_at, ar.finished_at, coalesce(ar.error, '') = $5
 		FROM agent_runs ar LEFT JOIN stories st ON st.id = ar.story_id
 		WHERE ar.user_id = $1 AND ar.company_id = $2 AND (NOT $3 OR ar.status = 'running')
-		ORDER BY ar.id DESC LIMIT $4`, u.ID, u.CompanyID, active, queryInt(r, "limit", 20, 100))
+		ORDER BY ar.id DESC LIMIT $4`, u.ID, u.CompanyID, active, queryInt(r, "limit", 20, 100), mlapi.ErrContextExceeded.Error())
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
 	runs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (runView, error) {
 		var v runView
-		err := row.Scan(&v.ID, &v.Kind, &v.Status, &v.StoryID, &v.Title, &v.CompanyID, &v.Role, &v.Stage, &v.StartedAt, &v.FinishedAt)
+		var exceeded bool
+		err := row.Scan(&v.ID, &v.Kind, &v.Status, &v.StoryID, &v.Title, &v.CompanyID, &v.Role, &v.Stage, &v.StartedAt, &v.FinishedAt, &exceeded)
 		v.RoleTitle, v.Message = roleTitle(v.Role), runMessages[v.Status]
+		if v.Kind == "insight" && v.Status == "failed" && exceeded {
+			v.Message = insightCapacityMessage
+		}
 		if v.Status != "running" {
 			v.Stage = ""
 		}

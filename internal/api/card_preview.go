@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -32,8 +33,8 @@ type cardPreviewView struct {
 // must not grant access, including private manual events inserted into another feed.
 func (s *Server) cardPreviewNews(ctx context.Context, u User, storyID int64) (mlapi.ToolNews, error) {
 	var newsID int64
-	err := s.db.QueryRow(ctx, `SELECT f.news_id FROM feed_items f
- WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=$3`, u.CompanyID, u.Role, storyID).Scan(&newsID)
+	err := s.db.QueryRow(ctx, `SELECT f.news_id FROM feed_items f JOIN news n ON n.id=f.news_id
+ WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=$3 `+savedNewsSQL("n", u)+savedCreatedSQL("f", u), u.CompanyID, u.Role, storyID).Scan(&newsID)
 	if err != nil {
 		return mlapi.ToolNews{}, err
 	}
@@ -66,13 +67,22 @@ func (s *Server) readCardPreview(ctx context.Context, n mlapi.ToolNews) (cardPre
 		return v, nil
 	}
 	var expires *time.Time
-	err := s.db.QueryRow(ctx, `SELECT status,summary,lease_until FROM news_card_previews
- WHERE news_id=$1 AND content_hash=$2 AND max_chars=140 AND prompt_version=$3`, n.ID, n.ContentHash, mlapi.CardPreviewPromptVersion).Scan(&v.Status, &v.Summary, &expires)
+	var output []byte
+	err := s.db.QueryRow(ctx, `SELECT status,summary,lease_until,output FROM news_card_previews
+ WHERE news_id=$1 AND content_hash=$2 AND max_chars=140 AND prompt_version=$3`, n.ID, n.ContentHash, mlapi.CardPreviewPromptVersion).Scan(&v.Status, &v.Summary, &expires, &output)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return v, nil
 	}
 	if err != nil {
 		return v, err
+	}
+	if v.Status == "ready" {
+		var audit mlapi.CardPreviewResponse
+		_ = json.Unmarshal(output, &audit)
+		if !production.ModelAllowed(audit.Model) || unsafeStoredPayload(output) {
+			v.Status = "error"
+			v.Summary = ""
+		}
 	}
 	// An interrupted process cannot leave the card spinning forever, even before startup recovery.
 	if v.Status == "pending" && (expires == nil || !expires.After(time.Now())) {
@@ -185,7 +195,7 @@ func (s *Server) generateCardPreview(w http.ResponseWriter, r *http.Request, u U
  ON CONFLICT(news_id,content_hash,max_chars,prompt_version) DO UPDATE
  SET status='pending',summary='',output='{}',source_snapshot=excluded.source_snapshot,attempt=excluded.attempt,
  lease_until=excluded.lease_until,error_reason='',updated_at=now()
- WHERE $6 AND (news_card_previews.status IN ('error','insufficient') OR (news_card_previews.status='pending' AND (news_card_previews.lease_until IS NULL OR news_card_previews.lease_until<=now())))
+ WHERE $6 AND (news_card_previews.status IN ('error','insufficient') OR (news_card_previews.status='ready' AND NOT `+production.ModelSQL("news_card_previews.output->>'model'")+`) OR (news_card_previews.status='pending' AND (news_card_previews.lease_until IS NULL OR news_card_previews.lease_until<=now())))
  RETURNING attempt`, n.ID, n.ContentHash, mlapi.CardPreviewPromptVersion, snapshot, attempt, input.Retry).Scan(&claimed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		v, err = s.readCardPreview(r.Context(), n)
@@ -264,7 +274,7 @@ var previewSentences = regexp.MustCompile(`[.!?]+(?:\s|$)`)
 var previewURL = regexp.MustCompile(`(?i)(https?://|www\.|\]\(|[a-z0-9-]+\.(?:ru|com|org|net|рф)(?:[/.\s]|$))`)
 
 func validateCardPreview(out mlapi.CardPreviewResponse, n mlapi.ToolNews) error {
-	if out.PromptVersion != mlapi.CardPreviewPromptVersion || out.Model == "" {
+	if !production.ModelAllowed(out.Model) || out.PromptVersion != mlapi.CardPreviewPromptVersion || out.Model == "" {
 		return errors.New("invalid preview provenance")
 	}
 	if out.Status == "insufficient" {

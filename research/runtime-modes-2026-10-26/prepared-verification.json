@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "task": "prepared genuine fallback dataset; verification of already completed work",
+  "performed_new_tests_for_this_protocol": false,
+  "primary": "prototype/alf-git",
+  "canonical": "prototype/alf-2026-10-24",
+  "environment": {
+    "executor": "existing warm container alf-modes-go",
+    "GOMAXPROCS": "4",
+    "GOCACHE": "/go-cache",
+    "host_cache": "/private/tmp/alf-sse-go-cache",
+    "database_cluster": "isolated alf-modes-tests-db, TEST_DATABASE_URL configured in keeper",
+    "isolation": "dbtest creates a separate random alf_test_* database, applies that copy of migrations and drops the database on test cleanup",
+    "test_process_environment": {
+      "LLM_API_KEY": "",
+      "ML_URL": "http://127.0.0.1:1",
+      "EMBEDDINGS_URL": "http://127.0.0.1:1",
+      "QDRANT_URL": "http://127.0.0.1:1"
+    },
+    "actual_model_calls": 0,
+    "working_database_imports": 0,
+    "working_service_restarts": 0,
+    "new_authorization_accounts_from_snapshot": 0
+  },
+  "runs": [
+    {
+      "name": "primary targeted package and CLI tests",
+      "command": "docker exec -w /workspace/alf-git -e GOMAXPROCS=4 -e GOCACHE=/go-cache alf-modes-go go test -p 2 -count=1 -v ./internal/prepareddata ./cmd/prepareddata",
+      "exec_session_id": 60811,
+      "exit_code": 0,
+      "schema_version": 26,
+      "package_result": "PASS; ok alf/internal/prepareddata 13.898s; alf/cmd/prepareddata [no test files]",
+      "top_level_tests": 4,
+      "negative_subtests": 4,
+      "cold_test_seconds": 13.66,
+      "log_path": null
+    },
+    {
+      "name": "canonical isolated cold import",
+      "command": "docker exec -w /workspace/alf-2026-10-24 -e GOMAXPROCS=4 -e GOCACHE=/go-cache alf-modes-go go test -p 2 -count=1 -run TestImportColdWithoutModels -v ./internal/prepareddata",
+      "exec_session_id": 87574,
+      "exit_code": 0,
+      "schema_version": 22,
+      "package_result": "PASS; ok alf/internal/prepareddata 11.555s",
+      "top_level_tests": 1,
+      "cold_test_seconds": 11.55,
+      "log_path": null
+    },
+    {
+      "name": "prepareddata CLI build",
+      "command": "docker exec -w /workspace/alf-git -e GOMAXPROCS=4 -e GOCACHE=/go-cache alf-modes-go go build -p 2 -o /tmp/prepareddata ./cmd/prepareddata",
+      "exec_session_id": null,
+      "tool_chunk_id": "985211",
+      "exit_code": 0,
+      "binary": "alf-modes-go:/tmp/prepareddata",
+      "log_path": null
+    },
+    {
+      "name": "prepareddata CLI check without DB",
+      "command": "docker exec -w /workspace/alf-git alf-modes-go /tmp/prepareddata -check -manifest /workspace/alf-git/seed/prepared/manifest.json",
+      "exec_session_id": null,
+      "tool_chunk_id": "0c47e1",
+      "exit_code": 0,
+      "output": "INFO prepared data verified; captured_at=2026-10-26T13:48:21.570Z; counts match manifest",
+      "database_connection": false,
+      "log_path": null
+    }
+  ],
+  "tests": {
+    "TestBundledIntegrityAndClosedReferences": "PASS: five existing case companies, twenty company-role contexts, 400 feed rows, real prepared results, no private/technical tables",
+    "TestRejectsSyntheticAndUnresolvedOutput": "PASS with stub/news/refs/table subtests: rejects rules-stub model, demo source, missing news ref and injected users table",
+    "TestChecksumFailureSpendsNothingAndNeedsNoDatabase": "PASS: modified snapshot fails checksum without opening a database",
+    "TestImportColdWithoutModels": {
+      "main26": "PASS",
+      "canonical22": "PASS",
+      "case_bootstrap": "existing importer reads bundled data/*.csv.gz into an isolated migrated database",
+      "profile_fingerprints": "existing profile.Builder rebuilds five profiles; profile.Hash for every company equals snapshot requirement before insertion",
+      "profile_mismatch_refusal": "temporarily mismatched profile_hash is rejected; news remains empty; no rebinding",
+      "transactional_rollback": "existing analytics_doc with same ID and different content is rejected; sources count unchanged and news remains empty despite earlier attempted source inserts",
+      "complete_import": "every included table count matches snapshot, except sources which also retains migration defaults",
+      "no_private_or_llm_records": "users, agent_runs, agent_steps, llm_usage, conversations and news_collections remain empty; imported insights.agent_run_id is NULL",
+      "reference_identity": "source IDs retained; ordinary local analytics.Load after prepared import reports zero new/deleted chunks and zero removed forecasts",
+      "sequences": "nextval exceeds max(id) for every imported identity table",
+      "repeat_safety": "after a simulated existing-news title change, repeated Import returns Skipped and preserves that title"
+    }
+  },
+  "artifacts": {
+    "manifest_path": "prototype/alf-git/seed/prepared/manifest.json",
+    "manifest_sha256": "ddf8c97a3db0c3ca89531ddc208da3412e4ec24fe0fb505290f6dcaceac775b7",
+    "snapshot_path": "prototype/alf-git/seed/prepared/snapshot.json",
+    "snapshot_sha256": "7f75606253617d925b24a57d55623e75684d1854fe6eefb65ccdd6718b1190bd",
+    "snapshot_bytes": 2491933,
+    "captured_at": "2026-10-26T13:48:21.570625+00:00",
+    "counts": {
+      "analytics_chunks": 217,
+      "analytics_docs": 9,
+      "bank_forecasts": 17,
+      "feed_items": 400,
+      "impact_assessments": 153,
+      "insights": 36,
+      "market_data": 348,
+      "news": 129,
+      "news_card_previews": 4,
+      "news_enrichment": 129,
+      "sources": 29,
+      "stories": 128
+    },
+    "source_snapshots": 449,
+    "company_role_contexts": 20,
+    "contexts_with_full_insights": 12,
+    "copy_equivalence": "all eight prepared package/cmd/seed files were compared byte-for-byte and matched main/canonical",
+    "current_preview_source_hashes": "4 of 4 saved ready previews match the current snapshot news content fingerprint"
+  },
+  "startup_contract": {
+    "command": "/app/prepareddata -manifest /app/seed/prepared/manifest.json",
+    "order": [
+      "migrate",
+      "importer",
+      "profiler",
+      "prepared",
+      "analytics",
+      "api"
+    ],
+    "reason_for_prepared_before_analytics": "217 genuine analytics chunks have original IDs up to 808; populate preserved IDs first, then normal analytics seeding retains them by material identity",
+    "without_ml_services": true,
+    "nonempty_news_store": "safe skipped result, no overwrite",
+    "different_existing_analytics_or_profile": "explicit error with full transaction rollback"
+  },
+  "limitations": [
+    "No separate raw log files were written for these runs; recorded evidence is the tool transcript, referenced by session or tool chunk ID.",
+    "The snapshot is dated saved material; no fresh model verification or new analysis was performed.",
+    "Full prepared insights exist in 12 of 20 contexts; missing results were not fabricated or reassigned.",
+    "This protocol records targeted loader verification, not a new end-to-end Compose/browser run."
+  ]
+}

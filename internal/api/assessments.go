@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/internal/production"
 	"context"
 	"encoding/json"
 	"errors"
@@ -221,9 +222,9 @@ func (s *Server) assessmentViews(ctx context.Context, u User, storyIDs []int64) 
 		JOIN company_profiles p ON p.company_id=q.company_id AND p.profile_hash=q.profile_hash
 		JOIN news n ON n.id=q.news_id
 		WHERE q.company_id=$1 AND q.user_role=$2 AND q.story_id=ANY($3::bigint[]) AND q.prompt_version=$4
-		 AND q.news_hash=`+assessmentNewsHashSQL+` AND q.model !~* 'stub|mock|demo|fallback'
-		 AND n.source_id<>'demo' AND coalesce(n.published_at,n.fetched_at)<=now()
-		 AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=q.story_id)`, u.CompanyID, u.Role, storyIDs, assessmentVersion)
+		 AND q.news_hash=`+assessmentNewsHashSQL+` AND `+production.ModelSQL("q.model")+`
+		 AND `+production.NewsSQL("n")+` AND coalesce(n.published_at,n.fetched_at)<=now()
+		 AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=q.story_id) `+savedNewsSQL("n", u)+savedCreatedSQL("q", u), u.CompanyID, u.Role, storyIDs, assessmentVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +325,7 @@ func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey,
 	rows, err := s.db.Query(ctx, `SELECT f.story_id,f.news_id,`+assessmentNewsHashSQL+`,f.score_breakdown
 		FROM feed_items f JOIN news n ON n.id=f.news_id
 		WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=ANY($3::bigint[])
-		 AND n.source_id<>'demo' AND coalesce(n.published_at,n.fetched_at)<=now()
+		 AND `+production.NewsSQL("n")+` AND coalesce(n.published_at,n.fetched_at)<=now()
 		 AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)`, u.CompanyID, u.Role, ids)
 	if err != nil {
 		return ready, err
@@ -437,7 +438,7 @@ func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey,
 		var currentNews int64
 		var currentNewsHash string
 		err = tx.QueryRow(saveCtx, `SELECT f.news_id,`+assessmentNewsHashSQL+` FROM feed_items f JOIN news n ON n.id=f.news_id
-		 WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=$3 AND n.source_id<>'demo'
+		 WHERE f.company_id=$1 AND f.user_role=$2 AND f.story_id=$3 AND `+production.NewsSQL("n")+`
 		 AND coalesce(n.published_at,n.fetched_at)<=now()
 		 AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id) FOR SHARE OF f,n`, u.CompanyID, u.Role, x.story).Scan(&currentNews, &currentNewsHash)
 		if err != nil {

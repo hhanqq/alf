@@ -40,14 +40,15 @@ export const bankItems=[
 ];
 export function BankSidebar({analytics,bankPage,analyticsHref,onNavigate}:{analytics:boolean;bankPage?:string;analyticsHref:string;onNavigate:()=>void}) {
     return <aside className='sidebar bank-sidebar' aria-label='Разделы интернет-банка'><nav className='menu'>
+        <BankLink href='#/' current={!analytics&&!bankPage} icon={<NavigationHomeMIcon/>} onClick={onNavigate}>Главная</BankLink>
         <BankLink href='#/bank/services' current={bankPage==='services'} icon={<OfficeMIcon/>} onClick={onNavigate}>Все сервисы</BankLink>
-        <BankLink href={analyticsHref} current={analytics} icon={<NavigationNewsMIcon/>} onClick={onNavigate}>Новостная аналитика</BankLink>
         <hr className='menu-divider'/>
-        {bankItems.slice(1).map(({id,title,icon:Icon})=><BankLink key={id} href={`#/bank/${id}`} current={bankPage===id} icon={<Icon/>} onClick={onNavigate}>{title}{id==='requests'&&<span className='bank-new'>НОВОЕ</span>}</BankLink>)}
+        <BankLink href={analyticsHref} current={analytics} featured icon={<NavigationNewsMIcon/>} onClick={onNavigate}>Новостная аналитика</BankLink>
+        {bankItems.slice(1).map(({id,title,icon:Icon})=><BankLink key={id} href={`#/bank/${id}`} current={bankPage===id} icon={<Icon/>} onClick={onNavigate}>{title}</BankLink>)}
     </nav><a className='bank-menu-settings' href='#/bank/settings' onClick={onNavigate}><SettingsLineMIcon/>Настроить меню</a></aside>;
 }
-function BankLink({href,current,icon,children,onClick}:{href:string;current:boolean;icon:ReactNode;children:ReactNode;onClick:()=>void}) {
-    return <a className='menu-item' href={href} aria-current={current?'page':undefined} onClick={onClick}><span className='menu-item-icon'>{icon}</span><span className='menu-item-text'>{children}</span></a>;
+function BankLink({href,current,featured=false,icon,children,onClick}:{href:string;current:boolean;featured?:boolean;icon:ReactNode;children:ReactNode;onClick:()=>void}) {
+    return <a className={`menu-item${featured?' menu-item--featured':''}`} href={href} aria-current={current?'page':undefined} title={featured?'Новый раздел':undefined} onClick={onClick}><span className='menu-item-icon' aria-hidden='true'>{icon}</span><span className='menu-item-text'>{children}</span></a>;
 }
 
 export function CompanySwitcher({companies,value,name,user,pending,onSelect,onAll,openRequest,onCloseRequest,requestLabel,onLogout}:{companies:SessionCompany[];value:string;name:string;user:string;pending:boolean;onSelect:(id:string)=>void;onAll:()=>void;openRequest:boolean;onCloseRequest:()=>void;requestLabel?:string;onLogout:()=>void}) {
@@ -66,8 +67,8 @@ export function CompanySwitcher({companies,value,name,user,pending,onSelect,onAl
             <header><strong>{requestLabel??'Мои компании'}</strong><button type='button' aria-label='Закрыть выбор компании' onClick={()=>{close();trigger.current?.focus();}}>×</button></header>
             <Input ref={searchRef} block size={40} label='Найти компанию' value={search} onChange={(_,data)=>setSearch(data.value)}/>
             {!requestLabel&&companies.length>1&&!search.trim()&&<button className='bank-company-option bank-company-all' type='button' disabled={pending} aria-pressed={value==='all'} onClick={()=>{close();onAll();}}><span className='company-logo company-logo--all'><OfficeMIcon/></span><span><strong>Мои компании</strong><small>Общая подборка · {companies.length} компаний</small></span>{value==='all'&&<CheckmarkMIcon/>}</button>}
-            <div className='bank-company-options'>{filtered.map(company=><button className='bank-company-option' key={company.id} type='button' disabled={pending} aria-pressed={value===company.id} onClick={()=>{close();onSelect(company.id);}}><span className='company-logo'>{company.title.slice(0,1)}</span><span><strong>{company.title}</strong><small>{company.region??'Демокомпания'}</small></span>{value===company.id&&<CheckmarkMIcon/>}</button>)}{!filtered.length&&<p className='bank-company-empty'>Компания не найдена. Измените запрос.</p>}</div>
-            <footer><span>Демонстрационный доступ</span><button type='button' onClick={onLogout} disabled={pending}>Выйти</button></footer>
+            <div className='bank-company-options'>{filtered.map(company=><button className='bank-company-option' key={company.id} type='button' disabled={pending} aria-pressed={value===company.id} onClick={()=>{close();onSelect(company.id);}}><span className='company-logo'>{company.title.slice(0,1)}</span><span><strong>{company.title}</strong><small>{company.region??company.id}</small></span>{value===company.id&&<CheckmarkMIcon/>}</button>)}{!filtered.length&&<p className='bank-company-empty'>Компания не найдена. Измените запрос.</p>}</div>
+            <footer><span>Доступные компании</span><button type='button' onClick={onLogout} disabled={pending}>Выйти</button></footer>
         </div>}
     </div>;
 }
@@ -122,13 +123,13 @@ export function BankHome({company,companyCount,analyticsHref,feedCount}:{company
         <section className='bank-account-overview' aria-label='Пример банковской сводки'><div className='bank-demo-label'>Демонстрация банковского экрана · суммы из референса</div><div className='bank-account-panels'>
             <div className='bank-balance'><span>{companyCount>1?`В ${companyCount} компаниях`:company}</span><strong>2 524 550 000,00 <span>RUB</span></strong><small>10 800 570 344,95 RUB с овердрафтом</small><p>4 000,00 CNY <span>·</span> 40 000,00 KZT</p><div className='bank-account-services'><a href={demo('accounts')}><WalletMIcon/><span>Счета<small>Демонстрационный экран</small></span><ChevronRightMIcon/></a><a href={demo('cards')}><PlusMIcon/><span>Бизнес-карты<small>Реквизиты и операции</small></span></a></div><footer><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></div>
             <div className='bank-work'><h2>Дела в работе</h2>{['Подписать и отправить','В работе у банка','Отклонённые','Черновики','Оплатить','Доработать','Принять предложение'].map((title,i)=><a key={title} href={demo('pending')}><span>{title}</span><b>{[1,7,4,1,1,0,3][i]}</b></a>)}</div>
-            <div className='bank-news-promo'><NavigationNewsMIcon/><h2>Внешние события.<br/>Ваш бизнес.</h2><p>Находите значимые новости и разбирайте их влияние вместе с помощником.</p><a href={analyticsHref}>Перейти к аналитике<ChevronRightMIcon/></a></div>
+            <a className='bank-news-promo' href={analyticsHref} aria-label='Новостная аналитика: значимые события для вашего бизнеса'><NavigationNewsMIcon aria-hidden='true'/><h2>Новостная аналитика</h2><p>Находите значимые события и разбирайте их влияние на ваш бизнес.</p><span className='bank-news-promo-action'>Перейти к аналитике<ChevronRightMIcon aria-hidden='true'/></span></a>
         </div></section>
         <nav className='bank-summary-tabs' aria-label='Сводка банка'><a href='#/' aria-current='page'>Сводка</a><a href={demo('accounts')}>{companyCount>1?'Остатки по компаниям':'Счета на главной'}</a><a href={demo('multibank')}>Мультибанк</a><a href={demo('metals')}>Металлы</a></nav>
         <div className='bank-summary-content'><section><h2>Актуально для бизнеса</h2><a className='bank-summary-news' href={analyticsHref}><span className='bank-news-icon'><NavigationNewsMIcon/></span><span><strong>{feedCount?`${feedCount} событий в подборке`:'Новости для вашей компании'}</strong><small>Главное, источники и возможное влияние</small></span><ChevronRightMIcon/></a><a href={analyticsHref}>Открыть новостную аналитику</a></section><section><h2>Активные заявки</h2><p>Банковские операции в этом прототипе не подключены.</p><Button view='secondary' size={40} href={demo('requests')}>Посмотреть раздел</Button></section></div>
     </div>;
 }
-export function BankDemoPage({id,analyticsHref}:{id?:string;analyticsHref:string}) {
-    const title=bankItems.find(item=>item.id===id)?.title??({settings:'Настроить меню',multibank:'Мультибанк',metals:'Металлы'}[id??'']??'Все сервисы');
-    return <div className='bank-demo-page'><a href='#/'>← На главную Альфа-Бизнеса</a><h1>{title}</h1>{id==='services'?<div className='bank-services'><a href={analyticsHref}><NavigationNewsMIcon/><span><strong>Новостная аналитика</strong><small>Новости, влияние на компанию и помощник</small></span><ChevronRightMIcon/></a>{bankItems.slice(1).map(({id:itemId,title:label,icon:Icon})=><a href={`#/bank/${itemId}`} key={itemId}><Icon/><span>{label}</span><ChevronRightMIcon/></a>)}</div>:<section className='bank-demo-notice'><OfficeMIcon/><h2>Демонстрационный раздел банка</h2><p>Здесь показана точка входа из Альфа-Бизнеса. В этом прототипе работают новостная аналитика, разборы, помощник, календарь и отчёты.</p><Button view='primary' size={48} href={analyticsHref}>Открыть новостную аналитику</Button></section>}</div>;
+export function BankServicePage({id,analyticsHref}:{id?:string;analyticsHref:string}) {
+    const title=bankItems.find(item=>item.id===id)?.title??({settings:'Настройки меню',multibank:'Мультибанк',metals:'Металлы'}[id??'']??'Все сервисы');
+    return <div className='bank-service-page'><a href='#/'>← На главную Альфа-Бизнеса</a><h1>{title}</h1>{id==='services'?<div className='bank-services'><a href={analyticsHref}><NavigationNewsMIcon/><span><strong>Новостная аналитика</strong><small>Новости, готовые разборы, помощник, календарь и отчёты</small></span><ChevronRightMIcon/></a></div>:<section className='bank-unavailable'><OfficeMIcon/><h2>Раздел не подключён</h2><p>Для этого раздела нужны данные банковских систем. Сейчас доступна новостная аналитика.</p><Button view='primary' size={48} href={analyticsHref}>Открыть новостную аналитику</Button></section>}</div>;
 }

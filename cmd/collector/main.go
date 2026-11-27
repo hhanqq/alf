@@ -2,7 +2,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"flag"
 	"log/slog"
@@ -23,7 +22,7 @@ func main() {
 	interval := flag.Duration("interval", 10*time.Minute, "период опроса лент")
 	maxAge := flag.Duration("max-age", 7*24*time.Hour, "не загружать записи старше")
 	sourcesPath := flag.String("sources", "seed/news_sources.json", "проверенный реестр RSS; пусто — использовать конфигурацию БД")
-	demo := flag.String("demo", cmp.Or(os.Getenv("DEMO_NEWS"), "seed/demo_news.json"), "файл демо-новостей, пусто — не загружать")
+	demo := flag.String("demo", os.Getenv("DEMO_NEWS"), "явный файл тестовых новостей; по умолчанию отключён")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

@@ -1,3 +1,5 @@
+import {useSession} from '../App';
+import {modeCacheKey} from '../runtime-mode';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {api,type BackdropView} from '../api';
 import {getBackdropRelation,type NewsBackdropValue} from './NewsBackdrop';
@@ -36,7 +38,9 @@ export function backdropValue(snapshot:BackdropView|undefined,loading:boolean,er
 type State={scope:string;snapshot?:BackdropView;loading:boolean;error?:string};
 
 /** Read-only summary of the entire personal window. Never starts an analysis. */
-export function useNewsBackdrop(scope:string,refreshKey:string) {
+export function useNewsBackdrop(baseScope:string,refreshKey:string) {
+    const {me}=useSession();
+    const scope=`${baseScope}:${modeCacheKey(me)}`;
     const [revision,setRevision]=useState(0);
     const refresh=useCallback(()=>setRevision(value=>value+1),[]);
     const [state,setState]=useState<State>({scope:'',loading:true});
