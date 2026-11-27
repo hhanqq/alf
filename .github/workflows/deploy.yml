@@ -30,6 +30,7 @@ jobs:
 
       - name: Deploy release to the final server
         env:
+          DEPLOY_HOST: ${{ vars.ALF_DEPLOY_HOST }}
           DEPLOY_KEY: ${{ secrets.ALF_DEPLOY_KEY }}
           KNOWN_HOSTS: ${{ vars.ALF_DEPLOY_KNOWN_HOSTS }}
           GH_TOKEN: ${{ github.token }}
@@ -51,5 +52,5 @@ jobs:
           tar -C "$work" -cf - source.tar.gz images.tar.gz |
             ssh -T -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile="$work/known_hosts" -o ConnectTimeout=15 -o ServerAliveInterval=15 \
-              root@217.25.93.239 "deploy $GITHUB_SHA $GITHUB_RUN_NUMBER"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 https://217.25.93.239/api/health
+              "root@$DEPLOY_HOST" "deploy $GITHUB_SHA $GITHUB_RUN_NUMBER"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 15 "https://$DEPLOY_HOST/api/health"
