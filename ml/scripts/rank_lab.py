@@ -118,8 +118,9 @@ class Lab:
 
     def v4_feeds(self, v: dict) -> dict:
         out = {}
+        self._links = {}
         for cid, role in self.pairs:
-            scores = {}
+            scores, links = {}, {}
             for nid in self.ranked:
                 news = self.news[nid]
                 cosine = self.frozen["cosine"][cid][str(nid)]
@@ -128,6 +129,8 @@ class Lab:
                 breakdown, admitted = S.score(inp, self.profiles[cid], role, self.as_of, SEM)
                 if admitted:
                     scores[nid] = breakdown["score"]
+                    links[nid] = breakdown.get("link")
+            self._links[(cid, role)] = links
             out[(cid, role)] = (list(scores), scores)
         return out
 
@@ -206,6 +209,11 @@ class Lab:
             elif order == "product_bonus":
                 bonus = v.get("ROLE_BONUS", 0.1)
                 key = lambda n: -feed_priority(scores[n], priority_reasons(role, self.ranked[n]["enrichment"]), bonus)  # noqa: E731
+            elif order == "product_bonus_direct":
+                # H1: ролевой бонус только при подтверждённой связи (link=direct), условная связь бонуса не даёт.
+                bonus = v.get("ROLE_BONUS", 0.15)
+                key = lambda n: -(feed_priority(scores[n], priority_reasons(role, self.ranked[n]["enrichment"]), bonus)
+                                  if links[n] == "direct" else scores[n])  # noqa: E731
             else:
                 key = lambda n: -scores[n]  # noqa: E731
             out[(cid, role)] = (sorted(scores, key=key), scores)
@@ -220,8 +228,14 @@ class Lab:
             feed, scores = feeds[(c["company_id"], c["role"])]
             if self.v4_dev:
                 scores = {nid: scores[nid] for nid in c["pool"] if nid in scores}
-                priorities = {nid: feed_priority(score, priority_reasons(c["role"], self.enrichment(nid, v)))
-                              for nid, score in scores.items()}
+                links = self._links.get((c["company_id"], c["role"]), {})
+                bonus_direct = bool(v.get("ROLE_BONUS_DIRECT"))
+                priorities = {}
+                for nid, score in scores.items():
+                    reasons = priority_reasons(c["role"], self.enrichment(nid, v))
+                    if bonus_direct and links.get(nid) != "direct":
+                        reasons = []  # H1: условная связь не даёт ролевого бонуса
+                    priorities[nid] = feed_priority(score, reasons)
                 if "REGION_MATCH" in v or "REGION_MISMATCH" in v:
                     stages = set(v.get("REGION_MISMATCH_STAGES") or [])
                     for nid in scores:
@@ -314,8 +328,9 @@ def semantic_share(share: float) -> dict:
 
 GRIDS = {
     "baseline": [{}],
-    "order": [{"ORDER": o} for o in ("score", "product", "link", "product_bonus")]
-             + [{"ORDER": "product_bonus", "ROLE_BONUS": b} for b in (0.05, 0.15)],
+    "order": [{"ORDER": o} for o in ("score", "product", "link", "product_bonus", "product_bonus_direct")]
+             + [{"ORDER": "product_bonus", "ROLE_BONUS": b} for b in (0.05, 0.15)]
+             + [{"ORDER": "product_bonus_direct", "ROLE_BONUS": b} for b in (0.15, 0.25)],
     "threshold": [{"MIN_SCORE": t} for t in (0.15, 0.18, 0.22, 0.26, 0.30)],
     "recency": [{"RECENCY_HALF_LIFE_H": hl, "RECENCY_FLOOR": fl} for hl in (24, 48, 96, 168) for fl in (0.3, 0.5, 0.7)]
                + [{"RECENCY_HALF_LIFE_H": 0}],
@@ -340,7 +355,9 @@ V4_GRIDS = {"baseline": [{}], "oracle_markets": [{"MARKETS_SOURCE": "gold"}],
                                 for p in (0.03, 0.05, 0.10)],
             "region_measures_both": [{"REGION_MATCH": b, "REGION_MISMATCH": b,
                                       "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
-                                     for b in (0.05, 0.10)]}
+                                     for b in (0.05, 0.10)],
+            # H1: ролевой бонус +0.15 только при link=direct (подтверждённый канал влияния).
+            "role_bonus_direct": [{"ROLE_BONUS_DIRECT": True}, {"ROLE_BONUS_DIRECT": True, "REGION_MATCH": 0.05}]}
 
 # Коды субъектов РФ в формате ГИБДД/vehicle (совпадает с region_codes разметки v4: 24 — Красноярский край,
 # 50 — Московская область). Сопоставление только для регионов, встречающихся в профилях бенчмарка.
