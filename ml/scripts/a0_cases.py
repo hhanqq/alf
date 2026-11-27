@@ -82,6 +82,17 @@ async def main() -> None:
         row = await bench.guarded(lambda c: bench.run_insight(c, 0), case, PRICE["insight_p90"])
         row["seconds"] = round(time.monotonic() - t0, 1)
         row["states"] = list(STATES)
+        # Фактический набор доказательств: публикация, профиль и снятые инструменты кейса.
+        snap = bench.snapshot(cid)
+        news = snap.case.get("news") or {}
+        prof = snap.case.get("profile") or {}
+        row["evidence"] = {
+            "news": {"id": news.get("id"), "title": news.get("title"),
+                     "text": ". ".join(x for x in (news.get("summary"), news.get("body")) if x)[:12000],
+                     "published_at": news.get("published_at")},
+            "profile": {"company_id": prof.get("company_id"), "text": (prof.get("text") or "")[:4000]},
+            "role": snap.case.get("role"),
+        }
         out["runs"].append(row)
         print(f"{cid}: status={row.get('status')} pass={row.get('pass')} "
               f"actions={len((row.get('insight') or {}).get('actions') or [])} "
