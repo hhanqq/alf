@@ -68,9 +68,10 @@ def claim_ids(user: str, text: str) -> list[int]:
 
 
 def call_name(system: str, user: str) -> str:
-    if system is agent_mod.DRAFT_SYSTEM:
+    if system in (agent_mod.DRAFT_SYSTEM, agent_mod.DRAFT_SYSTEM_AC):
         return "fill" if "ДОПИШИ РАЗБОР" in user else "draft"
-    return {agent_mod.PLAN_SYSTEM: "plan", agent_mod.SELECT_SYSTEM: "select", agent_mod.VERIFY_SYSTEM: "verify",
+    return {agent_mod.PLAN_SYSTEM: "plan", agent_mod.SELECT_SYSTEM: "select",
+            agent_mod.VERIFY_SYSTEM: "verify", agent_mod.VERIFY_SYSTEM_AC: "verify",
             agent_mod.CHAT_SYSTEM: "chat_data" if agent_mod.CHAT_DATA_READY in user else "chat"}[system]
 
 
@@ -102,7 +103,7 @@ class FakeLLM:
                     "steps": ["прочитать", "найти позицию банка"], "analytics_queries": ["прогноз ключевой ставки"],
                     "forecast_indicators": ["key_rate_eop", "bogus"], "market_indicators": ["key_rate"],
                     "counterparties": []}, u
-        if system is agent_mod.DRAFT_SYSTEM:
+        if system in (agent_mod.DRAFT_SYSTEM, agent_mod.DRAFT_SYSTEM_AC):
             return {"headline": "Ставка без изменений: долг не подешевеет",
                     "what_happened": [{"text": "ЦБ сохранил ставку 14%.", "kind": "fact", "sources": ["news:7"]},
                                       {"text": "Выдуманный факт.", "kind": "fact", "sources": ["news:999"]}],
@@ -125,7 +126,7 @@ class FakeLLM:
                         "queries": ["цены на сталь"], "docs": ["steel", "unknown"], "words": ["сталь"]}, u
             assert "1. «Сталь 2021»" in user
             return {"keep": [], "decision": "none", "reason": "о стали 2021 года, не о ставке"}, u
-        if system is agent_mod.VERIFY_SYSTEM:
+        if system in (agent_mod.VERIFY_SYSTEM, agent_mod.VERIFY_SYSTEM_AC):
             return {"issues": [{"id": n, "problem": "в источнике 14%", "action": "remove"}
                                for n in claim_ids(user, "Банк ждёт снижения ставки весной")]}, u
         if system is agent_mod.CHAT_SYSTEM and agent_mod.CHAT_DATA_READY not in user:
@@ -771,3 +772,82 @@ def test_profile_source_has_no_scoring_weight():
         {"factor": "fx", "weight": 0.9, "reasons": ["внешняя торговля по данным ФТС"]}]}})
     text = sources.text["feature:exposure.fx"]
     assert "0,9" not in text and "вес" not in text and "ФТС" in text
+
+
+def _minimal_draft(**extra):
+    out = {"headline": "Событие не касается компании",
+           "what_happened": [{"text": "ЦБ сохранил ставку 14%.", "kind": "fact", "sources": ["news:7"]}],
+           "why_it_matters": [{"text": "У компании кредиты.", "kind": "model",
+                               "sources": ["feature:exposure.key_rate", "news:7"]}],
+           "risks": [], "opportunities": [], "actions": [], "bank_view": [], "limitations": []}
+    out.update(extra)
+    return out
+
+
+def test_action_check_draft_abstain_survives_fill(setup):
+    """A1: черновик вернул пустой actions с abstain_reason — _fill не восстанавливает шаги,
+    причина попадает в limitations (по ней засчитывается обоснованное воздержание)."""
+    a, llm, _, _, _ = setup
+    a.action_check = True
+    llm.hooks["draft"] = lambda m, u: _minimal_draft(
+        limitations=["Нет данных о маршрутах через регион."],
+        abstain_reason="в профиле нет операций в регионе события")
+    llm.hooks["verify"] = lambda m, u: {"issues": []}
+    ins = run_insight(a)
+    assert ins["actions"] == []
+    assert ins["prompt_version"] == agent_mod.PROMPT_VERSION + "-ac1"
+    assert any("Полезных шагов" in lim and "регионе события" in lim for lim in ins["limitations"])
+    assert "fill" not in [n for n, _, _ in llm.calls]
+
+
+def test_action_check_verify_abstain_after_removing_last_action(setup):
+    """A1: проверяющий удалил последнее действие по опровергнутой предпосылке и вернул abstain —
+    пустой actions сохраняется, _fill его не дописывает."""
+    a, llm, _, _, _ = setup
+    a.action_check = True
+
+    def verify(model, user):
+        ids = claim_ids(user, "Проверить долг с плавающей ставкой.")
+        assert ids, "действие черновика должно попасть в проверку"
+        return {"issues": [{"id": n, "problem": "предпосылка опровергнута профилем", "action": "remove"}
+                           for n in ids],
+                "abstain": {"reason": "в профиле нет кредитов с плавающей ставкой"}}
+
+    llm.hooks["verify"] = verify
+    ins = run_insight(a)
+    assert ins["actions"] == []
+    assert any("плавающей ставкой" in lim for lim in ins["limitations"])
+    assert "fill" not in [n for n, _, _ in llm.calls]
+    # Проверяющий видел факты профиля, даже если черновик на них не ссылался.
+    assert "ФАКТЫ ПРОФИЛЯ КОМПАНИИ" in llm.users("verify")[0]
+
+
+def test_action_check_empty_actions_without_abstain_still_filled(setup):
+    """A1: actions опустели без решения о воздержании (шаг отброшен кодом) — _fill дозаполняет,
+    как и раньше: обоснованное воздержание и потерянный шаг различаются."""
+    a, llm, _, _, _ = setup
+    a.action_check = True
+    bad_action = {"text": "Проверить долг.", "kind": "model", "sources": ["news:999"]}
+    llm.hocks = llm.hooks
+    llm.hooks["draft"] = lambda m, u: _minimal_draft(
+        actions=[bad_action],
+        limitations=["Шаг без подтверждённого источника."])
+    llm.hooks["verify"] = lambda m, u: {"issues": []}
+    llm.hooks["fill"] = lambda m, u: {"actions": [
+        {"text": "Сравните ставку по кредитам.", "kind": "model",
+         "sources": ["feature:exposure.key_rate", "news:7"], "product": "loan"}]}
+    ins = run_insight(a)
+    assert [c["text"] for c in ins["actions"]] == ["Сравните ставку по кредитам."]
+
+
+def test_action_check_off_keeps_mandatory_actions(setup):
+    """Без флага контракт прежний: пустой actions без abstain_reason дописывается _fill,
+    abstain_reason игнорируется."""
+    a, llm, _, _, _ = setup
+    llm.hooks["draft"] = lambda m, u: _minimal_draft(abstain_reason="что угодно")
+    llm.hooks["verify"] = lambda m, u: {"issues": []}
+    llm.hooks["fill"] = lambda m, u: {"actions": [
+        {"text": "Сравните ставку по кредитам.", "kind": "model",
+         "sources": ["feature:exposure.key_rate", "news:7"], "product": "loan"}]}
+    ins = run_insight(a)
+    assert ins["actions"] and ins["prompt_version"] == agent_mod.PROMPT_VERSION
