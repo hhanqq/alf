@@ -1,0 +1,69 @@
+{
+ "frozen": "rank-v7-20261127.json",
+ "cases": 21,
+ "checked": 115,
+ "verdicts": 115,
+ "lost_useful_top5": {
+  "drop_none": 0,
+  "rerank_direct": 0,
+  "sort_only": 0
+ },
+ "metrics": {
+  "base": {
+   "all_ndcg@5": 0.612,
+   "all_ndcg@10": 0.627,
+   "all_precision": 0.423,
+   "all_recall": 0.71,
+   "main_ndcg@5": 0.612,
+   "main_ndcg@10": 0.627,
+   "main_precision": 0.423,
+   "main_recall": 0.71,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "drop_none": {
+   "all_ndcg@5": 0.617,
+   "all_ndcg@10": 0.629,
+   "all_precision": 0.448,
+   "all_recall": 0.687,
+   "main_ndcg@5": 0.617,
+   "main_ndcg@10": 0.629,
+   "main_precision": 0.448,
+   "main_recall": 0.687,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "rerank_direct": {
+   "all_ndcg@5": 0.659,
+   "all_ndcg@10": 0.661,
+   "all_precision": 0.448,
+   "all_recall": 0.687,
+   "main_ndcg@5": 0.659,
+   "main_ndcg@10": 0.661,
+   "main_precision": 0.448,
+   "main_recall": 0.687,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "sort_only": {
+   "all_ndcg@5": 0.659,
+   "all_ndcg@10": 0.663,
+   "all_precision": 0.423,
+   "all_recall": 0.71,
+   "main_ndcg@5": 0.659,
+   "main_ndcg@10": 0.663,
+   "main_precision": 0.423,
+   "main_recall": 0.71,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  }
+ }
+}

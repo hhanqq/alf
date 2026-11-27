@@ -395,10 +395,11 @@ def layer_key(news: dict, profile: dict, corpus_version: str) -> str:
 
 class Agent:
     def __init__(self, llm: LLM, budget: Budget, index: AnalyticsIndex, models: AgentModels,
-                 chat_verify: bool = False, action_check: bool = False):
+                 chat_verify: bool = False, action_check: bool = False, self_repair: bool = False):
         self.llm, self.budget, self.index, self.models = llm, budget, index, models
         self.chat_verify = chat_verify  # LLM-проверка утверждений ответа чата: +1 вызов на вопрос
         self.action_check = action_check  # A1: контракт воздержания в actions (ACTION_CHECK=1)
+        self.self_repair = self_repair  # эксперимент Б: один повтор черновика после провала verify
         self.layers: OrderedDict[str, CompanyLayer] = OrderedDict()
         self.layer_locks: dict[str, asyncio.Lock] = {}
 
@@ -648,6 +649,9 @@ class Agent:
                       + (f"; без подтверждённого источника убрал {len(dropped)}" if dropped else ""))
 
         ins, removed, review = await self._verify(run, ins)
+        if self.self_repair:
+            ins, removed, review, draft_abstain = await self._repair(
+                run, ins, removed, review, draft_user, draft_abstain, models)
 
         empty = [b for b in REQUIRED_BLOCKS if not ins[b]]
         abstain = None
@@ -1051,6 +1055,59 @@ class Agent:
         fixed = [s for n, s in ((rewritten, f"исправил {rewritten}"), (len(removed), f"убрал {len(removed)}")) if n]
         await run.say("check", f"Сверил {what} с источником", ", ".join(fixed) or "все подтвердились")
         return ins, removed, review
+
+    async def _repair(self, run: Run, ins: dict, removed: list[str], review: Review | None,
+                      draft_user: str, draft_abstain: str | None,
+                      models: list[str]) -> tuple[dict, list[str], Review | None, str | None]:
+        """Эксперимент Б (SELF_REPAIR=1): один повтор черновика, если проверка сняла
+        хотя бы одно утверждение или отклонила все шаги. Фидбек — список снятых
+        утверждений и причин; перегенерация проходит тот же код и LLM-проверку.
+        Оставляем её, только если снято не больше утверждений, чем в первом черновике."""
+        verdicts = review.action_verdicts if review else {}
+        all_removed = bool(review and review.action_ids
+                           and review.action_ids <= set(verdicts)
+                           and all(verdicts[i].get("verdict") == "remove" for i in review.action_ids))
+        if not (removed or all_removed):
+            return ins, removed, review, draft_abstain
+        fb = []
+        if removed:
+            fb.append("Проверка отклонила утверждения:\n" + "\n".join(f"— {r}" for r in removed[:12]))
+        if all_removed:
+            rs = [str(verdicts[i].get("reason") or verdicts[i].get("premise") or "").strip()
+                  for i in review.action_ids]
+            fb.append("Все шаги отклонены проверкой:\n" + "\n".join(f"— {r}" for r in rs if r)[:800])
+        retry_user = (draft_user + "\n\nПРЕДЫДУЩИЙ ЧЕРНОВИК ОТКЛОНЁН ПРОВЕРКОЙ.\n" + "\n".join(fb)
+                      + "\nПерепиши разбор заново: не повторяй отклонённые утверждения и шаги, "
+                        "опирайся только на источники.")
+        await run.say("llm", "Переписываю разбор после проверки")
+        try:
+            raw2, usage2 = await self._llm(run, self.models.draft,
+                                           DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM,
+                                           retry_user, 4000, "Перегенерация разбора",
+                                           schema=DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA)
+        except ContextExceeded:
+            raise
+        except AgentError as e:
+            await run.log("check", "Перегенерация пропущена", str(e))
+            return ins, removed, review, draft_abstain
+        if usage2.model not in models:
+            models.append(usage2.model)
+        ins2, dropped2 = check_insight(raw2, run.sources)
+        await run.log("check", "Перегенерация: код-проверка",
+                      f"утверждений: {len(all_claims(ins2))}, отброшено: {len(dropped2)}")
+        ins2, removed2, review2 = await self._verify(run, ins2, "утверждения перегенерации",
+                                                     "Самопроверка перегенерации")
+        keep = len(removed2) <= len(removed)
+        await run.log("check", "Перегенерация: итог",
+                      f"{'оставлена' if keep else 'отклонена'} — снято утверждений "
+                      f"{len(removed2)} против {len(removed)} в первом черновике")
+        if not keep:
+            return ins, removed, review, draft_abstain
+        abstain2 = raw2.get("abstain_reason")
+        abstain2 = abstain2.strip() if isinstance(abstain2, str) else None
+        if abstain2 and ins2.get("actions"):
+            abstain2 = None
+        return ins2, removed2, review2, abstain2
 
     def _finish(self, run: Run, ins: dict, news: dict, relevance: dict, model: str,
                 version: str = PROMPT_VERSION) -> dict:

@@ -898,7 +898,8 @@ class Bench:
             s = self.s
             self._agent = Agent(self.llm_agent, self.budgets["agent"], index,
                                 AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
-                                            _models(s.chat_models)), action_check=s.action_check)
+                                            _models(s.chat_models)), action_check=s.action_check,
+                                self_repair=s.self_repair)
             self._tools = ToolServer()
         return self._agent
 

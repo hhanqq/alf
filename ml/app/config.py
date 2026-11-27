@@ -58,6 +58,9 @@ class Settings:
     # неизвестную и опровергнутую предпосылку шага и может вернуть abstain, дозаполнение пустого actions
     # пропускается при явном решении о воздержании.
     action_check: bool = field(default_factory=lambda: _env("ACTION_CHECK", "0") == "1")
+    # Эксперимент Б: при провале проверки (сняты утверждения или все шаги) — один повтор черновика
+    # с фидбеком вместо смирения с урезанным ответом.
+    self_repair: bool = field(default_factory=lambda: _env("SELF_REPAIR", "0") == "1")
 
     # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
     # без LLM — дубль от STORY_SIM.
