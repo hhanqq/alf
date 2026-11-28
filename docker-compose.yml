@@ -140,6 +140,13 @@ services:
       INSIGHT_DAILY_BUDGET_RUB: ${INSIGHT_DAILY_BUDGET_RUB:-350}
       # 1 — LLM-проверка утверждений ответа чата по источникам (+1 вызов на вопрос); 0 — только проверка кодом.
       CHAT_VERIFY: ${CHAT_VERIFY:-0}
+      # Экспериментальные флаги ml/app (см. PROD_RELEASE.md): дефолт 0, включаются в .env прода.
+      ACTION_CHECK: ${ACTION_CHECK:-0}
+      SELF_REPAIR: ${SELF_REPAIR:-0}
+      DRAFT_BEST_OF_2: ${DRAFT_BEST_OF_2:-0}
+      LINK_CHECK: ${LINK_CHECK:-0}
+      LINK_CHECK_MODEL: ${LINK_CHECK_MODEL:-}
+      CLASSIFY_GEO: ${CLASSIFY_GEO:-0}
       ML_BUDGET_DIR: /srv/budgets
       # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль решает LLM; без LLM (ошибка, лимит) — дубль от STORY_SIM.
       STORY_SIM: ${STORY_SIM:-0.82}
