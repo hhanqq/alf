@@ -1,0 +1,3908 @@
+{
+ "frozen": "rank-v7.2-geo.json",
+ "baseline": {
+  "ndcg@5": 0.598,
+  "ndcg@10": 0.614,
+  "precision": 0.415,
+  "recall": 0.71,
+  "main_ndcg@5": 0.598,
+  "holdout_ndcg@5": null,
+  "v2_ndcg@5": null,
+  "demo_ndcg@5": null,
+  "new_roles_ndcg@5": null,
+  "empty_demo_feeds": 0,
+  "by_role": {
+   "c_level": 0.61,
+   "ceo": 0.433,
+   "cfo": 0.527,
+   "chief_accountant": 0.117,
+   "commercial_director": 0.735,
+   "hr_director": 0.68,
+   "owner": 0.822,
+   "procurement_head": 0.729,
+   "treasurer": 0.9
+  },
+  "none_in_feed_share": 0.183,
+  "company_wide_coverage": 1.0,
+  "none_pairs": 290,
+  "company_wide_pairs": 1,
+  "empty_feeds": 0,
+  "cases": [
+   {
+    "id": "V4R-U_2222-commercial_director",
+    "role": "commercial_director",
+    "new_role": true,
+    "empty": false,
+    "company_id": "U_2222",
+    "top5": [
+     133,
+     426,
+     371,
+     163,
+     343
+    ],
+    "all": {
+     "ndcg@5": 0.6885288809404666,
+     "ndcg@10": 0.6885288809404666,
+     "precision": 0.25,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.6885288809404666,
+     "ndcg@10": 0.6885288809404666,
+     "precision": 0.25,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_2222-procurement_head",
+    "role": "procurement_head",
+    "new_role": true,
+    "empty": false,
+    "company_id": "U_2222",
+    "top5": [
+     371,
+     163,
+     133,
+     426,
+     420
+    ],
+    "all": {
+     "ndcg@5": 0.9639404333166532,
+     "ndcg@10": 0.9639404333166532,
+     "precision": 0.3333333333333333,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.9639404333166532,
+     "ndcg@10": 0.9639404333166532,
+     "precision": 0.3333333333333333,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_212593-ceo",
+    "role": "ceo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_212593",
+    "top5": [
+     344
+    ],
+    "all": {
+     "ndcg@5": 0.46927872602275644,
+     "ndcg@10": 0.46927872602275644,
+     "precision": 1.0,
+     "recall": 0.3333333333333333
+    },
+    "main": {
+     "ndcg@5": 0.46927872602275644,
+     "ndcg@10": 0.46927872602275644,
+     "precision": 1.0,
+     "recall": 0.3333333333333333
+    }
+   },
+   {
+    "id": "V4R-U_1595-owner",
+    "role": "owner",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_1595",
+    "top5": [
+     383,
+     176
+    ],
+    "all": {
+     "ndcg@5": 1.0,
+     "ndcg@10": 1.0,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 1.0,
+     "ndcg@10": 1.0,
+     "precision": 1.0,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_1941-treasurer",
+    "role": "treasurer",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_1941",
+    "top5": [
+     50,
+     176,
+     449,
+     132,
+     385
+    ],
+    "all": {
+     "ndcg@5": 0.9218235822624828,
+     "ndcg@10": 0.9218235822624828,
+     "precision": 0.6666666666666666,
+     "recall": 0.8
+    },
+    "main": {
+     "ndcg@5": 0.9218235822624828,
+     "ndcg@10": 0.9218235822624828,
+     "precision": 0.6666666666666666,
+     "recall": 0.8
+    }
+   },
+   {
+    "id": "V4R-U_1941-owner",
+    "role": "owner",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_1941",
+    "top5": [
+     50,
+     102,
+     176,
+     385,
+     449
+    ],
+    "all": {
+     "ndcg@5": 0.8539316501572937,
+     "ndcg@10": 0.7618870795651186,
+     "precision": 0.6666666666666666,
+     "recall": 0.6666666666666666
+    },
+    "main": {
+     "ndcg@5": 0.8539316501572937,
+     "ndcg@10": 0.7618870795651186,
+     "precision": 0.6666666666666666,
+     "recall": 0.6666666666666666
+    }
+   },
+   {
+    "id": "V4R-U_9250-cfo",
+    "role": "cfo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_9250",
+    "top5": [
+     50,
+     449,
+     132,
+     260,
+     248
+    ],
+    "all": {
+     "ndcg@5": 1.0,
+     "ndcg@10": 1.0,
+     "precision": 0.3,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 1.0,
+     "ndcg@10": 1.0,
+     "precision": 0.3,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_9250-chief_accountant",
+    "role": "chief_accountant",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_9250",
+    "top5": [
+     362,
+     144,
+     50,
+     260,
+     248
+    ],
+    "all": {
+     "ndcg@5": 0.23463936301137822,
+     "ndcg@10": 0.23463936301137822,
+     "precision": 0.15384615384615385,
+     "recall": 0.6666666666666666
+    },
+    "main": {
+     "ndcg@5": 0.23463936301137822,
+     "ndcg@10": 0.23463936301137822,
+     "precision": 0.15384615384615385,
+     "recall": 0.6666666666666666
+    }
+   },
+   {
+    "id": "V4R-U_3263-hr_director",
+    "role": "hr_director",
+    "new_role": true,
+    "empty": false,
+    "company_id": "U_3263",
+    "top5": [
+     332,
+     381,
+     74,
+     265,
+     435
+    ],
+    "all": {
+     "ndcg@5": 0.6797310500037655,
+     "ndcg@10": 0.6797310500037655,
+     "precision": 0.2727272727272727,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.6797310500037655,
+     "ndcg@10": 0.6797310500037655,
+     "precision": 0.2727272727272727,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_3263-cfo",
+    "role": "cfo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_3263",
+    "top5": [
+     192,
+     159,
+     151,
+     376,
+     385
+    ],
+    "all": {
+     "ndcg@5": 0.3391602052736161,
+     "ndcg@10": 0.3391602052736161,
+     "precision": 0.16666666666666666,
+     "recall": 0.2
+    },
+    "main": {
+     "ndcg@5": 0.3391602052736161,
+     "ndcg@10": 0.3391602052736161,
+     "precision": 0.16666666666666666,
+     "recall": 0.2
+    }
+   },
+   {
+    "id": "V4R-U_4909-chief_accountant",
+    "role": "chief_accountant",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_4909",
+    "top5": [
+     362,
+     87,
+     234,
+     183,
+     275
+    ],
+    "all": {
+     "ndcg@5": 0.0,
+     "ndcg@10": 0.20438239758848611,
+     "precision": 0.1111111111111111,
+     "recall": 0.5
+    },
+    "main": {
+     "ndcg@5": 0.0,
+     "ndcg@10": 0.20438239758848611,
+     "precision": 0.1111111111111111,
+     "recall": 0.5
+    }
+   },
+   {
+    "id": "V4R-U_4909-ceo",
+    "role": "ceo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_4909",
+    "top5": [
+     289,
+     50
+    ],
+    "all": {
+     "ndcg@5": 0.0,
+     "ndcg@10": 0.0,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "main": {
+     "ndcg@5": 0.0,
+     "ndcg@10": 0.0,
+     "precision": 0.0,
+     "recall": 0.0
+    }
+   },
+   {
+    "id": "V4R-U_26030-cfo",
+    "role": "cfo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_26030",
+    "top5": [
+     50,
+     326,
+     202,
+     337,
+     25
+    ],
+    "all": {
+     "ndcg@5": 0.7672735788411231,
+     "ndcg@10": 0.8453616826300665,
+     "precision": 0.375,
+     "recall": 0.75
+    },
+    "main": {
+     "ndcg@5": 0.7672735788411231,
+     "ndcg@10": 0.8453616826300665,
+     "precision": 0.375,
+     "recall": 0.75
+    }
+   },
+   {
+    "id": "V4R-U_26030-procurement_head",
+    "role": "procurement_head",
+    "new_role": true,
+    "empty": false,
+    "company_id": "U_26030",
+    "top5": [
+     337,
+     324,
+     54,
+     326,
+     202
+    ],
+    "all": {
+     "ndcg@5": 0.4933965394160924,
+     "ndcg@10": 0.4933965394160924,
+     "precision": 0.25,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.4933965394160924,
+     "ndcg@10": 0.4933965394160924,
+     "precision": 0.25,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_99802-cfo",
+    "role": "cfo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_99802",
+    "top5": [
+     463
+    ],
+    "all": {
+     "ndcg@5": 0.0,
+     "ndcg@10": 0.0,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "main": {
+     "ndcg@5": 0.0,
+     "ndcg@10": 0.0,
+     "precision": 0.0,
+     "recall": 0.0
+    }
+   },
+   {
+    "id": "V4R-U_81081-owner",
+    "role": "owner",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_81081",
+    "top5": [
+     176,
+     343
+    ],
+    "all": {
+     "ndcg@5": 0.6131471927654584,
+     "ndcg@10": 0.6131471927654584,
+     "precision": 0.5,
+     "recall": 0.5
+    },
+    "main": {
+     "ndcg@5": 0.6131471927654584,
+     "ndcg@10": 0.6131471927654584,
+     "precision": 0.5,
+     "recall": 0.5
+    }
+   },
+   {
+    "id": "V4R-U_102920-commercial_director",
+    "role": "commercial_director",
+    "new_role": true,
+    "empty": false,
+    "company_id": "U_102920",
+    "top5": [
+     363,
+     448,
+     452,
+     229,
+     84
+    ],
+    "all": {
+     "ndcg@5": 0.7807789774739649,
+     "ndcg@10": 0.7807789774739649,
+     "precision": 0.8,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.7807789774739649,
+     "ndcg@10": 0.7807789774739649,
+     "precision": 0.8,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_102920-ceo",
+    "role": "ceo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_102920",
+    "top5": [
+     229,
+     84,
+     363,
+     452,
+     448
+    ],
+    "all": {
+     "ndcg@5": 0.2640681225725909,
+     "ndcg@10": 0.2640681225725909,
+     "precision": 0.2,
+     "recall": 0.5
+    },
+    "main": {
+     "ndcg@5": 0.2640681225725909,
+     "ndcg@10": 0.2640681225725909,
+     "precision": 0.2,
+     "recall": 0.5
+    }
+   },
+   {
+    "id": "V4R-U_44245-c_level",
+    "role": "c_level",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_44245",
+    "top5": [
+     163,
+     133,
+     426,
+     371,
+     420
+    ],
+    "all": {
+     "ndcg@5": 0.6096199500078984,
+     "ndcg@10": 0.7486761295186739,
+     "precision": 0.6666666666666666,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.6096199500078984,
+     "ndcg@10": 0.7486761295186739,
+     "precision": 0.6666666666666666,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_200890-treasurer",
+    "role": "treasurer",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_200890",
+    "top5": [
+     132,
+     109,
+     322,
+     325
+    ],
+    "all": {
+     "ndcg@5": 0.8772153153380493,
+     "ndcg@10": 0.8772153153380493,
+     "precision": 0.5,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 0.8772153153380493,
+     "ndcg@10": 0.8772153153380493,
+     "precision": 0.5,
+     "recall": 1.0
+    }
+   },
+   {
+    "id": "V4R-U_34911-ceo",
+    "role": "ceo",
+    "new_role": false,
+    "empty": false,
+    "company_id": "U_34911",
+    "top5": [
+     317,
+     242
+    ],
+    "all": {
+     "ndcg@5": 1.0,
+     "ndcg@10": 1.0,
+     "precision": 0.5,
+     "recall": 1.0
+    },
+    "main": {
+     "ndcg@5": 1.0,
+     "ndcg@10": 1.0,
+     "precision": 0.5,
+     "recall": 1.0
+    }
+   }
+  ]
+ },
+ "rows": [
+  {
+   "group": "baseline",
+   "variant": "база",
+   "params": {},
+   "ndcg@5": 0.598,
+   "precision": 0.415,
+   "recall": 0.71,
+   "empty_feeds": 0,
+   "none_in_feed_share": 0.183,
+   "none_pairs": 290,
+   "company_wide_coverage": 1.0,
+   "company_wide_pairs": 1,
+   "by_role": {
+    "c_level": 0.61,
+    "ceo": 0.433,
+    "cfo": 0.527,
+    "chief_accountant": 0.117,
+    "commercial_director": 0.735,
+    "hr_director": 0.68,
+    "owner": 0.822,
+    "procurement_head": 0.729,
+    "treasurer": 0.9
+   },
+   "cases": [
+    {
+     "id": "V4R-U_2222-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      133,
+      426,
+      371,
+      163,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_2222-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      371,
+      163,
+      133,
+      426,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_212593-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_212593",
+     "top5": [
+      344
+     ],
+     "all": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     },
+     "main": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     }
+    },
+    {
+     "id": "V4R-U_1595-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1595",
+     "top5": [
+      383,
+      176
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_1941-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      176,
+      449,
+      132,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     },
+     "main": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     }
+    },
+    {
+     "id": "V4R-U_1941-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      102,
+      176,
+      385,
+      449
+     ],
+     "all": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      50,
+      449,
+      132,
+      260,
+      248
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      362,
+      144,
+      50,
+      260,
+      248
+     ],
+     "all": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.23463936301137822,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.23463936301137822,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "all": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      192,
+      159,
+      151,
+      376,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     },
+     "main": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     }
+    },
+    {
+     "id": "V4R-U_4909-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      362,
+      87,
+      234,
+      183,
+      275
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_4909-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      289,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      50,
+      326,
+      202,
+      337,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.7672735788411231,
+      "ndcg@10": 0.8453616826300665,
+      "precision": 0.375,
+      "recall": 0.75
+     },
+     "main": {
+      "ndcg@5": 0.7672735788411231,
+      "ndcg@10": 0.8453616826300665,
+      "precision": 0.375,
+      "recall": 0.75
+     }
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      337,
+      324,
+      54,
+      326,
+      202
+     ],
+     "all": {
+      "ndcg@5": 0.4933965394160924,
+      "ndcg@10": 0.4933965394160924,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.4933965394160924,
+      "ndcg@10": 0.4933965394160924,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_99802-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_99802",
+     "top5": [
+      463
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_81081-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_81081",
+     "top5": [
+      176,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_102920-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      363,
+      448,
+      452,
+      229,
+      84
+     ],
+     "all": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_102920-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      229,
+      84,
+      363,
+      452,
+      448
+     ],
+     "all": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_44245",
+     "top5": [
+      163,
+      133,
+      426,
+      371,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_200890",
+     "top5": [
+      132,
+      109,
+      322,
+      325
+     ],
+     "all": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_34911-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_34911",
+     "top5": [
+      317,
+      242
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "group": "clf_region_measures",
+   "variant": "GEO_SOURCE=clf, REGION_MISMATCH=0.05, REGION_MISMATCH_STAGES=['decision', 'proposal']",
+   "params": {
+    "GEO_SOURCE": "clf",
+    "REGION_MISMATCH": 0.05,
+    "REGION_MISMATCH_STAGES": [
+     "decision",
+     "proposal"
+    ]
+   },
+   "ndcg@5": 0.601,
+   "precision": 0.415,
+   "recall": 0.71,
+   "empty_feeds": 0,
+   "none_in_feed_share": 0.183,
+   "none_pairs": 290,
+   "company_wide_coverage": 1.0,
+   "company_wide_pairs": 1,
+   "by_role": {
+    "c_level": 0.61,
+    "ceo": 0.433,
+    "cfo": 0.534,
+    "chief_accountant": 0.117,
+    "commercial_director": 0.735,
+    "hr_director": 0.68,
+    "owner": 0.822,
+    "procurement_head": 0.747,
+    "treasurer": 0.9
+   },
+   "cases": [
+    {
+     "id": "V4R-U_2222-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      133,
+      426,
+      371,
+      163,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_2222-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      371,
+      163,
+      133,
+      426,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_212593-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_212593",
+     "top5": [
+      344
+     ],
+     "all": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     },
+     "main": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     }
+    },
+    {
+     "id": "V4R-U_1595-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1595",
+     "top5": [
+      383,
+      176
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_1941-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      176,
+      449,
+      132,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     },
+     "main": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     }
+    },
+    {
+     "id": "V4R-U_1941-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      102,
+      176,
+      385,
+      449
+     ],
+     "all": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      50,
+      449,
+      132,
+      16,
+      260
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      362,
+      144,
+      50,
+      16,
+      379
+     ],
+     "all": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.370291336443826,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.370291336443826,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "all": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      192,
+      159,
+      151,
+      376,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     },
+     "main": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     }
+    },
+    {
+     "id": "V4R-U_4909-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      362,
+      87,
+      234,
+      183,
+      275
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_4909-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      289,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      50,
+      202,
+      326,
+      337,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.7959761332981399,
+      "ndcg@10": 0.8740642370870831,
+      "precision": 0.375,
+      "recall": 0.75
+     },
+     "main": {
+      "ndcg@5": 0.7959761332981399,
+      "ndcg@10": 0.8740642370870831,
+      "precision": 0.375,
+      "recall": 0.75
+     }
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      337,
+      324,
+      54,
+      202,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_99802-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_99802",
+     "top5": [
+      463
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_81081-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_81081",
+     "top5": [
+      176,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_102920-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      363,
+      448,
+      452,
+      229,
+      84
+     ],
+     "all": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_102920-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      229,
+      84,
+      363,
+      452,
+      448
+     ],
+     "all": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_44245",
+     "top5": [
+      163,
+      133,
+      426,
+      371,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_200890",
+     "top5": [
+      132,
+      109,
+      322,
+      325
+     ],
+     "all": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_34911-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_34911",
+     "top5": [
+      317,
+      242
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "group": "clf_region_measures",
+   "variant": "GEO_SOURCE=clf, REGION_MISMATCH=0.1, REGION_MISMATCH_STAGES=['decision', 'proposal']",
+   "params": {
+    "GEO_SOURCE": "clf",
+    "REGION_MISMATCH": 0.1,
+    "REGION_MISMATCH_STAGES": [
+     "decision",
+     "proposal"
+    ]
+   },
+   "ndcg@5": 0.605,
+   "precision": 0.415,
+   "recall": 0.71,
+   "empty_feeds": 0,
+   "none_in_feed_share": 0.183,
+   "none_pairs": 290,
+   "company_wide_coverage": 1.0,
+   "company_wide_pairs": 1,
+   "by_role": {
+    "c_level": 0.61,
+    "ceo": 0.433,
+    "cfo": 0.555,
+    "chief_accountant": 0.117,
+    "commercial_director": 0.735,
+    "hr_director": 0.68,
+    "owner": 0.822,
+    "procurement_head": 0.747,
+    "treasurer": 0.9
+   },
+   "cases": [
+    {
+     "id": "V4R-U_2222-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      133,
+      426,
+      371,
+      163,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_2222-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      371,
+      163,
+      133,
+      426,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_212593-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_212593",
+     "top5": [
+      344
+     ],
+     "all": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     },
+     "main": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     }
+    },
+    {
+     "id": "V4R-U_1595-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1595",
+     "top5": [
+      383,
+      176
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_1941-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      176,
+      449,
+      132,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     },
+     "main": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     }
+    },
+    {
+     "id": "V4R-U_1941-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      102,
+      176,
+      385,
+      449
+     ],
+     "all": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      50,
+      449,
+      132,
+      16,
+      119
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      362,
+      144,
+      50,
+      16,
+      379
+     ],
+     "all": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.38268031849431083,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.38268031849431083,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "all": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      192,
+      159,
+      151,
+      376,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     },
+     "main": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     }
+    },
+    {
+     "id": "V4R-U_4909-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      362,
+      87,
+      234,
+      183,
+      275
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_4909-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      289,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      50,
+      202,
+      337,
+      25,
+      324
+     ],
+     "all": {
+      "ndcg@5": 0.8807824012671632,
+      "ndcg@10": 0.8807824012671632,
+      "precision": 0.375,
+      "recall": 0.75
+     },
+     "main": {
+      "ndcg@5": 0.8807824012671632,
+      "ndcg@10": 0.8807824012671632,
+      "precision": 0.375,
+      "recall": 0.75
+     }
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      337,
+      324,
+      54,
+      202,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_99802-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_99802",
+     "top5": [
+      463
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_81081-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_81081",
+     "top5": [
+      176,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_102920-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      363,
+      448,
+      452,
+      229,
+      84
+     ],
+     "all": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_102920-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      229,
+      84,
+      363,
+      452,
+      448
+     ],
+     "all": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_44245",
+     "top5": [
+      163,
+      133,
+      426,
+      371,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_200890",
+     "top5": [
+      132,
+      109,
+      322,
+      325
+     ],
+     "all": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_34911-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_34911",
+     "top5": [
+      317,
+      242
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "group": "clf_region_both",
+   "variant": "GEO_SOURCE=clf, REGION_MATCH=0.05, REGION_MISMATCH=0.05, REGION_MISMATCH_STAGES=['decision', 'proposal']",
+   "params": {
+    "GEO_SOURCE": "clf",
+    "REGION_MATCH": 0.05,
+    "REGION_MISMATCH": 0.05,
+    "REGION_MISMATCH_STAGES": [
+     "decision",
+     "proposal"
+    ]
+   },
+   "ndcg@5": 0.601,
+   "precision": 0.415,
+   "recall": 0.71,
+   "empty_feeds": 0,
+   "none_in_feed_share": 0.183,
+   "none_pairs": 290,
+   "company_wide_coverage": 1.0,
+   "company_wide_pairs": 1,
+   "by_role": {
+    "c_level": 0.61,
+    "ceo": 0.433,
+    "cfo": 0.534,
+    "chief_accountant": 0.117,
+    "commercial_director": 0.735,
+    "hr_director": 0.68,
+    "owner": 0.822,
+    "procurement_head": 0.747,
+    "treasurer": 0.9
+   },
+   "cases": [
+    {
+     "id": "V4R-U_2222-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      133,
+      426,
+      371,
+      163,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_2222-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      371,
+      163,
+      133,
+      426,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_212593-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_212593",
+     "top5": [
+      344
+     ],
+     "all": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     },
+     "main": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     }
+    },
+    {
+     "id": "V4R-U_1595-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1595",
+     "top5": [
+      383,
+      176
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_1941-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      176,
+      449,
+      132,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     },
+     "main": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     }
+    },
+    {
+     "id": "V4R-U_1941-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      102,
+      176,
+      385,
+      449
+     ],
+     "all": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      50,
+      449,
+      132,
+      16,
+      260
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      362,
+      144,
+      50,
+      16,
+      379
+     ],
+     "all": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.370291336443826,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.370291336443826,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "all": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      192,
+      159,
+      151,
+      376,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     },
+     "main": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     }
+    },
+    {
+     "id": "V4R-U_4909-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      362,
+      87,
+      234,
+      183,
+      275
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_4909-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      289,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      50,
+      202,
+      326,
+      337,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.7959761332981399,
+      "ndcg@10": 0.8740642370870831,
+      "precision": 0.375,
+      "recall": 0.75
+     },
+     "main": {
+      "ndcg@5": 0.7959761332981399,
+      "ndcg@10": 0.8740642370870831,
+      "precision": 0.375,
+      "recall": 0.75
+     }
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      337,
+      324,
+      54,
+      202,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_99802-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_99802",
+     "top5": [
+      463
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_81081-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_81081",
+     "top5": [
+      176,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_102920-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      363,
+      448,
+      452,
+      229,
+      84
+     ],
+     "all": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_102920-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      229,
+      84,
+      363,
+      452,
+      448
+     ],
+     "all": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_44245",
+     "top5": [
+      163,
+      133,
+      426,
+      371,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_200890",
+     "top5": [
+      132,
+      109,
+      322,
+      325
+     ],
+     "all": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_34911-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_34911",
+     "top5": [
+      317,
+      242
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "group": "clf_region_both",
+   "variant": "GEO_SOURCE=clf, REGION_MATCH=0.1, REGION_MISMATCH=0.1, REGION_MISMATCH_STAGES=['decision', 'proposal']",
+   "params": {
+    "GEO_SOURCE": "clf",
+    "REGION_MATCH": 0.1,
+    "REGION_MISMATCH": 0.1,
+    "REGION_MISMATCH_STAGES": [
+     "decision",
+     "proposal"
+    ]
+   },
+   "ndcg@5": 0.605,
+   "precision": 0.415,
+   "recall": 0.71,
+   "empty_feeds": 0,
+   "none_in_feed_share": 0.183,
+   "none_pairs": 290,
+   "company_wide_coverage": 1.0,
+   "company_wide_pairs": 1,
+   "by_role": {
+    "c_level": 0.61,
+    "ceo": 0.433,
+    "cfo": 0.555,
+    "chief_accountant": 0.117,
+    "commercial_director": 0.735,
+    "hr_director": 0.68,
+    "owner": 0.822,
+    "procurement_head": 0.747,
+    "treasurer": 0.9
+   },
+   "cases": [
+    {
+     "id": "V4R-U_2222-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      133,
+      426,
+      371,
+      163,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_2222-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      371,
+      163,
+      133,
+      426,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.3333333333333333,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_212593-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_212593",
+     "top5": [
+      344
+     ],
+     "all": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     },
+     "main": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     }
+    },
+    {
+     "id": "V4R-U_1595-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1595",
+     "top5": [
+      383,
+      176
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_1941-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      176,
+      449,
+      132,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     },
+     "main": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     }
+    },
+    {
+     "id": "V4R-U_1941-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      102,
+      176,
+      385,
+      449
+     ],
+     "all": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      50,
+      449,
+      132,
+      16,
+      119
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.3,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      362,
+      144,
+      50,
+      16,
+      379
+     ],
+     "all": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.38268031849431083,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.23463936301137822,
+      "ndcg@10": 0.38268031849431083,
+      "precision": 0.15384615384615385,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "all": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      192,
+      159,
+      151,
+      376,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     },
+     "main": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.16666666666666666,
+      "recall": 0.2
+     }
+    },
+    {
+     "id": "V4R-U_4909-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      362,
+      87,
+      234,
+      183,
+      275
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.20438239758848611,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_4909-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      289,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      50,
+      202,
+      337,
+      25,
+      324
+     ],
+     "all": {
+      "ndcg@5": 0.8807824012671632,
+      "ndcg@10": 0.8807824012671632,
+      "precision": 0.375,
+      "recall": 0.75
+     },
+     "main": {
+      "ndcg@5": 0.8807824012671632,
+      "ndcg@10": 0.8807824012671632,
+      "precision": 0.375,
+      "recall": 0.75
+     }
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      337,
+      324,
+      54,
+      202,
+      25
+     ],
+     "all": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.5296052411645183,
+      "ndcg@10": 0.5296052411645183,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_99802-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_99802",
+     "top5": [
+      463
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_81081-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_81081",
+     "top5": [
+      176,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_102920-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      363,
+      448,
+      452,
+      229,
+      84
+     ],
+     "all": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_102920-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      229,
+      84,
+      363,
+      452,
+      448
+     ],
+     "all": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_44245",
+     "top5": [
+      163,
+      133,
+      426,
+      371,
+      420
+     ],
+     "all": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6096199500078984,
+      "ndcg@10": 0.7486761295186739,
+      "precision": 0.6666666666666666,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_200890",
+     "top5": [
+      132,
+      109,
+      322,
+      325
+     ],
+     "all": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_34911-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_34911",
+     "top5": [
+      317,
+      242
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "group": "oracle_markets",
+   "variant": "MARKETS_SOURCE=gold",
+   "params": {
+    "MARKETS_SOURCE": "gold"
+   },
+   "ndcg@5": 0.654,
+   "precision": 0.461,
+   "recall": 0.758,
+   "empty_feeds": 0,
+   "none_in_feed_share": 0.179,
+   "none_pairs": 290,
+   "company_wide_coverage": 1.0,
+   "company_wide_pairs": 1,
+   "by_role": {
+    "c_level": 0.761,
+    "ceo": 0.433,
+    "cfo": 0.798,
+    "chief_accountant": 0.091,
+    "commercial_director": 0.735,
+    "hr_director": 0.68,
+    "owner": 0.822,
+    "procurement_head": 0.729,
+    "treasurer": 0.9
+   },
+   "cases": [
+    {
+     "id": "V4R-U_2222-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      133,
+      426,
+      371,
+      163,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.2857142857142857,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6885288809404666,
+      "ndcg@10": 0.6885288809404666,
+      "precision": 0.2857142857142857,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_2222-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_2222",
+     "top5": [
+      371,
+      163,
+      133,
+      426,
+      73
+     ],
+     "all": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.4,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.9639404333166532,
+      "ndcg@10": 0.9639404333166532,
+      "precision": 0.4,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_212593-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_212593",
+     "top5": [
+      344
+     ],
+     "all": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     },
+     "main": {
+      "ndcg@5": 0.46927872602275644,
+      "ndcg@10": 0.46927872602275644,
+      "precision": 1.0,
+      "recall": 0.3333333333333333
+     }
+    },
+    {
+     "id": "V4R-U_1595-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1595",
+     "top5": [
+      383,
+      176
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_1941-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      176,
+      449,
+      132,
+      385
+     ],
+     "all": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     },
+     "main": {
+      "ndcg@5": 0.9218235822624828,
+      "ndcg@10": 0.9218235822624828,
+      "precision": 0.6666666666666666,
+      "recall": 0.8
+     }
+    },
+    {
+     "id": "V4R-U_1941-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_1941",
+     "top5": [
+      50,
+      102,
+      176,
+      385,
+      449
+     ],
+     "all": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.8539316501572937,
+      "ndcg@10": 0.7618870795651186,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_9250-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      50,
+      449,
+      132,
+      260,
+      248
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.375,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.375,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_9250-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_9250",
+     "top5": [
+      362,
+      144,
+      63,
+      275,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.18154179253735267,
+      "ndcg@10": 0.18154179253735267,
+      "precision": 0.14285714285714285,
+      "recall": 0.6666666666666666
+     },
+     "main": {
+      "ndcg@5": 0.18154179253735267,
+      "ndcg@10": 0.18154179253735267,
+      "precision": 0.14285714285714285,
+      "recall": 0.6666666666666666
+     }
+    },
+    {
+     "id": "V4R-U_3263-hr_director",
+     "role": "hr_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      332,
+      381,
+      74,
+      265,
+      435
+     ],
+     "all": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.6797310500037655,
+      "ndcg@10": 0.6797310500037655,
+      "precision": 0.2727272727272727,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_3263-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_3263",
+     "top5": [
+      192,
+      151,
+      166
+     ],
+     "all": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.3333333333333333,
+      "recall": 0.2
+     },
+     "main": {
+      "ndcg@5": 0.3391602052736161,
+      "ndcg@10": 0.3391602052736161,
+      "precision": 0.3333333333333333,
+      "recall": 0.2
+     }
+    },
+    {
+     "id": "V4R-U_4909-chief_accountant",
+     "role": "chief_accountant",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      275,
+      362,
+      87,
+      234,
+      183
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.21840743681816419,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.21840743681816419,
+      "precision": 0.1111111111111111,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_4909-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_4909",
+     "top5": [
+      289,
+      50
+     ],
+     "all": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     },
+     "main": {
+      "ndcg@5": 0.0,
+      "ndcg@10": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+     }
+    },
+    {
+     "id": "V4R-U_26030-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      50,
+      326,
+      202,
+      337,
+      324
+     ],
+     "all": {
+      "ndcg@5": 0.8520798468101465,
+      "ndcg@10": 0.8520798468101465,
+      "precision": 0.375,
+      "recall": 0.75
+     },
+     "main": {
+      "ndcg@5": 0.8520798468101465,
+      "ndcg@10": 0.8520798468101465,
+      "precision": 0.375,
+      "recall": 0.75
+     }
+    },
+    {
+     "id": "V4R-U_26030-procurement_head",
+     "role": "procurement_head",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_26030",
+     "top5": [
+      337,
+      324,
+      54,
+      326,
+      202
+     ],
+     "all": {
+      "ndcg@5": 0.4933965394160924,
+      "ndcg@10": 0.4933965394160924,
+      "precision": 0.25,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.4933965394160924,
+      "ndcg@10": 0.4933965394160924,
+      "precision": 0.25,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_99802-cfo",
+     "role": "cfo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_99802",
+     "top5": [
+      135,
+      463
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_81081-owner",
+     "role": "owner",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_81081",
+     "top5": [
+      176,
+      343
+     ],
+     "all": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.6131471927654584,
+      "ndcg@10": 0.6131471927654584,
+      "precision": 0.5,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_102920-commercial_director",
+     "role": "commercial_director",
+     "new_role": true,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      363,
+      448,
+      452,
+      229,
+      84
+     ],
+     "all": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7807789774739649,
+      "ndcg@10": 0.7807789774739649,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_102920-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_102920",
+     "top5": [
+      229,
+      84,
+      363,
+      452,
+      448
+     ],
+     "all": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     },
+     "main": {
+      "ndcg@5": 0.2640681225725909,
+      "ndcg@10": 0.2640681225725909,
+      "precision": 0.2,
+      "recall": 0.5
+     }
+    },
+    {
+     "id": "V4R-U_44245-c_level",
+     "role": "c_level",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_44245",
+     "top5": [
+      163,
+      133,
+      426,
+      371,
+      73
+     ],
+     "all": {
+      "ndcg@5": 0.7606395682357036,
+      "ndcg@10": 0.7606395682357036,
+      "precision": 0.8,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.7606395682357036,
+      "ndcg@10": 0.7606395682357036,
+      "precision": 0.8,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_200890-treasurer",
+     "role": "treasurer",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_200890",
+     "top5": [
+      132,
+      322,
+      109,
+      325
+     ],
+     "all": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 0.8772153153380493,
+      "ndcg@10": 0.8772153153380493,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    },
+    {
+     "id": "V4R-U_34911-ceo",
+     "role": "ceo",
+     "new_role": false,
+     "empty": false,
+     "company_id": "U_34911",
+     "top5": [
+      317,
+      242
+     ],
+     "all": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     },
+     "main": {
+      "ndcg@5": 1.0,
+      "ndcg@10": 1.0,
+      "precision": 0.5,
+      "recall": 1.0
+     }
+    }
+   ]
+  }
+ ],
+ "file": "benchmark-v4.json",
+ "slice": "v4-dev",
+ "as_of": "2026-10-25T17:00:00Z",
+ "benchmark_sha256": "cbe553991c189f40f9be673b22ab54227f3d59fd0df84869191458e7cac71213",
+ "frozen_sha256": "354a76f3f063af974aa24b8ea873825f9994efe3bde7f98467b50f236be95ccf",
+ "rank_prompt_version": "rank-v7.2",
+ "cases": 21,
+ "pool_news": 84,
+ "ranked_news": 70,
+ "oracle_markets_news": 63,
+ "oracle_markets_changed": 15
+}

@@ -1,0 +1,3551 @@
+{
+ "stats": {
+  "model": "deepseek/deepseek-v4.1-flash",
+  "prompt_version": "rank-v7.3",
+  "cost_rub": 2.102,
+  "seconds": 24.0,
+  "errors": {}
+ },
+ "answers": {
+  "20": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "24"
+    ],
+    "territory": "Красноярск",
+    "evidence_quote": "Академия баскетбола Красноярска получила новый дом"
+   },
+   "markets": []
+  },
+  "12": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "Татьяна Голикова приняла участие в торжественной церемонии вручения премии «Пушкинская карта. Премия»"
+   },
+   "markets": []
+  },
+  "25": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "oil_fuel"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "топливо"
+   ],
+   "entities": [
+    {
+     "name": "Правительство России",
+     "type": "government"
+    },
+    {
+     "name": "Александр Новак",
+     "type": "person"
+    }
+   ],
+   "key_facts": [
+    "Александр Новак провёл совещание по ситуации на топливном рынке."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Совещание по ситуации на топливном рынке — сигнал о возможных мерах регулирования предложения и цен на топливо.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Александр Новак провёл совещание по ситуации на топливном рынке"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "21": {
+   "relevant": true,
+   "event_type": "budget",
+   "factors": [
+    "budget_gov",
+    "construction"
+   ],
+   "okved_sections": [
+    "F",
+    "M"
+   ],
+   "okved_divisions": [
+    42,
+    43,
+    71
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Правительство России",
+     "type": "government"
+    },
+    {
+     "name": "Геленджик",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Правительство выделило более 2 млрд рублей на продолжение строительства очистных сооружений в Геленджике.",
+    "Распоряжение от 23 октября 2026 года №3043-р."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Бюджетное финансирование продолжения стройки очистных сооружений создаёт спрос на подряды и стройматериалы в Геленджике.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "23"
+    ],
+    "territory": "Краснодарский край",
+    "evidence_quote": "строительства очистных сооружений в Геленджике"
+   },
+   "markets": [
+    "infrastructure"
+   ]
+  },
+  "16": {
+   "relevant": true,
+   "event_type": "budget",
+   "factors": [
+    "budget_gov",
+    "construction"
+   ],
+   "okved_sections": [
+    "F",
+    "M"
+   ],
+   "okved_divisions": [
+    42,
+    43,
+    71
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Марат Хуснуллин",
+     "type": "person"
+    },
+    {
+     "name": "Правительство России",
+     "type": "government"
+    },
+    {
+     "name": "Южный федеральный округ",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "В Южном федеральном округе привлечено порядка 470 млрд рублей внебюджетных инвестиций благодаря инфраструктурным кредитам."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Инфраструктурные кредиты привлекают внебюджетные инвестиции в проекты ЮФО, создавая подряды и спрос на материалы и строительство.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [],
+    "territory": "Южный федеральный округ",
+    "evidence_quote": "Порядка 470 млрд рублей внебюджетных инвестиций привлечено в Южном федеральном округе благодаря инфраструктурным кредитам"
+   },
+   "markets": [
+    "infrastructure"
+   ]
+  },
+  "39": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "КИТАЙ",
+    "evidence_quote": "на чемпионате Китая на короткой воде"
+   },
+   "markets": []
+  },
+  "35": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [
+    "ГЕРМАНИЯ",
+    "КИТАЙ",
+    "США"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ГЕРМАНИЯ",
+    "evidence_quote": "Канцлер Германии Фридрих Мерц признал экономические проблемы в стране"
+   },
+   "markets": []
+  },
+  "50": {
+   "relevant": true,
+   "event_type": "monetary_policy",
+   "factors": [
+    "key_rate",
+    "inflation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Банк России",
+     "type": "regulator"
+    },
+    {
+     "name": "ключевая ставка",
+     "type": "index"
+    }
+   ],
+   "key_facts": [
+    "Банк России 23 октября 2026 года сохранил ключевую ставку на уровне 14,00% годовых.",
+    "Устойчивый рост цен находится в диапазоне 5–6% в пересчёте на год.",
+    "Базовый сценарий предполагает среднюю ключевую ставку 12,5–13,5% годовых в 2027 году."
+   ],
+   "importance": 0.9,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Сохранение ключевой ставки на уровне 14% определяет стоимость кредитов и доходность по депозитам для компаний, а также сигнализирует о сохранении жёстких денежно-кредитных условий.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Совет директоров Банка России 23 октября 2026 года принял решение сохранить ключевую ставку на уровне 14,00% годовых"
+   },
+   "markets": []
+  },
+  "74": {
+   "relevant": true,
+   "event_type": "labor",
+   "factors": [
+    "labor_market"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [
+    "ИНДИЯ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Индия",
+     "type": "country"
+    },
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Индийский посол рассказал об отправке трудовых мигрантов в Россию."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Приток трудовых мигрантов из Индии влияет на рынок труда и доступность рабочей силы для компаний.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Индийский посол рассказал об отправке трудовых мигрантов в Россию"
+   },
+   "markets": []
+  },
+  "54": {
+   "relevant": true,
+   "event_type": "trade",
+   "factors": [
+    "trade_sanctions",
+    "oil_fuel"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [
+    "США"
+   ],
+   "currencies": [],
+   "commodities": [
+    "дизель"
+   ],
+   "entities": [
+    {
+     "name": "Конгресс США",
+     "type": "government"
+    },
+    {
+     "name": "OFAC",
+     "type": "regulator"
+    },
+    {
+     "name": "Россия",
+     "type": "country"
+    },
+    {
+     "name": "дизель",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "В Конгресс США внесен второй законопроект, блокирующий дизельную сделку с Россией.",
+    "В случае принятия проекта OFAC не сможет выдавать разрешения на импорт российских энергетических товаров."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Законопроект запрещает OFAC выдавать разрешения на импорт российских энергетических товаров, что ограничивает экспорт дизеля из России в США.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "США",
+    "evidence_quote": "В Конгресс США внесен уже второй законопроект, блокирующий дизельную сделку с Россией"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "73": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "tax_regulation",
+    "logistics"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    29,
+    45
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "моторные масла"
+   ],
+   "entities": [
+    {
+     "name": "Честный знак",
+     "type": "government"
+    },
+    {
+     "name": "Автосервисы",
+     "type": "company"
+    },
+    {
+     "name": "моторные масла",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Автосервисы начнут передавать в систему «Честный знак» сведения о моторных маслах."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Новые требования маркировки и отчётности в системе «Честный знак» увеличивают административную нагрузку и издержки автосервисов и продавцов моторных масел.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Автосервисы начнут передавать в \"Честный знак\" сведения о моторных маслах"
+   },
+   "markets": [
+    "auto"
+   ]
+  },
+  "84": {
+   "relevant": true,
+   "event_type": "trade",
+   "factors": [
+    "trade_sanctions",
+    "agro_food"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    3,
+    10,
+    46,
+    47
+   ],
+   "countries": [
+    "КИТАЙ"
+   ],
+   "currencies": [],
+   "commodities": [
+    "фрукты"
+   ],
+   "entities": [
+    {
+     "name": "Китай",
+     "type": "country"
+    },
+    {
+     "name": "фрукты",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Поставки одного вида фруктов из Китая в Россию резко выросли."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост импорта фруктов из Китая увеличивает предложение на внутреннем рынке и влияет на цены и конкуренцию с отечественной продукцией.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Поставки одного вида фруктов из Китая в Россию взлетели"
+   },
+   "markets": [
+    "food"
+   ]
+  },
+  "63": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "finance",
+    "tax_regulation"
+   ],
+   "okved_sections": [
+    "K"
+   ],
+   "okved_divisions": [
+    64,
+    65,
+    66
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "ООО НКО «Тайдон»",
+     "type": "company"
+    },
+    {
+     "name": "Банк России",
+     "type": "regulator"
+    }
+   ],
+   "key_facts": [
+    "Банк России приказом от 22.10.2026 № ОД-1864 отозвал лицензию на банковские операции у ООО НКО «Тайдон» (рег. № 2085-Д, г. Кемерово).",
+    "По величине активов организация занимала 355 место в банковской системе РФ.",
+    "Решение принято из-за неспособности исполнять обязанность по уплате обязательных платежей более 14 дней; назначена временная администрация."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Отзыв лицензии у НКО «Тайдон» ограничивает доступ клиентов к банковским операциям и расчётам через эту организацию.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "42"
+    ],
+    "territory": "Кемеровская область",
+    "evidence_quote": "рег. № 2085-Д, г. Кемерово"
+   },
+   "markets": [
+    "finance"
+   ]
+  },
+  "102": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    27,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "ПРАЙМ",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "С 1 апреля в России начинается маркировка товаров для дома и интерьера."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Обязательная маркировка товаров для дома и интерьера с 1 апреля меняет правила и издержки для производителей, импортёров и продавцов этой продукции.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Товары для дома и интерьера начнут маркировать в России с 1 апреля"
+   },
+   "markets": [
+    "household"
+   ]
+  },
+  "109": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "metals",
+    "tax_regulation"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    7,
+    24,
+    25,
+    46
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "коксующийся уголь"
+   ],
+   "entities": [
+    {
+     "name": "ФАС",
+     "type": "regulator"
+    },
+    {
+     "name": "коксующийся уголь",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "ФАС запросила у производителей коксующегося угля объяснения роста цен."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Проверка ФАС цен на коксующийся уголь может привести к ограничению роста цен и изменению условий поставок для металлургов.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "ФАС запросила у производителей коксующегося угля объяснения роста цен"
+   },
+   "markets": [
+    "metals"
+   ]
+  },
+  "87": {
+   "relevant": true,
+   "event_type": "tax",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Минфин России",
+     "type": "regulator"
+    },
+    {
+     "name": "налог на сверхдоходы",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "Минфин России готов обсудить налог на сверхдоходы с точки зрения угроз банкротства компаний.",
+    "Обсуждение возможно ко второму чтению проекта бюджета на 2027-2029 годы."
+   ],
+   "importance": 0.6,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Возможное введение налога на сверхдоходы увеличит налоговую нагрузку на компании и риски банкротства.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Минфин России готов обсудить налог на сверхдоходы с точки зрения угроз банкротства компаний"
+   },
+   "markets": []
+  },
+  "119": {
+   "relevant": true,
+   "event_type": "budget",
+   "factors": [
+    "budget_gov",
+    "construction"
+   ],
+   "okved_sections": [
+    "F",
+    "M"
+   ],
+   "okved_divisions": [
+    42,
+    43,
+    71
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "ГЧП",
+     "type": "company"
+    },
+    {
+     "name": "концессии",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Частные инвестиции в городские ГЧП и концессии превысили 1 трлн рублей"
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост частных инвестиций в городские ГЧП и концессии означает расширение подрядов и спроса на строительные и инфраструктурные работы",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Частные инвестиции в городские ГЧП и концессии превысили 1 трлн рублей"
+   },
+   "markets": [
+    "infrastructure"
+   ]
+  },
+  "133": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "consumer_demand"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    29,
+    45
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    },
+    {
+     "name": "автомобили",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Выпуск автомобилей в России вырос на 22,4% за девять месяцев."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост выпуска автомобилей отражает увеличение производства и спроса в автопроме, что влияет на выручку производителей и поставщиков комплектующих.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Выпуск автомобилей в России вырос на 22,4% за девять месяцев"
+   },
+   "markets": [
+    "auto"
+   ]
+  },
+  "125": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "finance"
+   ],
+   "okved_sections": [
+    "K"
+   ],
+   "okved_divisions": [
+    64,
+    65,
+    66
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "WB банк",
+     "type": "company"
+    },
+    {
+     "name": "WB финанс",
+     "type": "company"
+    },
+    {
+     "name": "селлеры Wildberries",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "«WB банк» и «WB финанс» продлили кредитные каникулы для пострадавших селлеров."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Продление кредитных каникул снижает долговую нагрузку и риск просрочек у селлеров, меняя условия финансирования для продавцов маркетплейса.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "«WB банк» и «WB финанс» продлили кредитные каникулы для пострадавших селлеров"
+   },
+   "markets": [
+    "finance"
+   ]
+  },
+  "132": {
+   "relevant": true,
+   "event_type": "fx",
+   "factors": [
+    "fx"
+   ],
+   "okved_sections": [
+    "K"
+   ],
+   "okved_divisions": [
+    64,
+    65,
+    66
+   ],
+   "countries": [],
+   "currencies": [
+    "USD",
+    "EUR"
+   ],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Банк России",
+     "type": "regulator"
+    },
+    {
+     "name": "доллар",
+     "type": "commodity"
+    },
+    {
+     "name": "евро",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "ЦБ понизил официальный курс доллара на 24 октября до 80,5381 рубля.",
+    "Курс евро уменьшен до 90,2429 рубля."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Официальный курс доллара и евро снижен ЦБ, что влияет на расчёты компаний в валюте и рублёвую оценку валютных обязательств.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "ЦБ понизил официальный курс доллара на 24 октября до 80,5381 рубля"
+   },
+   "markets": [
+    "finance"
+   ]
+  },
+  "151": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "logistics"
+   ],
+   "okved_sections": [
+    "H"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Fesco",
+     "type": "company"
+    },
+    {
+     "name": "Чукотка",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Fesco отправила заключительный рейс на Чукотку."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Заключительный рейс Fesco на Чукотку завершает сезонную навигацию и меняет график поставок грузов в регион.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "87"
+    ],
+    "territory": "Чукотский автономный округ",
+    "evidence_quote": "Fesco отправила заключительный рейс на Чукотку"
+   },
+   "markets": [
+    "logistics"
+   ]
+  },
+  "135": {
+   "relevant": true,
+   "event_type": "tax",
+   "factors": [
+    "tax_regulation",
+    "energy"
+   ],
+   "okved_sections": [
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    47,
+    52,
+    53
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "владельцы пунктов выдачи заказов",
+     "type": "company"
+    },
+    {
+     "name": "налог на имущество",
+     "type": "regulator"
+    }
+   ],
+   "key_facts": [
+    "Владельцы пунктов выдачи заказов попросили не облагать налогом кадастровую стоимость их помещений",
+    "ПВЗ, по их мнению, не являются торговыми объектами, для которых действует специальный режим налога на имущество"
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Если ПВЗ признают торговыми объектами, налог на имущество по кадастровой стоимости вырастет — издержки владельцев пунктов выдачи заказов",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Владельцы ПВЗ попросили не облагать налогом кадастровую стоимость их помещений"
+   },
+   "markets": [
+    "ecommerce"
+   ]
+  },
+  "144": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "ЕТОР",
+     "type": "regulator"
+    },
+    {
+     "name": "ТОР",
+     "type": "regulator"
+    },
+    {
+     "name": "Свободный порт",
+     "type": "regulator"
+    }
+   ],
+   "key_facts": [
+    "Вместо ТОР и Свободного порта планируется создать ЕТОР.",
+    "Речь идет об изменении инвестиционного режима на Дальнем Востоке и в Арктике."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Изменение правил инвестиционного режима на Дальнем Востоке и в Арктике меняет условия ведения бизнеса и льготы для компаний этих территорий.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [],
+    "territory": "Дальний Восток и Арктика",
+    "evidence_quote": "на Дальнем Востоке и в Арктике"
+   },
+   "markets": []
+  },
+  "154": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "в домашнем матче 12-го тура Российской премьер-лиги (РПЛ)"
+   },
+   "markets": []
+  },
+  "159": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "logistics"
+   ],
+   "okved_sections": [
+    "H"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Никитин",
+     "type": "person"
+    },
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "С июня почти 100 крупных судов перешли под российский флаг."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Перевод судов под российский флаг меняет условия судоходства и перевозок для судовладельцев и грузоотправителей.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "с июня почти 100 крупных судов перешли под российский флаг"
+   },
+   "markets": [
+    "logistics"
+   ]
+  },
+  "163": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    29,
+    45
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Минпромторг",
+     "type": "regulator"
+    },
+    {
+     "name": "автопроизводители",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Минпромторг предложил отсрочить уплату утильсбора для автопроизводителей."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Отсрочка уплаты утильсбора снижает текущую нагрузку и издержки автопроизводителей, влияя на их оборотные средства.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Минпромторг предложил отсрочить уплату утильсбора для автопроизводителей"
+   },
+   "markets": [
+    "auto"
+   ]
+  },
+  "166": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "logistics",
+    "trade_sanctions"
+   ],
+   "okved_sections": [
+    "H"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "countries": [
+    "ИНДОНЕЗИЯ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Fesco",
+     "type": "company"
+    },
+    {
+     "name": "Индонезия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Fesco расширила географию перевозок в Индонезии до семи портов."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Расширение числа портов в Индонезии увеличивает доступные маршруты и объёмы морских перевозок для грузоотправителей.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ИНДОНЕЗИЯ",
+    "evidence_quote": "Fesco расширила географию перевозок в Индонезии до семи портов"
+   },
+   "markets": [
+    "logistics"
+   ]
+  },
+  "176": {
+   "relevant": true,
+   "event_type": "monetary_policy",
+   "factors": [
+    "key_rate"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [
+    "ТУРЦИЯ"
+   ],
+   "currencies": [
+    "TRY"
+   ],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Центробанк Турции",
+     "type": "regulator"
+    },
+    {
+     "name": "Турция",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Центробанк Турции снизил ключевую ставку до 36%."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Снижение ставки в Турции удешевляет кредитование и влияет на курс лиры, что меняет расчёты российских компаний с турецкими контрагентами.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "Турция",
+    "evidence_quote": "Центробанк Турции снизил ключевую ставку до 36%"
+   },
+   "markets": []
+  },
+  "183": {
+   "relevant": true,
+   "event_type": "tax",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "ФНС",
+     "type": "regulator"
+    },
+    {
+     "name": "самозанятые",
+     "type": "person"
+    }
+   ],
+   "key_facts": [
+    "Обсуждается режим самозанятости после 2028 года.",
+    "В центре внимания вопрос о повышении лимита дохода за год."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Обсуждается продление и повышение лимита дохода режима самозанятости — это меняет налоговые условия для самозанятых и компаний, работающих с ними.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Как ФНС и бизнес видят режим самозанятости после 2028 года"
+   },
+   "markets": []
+  },
+  "202": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "oil_fuel"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "бензин"
+   ],
+   "entities": [
+    {
+     "name": "Минэнерго",
+     "type": "regulator"
+    },
+    {
+     "name": "бензин",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Минэнерго сообщило о снижении потребности России в импортном бензине."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Снижение потребности в импортном бензине меняет структуру поставок топлива на внутренний рынок и загрузку российских НПЗ.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "снижении потребности России в импортном бензине"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "186": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ОАЭ",
+    "evidence_quote": "на турнире UFC 333, который проходит в Абу-Даби"
+   },
+   "markets": []
+  },
+  "192": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "logistics"
+   ],
+   "okved_sections": [
+    "H",
+    "G"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Ozon",
+     "type": "company"
+    },
+    {
+     "name": "Виталий Хоценко",
+     "type": "person"
+    },
+    {
+     "name": "Омская область",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "В Омске под атаку беспилотников попал логистический центр, сообщил губернатор Виталий Хоценко.",
+    "Пресс-служба Ozon подтвердила атаку на свой комплекс в Омске, возникло возгорание, никто не пострадал.",
+    "Ozon скрыл товары с витрины, отменит часть заказов и временно не будет принимать поставки продавцов, перенаправляя их на другие объекты."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Атака на логистический центр Ozon в Омске: возгорание, отмена заказов, перенаправление поставок и маршрутов на другие объекты — перебои в логистике и поставках маркетплейса.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "55"
+    ],
+    "territory": "Омская область",
+    "evidence_quote": "Под атаку БПЛА попал один из логистических центров в Омске"
+   },
+   "markets": [
+    "logistics",
+    "ecommerce"
+   ]
+  },
+  "206": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "tax_regulation",
+    "finance"
+   ],
+   "okved_sections": [
+    "K"
+   ],
+   "okved_divisions": [
+    64,
+    65,
+    66
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Ведомости",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Тарифы по страхованию ответственности владельцев опасных объектов снизятся.",
+    "Конкуренция среди страховщиков усилится.",
+    "Полисы подешевеют."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Снижение тарифов по страхованию ответственности владельцев опасных объектов уменьшит издержки компаний на полисы и усилит конкуренцию среди страховщиков.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Что изменится в страховании ответственности владельцев опасных объектов"
+   },
+   "markets": [
+    "finance"
+   ]
+  },
+  "213": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "logistics"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "НМТП",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Выручка НМТП по РСБУ снизилась за 9 месяцев на 12,7%.",
+    "Чистая прибыль практически не изменилась и составила 34,036 млрд рублей."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Финансовые результаты отдельной компании — выручка портового оператора снизилась на 12,7%, что отражает динамику её бизнеса, но не меняет условия для рынка.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": ""
+   },
+   "markets": []
+  },
+  "218": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "logistics"
+   ],
+   "okved_sections": [
+    "H"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Мантуров",
+     "type": "person"
+    },
+    {
+     "name": "транспортный комплекс",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Мантуров поручил оценить готовность транспортного комплекса к угрозам."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Поручение оценить готовность транспортного комплекса к угрозам может привести к новым требованиям и издержкам для перевозчиков и операторов инфраструктуры.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Мантуров поручил оценить готовность транспортного комплекса к угрозам"
+   },
+   "markets": [
+    "logistics"
+   ]
+  },
+  "226": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "consumer_demand"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Ашан",
+     "type": "company"
+    },
+    {
+     "name": "Химки",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "\"Ашан\" снял с продажи партию конфет в Химках после сообщения о личинках."
+   ],
+   "importance": 0.15,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Изъятие партии конфет из продажи в одном магазине — риск потери выручки и репутации для сети, но без влияния на рынок в целом.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "50"
+    ],
+    "territory": "Химки, Московская область",
+    "evidence_quote": "снял с продажи партию конфет в Химках"
+   },
+   "markets": []
+  },
+  "234": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Госдума",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "Госдума одобрила в первом чтении законопроект о поддержке семейного бизнеса."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Новые правила поддержки семейного бизнеса меняют условия работы и издержки компаний, подпадающих под критерии законопроекта.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Госдума одобрила в первом чтении законопроект о поддержке семейного бизнеса"
+   },
+   "markets": []
+  },
+  "240": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "23"
+    ],
+    "territory": "Краснодарский край",
+    "evidence_quote": "В аэропорту Геленджика ввели ограничения"
+   },
+   "markets": []
+  },
+  "229": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "agro_food"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    3,
+    10,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "лосось"
+   ],
+   "entities": [
+    {
+     "name": "Росрыболовство",
+     "type": "regulator"
+    },
+    {
+     "name": "лосось",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Глава Росрыболовства связал плохую лососевую путину с изменением климата."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Слабая лососевая путина сокращает предложение рыбы и может повысить цены на лосось и рыбную продукцию.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Глава Росрыболовства связал плохую лососевую путину с изменением климата"
+   },
+   "markets": [
+    "food"
+   ]
+  },
+  "242": {
+   "relevant": true,
+   "event_type": "trade",
+   "factors": [
+    "agro_food",
+    "trade_sanctions"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    10,
+    46
+   ],
+   "countries": [
+    "ЮЖНАЯ КОРЕЯ"
+   ],
+   "currencies": [],
+   "commodities": [
+    "комбикорма"
+   ],
+   "entities": [
+    {
+     "name": "Мираторг",
+     "type": "company"
+    },
+    {
+     "name": "Южная Корея",
+     "type": "country"
+    },
+    {
+     "name": "комбикорма",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Комбикорма «Мираторга» получили допуск на рынок Южной Кореи."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Допуск на рынок Южной Кореи открывает экспортный канал сбыта комбикормов и расширяет выручку поставщика.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ЮЖНАЯ КОРЕЯ",
+    "evidence_quote": "Комбикорма «Мираторга» получили допуск на рынок Южной Кореи"
+   },
+   "markets": [
+    "grain"
+   ]
+  },
+  "248": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "construction"
+   ],
+   "okved_sections": [
+    "F",
+    "M",
+    "L"
+   ],
+   "okved_divisions": [
+    42,
+    43,
+    71,
+    41,
+    68
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Московский метрополитен",
+     "type": "company"
+    },
+    {
+     "name": "Красногорск",
+     "type": "government"
+    },
+    {
+     "name": "Балашиха",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "Московское метро продлят до Красногорска и Балашихи."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Продление метро до Красногорска и Балашихи означает новые подряды на строительство и спрос на материалы, а также рост стоимости жилья у новых станций.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "50"
+    ],
+    "territory": "Московская область",
+    "evidence_quote": "Московское метро продлят до Красногорска и Балашихи"
+   },
+   "markets": [
+    "infrastructure",
+    "housing"
+   ]
+  },
+  "249": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [
+    "ТУРЦИЯ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ТУРЦИЯ",
+    "evidence_quote": "В турецкой провинции Анталья, в районе курортного поселка Богазкент, умерла 77-летняя россиянка."
+   },
+   "markets": []
+  },
+  "255": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "Франция",
+    "evidence_quote": "на первом этапе Гран-при Международного союза конькобежцев (ISU), который проходит в Анже (Франция)"
+   },
+   "markets": []
+  },
+  "265": {
+   "relevant": true,
+   "event_type": "labor",
+   "factors": [
+    "labor_market"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Рост зарплат в России замедлился."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Замедление роста зарплат снижает издержки компаний на оплату труда, но сигнализирует об охлаждении потребительского спроса.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Рост зарплат в России замедлился"
+   },
+   "markets": []
+  },
+  "260": {
+   "relevant": true,
+   "event_type": "budget",
+   "factors": [
+    "construction",
+    "budget_gov"
+   ],
+   "okved_sections": [
+    "F",
+    "M"
+   ],
+   "okved_divisions": [
+    42,
+    43,
+    71
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "КАД-2",
+     "type": "company"
+    },
+    {
+     "name": "Ленинградская область",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "В Ленинградской области планируют форсировать строительство первого участка КАД-2."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Ускорение строительства первого участка КАД-2 означает рост заказов на подрядные работы и спрос на стройматериалы в Ленинградской области.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "47"
+    ],
+    "territory": "Ленинградская область",
+    "evidence_quote": "В Ленобласти планируют форсировать строительство первого участка КАД-2"
+   },
+   "markets": [
+    "infrastructure"
+   ]
+  },
+  "275": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "energy",
+    "tax_regulation"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Путин",
+     "type": "person"
+    },
+    {
+     "name": "газовое оборудование",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Путин поручил провести мониторинг доступности газового оборудования."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Поручение о мониторинге доступности газового оборудования может привести к корректировке правил и цен на подключение и обслуживание газового оборудования для компаний и потребителей.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Путин поручил провести мониторинг доступности газового оборудования"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "289": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "energy"
+   ],
+   "okved_sections": [
+    "D"
+   ],
+   "okved_divisions": [
+    35
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "РусГидро",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "РусГидро за 9 месяцев увеличило выработку электроэнергии на 10,2%.",
+    "В третьем квартале выработка составила 40,7 млрд кВт·ч, что на 18,6% выше аналогичного периода прошлого года."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост выработки электроэнергии РусГидро увеличивает предложение на энергорынке и влияет на объёмы продаж компании.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "По итогам третьего квартала выработка электроэнергии составила 40,7 млрд кВт·ч"
+   },
+   "markets": [
+    "power"
+   ]
+  },
+  "304": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand",
+    "construction"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    2,
+    16,
+    23,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Продажи товаров для ремонта в России упали."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Падение продаж товаров для ремонта снижает спрос и выручку продавцов и производителей стройматериалов.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Продажи товаров для ремонта в России упали"
+   },
+   "markets": [
+    "wood_materials"
+   ]
+  },
+  "292": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "trade_sanctions",
+    "logistics"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [
+    "ВЬЕТНАМ"
+   ],
+   "currencies": [],
+   "commodities": [
+    "спг"
+   ],
+   "entities": [
+    {
+     "name": "Новатэк",
+     "type": "company"
+    },
+    {
+     "name": "Вьетнам",
+     "type": "country"
+    },
+    {
+     "name": "СПГ",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "«Новатэк» планирует построить структуру для приема СПГ во Вьетнаме."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Проект «Новатэка» во Вьетнаме расширяет каналы поставок российского СПГ и создает спрос на оборудование и подрядные работы.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ВЬЕТНАМ",
+    "evidence_quote": "«Новатэк» планирует построить структуру для приема СПГ во Вьетнаме"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "312": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    11,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "вино"
+   ],
+   "entities": [
+    {
+     "name": "SimpleWine",
+     "type": "company"
+    },
+    {
+     "name": "вино",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Продажи вин Нового Света в SimpleWine выросли на 34% за два года."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост продаж вин Нового Света на 34% за два года отражает изменение потребительского спроса и структуры продаж алкоголя.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "продажи вин Нового Света выросли на 34% за два года"
+   },
+   "markets": [
+    "drinks"
+   ]
+  },
+  "322": {
+   "relevant": true,
+   "event_type": "tax",
+   "factors": [
+    "tax_regulation",
+    "metals"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    7,
+    24,
+    25,
+    46
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Госдума",
+     "type": "government"
+    },
+    {
+     "name": "горно-металлургический комплекс",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Комитет Госдумы поддержал введение налога на сверхдоходы ГМК."
+   ],
+   "importance": 0.7,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Введение налога на сверхдоходы ГМК увеличит налоговую нагрузку и издержки компаний горно-металлургического комплекса.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Комитет Госдумы поддержал введение налога на сверхдоходы ГМК"
+   },
+   "markets": [
+    "metals"
+   ]
+  },
+  "317": {
+   "relevant": true,
+   "event_type": "commodity_prices",
+   "factors": [
+    "agro_food"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    10,
+    46
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "пшеница"
+   ],
+   "entities": [
+    {
+     "name": "пшеница",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Мировые цены на пшеницу выросли на 30%."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост мировых цен на пшеницу на 30% повышает экспортную выручку производителей и удорожает сырьё для переработчиков и животноводов.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "мировой рынок",
+    "evidence_quote": "мировые цены на пшеницу выросли на 30%"
+   },
+   "markets": [
+    "grain"
+   ]
+  },
+  "325": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "metals"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    7,
+    24,
+    25,
+    46
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "сталь"
+   ],
+   "entities": [
+    {
+     "name": "ММК",
+     "type": "company"
+    },
+    {
+     "name": "сталь",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Группа ММК нарастила производство стали за девять месяцев на 7,4%"
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост выпуска стали крупным производителем влияет на предложение на рынке металлов и цены",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "Группа ММК нарастила производство стали за девять месяцев на 7,4%"
+   },
+   "markets": [
+    "metals"
+   ]
+  },
+  "324": {
+   "relevant": true,
+   "event_type": "commodity_prices",
+   "factors": [
+    "oil_fuel"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "бензин"
+   ],
+   "entities": [
+    {
+     "name": "Минэнерго",
+     "type": "regulator"
+    },
+    {
+     "name": "Александр Новак",
+     "type": "person"
+    },
+    {
+     "name": "бензин",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Новак признал, что по бензину на рынке сохраняется дефицит.",
+    "Минэнерго опровергло слухи о росте цен на топливо из-за импорта."
+   ],
+   "importance": 0.6,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Дефицит бензина на внутреннем рынке означает риск роста оптовых цен и издержек компаний на топливо.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "по бензину на рынке сохраняется дефицит"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "326": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "oil_fuel"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Мордовия",
+     "type": "country"
+    },
+    {
+     "name": "Артем Здунов",
+     "type": "person"
+    }
+   ],
+   "key_facts": [
+    "С 25 октября 2026 года в Мордовии приостанавливаются ограничения на отпуск топлива, действовавшие с июня.",
+    "Отменяются лимит по количеству литров и система чет/нечет, разрешается отпуск в канистры."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Снятие лимитов и системы чет/нечет на отпуск топлива в Мордовии улучшает доступность топлива для потребителей и бизнеса региона.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "13"
+    ],
+    "territory": "Республика Мордовия",
+    "evidence_quote": "С 25 октября 2026 года в Мордовии приостанавливаются действовавшие ранее: лимит по количеству литров и система чет/нечет, разрешается отпуск в канистры"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "332": {
+   "relevant": true,
+   "event_type": "labor",
+   "factors": [
+    "labor_market"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Владимир Путин",
+     "type": "person"
+    },
+    {
+     "name": "Правительство РФ",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "Путин поручил обеспечить регулярную актуализацию атласа новых профессий."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Поручение обновлять атлас новых профессий формирует ориентиры для подготовки кадров и рынка труда, влияя на доступность специалистов для компаний.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Путин поручил обеспечить регулярную актуализацию атласа новых профессий"
+   },
+   "markets": []
+  },
+  "343": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand"
+   ],
+   "okved_sections": [
+    "C",
+    "G",
+    "Q"
+   ],
+   "okved_divisions": [
+    21,
+    46,
+    47,
+    86
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "медицинские услуги",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Россияне стали вдвое больше тратить на медицинские услуги."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост расходов населения на медицинские услуги увеличивает выручку и спрос в сфере платной медицины.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Россияне стали вдвое больше тратить на медицинские услуги"
+   },
+   "markets": [
+    "pharma"
+   ]
+  },
+  "337": {
+   "relevant": true,
+   "event_type": "commodity_prices",
+   "factors": [
+    "oil_fuel"
+   ],
+   "okved_sections": [
+    "B",
+    "C",
+    "D",
+    "G",
+    "H"
+   ],
+   "okved_divisions": [
+    5,
+    6,
+    9,
+    19,
+    35,
+    46,
+    47,
+    49
+   ],
+   "countries": [
+    "ГЕРМАНИЯ"
+   ],
+   "currencies": [],
+   "commodities": [
+    "нефть"
+   ],
+   "entities": [
+    {
+     "name": "Германия",
+     "type": "country"
+    },
+    {
+     "name": "нефть",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Германия приступила к высвобождению нефти из стратегических резервов."
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Высвобождение нефти из стратегических резервов Германии увеличивает предложение на мировом рынке и может влиять на цены на нефть.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ГЕРМАНИЯ",
+    "evidence_quote": "Германия приступила к высвобождению нефти из стратегических резервов"
+   },
+   "markets": [
+    "fuel"
+   ]
+  },
+  "344": {
+   "relevant": true,
+   "event_type": "prices",
+   "factors": [
+    "inflation",
+    "consumer_demand"
+   ],
+   "okved_sections": [
+    "I"
+   ],
+   "okved_divisions": [
+    55,
+    56
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "бизнес-ланчи",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "В России дорожают бизнес-ланчи",
+    "Заведений, предлагающих бизнес-ланчи, становится все меньше"
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост цен на бизнес-ланчи увеличивает издержки на питание сотрудников и расходы компаний, а сокращение числа заведений ограничивает выбор",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "В России дорожают бизнес-ланчи"
+   },
+   "markets": [
+    "horeca"
+   ]
+  },
+  "362": {
+   "relevant": true,
+   "event_type": "tax",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Госдума",
+     "type": "government"
+    },
+    {
+     "name": "Налоговый кодекс",
+     "type": "regulator"
+    }
+   ],
+   "key_facts": [
+    "Комитет Госдумы одобрил законопроект с изменениями в Налоговый кодекс."
+   ],
+   "importance": 0.6,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Изменения в Налоговый кодекс меняют налоговые правила и издержки компаний.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Комитет Госдумы одобрил законопроект с изменениями в Налоговый кодекс"
+   },
+   "markets": []
+  },
+  "363": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "agro_food"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    3,
+    10,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "красная икра"
+   ],
+   "entities": [
+    {
+     "name": "красная икра",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Россиянам пообещали достаточное количество красной икры."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Обеспеченность рынка красной икрой влияет на её наличие и цены для потребителей и торговли.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Россиянам пообещали достаточное количество красной икры"
+   },
+   "markets": [
+    "food"
+   ]
+  },
+  "369": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Алиханов",
+     "type": "person"
+    },
+    {
+     "name": "Минпромторг",
+     "type": "regulator"
+    }
+   ],
+   "key_facts": [
+    "Алиханов призвал активнее внедрять роботизацию в промышленности."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Призыв к роботизации промышленности — сигнал о возможных мерах поддержки и изменении издержек производителей.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Алиханов призвал активнее внедрять роботизацию в промышленности"
+   },
+   "markets": []
+  },
+  "371": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    29,
+    45
+   ],
+   "countries": [
+    "КИТАЙ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Китайские автопроизводители",
+     "type": "company"
+    },
+    {
+     "name": "Российский автопарк",
+     "type": "index"
+    }
+   ],
+   "key_facts": [
+    "Китайские марки заняли 45% российского автопарка возрастом до пяти лет.",
+    "Во всём автопарке их доля составляет лишь 8%."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост доли китайских марок в российском автопарке отражает изменение структуры спроса на автомобили и позиций импортёров на рынке.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Китайские марки заняли 45% российского автопарка возрастом до пяти лет"
+   },
+   "markets": [
+    "auto"
+   ]
+  },
+  "376": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "logistics"
+   ],
+   "okved_sections": [
+    "H"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Глобал Портс",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Морской контейнерооборот терминалов «Глобал Портс» в 3 квартале вырос на 2,6%.",
+    "По итогам 9 месяцев совокупный морской контейнерооборот холдинга сократился на 4,9%."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Динамика контейнерооборота терминалов холдинга отражает объёмы грузоперевозок и загрузку портовых мощностей.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "Морской контейнерооборот терминалов «Глобал Портс» вырос в 3 квартале на 2,6%"
+   },
+   "markets": [
+    "logistics"
+   ]
+  },
+  "381": {
+   "relevant": true,
+   "event_type": "labor",
+   "factors": [
+    "labor_market"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "В России анонсировали увеличение срока оплачиваемого больничного по уходу за ребенком."
+   ],
+   "importance": 0.5,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Увеличение срока оплачиваемого больничного по уходу за ребенком повышает расходы работодателей и фонда на выплаты и увеличивает время отсутствия сотрудников.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "В России анонсировали увеличение срока оплачиваемого больничного по уходу за ребенком"
+   },
+   "markets": []
+  },
+  "379": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "construction",
+    "finance"
+   ],
+   "okved_sections": [
+    "F",
+    "L",
+    "M"
+   ],
+   "okved_divisions": [
+    41,
+    68,
+    71
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Газпромбанк",
+     "type": "company"
+    },
+    {
+     "name": "Самолет",
+     "type": "company"
+    },
+    {
+     "name": "Марьино",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Газпромбанк возобновляет финансирование проблемного проекта «Самолета».",
+    "Одобрена кредитная линия для достройки квартала «Марьино».",
+    "Сумма кредитной линии не раскрывается."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Возобновление кредитной линии Газпромбанка позволяет достроить проблемный квартал «Марьино» и снижает риск остановки стройки.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [],
+    "territory": "Москва",
+    "evidence_quote": "для достройки квартала «Марьино»"
+   },
+   "markets": [
+    "housing"
+   ]
+  },
+  "383": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    13,
+    14,
+    15,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "В России спрогнозировали падение продаж одежды и обуви."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Прогноз падения продаж одежды и обуви означает снижение спроса и выручки ритейлеров и поставщиков этого рынка.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "В России спрогнозировали падение продаж одежды и обуви"
+   },
+   "markets": [
+    "clothing"
+   ]
+  },
+  "382": {
+   "relevant": true,
+   "event_type": "tax",
+   "factors": [
+    "tax_regulation"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Правительство РФ",
+     "type": "government"
+    },
+    {
+     "name": "самозанятые",
+     "type": "person"
+    }
+   ],
+   "key_facts": [
+    "Правительство и бизнес-сообщества разработают концепцию единого переходного налогового режима для самозанятых.",
+    "Главная задача режима — обеспечить постепенное, а не резкое увеличение налоговой нагрузки по мере роста бизнеса."
+   ],
+   "importance": 0.6,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Изменение налоговой нагрузки на самозанятых и малый бизнес по мере роста их доходов.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Правительство и бизнес-сообщества разработают концепцию единого переходного налогового режима для самозанятых"
+   },
+   "markets": []
+  },
+  "411": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "finance"
+   ],
+   "okved_sections": [
+    "J"
+   ],
+   "okved_divisions": [
+    58,
+    62,
+    63
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "дата-центры",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Расходы на дата-центры в мире достигнут триллиона долларов в 2026 году."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост мировых расходов на дата-центры формирует спрос на оборудование, стройку и ИТ-услуги у поставщиков и подрядчиков.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "мир",
+    "evidence_quote": "Расходы на дата-центры в мире достигнут триллиона долларов в 2026 году"
+   },
+   "markets": [
+    "software"
+   ]
+  },
+  "385": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "logistics",
+    "trade_sanctions"
+   ],
+   "okved_sections": [
+    "H"
+   ],
+   "okved_divisions": [
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "countries": [
+    "КИТАЙ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "FESCO",
+     "type": "company"
+    },
+    {
+     "name": "Владивосток",
+     "type": "company"
+    },
+    {
+     "name": "Китай",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "FESCO за 9 месяцев увеличила морские контейнерные перевозки между Владивостоком и Китаем на 31%.",
+    "Основным фактором роста остаются импортные перевозки."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост контейнерных перевозок между Владивостоком и Китаем отражает увеличение импортных грузопотоков и спроса на логистические услуги на этом направлении.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "25"
+    ],
+    "territory": "Приморский край",
+    "evidence_quote": "морские контейнерные перевозки между Владивостоком и Китаем"
+   },
+   "markets": [
+    "logistics"
+   ]
+  },
+  "420": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "labor_market"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    29,
+    45
+   ],
+   "countries": [
+    "ГЕРМАНИЯ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Mercedes-Benz",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Mercedes-Benz планирует сократить несколько тысяч временных работников."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Сокращение временного персонала автопроизводителя снижает спрос на труд и может сигнализировать о спаде производства в автопроме.",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "ГЕРМАНИЯ",
+    "evidence_quote": "Mercedes-Benz планирует сократить несколько тысяч временных работников"
+   },
+   "markets": [
+    "auto"
+   ]
+  },
+  "435": {
+   "relevant": true,
+   "event_type": "labor",
+   "factors": [
+    "labor_market"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "Разница средних зарплат по регионам России превысила 200 тысяч рублей."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Разрыв зарплат по регионам отражает различия в стоимости труда и издержках на персонал для компаний в разных субъектах.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Разница средних зарплат по регионам России превысила 200 тысяч рублей"
+   },
+   "markets": []
+  },
+  "426": {
+   "relevant": true,
+   "event_type": "corporate",
+   "factors": [
+    "consumer_demand",
+    "key_rate"
+   ],
+   "okved_sections": [
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    29,
+    45
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "автомобили"
+   ],
+   "entities": [
+    {
+     "name": "АвтоВАЗ",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "АвтоВАЗ субсидирует ставки по кредитам на ряд моделей автомобилей."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Субсидирование ставок по автокредитам снижает стоимость покупки для клиентов и поддерживает спрос на модели АвтоВАЗа.",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "\"АвтоВАЗ\" субсидирует ставки по кредитам на ряд моделей автомобилей"
+   },
+   "markets": [
+    "auto"
+   ]
+  },
+  "439": {
+   "relevant": true,
+   "event_type": "budget",
+   "factors": [
+    "budget_gov"
+   ],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Комитет по бюджету",
+     "type": "government"
+    }
+   ],
+   "key_facts": [
+    "Комитет по бюджету одобрил законопроект об однолетнем бюджете."
+   ],
+   "importance": 0.6,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Переход к однолетнему бюджету меняет горизонт планирования госрасходов и госзаказа, влияя на предсказуемость заказов и финансирования для компаний.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Комитет по бюджету одобрил законопроект об однолетнем бюджете"
+   },
+   "markets": []
+  },
+  "424": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Роснедра",
+     "type": "regulator"
+    },
+    {
+     "name": "Белухинское месторождение",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Роснедра выставили на аукцион Белухинское месторождение в Забайкалье."
+   ],
+   "importance": 0.2,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Аукцион на месторождение открывает доступ к недропользованию в Забайкалье, что может дать подряды на геологоразведку и добычу",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [
+     "75"
+    ],
+    "territory": "Забайкальский край",
+    "evidence_quote": "Белухинское месторождение в Забайкалье"
+   },
+   "markets": []
+  },
+  "448": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand",
+    "inflation"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    3,
+    10,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Россия",
+     "type": "country"
+    }
+   ],
+   "key_facts": [
+    "В России заявили о переходе граждан на продукты меньшего объема"
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Переход потребителей на продукты меньшего объема отражает изменение потребительского спроса и покупательной способности, что влияет на продажи и ассортимент продовольственных товаров.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "В России заявили о переходе граждан на продукты меньшего объема"
+   },
+   "markets": [
+    "food"
+   ]
+  },
+  "449": {
+   "relevant": true,
+   "event_type": "fx",
+   "factors": [
+    "fx"
+   ],
+   "okved_sections": [
+    "K"
+   ],
+   "okved_divisions": [
+    64,
+    65,
+    66
+   ],
+   "countries": [],
+   "currencies": [
+    "CNY"
+   ],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "юань",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Курс юаня в пятницу обновил минимум с начала августа."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Курс юаня к рублю обновил минимум с начала августа, что меняет расчёты компаний в китайской валюте.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Курс юаня в пятницу обновил минимум с начала августа"
+   },
+   "markets": [
+    "finance"
+   ]
+  },
+  "453": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "unknown",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "на вокзалах РЖД"
+   },
+   "markets": []
+  },
+  "452": {
+   "relevant": true,
+   "event_type": "demand",
+   "factors": [
+    "consumer_demand",
+    "agro_food"
+   ],
+   "okved_sections": [
+    "A",
+    "C",
+    "G"
+   ],
+   "okved_divisions": [
+    1,
+    3,
+    10,
+    46,
+    47
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [
+    "рыба"
+   ],
+   "entities": [
+    {
+     "name": "рыба",
+     "type": "commodity"
+    },
+    {
+     "name": "рыбные полуфабрикаты",
+     "type": "commodity"
+    }
+   ],
+   "key_facts": [
+    "Россияне стали переходить с цельной рыбы на полуфабрикаты."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Смена потребительских предпочтений меняет структуру спроса на рыбном рынке: растёт спрос на полуфабрикаты и падает на цельную рыбу.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Россияне стали переходить с цельной рыбы на полуфабрикаты"
+   },
+   "markets": [
+    "food"
+   ]
+  },
+  "512": {
+   "relevant": false,
+   "event_type": "markets",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "размещения биржевых облигаций серии 001Р-07Р ООО \"ГПБ Финанс\""
+   },
+   "markets": []
+  },
+  "459": {
+   "relevant": true,
+   "event_type": "industry",
+   "factors": [
+    "construction",
+    "finance"
+   ],
+   "okved_sections": [
+    "F",
+    "M"
+   ],
+   "okved_divisions": [
+    42,
+    43,
+    71
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Российские дорожные строители",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Российские дорожные строители погрязли в долгах"
+   ],
+   "importance": 0.4,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рост долговой нагрузки дорожных строителей повышает риски неплатежей и удорожания финансирования подрядов на строительство дорог.",
+   "geography": {
+    "scope": "federal",
+    "region_codes": [],
+    "territory": "Россия",
+    "evidence_quote": "Российские дорожные строители погрязли в долгах"
+   },
+   "markets": [
+    "infrastructure"
+   ]
+  },
+  "463": {
+   "relevant": true,
+   "event_type": "regulation",
+   "factors": [
+    "real_estate",
+    "tax_regulation"
+   ],
+   "okved_sections": [
+    "L"
+   ],
+   "okved_divisions": [
+    68
+   ],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [
+    {
+     "name": "Арктика",
+     "type": "country"
+    },
+    {
+     "name": "Дальневосточный федеральный округ",
+     "type": "country"
+    },
+    {
+     "name": "МСП",
+     "type": "company"
+    }
+   ],
+   "key_facts": [
+    "Регионам Арктики и ДФО рекомендовано увеличить долю коммерческих помещений для аренды МСП."
+   ],
+   "importance": 0.3,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "Рекомендация увеличить долю коммерческих помещений для аренды МСП меняет условия доступа малого бизнеса к площадям и рынок коммерческой аренды в регионах Арктики и ДФО.",
+   "geography": {
+    "scope": "limited",
+    "region_codes": [],
+    "territory": "Арктика и Дальневосточный федеральный округ",
+    "evidence_quote": "Регионам Арктики и ДФО рекомендовано увеличить долю коммерческих помещений для аренды МСП"
+   },
+   "markets": [
+    "commercial_realty"
+   ]
+  },
+  "482": {
+   "relevant": false,
+   "event_type": "markets",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "",
+    "evidence_quote": "Место нахождения эмитента биржевых облигаций: Российская Федерация, город Санкт-Петербург"
+   },
+   "markets": []
+  },
+  "4007": {
+   "relevant": false,
+   "event_type": "other",
+   "factors": [],
+   "okved_sections": [],
+   "okved_divisions": [],
+   "countries": [
+    "КИТАЙ",
+    "США",
+    "ЯПОНИЯ"
+   ],
+   "currencies": [],
+   "commodities": [],
+   "entities": [],
+   "key_facts": [],
+   "importance": 0.0,
+   "model": "deepseek/deepseek-v4.1-flash",
+   "prompt_version": "rank-v7.3",
+   "impact": "нет связи с экономикой",
+   "geography": {
+    "scope": "not_applicable",
+    "region_codes": [],
+    "territory": "Восточная Азия",
+    "evidence_quote": "оборона «первой островной цепи» (стратегической линии, соединяющей Японский архипелаг с Тайванем и Филиппинами)"
+   },
+   "markets": []
+  }
+ }
+}

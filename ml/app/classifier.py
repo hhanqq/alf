@@ -16,11 +16,11 @@ import re
 
 from .llm import LLM, Budget, BudgetExceeded, BudgetStorageError, LLMError, LLMUnavailable
 from .markets import MARKET_LINES, MARKETS, market_okved
-from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES
+from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES, GEO_SCOPES, REGION_CODES
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rank-v7.2"  # v7.2: finance — рынок и для новостей о курсе/облигациях, где он сам предмет
+PROMPT_VERSION = "rank-v7.3"  # v7.3: +geography (scope/region_codes/territory/evidence_quote) для L3
 MAX_TOKENS = 2500  # обычный ответ — 300–500 токенов; оборванный JSON стоит трёх вызовов и ошибки разметки
 
 
@@ -38,6 +38,7 @@ def empty_enrichment(model: str, prompt_version: str) -> dict:
         "countries": [], "currencies": [], "commodities": [], "entities": [], "key_facts": [],
         "importance": 0.0, "model": model, "prompt_version": prompt_version,
         "impact": "",  # механизм влияния своими словами; backend пока не хранит
+        "geography": {"scope": "unknown", "region_codes": [], "territory": "", "evidence_quote": ""},
     }
 
 
@@ -62,6 +63,8 @@ EVENT_TYPE_TITLE = {
     "other": "другое — только если ни один тип выше не подходит",
 }
 _TYPE_LINES = "\n".join(f"- {t}: {EVENT_TYPE_TITLE[t]}" for t in EVENT_TYPES)
+
+_REGION_LINES = "\n".join(f"{code} — {name}" for code, name in REGION_CODES.items())
 
 _ROLE = """Ты — аналитик корпоративного банка. Размечаешь новость для ленты руководителей российских компаний
 (собственник, гендиректор, финдиректор, главбух, казначей). Отвечай только JSON-объектом, без пояснений.
@@ -154,13 +157,27 @@ SYSTEM = _ROLE + f"""
 - entities: организации, ведомства, государства, люди, товары и индексы из новости:
   [{{"name": ..., "type": ...}}], type — одно из {", ".join(ENTITY_TYPES)}. Не больше 6, главные первыми.
   Если relevant=false — [].
+- geography: география действия или покрытия события — по ней лента отличает
+  локальную меру от федеральной. Заполняй последним, не меняя остальные поля.
+  scope: federal — эффект подтверждён для всей России; limited — действие, статистика
+  или операция ограничены территорией (названы субъекты, город, регион, страна);
+  unknown — территория не доказана текстом; not_applicable — территория не влияет
+  на применимость (напр., событие за рубежом без переноса на Россию).
+  region_codes: только доказанные текстом коды субъектов РФ из списка РЕГИОНЫ;
+  федеральная новость и зарубежная территория — []. Один проект или статистика одного
+  города не распространяются на весь субъект. Внешняя территория с доказанной областью
+  эффекта — scope=limited, region_codes=[], territory с названием страны/региона.
+  territory: макрорегион, страна или тип территории, когда кодов недостаточно.
+  evidence_quote: короткая цитата из текста новости, доказывающая территорию.
+  РЕГИОНЫ (код — субъект РФ):
+{_REGION_LINES}
 """
 
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
     "required": ["impact", "relevant", "event_type", "factors", "markets", "countries", "currencies", "commodities",
-                 "importance", "key_facts", "entities"],
+                 "importance", "key_facts", "entities", "geography"],
     "properties": {
         "impact": {"type": "string"},
         "relevant": {"type": "boolean"},
@@ -175,6 +192,13 @@ SCHEMA = {
         "entities": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["name", "type"],
             "properties": {"name": {"type": "string"}, "type": {"type": "string", "enum": ENTITY_TYPES}}}},
+        "geography": {"type": "object", "additionalProperties": False,
+                      "required": ["scope", "region_codes", "territory", "evidence_quote"],
+                      "properties": {
+                          "scope": {"type": "string", "enum": GEO_SCOPES},
+                          "region_codes": {"type": "array", "items": {"type": "string"}},
+                          "territory": {"type": "string"},
+                          "evidence_quote": {"type": "string"}}},
     },
 }
 
@@ -243,7 +267,21 @@ def validate(raw: dict, model: str) -> dict:
         e["key_facts"], e["entities"] = _facts_entities(raw)
     else:
         e["factors"] = []
+    e["geography"] = _geography(raw.get("geography"))
     return e
+
+
+def _geography(raw) -> dict:
+    """География события: scope из закрытого списка, коды — только известные субъекты."""
+    g = raw if isinstance(raw, dict) else {}
+    scope = g.get("scope")
+    codes = [c for c in _str_list(g.get("region_codes"), 10) if c in REGION_CODES]
+    territory = g.get("territory")
+    quote = g.get("evidence_quote")
+    return {"scope": scope if scope in GEO_SCOPES else "unknown",
+            "region_codes": codes,
+            "territory": territory.strip()[:200] if isinstance(territory, str) else "",
+            "evidence_quote": quote.strip()[:300] if isinstance(quote, str) else ""}
 
 
 def _facts_entities(raw: dict) -> tuple[list[str], list[dict]]:

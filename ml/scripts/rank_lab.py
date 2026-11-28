@@ -136,13 +136,22 @@ class Lab:
             out[(cid, role)] = (list(scores), scores)
         return out
 
-    def region_status(self, nid: int, cid: str) -> str:
+    def region_status(self, nid: int, cid: str, v: dict | None = None) -> str:
         """match/mismatch только при доказанной ограниченной территории: scope=limited и есть коды.
-        Федеральные, неизвестные и безтерриториальные события сигнала не дают."""
-        mark = self.news[nid].get("jury_v4") or {}
-        if mark.get("scope") != "limited":
-            return "none"
-        codes = set(mark.get("region_codes") or [])
+        Федеральные, неизвестные и безтерриториальные события сигнала не дают.
+        GEO_SOURCE=clf — география из enrichment.geography классификатора (L3),
+        иначе — ручная разметка jury_v4."""
+        if v and v.get("GEO_SOURCE") == "clf":
+            # Классификатор: нет geography или не limited — сигнала нет, к ручной разметке не откатываемся.
+            geo = (self.enrichment(nid, v) or {}).get("geography") or {}
+            if geo.get("scope") != "limited":
+                return "none"
+            codes = set(geo.get("region_codes") or [])
+        else:
+            mark = self.news[nid].get("jury_v4") or {}
+            if mark.get("scope") != "limited":
+                return "none"
+            codes = set(mark.get("region_codes") or [])
         company_code = COMPANY_REGION_CODES.get((self.profiles.get(cid) or {}).get("region"))
         if not codes or not company_code:
             return "unknown"
@@ -241,7 +250,7 @@ class Lab:
                 if "REGION_MATCH" in v or "REGION_MISMATCH" in v:
                     stages = set(v.get("REGION_MISMATCH_STAGES") or [])
                     for nid in scores:
-                        status = self.region_status(nid, c["company_id"])
+                        status = self.region_status(nid, c["company_id"], v)
                         if status == "match":
                             priorities[nid] += v.get("REGION_MATCH", 0.0)
                         elif status == "mismatch" and (not stages or
@@ -359,7 +368,14 @@ V4_GRIDS = {"baseline": [{}], "oracle_markets": [{"MARKETS_SOURCE": "gold"}],
                                       "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
                                      for b in (0.05, 0.10)],
             # H1: ролевой бонус +0.15 только при link=direct (подтверждённый канал влияния).
-            "role_bonus_direct": [{"ROLE_BONUS_DIRECT": True}, {"ROLE_BONUS_DIRECT": True, "REGION_MATCH": 0.05}]}
+            "role_bonus_direct": [{"ROLE_BONUS_DIRECT": True}, {"ROLE_BONUS_DIRECT": True, "REGION_MATCH": 0.05}],
+            # L3: та же региональная логика, но scope/коды — из enrichment.geography классификатора.
+            "clf_region_measures": [{"GEO_SOURCE": "clf", "REGION_MISMATCH": p,
+                                     "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
+                                    for p in (0.05, 0.10)],
+            "clf_region_both": [{"GEO_SOURCE": "clf", "REGION_MATCH": b, "REGION_MISMATCH": b,
+                                 "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
+                                for b in (0.05, 0.10)]}
 
 # Коды субъектов РФ в формате ГИБДД/vehicle (совпадает с region_codes разметки v4: 24 — Красноярский край,
 # 50 — Московская область). Сопоставление только для регионов, встречающихся в профилях бенчмарка.
