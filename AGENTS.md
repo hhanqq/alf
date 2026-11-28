@@ -68,6 +68,26 @@
 - Оговорки: эффект мал, знаменатель region_codes тонкий — проверять на holdout; L3 (реальное извлечение
   `enrichment.geography`) ещё не реализовано в классификаторе.
 
+
+## Результаты экспериментов prod-кандидатов (2026-11-27/28, v4-dev, 38 кейсов)
+
+- **A: action triage (ACTION_CHECK=1, `-ac3`) — ПРИНЯТ.** Triage act/check/abstain перед DRAFT,
+  verify остаётся вторым фильтром. Прогоны a0: ac2 pass=17/final=6/judge=0.801 → triage2
+  pass=20/final=11/judge=0.824 (судья Kimi K2.6, scripts/judge_queue.py). Пустых actions 3 — все обоснованные.
+- **Б: self-repair (SELF_REPAIR=1) — НЕ ПРИНЯТ в широком виде.** v1 (триггер на любой снятый claim):
+  judge 0.887 и critical 48→29, но pass 20→16 — перегенерация провоцирует числа/даты вне источников
+  (numbers_in_sources). v2 (триггер только all-actions-removed): 1/38 кейсов, в пределах шума —
+  оставлен за флагом, по умолчанию выключен.
+- **В: link-check ленты (scripts/link_check_lab.py) — КАНДИДАТ, +0.047 nDCG@5.** LLM-вердикт
+  direct/indirect/none + обязательные факты для топ-10 каждой ленты на frozen rank-v7:
+  sort_only (direct→indirect→none, ничего не удалять) nDCG@5 0.612→0.659, recall не упал,
+  потерь полезных топ-5 = 0. Удаление none не нужно. До прода: интеграция в ranker + кэш по
+  (story, company, role), проверка на holdout/ноябрьском срезе.
+- **Внимание: дисперсия прогонов ±2–4 pass** между одинаковыми конфигурами — одиночные замеры
+  на 38 кейсах слабо различают варианты; для решений нужен повтор или судья.
+- Судья офлайн: `python -m scripts.judge_queue <queue.judge.jsonl> --merge <a0-отчёт>.json`
+  (Kimi K2.6 через gateway, ~0.64 ₽/кейс, judged-кэш *.judge.judged.jsonl).
+
 ## Правила работы
 
 - Одна ML-ветка `ml`, один репозиторий. Коммиты «перенос поведения» и «улучшение качества» — РАЗДЕЛЬНО.
