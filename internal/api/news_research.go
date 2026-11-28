@@ -413,7 +413,7 @@ func (s *Server) researchView(ctx context.Context, u User, id int64) (researchVi
 func (s *Server) researchItem(ctx context.Context, u User, newsID, storyID int64) (feedItem, error) {
 	it := feedItem{Factors: []string{}}
 	var raw []byte
-	err := s.db.QueryRow(ctx, `SELECT n.story_id,n.id,n.title,coalesce(n.summary,''),coalesce(n.site,src.name),src.id,n.url,coalesce(n.published_at,n.fetched_at),coalesce(f.score,0)::float8,f.score_breakdown,
+	err := s.db.QueryRow(ctx, `SELECT n.story_id,n.id,n.title,coalesce(n.summary,''),coalesce(n.site,src.name),src.id,`+publicationURLSQL+`,coalesce(n.published_at,n.fetched_at),coalesce(f.score,0)::float8,f.score_breakdown,
         coalesce(e.factors,'{}'),coalesce(e.event_type,'other'),
         (SELECT count(*) FROM news nx JOIN sources sx ON sx.id=nx.source_id WHERE nx.story_id=n.story_id AND sx.kind IN ('rss','web')),
         (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=n.story_id AND i.company_id=$3 AND i.user_role=$4 AND i.profile_hash=p.profile_hash AND ($5::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+` AND `+insightVersionSQL("6")+` ORDER BY i.id DESC LIMIT 1)
@@ -713,7 +713,7 @@ var researchCorpusRowsSQL = `
         AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id) ORDER BY coalesce(n.published_at,n.fetched_at) DESC,n.id DESC LIMIT 500`
 
 func (s *Server) toolNewsCorpus(r *http.Request, _ run) (any, error) {
-	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,n.title,left(coalesce(n.summary,''),3000),src.name,n.url,coalesce(n.published_at,n.fetched_at)`+researchCorpusRowsSQL)
+	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,n.title,left(coalesce(n.summary,''),3000),src.name,`+publicationURLSQL+`,coalesce(n.published_at,n.fetched_at)`+researchCorpusRowsSQL)
 	if err != nil {
 		return nil, err
 	}

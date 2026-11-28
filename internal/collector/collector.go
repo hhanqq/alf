@@ -151,6 +151,7 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 	}
 
 	added := 0
+	var legacyKeys, publisherLinks []string
 	now := time.Now()
 	if c.now != nil {
 		now = c.now()
@@ -178,6 +179,21 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 		}
 		if ok {
 			added++
+		} else if key := news.NormalizeURL(item.Link); key != strings.TrimSpace(item.Link) {
+			legacyKeys = append(legacyKeys, key)
+			publisherLinks = append(publisherLinks, strings.TrimSpace(item.Link))
+		}
+	}
+
+	// On RSS replay, older rows may still use their dedup key as the public link.
+	// Repair only these placeholders, without replacing a fetched body or counting new articles.
+	if len(legacyKeys) > 0 {
+		_, err := c.db.Exec(ctx, `UPDATE news n SET content_url=links.publisher
+			FROM unnest($2::text[], $3::text[]) AS links(key, publisher)
+			WHERE n.source_id=$1 AND n.url=links.key AND n.content_origin IN ('','rss')
+			AND coalesce(nullif(n.content_url,''),n.url)=n.url`, s.id, legacyKeys, publisherLinks)
+		if err != nil {
+			return added, fmt.Errorf("restore RSS publisher links: %w", err)
 		}
 	}
 
@@ -233,7 +249,7 @@ func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, sum
 	tag, err := c.db.Exec(ctx, `
 		INSERT INTO news (source_id,guid,url,title,summary,body,published_at,title_simhash,
    content_scope,content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated)
-  VALUES ($1,nullif($2,''),$3,$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$3,now(),$13)
+  VALUES ($1,nullif($2,''),$3,$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$14,now(),$13)
   ON CONFLICT (url) DO UPDATE SET
    source_id=EXCLUDED.source_id,
    guid=CASE WHEN news.source_id='web' THEN EXCLUDED.guid ELSE news.guid END,
@@ -257,7 +273,7 @@ func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, sum
   WHERE EXCLUDED.content_origin='rss' AND news.source_id<>'manual' AND news.content_origin<>'user'
    AND (news.source_id='web' OR (news.source_id=EXCLUDED.source_id AND `+replaceContent+`))`,
 		sourceID, guid, news.NormalizeURL(link), title, summary, body, published, news.SimHash(title),
-		metadata.scope, origin, metadata.status, metadata.reason, metadata.truncated)
+		metadata.scope, origin, metadata.status, metadata.reason, metadata.truncated, strings.TrimSpace(link))
 	if err != nil {
 		return false, fmt.Errorf("insert news: %w", err)
 	}

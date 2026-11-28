@@ -11,6 +11,10 @@ import (
 	"alf/internal/websearch"
 )
 
+// publicationURLSQL отдаёт ссылку на источник материала; n.url служит ключом
+// дедупликации и запасным адресом для записей без метаданных содержимого.
+const publicationURLSQL = `coalesce(nullif(n.content_url,''),n.url)`
+
 // fulltextPromptVersion — версия, которой тесты помечают разбор по полному тексту. Продукт версию не фиксирует:
 // актуальные версии отдаёт ML (/v1/versions, insightVersions).
 const fulltextPromptVersion = "insight-v3-fulltext"

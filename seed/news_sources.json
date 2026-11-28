@@ -217,6 +217,60 @@
       "publisher_key": "moex.com"
     },
     {
+      "id": "ec-registro-precios",
+      "name": "Registro Oficial Эквадора — минимальные цены",
+      "url": "https://www.registroficial.gob.ec/feed/?s=precios+m%C3%ADnimos",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "rss_export",
+      "coverage_roles": [
+        "procurement_head",
+        "foreign_trade_head"
+      ],
+      "collector_status": "ok",
+      "collector_verified_at": "2026-11-28T12:43:15.638941049Z",
+      "latest_verified_publication": "2026-11-09T13:05:01Z",
+      "notes": "Испаноязычная выборка выпусков по «precios mínimos». В оглавлении есть номер и предмет акта; для суммы, единицы товара и срока действия нужен сам акт.",
+      "publisher_key": "registroficial.gob.ec"
+    },
+    {
+      "id": "ec-registro-arancel",
+      "name": "Registro Oficial Эквадора — тарифные позиции",
+      "url": "https://www.registroficial.gob.ec/feed/?s=arancel",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "rss_export",
+      "coverage_roles": [
+        "foreign_trade_head",
+        "procurement_head"
+      ],
+      "collector_status": "ok",
+      "collector_verified_at": "2026-11-28T12:46:16.89037874Z",
+      "latest_verified_publication": "2026-11-24T18:56:06Z",
+      "notes": "Испаноязычная выборка выпусков по «arancel». Наличие тарифной позиции в тексте не означает изменения ставки. Применимость зависит от товара и направления поставки.",
+      "publisher_key": "registroficial.gob.ec"
+    },
+    {
+      "id": "ep-inta",
+      "name": "Европарламент — комитет по международной торговле",
+      "url": "https://www.europarl.europa.eu/rss/committee/inta/en.xml",
+      "kind": "rss",
+      "trust": 1.0,
+      "enabled": true,
+      "content_mode": "rss_export",
+      "coverage_roles": [
+        "foreign_trade_head",
+        "commercial_director"
+      ],
+      "collector_status": "ok",
+      "collector_verified_at": "2026-11-28T12:46:16.559640086Z",
+      "latest_verified_publication": "2026-11-27T08:16:20Z",
+      "notes": "Англоязычная лента INTA. В ней есть повестки, проекты, протоколы и аналитические записки; дата публикации документа не означает вступления меры в силу.",
+      "publisher_key": "europarl.europa.eu"
+    },
+    {
       "id": "auto-components",
       "name": "Автокомпоненты (a-kt.ru)",
       "url": "https://a-kt.ru/rss/news.xml",
