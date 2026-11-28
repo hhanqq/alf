@@ -6,13 +6,7 @@
  "lost_useful_top5": {
   "drop_none": 0,
   "rerank_direct": 0,
-  "sort_only": 0,
-  "bonus_0.5_0.2_0.0": 0,
-  "bonus_0.8_0.3_0.0": 0,
-  "bonus_1.0_0.4_0.0": 0,
-  "bonus_0.5_0.0_0.0": 0,
-  "bonus_0.5_0.5_0.0": 0,
-  "bonus_2.0_1.0_0.0": 0
+  "sort_only": 0
  },
  "metrics": {
   "base": {
@@ -58,90 +52,6 @@
    "holdout_time_recall": null
   },
   "sort_only": {
-   "all_ndcg@5": 0.659,
-   "all_ndcg@10": 0.663,
-   "all_precision": 0.423,
-   "all_recall": 0.71,
-   "main_ndcg@5": 0.659,
-   "main_ndcg@10": 0.663,
-   "main_precision": 0.423,
-   "main_recall": 0.71,
-   "holdout_time_ndcg@5": null,
-   "holdout_time_ndcg@10": null,
-   "holdout_time_precision": null,
-   "holdout_time_recall": null
-  },
-  "bonus_0.5_0.2_0.0": {
-   "all_ndcg@5": 0.659,
-   "all_ndcg@10": 0.663,
-   "all_precision": 0.423,
-   "all_recall": 0.71,
-   "main_ndcg@5": 0.659,
-   "main_ndcg@10": 0.663,
-   "main_precision": 0.423,
-   "main_recall": 0.71,
-   "holdout_time_ndcg@5": null,
-   "holdout_time_ndcg@10": null,
-   "holdout_time_precision": null,
-   "holdout_time_recall": null
-  },
-  "bonus_0.8_0.3_0.0": {
-   "all_ndcg@5": 0.659,
-   "all_ndcg@10": 0.663,
-   "all_precision": 0.423,
-   "all_recall": 0.71,
-   "main_ndcg@5": 0.659,
-   "main_ndcg@10": 0.663,
-   "main_precision": 0.423,
-   "main_recall": 0.71,
-   "holdout_time_ndcg@5": null,
-   "holdout_time_ndcg@10": null,
-   "holdout_time_precision": null,
-   "holdout_time_recall": null
-  },
-  "bonus_1.0_0.4_0.0": {
-   "all_ndcg@5": 0.659,
-   "all_ndcg@10": 0.663,
-   "all_precision": 0.423,
-   "all_recall": 0.71,
-   "main_ndcg@5": 0.659,
-   "main_ndcg@10": 0.663,
-   "main_precision": 0.423,
-   "main_recall": 0.71,
-   "holdout_time_ndcg@5": null,
-   "holdout_time_ndcg@10": null,
-   "holdout_time_precision": null,
-   "holdout_time_recall": null
-  },
-  "bonus_0.5_0.0_0.0": {
-   "all_ndcg@5": 0.659,
-   "all_ndcg@10": 0.664,
-   "all_precision": 0.423,
-   "all_recall": 0.71,
-   "main_ndcg@5": 0.659,
-   "main_ndcg@10": 0.664,
-   "main_precision": 0.423,
-   "main_recall": 0.71,
-   "holdout_time_ndcg@5": null,
-   "holdout_time_ndcg@10": null,
-   "holdout_time_precision": null,
-   "holdout_time_recall": null
-  },
-  "bonus_0.5_0.5_0.0": {
-   "all_ndcg@5": 0.617,
-   "all_ndcg@10": 0.631,
-   "all_precision": 0.423,
-   "all_recall": 0.71,
-   "main_ndcg@5": 0.617,
-   "main_ndcg@10": 0.631,
-   "main_precision": 0.423,
-   "main_recall": 0.71,
-   "holdout_time_ndcg@5": null,
-   "holdout_time_ndcg@10": null,
-   "holdout_time_precision": null,
-   "holdout_time_recall": null
-  },
-  "bonus_2.0_1.0_0.0": {
    "all_ndcg@5": 0.659,
    "all_ndcg@10": 0.663,
    "all_precision": 0.423,
