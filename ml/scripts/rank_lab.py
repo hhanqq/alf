@@ -35,8 +35,9 @@ from scripts.bench_v4 import ACCEPTED, development_slice
 SEM = SemanticRange(0.45, 0.60)
 COMPONENT_KEYS = ("ROLE_FACTOR_WEIGHT", "POSITION", "FTS_WEIGHT", "GENERIC_WEIGHT", "ACTIVITY_INPUT_WEIGHT",
                   "COMPANY_WIDE_IMPORTANCE", "SEMANTIC", "CB_DECISION_COMPANY_WIDE", "FACTOR_NORM",
-                  "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT")
-SWITCHES = ("CB_DECISION_COMPANY_WIDE", "FACTOR_NORM", "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT")
+                  "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT", "GENERIC_SCOPE", "MIN_SCORE")
+SWITCHES = ("CB_DECISION_COMPANY_WIDE", "FACTOR_NORM", "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT",
+            "GENERIC_SCOPE", "MIN_SCORE")
 
 
 @contextlib.contextmanager
@@ -121,19 +122,20 @@ class Lab:
     def v4_feeds(self, v: dict) -> dict:
         out = {}
         self._links = {}
-        for cid, role in self.pairs:
-            scores, links = {}, {}
-            for nid in self.ranked:
-                news = self.news[nid]
-                cosine = self.frozen["cosine"][cid][str(nid)]
-                inp = ScoreInput(self.enrichment(nid, v), cosine, float(news.get("trust") or 1),
-                                 parse_time(news["published_at"]))
-                breakdown, admitted = S.score(inp, self.profiles[cid], role, self.as_of, SEM)
-                if admitted:
-                    scores[nid] = breakdown["score"]
-                    links[nid] = breakdown.get("link")
-            self._links[(cid, role)] = links
-            out[(cid, role)] = (list(scores), scores)
+        with patched(v):  # v4-путь считает S.score напрямую — подмены должны действовать и здесь
+            for cid, role in self.pairs:
+                scores, links = {}, {}
+                for nid in self.ranked:
+                    news = self.news[nid]
+                    cosine = self.frozen["cosine"][cid][str(nid)]
+                    inp = ScoreInput(self.enrichment(nid, v), cosine, float(news.get("trust") or 1),
+                                     parse_time(news["published_at"]))
+                    breakdown, admitted = S.score(inp, self.profiles[cid], role, self.as_of, SEM)
+                    if admitted:
+                        scores[nid] = breakdown["score"]
+                        links[nid] = breakdown.get("link")
+                self._links[(cid, role)] = links
+                out[(cid, role)] = (list(scores), scores)
         return out
 
     def region_status(self, nid: int, cid: str, v: dict | None = None) -> str:
@@ -375,7 +377,13 @@ V4_GRIDS = {"baseline": [{}], "oracle_markets": [{"MARKETS_SOURCE": "gold"}],
                                     for p in (0.05, 0.10)],
             "clf_region_both": [{"GEO_SOURCE": "clf", "REGION_MATCH": b, "REGION_MISMATCH": b,
                                  "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
-                                for b in (0.05, 0.10)]}
+                                for b in (0.05, 0.10)],
+            # B: generic-факторы при чужом markets-теге, если geography доказывает широкий охват;
+            # и спуск MIN_SCORE (recall 0.71 — порог не тестировался вниз).
+            "generic_scope": [{"GENERIC_SCOPE": m} for m in ("or", "fed")],
+            "min_score_low": [{"MIN_SCORE": t} for t in (0.08, 0.10, 0.12)],
+            "generic_scope_min": [{"GENERIC_SCOPE": m, "MIN_SCORE": t}
+                                  for m in ("or", "fed") for t in (0.10, 0.15)]}
 
 # Коды субъектов РФ в формате ГИБДД/vehicle (совпадает с region_codes разметки v4: 24 — Красноярский край,
 # 50 — Московская область). Сопоставление только для регионов, встречающихся в профилях бенчмарка.

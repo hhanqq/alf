@@ -87,6 +87,12 @@ FOREIGN_MACRO = ("key_rate", "inflation", "labor_market")
 CB_SIGNAL_WEIGHT = 0.5  # rank_lab 26.10 (вместе с решением ЦБ): точность 0,522→0,556, шум 0,273→0,255
 CB_SIGNAL_UNKNOWN = "решение по ставке ещё не принято"
 
+# Общие факторы (налоги, инфляция — «касаются любой компании») и «узкое» событие чужого рынка.
+# off — как раньше: markets-тег без совпадения с компанией гасит generic.
+# or — markets-тег не гасит generic, если geography доказывает federal/not_applicable охват;
+# fed — спасает только доказанный federal. scope limited/unknown — подавление остаётся.
+GENERIC_SCOPE = "off"  # rank_lab B-эксперимент 28.11: проверка на frozen rank-v7.2-geo
+
 
 @dataclass
 class ScoreInput:
@@ -211,7 +217,10 @@ def score(inp: ScoreInput, f: dict, role: str, now: datetime, sem: SemanticRange
                  "basis": ["okved"] + list(x.get("basis") or []), "ref": "feature:okved"}
             subject = ACTIVITY_INPUT_WEIGHT
         fts_on = fts_w > 0 and (fts_hit is not None or (domestic and (factor != "tax_regulation" or trade_event)))
-        generic_on = generic_w > 0 and domestic and not narrow_foreign
+        scope = ((e.get("geography") or {}).get("scope")) if GENERIC_SCOPE != "off" else None
+        scope_rescues = (GENERIC_SCOPE == "or" and scope in ("federal", "not_applicable")) \
+            or (GENERIC_SCOPE == "fed" and scope == "federal")
+        generic_on = generic_w > 0 and domestic and (not narrow_foreign or scope_rescues)
         basis = x.get("basis") or [None] * len(x.get("reasons") or [])
         kept = [r for b, r in zip(basis, x.get("reasons") or [])
                 if b is None or b in SUBJECT_BASIS or (b == "fts" and fts_on) or (b == "generic" and generic_on)]
