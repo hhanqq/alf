@@ -101,7 +101,7 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
             }
             const savedCollection=collectionId?await api.collection(collectionId):null;
             if(request!==revision.current||activeKey.current!==sessionKey)return;
-            const [feedResult, profileResult] = await Promise.allSettled([savedCollection?Promise.resolve(savedCollection.items):api.feed(REPORT_FEED_LIMIT), api.profile()]);
+            const [feedResult, profileResult] = await Promise.allSettled([savedCollection?Promise.resolve(savedCollection.items):api.feed(REPORT_FEED_LIMIT, 'all'), api.profile()]);
             if (request !== revision.current || activeKey.current !== sessionKey) return;
             setCollection(savedCollection);
             if (feedResult.status === 'rejected') throw feedResult.reason;

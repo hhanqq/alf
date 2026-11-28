@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/atom"
 	"github.com/temoto/robotstxt"
 
 	"alf/internal/cbr"
@@ -152,7 +153,7 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 	if len(raw) > probeBodyLimit {
 		return 0, fmt.Errorf("feed exceeds 16 MiB")
 	}
-	feed, err := gofeed.NewParser().Parse(bytes.NewReader(raw))
+	feed, err := parsePublisherFeed(raw)
 	if err != nil {
 		return 0, fmt.Errorf("parse feed: %w", err)
 	}
@@ -169,8 +170,6 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 		var published time.Time
 		if item.PublishedParsed != nil {
 			published = *item.PublishedParsed
-		} else if item.UpdatedParsed != nil {
-			published = *item.UpdatedParsed
 		}
 		if published.IsZero() || published.Before(cutoff) || !webLink(item.Link) || item.Title == "" {
 			continue
@@ -224,6 +223,26 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 func webLink(link string) bool {
 	u, err := url.Parse(strings.TrimSpace(link))
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
+// gofeed normally copies Atom updated into published when the publication date is missing.
+type publicationDateTranslator struct{ gofeed.DefaultAtomTranslator }
+
+func (t publicationDateTranslator) Translate(raw any) (*gofeed.Feed, error) {
+	feed, err := t.DefaultAtomTranslator.Translate(raw)
+	if err != nil {
+		return nil, err
+	}
+	for i, entry := range raw.(*atom.Feed).Entries {
+		feed.Items[i].Published, feed.Items[i].PublishedParsed = entry.Published, entry.PublishedParsed
+	}
+	return feed, nil
+}
+
+func parsePublisherFeed(raw []byte) (*gofeed.Feed, error) {
+	parser := gofeed.NewParser()
+	parser.AtomTranslator = publicationDateTranslator{}
+	return parser.Parse(bytes.NewReader(raw))
 }
 
 // itemBody — полный текст, если лента его отдаёт: content:encoded или расширение РБК.

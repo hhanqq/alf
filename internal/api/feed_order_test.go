@@ -118,7 +118,7 @@ func TestFeedKeepsOrderWhenStoredPriorityReplacesLegacyRule(t *testing.T) {
 			t.Fatal(err)
 		}
 		if _, err := f.pool.Exec(ctx, `INSERT INTO news (id,source_id,url,title,story_id,published_at) OVERRIDING SYSTEM VALUE
-			VALUES($1,'rbc','https://example.test/prio/'||($1::bigint)::text,'контроль',$1,'2026-01-01T12:00:00Z')`, row.ID); err != nil {
+			VALUES($1,'rbc','https://example.test/prio/'||($1::bigint)::text,'контроль',$1,current_date)`, row.ID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := f.pool.Exec(ctx, `INSERT INTO news_enrichment (news_id,factors,event_type) VALUES($1,$2,$3)`, row.ID, row.Factors, row.EventType); err != nil {
@@ -131,7 +131,7 @@ func TestFeedKeepsOrderWhenStoredPriorityReplacesLegacyRule(t *testing.T) {
 	}
 	check := func() {
 		t.Helper()
-		items, err := f.srv.feedItems(ctx, User{CompanyID: "C1", Role: "treasurer"}, 100, 0)
+		items, err := f.srv.feedItems(ctx, User{CompanyID: "C1", Role: "treasurer"}, 100, 0, false)
 		if err != nil {
 			t.Fatal(err)
 		}

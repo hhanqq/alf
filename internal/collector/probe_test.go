@@ -49,6 +49,29 @@ func TestProbeCountsRealPublicationDates(t *testing.T) {
 	}
 }
 
+func TestProbeAtomUsesOriginalPublicationDate(t *testing.T) {
+	now := time.Now().UTC()
+	updated := now.Add(-time.Hour).Format(time.RFC3339)
+	published := now.Add(-30 * 24 * time.Hour).Format(time.RFC3339)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/robots.txt" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprintf(w, `<feed xmlns="http://www.w3.org/2005/Atom"><title>News</title>
+		<entry><title>Archived</title><published>%s</published><updated>%s</updated></entry>
+		<entry><title>Undated</title><updated>%s</updated></entry>
+		<entry><title>New</title><published>%s</published><updated>%s</updated></entry></feed>`,
+			published, updated, updated, updated, updated)
+	}))
+	defer server.Close()
+	spec := SourceSpec{ID: "fixture", URL: server.URL + "/feed", Enabled: true}
+	result := ProbeSources(t.Context(), []SourceSpec{spec}, "test-reader")[0]
+	if result.Status != "ok" || result.TotalItems != 3 || result.DatedLast7D != 1 || result.Undated != 1 {
+		t.Fatalf("unexpected Atom publication counts: %+v", result)
+	}
+}
+
 func TestProbeHonorsRobotsAndReportsHTTPOrParserErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name, robots, body, wantStatus string

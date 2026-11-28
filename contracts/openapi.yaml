@@ -353,6 +353,7 @@ paths:
       tags: [feed]
       summary: Персональная лента для компании и роли
       parameters:
+        - {name: period, in: query, schema: {type: string, enum: [week, all], default: week}, description: По умолчанию публикации за последние 168 часов. Архив и запрос по story_id доступны за весь период.}
         - {name: story_id, in: query, schema: {type: integer, minimum: 1}, description: Одно событие из ленты текущей компании и роли; чужое событие не возвращается}
         - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
       responses:

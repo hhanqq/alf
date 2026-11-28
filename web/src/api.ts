@@ -452,7 +452,7 @@ export const api = {
     logout: async () => {expectedSession=null;return request<null>('/api/session', { method: 'DELETE' });},
     me: async () => {const user=await request<User>('/api/me');expectedSession=user;return user;},
     profile: () => request<Profile>('/api/profile'),
-    feed: (limit = 30) => request<FeedItem[]>(`/api/feed?limit=${limit}`),
+    feed: (limit = 30, period: 'week' | 'all' = 'week', signal?: AbortSignal) => request<FeedItem[]>(`/api/feed?limit=${limit}&period=${period}`, {signal}),
     feedItem: (id:number, signal?:AbortSignal) => request<FeedItem[]>(`/api/feed?story_id=${id}&limit=1`, {signal}).then(items=>items[0]??null),
     backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
     prepareHome: (draft: {story_id?: number; retry?: boolean}, signal?: AbortSignal) => request<PreparationView>('/api/home/prepare', {method:'POST',body:JSON.stringify(draft),signal}),

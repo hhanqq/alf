@@ -9,7 +9,7 @@ import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_
 import { Login } from './pages/Login';
 import {Subscriptions} from './pages/Subscriptions';
 import { Home } from './pages/Home';
-import { News } from './pages/News';
+import { News, SavedNews } from './pages/News';
 import { CompanyProfile } from './pages/CompanyProfile';
 import { Metrics } from './pages/Metrics';
 import { AssistantPage } from './pages/Assistant';
@@ -214,7 +214,7 @@ export function App() {
                 {page==='companies'&&<Portfolio navigation={analyticsNavigation} onOpenCompany={(id,storyId)=>{void selectCompany(id,storyId?`#/assistant/${storyId}`:'#/analytics');}}/>}
                 {page==='subscriptions' && <Subscriptions/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
-                {page==='saved' && <News key='saved' savedOnly/>}
+                {page==='saved' && <SavedNews/>}
                 {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage storyId={arg?Number(arg):undefined} returnTo={routeParams.get('returnTo')??undefined}/>)}
                 {page==='bank-material'&&<BankMaterialPage id={arg??''}/>}
                 {page==='report' && <ReportPage key={`report:${collectionId??'new'}`} collectionId={collectionId}/>}

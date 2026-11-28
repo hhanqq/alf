@@ -9,7 +9,7 @@ import { useSession } from '../App';
 import { SelectField } from '../components/SelectField';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { EVENT_TYPES, fmtDateTime } from '../format';
-import { FeedItem } from '../api';
+import { api, type FeedItem } from '../api';
 import {parseBriefingRange,inBriefingRange} from '../components/HomeGreeting';
 import {NewsSectionNav} from '../components/NewsSectionNav';
 import {CountBadge} from '../components/CountBadge';
@@ -27,8 +27,27 @@ function missingSectionTitle(id:string){
     return date&&Number.isFinite(date.getTime())?date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'Выбранный раздел';
 }
 
-export function News({initialFilter='all',initialTopic='all',savedOnly=false,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedOnly?:boolean;briefingQuery?:string}) {
-    const {me,feed,savedIds,toggleSaved}=useSession();
+export function SavedNews() {
+    const {feed} = useSession();
+    const [archive, setArchive] = useState<FeedItem[]>([]);
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(true);
+    useEffect(() => {
+        const controller = new AbortController();
+        api.feed(100, 'all', controller.signal)
+            .then(items => { if (!controller.signal.aborted) setArchive(items); })
+            .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); })
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
+    }, []);
+    if (loading) return <p role='status'>Загружаем сохранённые события…</p>;
+    if (error) return <p role='alert'>{error}</p>;
+    return <News savedFeed={[...archive, ...feed]}/>;
+}
+
+export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string}) {
+    const {me,feed:weeklyFeed,savedIds,toggleSaved}=useSession();
+    const savedOnly=savedFeed!==undefined, feed=savedFeed??weeklyFeed;
     const searchId=useId(),resultsTitleId=useId();
     const resultsTitle=useRef<HTMLHeadingElement>(null),resultsList=useRef<HTMLDivElement>(null);
     const [filtersOpen,setFiltersOpen]=useState(false);
@@ -44,15 +63,15 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     const {grouping,limit}=navigation;
     useEffect(()=>{if(navigation.filter!==filter||navigation.query!==query||navigation.period!==period||navigation.topic!==topic)change({filter,query,period,topic});},[filter,query,period,topic,navigation.scope]);
     const filtersId=useId();
-    const activeFilters=Number(filter!=='all')+Number(!personalOnly&&period!=='all')+Number(topic!=='all')+Number(Boolean(briefingRange));
+    const activeFilters=Number(filter!=='all')+Number(savedOnly&&period!=='all')+Number(topic!=='all')+Number(Boolean(briefingRange));
     const resetFilters=()=>{setQuery('');setTopic('all');setPeriod('all');setFilter('all');setPersonalOnly(false);change({section:'all',limit:8});};
     const topics=Array.from(new Set(feed.map(item=>item.event_type)));
     const savedEmpty=savedOnly&&!feed.some(item=>savedIds.includes(item.story_id));
     const candidates=useMemo(()=>[...new Map(feed.map(item=>[item.story_id,item])).values()].filter(item=>(!briefingRange||inBriefingRange(item,briefingRange))&&(!savedOnly||savedIds.includes(item.story_id))&&(topic==='all'||item.event_type===topic)),[feed,savedIds,savedOnly,topic,briefingRange]);
     const visible=useMemo(()=>candidates.filter(item=>{
         const timestamp=Date.parse(item.published_at);const limit=period==='week'?7:30;
-        return (filter==='all'||(filter==='ready'?Boolean(item.insight_id):!item.insight_id)) && (`${item.title} ${item.summary} ${item.source} ${EVENT_TYPES[item.event_type]??''}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))) && (personalOnly||period==='all'||(timestamp<=Date.now()&&timestamp>=Date.now()-limit*86400000));
-    }),[candidates,filter,query,period,personalOnly]);
+        return (filter==='all'||(filter==='ready'?Boolean(item.insight_id):!item.insight_id)) && (`${item.title} ${item.summary} ${item.source} ${EVENT_TYPES[item.event_type]??''}`.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))) && (!savedOnly||period==='all'||(timestamp<=Date.now()&&timestamp>=Date.now()-limit*86400000));
+    }),[candidates,filter,query,period,savedOnly]);
     const groups=useMemo(()=>{
         const entries=new Map<string,{id:string;title:string;items:FeedItem[]}>(),matches=new Set(visible.map(item=>item.story_id));
         const ordered=grouping==='date'?[...candidates].sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0)):candidates;
@@ -74,7 +93,7 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     };
     const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':'Новости, отобранные для вашей компании'}</p></div><div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div></header>
+        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':'Новости для вашей компании за последние 7 дней'}</p></div><div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div></header>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>
@@ -86,9 +105,9 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
             <div id={filtersId} className='u5-news-filter-panel' hidden={!filtersOpen}>
                 {!savedOnly&&<label><span>Подборка</span><SelectField surface='white' aria-label='Подборка событий' value={personalOnly?'personal':'all'} onChange={event=>{setPersonalOnly(event.target.value==='personal');setPeriod('all');change({section:'all',limit:8});}}><option value='all'>Вся подборка</option><option value='personal'>Новости для вас</option></SelectField></label>}
                 <label><span>Статус разбора</span><SelectField surface='white' aria-label='Статус разбора' value={filter} onChange={event=>setFilter(event.target.value)}><option value='all'>Все</option><option value='new'>Без разбора</option><option value='ready'>Готовые разборы</option></SelectField></label>
-                {briefingRange?<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value='briefing' disabled><option value='briefing'>{briefingTitle}</option></SelectField></label>:<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Весь доступный период</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>}
+                {briefingRange?<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value='briefing' disabled><option value='briefing'>{briefingTitle}</option></SelectField></label>:savedOnly&&<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Весь доступный период</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>}
                 <label><span>Тема события</span><SelectField surface='white' aria-label='Тема события' value={topic} onChange={event=>{setTopic(event.target.value);change({section:'all',limit:8});}}><option value='all'>Все темы</option>{topics.map(type=><option key={type} value={type}>{EVENT_TYPES[type]??type}</option>)}</SelectField></label>
-                {!savedOnly&&<p className='u5-news-selection-note'>{briefingRange?`Публикации с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:'Вся доступная подборка для выбранной компании и роли'}</p>}
+                {!savedOnly&&<p className='u5-news-selection-note'>{briefingRange?`Публикации с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:'Публикации за последние 7 дней'}</p>}
                 <Button size={40} view='text' disabled={!activeFilters&&!query} onClick={resetFilters}>Сбросить фильтры</Button>
             </div>
         </section>

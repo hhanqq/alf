@@ -1,7 +1,6 @@
 package collector
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mmcdole/gofeed"
 	"github.com/temoto/robotstxt"
 )
 
@@ -135,7 +133,7 @@ func (c *Collector) probe(ctx context.Context, entry SourceSpec) SourceProbe {
 	if len(body) > probeBodyLimit {
 		return fail("body_too_large", fmt.Errorf("feed exceeds %d bytes", probeBodyLimit))
 	}
-	feed, err := gofeed.NewParser().Parse(bytes.NewReader(body))
+	feed, err := parsePublisherFeed(body)
 	if err != nil {
 		return fail("invalid_feed", fmt.Errorf("parse feed: %w", err))
 	}
@@ -145,8 +143,6 @@ func (c *Collector) probe(ctx context.Context, entry SourceSpec) SourceProbe {
 		var published time.Time
 		if item.PublishedParsed != nil {
 			published = *item.PublishedParsed
-		} else if item.UpdatedParsed != nil {
-			published = *item.UpdatedParsed
 		}
 		r.countDate(published, now)
 	}

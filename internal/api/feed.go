@@ -170,7 +170,12 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 			return
 		}
 	}
-	items, err := s.feedItems(r.Context(), u, queryInt(r, "limit", 20, 100), storyID)
+	period := r.URL.Query().Get("period")
+	if period != "" && period != "week" && period != "all" {
+		httpError(w, 400, "Неизвестный период публикаций")
+		return
+	}
+	items, err := s.feedItems(r.Context(), u, queryInt(r, "limit", 20, 100), storyID, period == "all" || storyID != 0)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -179,7 +184,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 }
 
 // feedItems reads the already-ranked company/role slice; it never generates ML.
-func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64) ([]feedItem, error) {
+func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64, archive bool) ([]feedItem, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,
 			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
@@ -198,7 +203,9 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
 			AND `+production.NewsSQL("n")+` AND coalesce(n.published_at, n.fetched_at) <= now()
- AND ($5::bigint=0 OR f.story_id=$5) `+savedNewsSQL("n", u)+savedCreatedSQL("f", u)+`
+			AND ($7::boolean OR (CASE WHEN m.story_id IS NULL THEN n.published_at ELSE n.fetched_at END)
+				BETWEEN coalesce($8::timestamptz, now()) - interval '168 hours' AND coalesce($8::timestamptz, now()))
+			AND ($5::bigint=0 OR f.story_id=$5) `+savedNewsSQL("n", u)+savedCreatedSQL("f", u)+`
 		-- The historical rule is used for existing feed rows, manual selections and the standalone ML stub.
 		ORDER BY `+savedReadyOrder(u)+` coalesce(
 			CASE WHEN jsonb_typeof(f.score_breakdown->'priority') = 'number'
@@ -213,7 +220,7 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 			WHEN $2='commercial_director' AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0.15
 			WHEN $2='procurement_head' AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0.15
 			ELSE 0 END) DESC, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC, n.id DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID,
-		s.insightVersions(ctx))
+		s.insightVersions(ctx), archive, u.SavedAt)
 	if err != nil {
 		return nil, err
 	}
