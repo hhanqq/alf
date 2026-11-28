@@ -88,7 +88,7 @@ class FakeLLM:
     def users(self, name: str) -> list[str]:
         return [u for n, _, u in self.calls if n == name]
 
-    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
         self.prompts.append((system[:30], user))
         name = call_name(system, user)
         self.calls.append((name, model, user))
@@ -491,7 +491,7 @@ RELATED = {"ref": "news:8", "id": 8, "title": "Компании обсуждаю
 
 
 class ContextLLM(FakeLLM):
-    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
         raw, usage = await super().chat_json(model, system, user, max_tokens, retries, schema)
         if system is agent_mod.DRAFT_SYSTEM:
             raw["what_happened"] += [

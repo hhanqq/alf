@@ -395,18 +395,21 @@ def layer_key(news: dict, profile: dict, corpus_version: str) -> str:
 
 class Agent:
     def __init__(self, llm: LLM, budget: Budget, index: AnalyticsIndex, models: AgentModels,
-                 chat_verify: bool = False, action_check: bool = False, self_repair: bool = False):
+                 chat_verify: bool = False, action_check: bool = False, self_repair: bool = False,
+                 draft_best_of_2: bool = False):
         self.llm, self.budget, self.index, self.models = llm, budget, index, models
         self.chat_verify = chat_verify  # LLM-проверка утверждений ответа чата: +1 вызов на вопрос
         self.action_check = action_check  # A1: контракт воздержания в actions (ACTION_CHECK=1)
         self.self_repair = self_repair  # эксперимент Б: один повтор черновика после провала verify
+        self.best_of_2 = draft_best_of_2  # эксперимент 5: два черновика, детерминированный выбор
         self.layers: OrderedDict[str, CompanyLayer] = OrderedDict()
         self.layer_locks: dict[str, asyncio.Lock] = {}
 
     # ---------- LLM ----------
 
     async def _llm(self, run: Run, models: list[str], system: str, user: str, max_tokens: int,
-                   title: str, schema: dict | None = None) -> tuple[dict, Usage]:
+                   title: str, schema: dict | None = None,
+                   temperature: float = 0.0) -> tuple[dict, Usage]:
         """JSON-вызов с запасной моделью; шаг llm с токенами и стоимостью уходит в журнал.
 
         LLMOff — LLM в этом запуске больше не вызываем (ключ, лимит, шлюз не отвечает): следующие шаги идут
@@ -428,6 +431,7 @@ class Agent:
             started = time.monotonic()
             try:
                 raw, usage = await self.llm.chat_json(model, system, user, max_tokens=max_tokens,
+                                                     temperature=temperature,
                                                      **({"schema": schema} if schema else {}))
             except BudgetExceeded as e:
                 self._spend(e)
@@ -621,34 +625,52 @@ class Agent:
                 draft_user += "\n\nРЕШЕНИЕ ПО ШАГАМ: " + _TRIAGE_NOTE[triage["decision"]]
                 if triage["decision"] == "abstain" and str(triage.get("reason") or "").strip():
                     draft_user += f" Причина: {str(triage['reason']).strip()[:200]}"
-        try:
-            raw, usage = await self._llm(run, self.models.draft,
-                                         DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM,
-                                         draft_user, 4000, "Черновик разбора",
-                                         schema=DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA)
-        except ContextExceeded:
-            raise
-        except AgentError as e:
-            return await self._template(run, news, relevance, factors, fcs, mks, cps, e)
-        models = [usage.model]
-        ins, dropped = check_insight(raw, run.sources)
-        draft_abstain = None
-        if self.action_check:
-            # A1: черновик может осознанно вернуть пустой actions с причиной; она нужна _fill,
-            # чтобы не восстанавливать корректно удалённые шаги.
-            draft_abstain = raw.get("abstain_reason")
-            draft_abstain = draft_abstain.strip() if isinstance(draft_abstain, str) else None
-            if draft_abstain and ins.get("actions"):
-                draft_abstain = None  # abstain имеет смысл только при пустом actions
-        await run.log("check", "Проверка источников кодом",
-                      f"утверждений: {len(all_claims(ins))}, отброшено: {len(dropped)}"
-                      + "".join(f"\n— {d}" for d in dropped))
-        await run.say("check", "Написал разбор",
-                      plural(len(all_claims(ins)), "утверждение", "утверждения", "утверждений")
-                      + " со ссылками на источники"
-                      + (f"; без подтверждённого источника убрал {len(dropped)}" if dropped else ""))
-
-        ins, removed, review = await self._verify(run, ins)
+        models = []
+        draft_system = DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM
+        draft_schema = DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA
+        candidates = []
+        for temp in ([0.0, 0.7] if self.best_of_2 else [0.0]):
+            second = bool(candidates)
+            title = "Второй черновик разбора" if second else "Черновик разбора"
+            try:
+                raw, usage = await self._llm(run, self.models.draft, draft_system,
+                                             draft_user, 4000, title,
+                                             schema=draft_schema, temperature=temp)
+            except ContextExceeded:
+                raise
+            except AgentError as e:
+                if not candidates:
+                    return await self._template(run, news, relevance, factors, fcs, mks, cps, e)
+                break  # второй черновик не получился — остаётся первый
+            if usage.model not in models:
+                models.append(usage.model)
+            ins_c, dropped_c = check_insight(raw, run.sources)
+            abstain_c = None
+            if self.action_check:
+                # A1: черновик может осознанно вернуть пустой actions с причиной; она нужна _fill,
+                # чтобы не восстанавливать корректно удалённые шаги.
+                abstain_c = raw.get("abstain_reason")
+                abstain_c = abstain_c.strip() if isinstance(abstain_c, str) else None
+                if abstain_c and ins_c.get("actions"):
+                    abstain_c = None  # abstain имеет смысл только при пустом actions
+            tag = " (2-й черновик)" if second else ""
+            await run.log("check", "Проверка источников кодом" + tag,
+                          f"утверждений: {len(all_claims(ins_c))}, отброшено: {len(dropped_c)}"
+                          + "".join(f"\n— {d}" for d in dropped_c))
+            await run.say("check", "Написал разбор" + tag,
+                          plural(len(all_claims(ins_c)), "утверждение", "утверждения", "утверждений")
+                          + " со ссылками на источники"
+                          + (f"; без подтверждённого источника убрал {len(dropped_c)}" if dropped_c else ""))
+            ins_c, removed_c, review_c = await self._verify(run, ins_c)
+            # Детерминированный арбитр best-of-2: меньше пустых обязательных блоков,
+            # меньше снятых проверкой утверждений, больше подтверждённых утверждений.
+            key = (sum(1 for b in REQUIRED_BLOCKS if not ins_c[b]), len(removed_c),
+                   -len(all_claims(ins_c)))
+            candidates.append((key, ins_c, removed_c, review_c, abstain_c, dropped_c))
+        _, ins, removed, review, draft_abstain, dropped = min(candidates, key=lambda c: c[0])
+        if len(candidates) > 1:
+            await run.log("check", "Выбран черновик разбора",
+                          f"кандидатов: {len(candidates)}, ключи: {[c[0] for c in candidates]}")
         if self.self_repair:
             ins, removed, review, draft_abstain = await self._repair(
                 run, ins, removed, review, draft_user, draft_abstain, models)
@@ -1059,58 +1081,64 @@ class Agent:
     async def _repair(self, run: Run, ins: dict, removed: list[str], review: Review | None,
                       draft_user: str, draft_abstain: str | None,
                       models: list[str]) -> tuple[dict, list[str], Review | None, str | None]:
-        """Эксперимент Б (SELF_REPAIR=1): один повтор черновика, если проверка сняла
-        хотя бы одно утверждение или отклонила все шаги. Фидбек — список снятых
-        утверждений и причин; перегенерация проходит тот же код и LLM-проверку.
-        Оставляем её, только если снято не больше утверждений, чем в первом черновике."""
+        """Эксперимент Б (SELF_REPAIR=1): v3 — если проверка отклонила все шаги,
+        перегенерируется только блок actions (схема ACTIONS_SCHEMA, проверка только
+        новых шагов); остальные блоки разбора не трогаются. v1/v2 перегенерировали
+        весь черновик и провоцировали числа вне источников (pass 20→16)."""
         verdicts = review.action_verdicts if review else {}
         all_removed = bool(review and review.action_ids
                            and review.action_ids <= set(verdicts)
                            and all(verdicts[i].get("verdict") == "remove" for i in review.action_ids))
-        # v2: триггер — только полный отказ по шагам. Снятие отдельных утверждений
-        # не чинится перегенерацией: повтор провоцирует модель добавлять числа
-        # и ссылки, которых нет в источниках (замер a0-repair-on: pass 20→16).
-        if not all_removed:
+        # v3: триггер — проверка сняла шаги (все или часть): раз снимается только
+        # actions, перегенерация ограничена тем же блоком и не провоцирует
+        # числа/даты вне источников в остальных блоках (провал repair-v1: pass 20→16).
+        lost_actions = all_removed or any(r.startswith("actions:") for r in removed)
+        if not lost_actions:
             return ins, removed, review, draft_abstain
-        fb = []
-        if removed:
-            fb.append("Проверка отклонила утверждения:\n" + "\n".join(f"— {r}" for r in removed[:12]))
-        if all_removed:
-            rs = [str(verdicts[i].get("reason") or verdicts[i].get("premise") or "").strip()
-                  for i in review.action_ids]
-            fb.append("Все шаги отклонены проверкой:\n" + "\n".join(f"— {r}" for r in rs if r)[:800])
-        retry_user = (draft_user + "\n\nПРЕДЫДУЩИЙ ЧЕРНОВИК ОТКЛОНЁН ПРОВЕРКОЙ.\n" + "\n".join(fb)
-                      + "\nПерепиши разбор заново: не повторяй отклонённые утверждения и шаги, "
-                        "опирайся только на источники.")
-        await run.say("llm", "Переписываю разбор после проверки")
+        # v3: вместо перегенерации всего разбора чиним только actions —
+        # поверхность для галлюцинаций ограничена одним блоком, проверки те же.
+        rs = [str(verdicts[i].get("reason") or verdicts[i].get("premise") or "").strip()
+              for i in review.action_ids]
+        retry_user = (draft_user + "\n\nПРЕДЫДУЩИЙ ЧЕРНОВИК ОТКЛОНЁН ПРОВЕРКОЙ.\n"
+                      + "Все шаги отклонены проверкой:\n" + "\n".join(f"— {r}" for r in rs if r)[:800]
+                      + "\nВерни JSON ТОЛЬКО с полями \"actions\" и \"abstain_reason\": новые шаги, "
+                        "не повторяющие отклонённые, или пустой actions с причиной, если обоснованных "
+                        "шагов нет. Опирайся только на источники и профиль компании.")
+        await run.say("llm", "Подбираю другие шаги после проверки")
         try:
             raw2, usage2 = await self._llm(run, self.models.draft,
                                            DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM,
-                                           retry_user, 4000, "Перегенерация разбора",
-                                           schema=DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA)
+                                           retry_user, 2500, "Перегенерация шагов",
+                                           schema=ACTIONS_SCHEMA)
         except ContextExceeded:
             raise
         except AgentError as e:
-            await run.log("check", "Перегенерация пропущена", str(e))
+            await run.log("check", "Перегенерация шагов пропущена", str(e))
             return ins, removed, review, draft_abstain
         if usage2.model not in models:
             models.append(usage2.model)
         ins2, dropped2 = check_insight(raw2, run.sources)
-        await run.log("check", "Перегенерация: код-проверка",
-                      f"утверждений: {len(all_claims(ins2))}, отброшено: {len(dropped2)}")
-        ins2, removed2, review2 = await self._verify(run, ins2, "утверждения перегенерации",
-                                                     "Самопроверка перегенерации")
-        keep = len(removed2) <= len(removed)
-        await run.log("check", "Перегенерация: итог",
-                      f"{'оставлена' if keep else 'отклонена'} — снято утверждений "
-                      f"{len(removed2)} против {len(removed)} в первом черновике")
-        if not keep:
-            return ins, removed, review, draft_abstain
+        # Проверяем только новые шаги: остальные блоки — пустые, all_claims видит лишь actions.
+        sub = {b: [] for b in BLOCKS}
+        sub["actions"] = ins2["actions"]
+        sub, removed2, review2 = await self._verify(run, sub, "шаги перегенерации",
+                                                    "Самопроверка шагов")
         abstain2 = raw2.get("abstain_reason")
         abstain2 = abstain2.strip() if isinstance(abstain2, str) else None
-        if abstain2 and ins2.get("actions"):
-            abstain2 = None
-        return ins2, removed2, review2, abstain2
+        await run.log("check", "Перегенерация шагов: итог",
+                      f"новых шагов: {len(sub['actions'])}, снято проверкой: {len(removed2)}"
+                      + (f"; abstain: {abstain2[:120]}" if abstain2 else ""))
+        if not sub["actions"]:
+            # Новых шагов нет — сохраняем исходное состояние (пустые actions → abstain-логика ниже).
+            return ins, removed, review, abstain2 or draft_abstain
+        if all_removed:
+            ins["actions"] = sub["actions"]
+        else:
+            # Частичная потеря: сохраняем прошедшие проверку шаги и добавляем новые без дублей.
+            seen = {c["text"].strip().lower() for c in ins["actions"]}
+            ins["actions"] += [c for c in sub["actions"]
+                               if c["text"].strip().lower() not in seen]
+        return ins, removed, review, abstain2
 
     def _finish(self, run: Run, ins: dict, news: dict, relevance: dict, model: str,
                 version: str = PROMPT_VERSION) -> dict:
@@ -1577,6 +1605,13 @@ def _draft_schema(extra: list[str] | None = None) -> dict:
 DRAFT_SCHEMA = _draft_schema()
 # abstain_reason — в конце: модель объясняет пустой actions после самих действий; null при непустых.
 DRAFT_SCHEMA_AC = _draft_schema([("abstain_reason", {"type": "string"})])  # "" — шаги есть, причины нет
+
+# repair-v3: перегенерация только блока actions — остальные блоки не трогаем,
+# чтобы модель не добавляла числа/даты вне источников (провал repair-v1: pass 20→16).
+ACTIONS_SCHEMA = {"type": "object", "additionalProperties": False,
+                  "required": ["actions", "abstain_reason"],
+                  "properties": {"actions": {"type": "array", "items": _ACTION_CLAIM},
+                                 "abstain_reason": {"type": "string"}}}
 
 PLAN_SCHEMA = {"type": "object", "additionalProperties": False,
                "required": ["mechanism", "steps", "analytics_queries", "forecast_indicators",

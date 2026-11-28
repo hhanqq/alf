@@ -898,8 +898,10 @@ class Bench:
             s = self.s
             self._agent = Agent(self.llm_agent, self.budgets["agent"], index,
                                 AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
-                                            _models(s.chat_models)), action_check=s.action_check,
-                                self_repair=s.self_repair)
+                                            _models(s.chat_models)), chat_verify=s.chat_verify,
+                                action_check=s.action_check,
+                                self_repair=s.self_repair,
+                                draft_best_of_2=s.draft_best_of_2)
             self._tools = ToolServer()
         return self._agent
 
@@ -908,6 +910,7 @@ class Bench:
         if self._chat_agent is None:
             main = await self.agent()
             self._chat_agent = Agent(self.llm_agent, self.budgets["chat"], main.index, main.models,
+                                     chat_verify=main.chat_verify,
                                      action_check=main.action_check)
         return self._chat_agent
 

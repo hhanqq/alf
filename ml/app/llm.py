@@ -188,7 +188,8 @@ class LLM:
         return bool(self.api_key)
 
     async def chat_json(self, model: str, system: str, user: str, max_tokens: int = 800,
-                        retries: int = 2, schema: dict | None = None) -> tuple[dict, Usage]:
+                        retries: int = 2, schema: dict | None = None,
+                        temperature: float = 0.0) -> tuple[dict, Usage]:
         """Один вызов с ответом-JSON. Не больше retries повторов на 429/5xx/таймаут и битый JSON.
 
         schema — JSON Schema ответа (structured output). Провайдер может соблюдать её не полностью,
@@ -196,7 +197,7 @@ class LLM:
         body = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "temperature": 0,
+            "temperature": temperature,
             "max_tokens": max_tokens,
             "response_format": ({"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}
                                 if schema else {"type": "json_object"}),

@@ -33,7 +33,7 @@ def material_agent(monkeypatch, doc=None):
     class LLM:
         configured = True
 
-        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
             prompts.append((system, user))
             return {"answer": "Датированная позиция банка требует сверки с кредитами компании.",
                     "claims": [{"text": "Ожидаем ставку 14%.", "kind": "alfa_analytics", "sources": ["chunk:1"]},

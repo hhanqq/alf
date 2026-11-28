@@ -59,7 +59,7 @@ class FakeLLM:
     def __init__(self, raw=None, error=None):
         self.raw, self.error, self.calls = raw, error, []
 
-    async def chat_json(self, model, system, user, max_tokens=800):
+    async def chat_json(self, model, system, user, max_tokens=800, **_kw):
         self.calls.append((model, system, json.loads(user), max_tokens))
         if self.error:
             raise self.error

@@ -61,6 +61,9 @@ class Settings:
     # Эксперимент Б: при провале проверки (сняты утверждения или все шаги) — один повтор черновика
     # с фидбеком вместо смирения с урезанным ответом.
     self_repair: bool = field(default_factory=lambda: _env("SELF_REPAIR", "0") == "1")
+    # Эксперимент 5: два черновика (temperature 0 и 0.7), оба через verify; выбор —
+    # детерминированный арбитр (пустые блоки, снятые утверждения, число утверждений).
+    draft_best_of_2: bool = field(default_factory=lambda: _env("DRAFT_BEST_OF_2", "0") == "1")
     # Link-check ленты (эксперимент В): LLM-вердикт связи события с компанией для топ-10
     # кандидатов каждой пары (компания, роль) в /v1/rank; надбавка к priority, кэш в памяти.
     link_check: bool = field(default_factory=lambda: _env("LINK_CHECK", "0") == "1")

@@ -40,7 +40,7 @@ class FakeLLM:
         self.responses = list(responses)
         self.calls = []
 
-    async def chat_json(self, model, system, user, max_tokens=800):
+    async def chat_json(self, model, system, user, max_tokens=800, **_kw):
         self.calls.append((model, system, json.loads(user), max_tokens))
         response = self.responses.pop(0)
         if isinstance(response, Exception):

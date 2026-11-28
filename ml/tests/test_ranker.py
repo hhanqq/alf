@@ -38,7 +38,7 @@ class FakeLLM:
     def __init__(self, fail=False, no_facts=False):
         self.fail, self.no_facts, self.calls = fail, no_facts, 0
 
-    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
         self.calls += 1
         if self.fail:
             err = LLMError("down")
@@ -285,7 +285,7 @@ class DedupLLM:
     def __init__(self, answer=None, fail=False):
         self.answer, self.fail, self.prompts = answer, fail, []
 
-    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
         self.prompts.append(user)
         if self.fail:
             raise LLMError("down")
@@ -414,7 +414,7 @@ def test_llm_unavailable_returns_503():
     class DownLLM:
         configured = True
 
-        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
             raise LLMUnavailable("HTTP 503")
 
     c = Classifier(DownLLM(), Budget(100), "m1", "m2")
@@ -424,7 +424,7 @@ def test_llm_unavailable_returns_503():
     class BadJSON:
         configured = True
 
-        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
             raise LLMError("bad json")
 
     with pytest.raises(ClassifyFailed):  # ответ не разобрать — ошибка этой новости, а не 503
@@ -469,7 +469,7 @@ class LinkLLM:
     def __init__(self, link="direct"):
         self.link, self.calls = link, 0
 
-    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None, temperature=0.0):
         self.calls += 1
         return {"link": self.link, "company_fact": "факт", "news_fact": "факт", "channel": "цена"}, \
             Usage(model, 10, 0, 0.001)

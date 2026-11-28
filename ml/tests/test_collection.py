@@ -70,7 +70,7 @@ class FakeLLM:
         self.generated = deepcopy(generated if generated is not None else draft())
         self.reject, self.verdicts, self.fail, self.calls = set(reject), verdicts, set(fail), []
 
-    async def chat_json(self, model, system, user, max_tokens=800):
+    async def chat_json(self, model, system, user, max_tokens=800, **_kw):
         data = json.loads(user)
         self.calls.append((model, system, data, max_tokens))
         if model in self.fail:
