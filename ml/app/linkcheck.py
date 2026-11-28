@@ -36,7 +36,9 @@ LINK_SCHEMA = {"type": "object", "additionalProperties": False,
 
 # Надбавка к priority матча (score + role-бонус ≈ 0..1.15). none — без штрафа:
 # ложный none не должен хоронить новость, только не поднимать её.
-LINK_BONUS = {"direct": 0.20, "indirect": 0.08, "none": 0.0}
+# Свип на закэшированных вердиктах (linkcheck-report.json): плато достигается
+# при direct ≥ ~0.5 — больший бонус воспроизводит sort_only из lab (+0.047 nDCG@5).
+LINK_BONUS = {"direct": 0.5, "indirect": 0.2, "none": 0.0}
 TOP_K = 10          # как в rank_lab: проверяем топ-10 кандидатов каждой пары (компания, роль)
 MAX_CHECKS = 80     # потолок LLM-вызовов на один /v1/rank
 

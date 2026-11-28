@@ -51,17 +51,17 @@ LINK_SCHEMA = {"type": "object", "additionalProperties": False,
                               "channel": {"type": "string"}}}
 
 
-def case_feed(lab: Lab, case: dict) -> list[int]:
-    """Итоговая лента кейса — тот же код, что rank_lab.metrics для v4-dev (без региональных надстроек)."""
+def case_feed(lab: Lab, case: dict):
+    """Итоговая лента кейса + контекст для пересборки с надбавками —
+    тот же код, что rank_lab.metrics для v4-dev (без региональных надстроек)."""
     cid, role = case["company_id"], case["role"]
     _, scores = lab.v4_feeds({})[(cid, role)]
     scores = {nid: scores[nid] for nid in case["pool"] if nid in scores}
-    links = lab._links.get((cid, role), {})
     priorities = {nid: feed_priority(score, priority_reasons(role, lab.enrichment(nid, {})))
                   for nid, score in scores.items()}
     roots = {nid: lab.ranked[nid].get("duplicate_of") or nid for nid in scores}
     published_at = {nid: parse_time(lab.news[nid]["published_at"]) for nid in scores}
-    return product_feed(scores, priorities, roots, published_at)
+    return product_feed(scores, priorities, roots, published_at), (scores, priorities, roots, published_at)
 
 
 def case_metrics(feed: list[int], grades: dict[int, int], news: dict, splits=("all", "main", "holdout_time")) -> dict:
@@ -93,6 +93,7 @@ async def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--out", default="bench/lab")
+    ap.add_argument("--bonus", default="", help="свип надбавок direct,indirect,none — несколько через ;")
     args = ap.parse_args()
 
     data = development_slice(json.loads((BENCH / "benchmark-v4.json").read_text(encoding="utf-8")), "v4-dev")
@@ -103,9 +104,11 @@ async def main() -> None:
     # Кандидаты: топ-TOP итоговой ленты каждого кейса, ключ (nid, cid, role).
     jobs = {}
     feeds = {}
+    ctxs = {}
     for c in cases:
-        feed = case_feed(lab, c)
+        feed, ctx = case_feed(lab, c)
         feeds[c["id"]] = feed
+        ctxs[c["id"]] = ctx
         for nid in feed[:TOP]:
             jobs[(nid, c["company_id"], c["role"])] = c
     print(f"кейсов: {len(cases)}, проверок link: {len(jobs)}")
@@ -149,12 +152,21 @@ async def main() -> None:
         VERDICTS.parent.mkdir(parents=True, exist_ok=True)
         VERDICTS.write_text(json.dumps(verdicts, ensure_ascii=False), encoding="utf-8")
 
-    # Варианты выдачи.
+    # Варианты выдачи: базовые + свип надбавок (вердикты уже посчитаны — пересчёт бесплатный).
+    bonus_sets = [None]
+    for spec in (args.bonus.split(";") if args.bonus else []):
+        parts = [float(x) for x in spec.split(",")]
+        bonus_sets.append({"direct": parts[0], "indirect": parts[1], "none": parts[2]})
+
     def link_of(nid, cid, role):
         return (verdicts.get("|".join(map(str, (nid, cid, role)))) or {}).get("link")
 
     variants = {"base": {}, "drop_none": {}, "rerank_direct": {}, "sort_only": {}}
-    lost = {"drop_none": 0, "rerank_direct": 0, "sort_only": 0}
+    for i, bs in enumerate(bonus_sets):
+        if bs is not None:
+            variants[f"bonus_{bs['direct']}_{bs['indirect']}_{bs['none']}"] = bs
+    from collections import defaultdict
+    lost = defaultdict(int, {"drop_none": 0, "rerank_direct": 0, "sort_only": 0})
     rows = {k: [] for k in variants}
     for c in cases:
         cid, role = c["company_id"], c["role"]
@@ -165,6 +177,13 @@ async def main() -> None:
         for name in variants:
             if name == "base":
                 f = feed
+            elif name.startswith("bonus_"):
+                # имитация прода: priority += bonus(link) для проверенных топ-TOP, пересборка product_feed
+                bs = variants[name]
+                scores, priorities, roots, published_at = ctxs[c["id"]]
+                adj = {nid: p + (bs.get(link_of(nid, cid, role), 0.0) if nid in checked else 0.0)
+                       for nid, p in priorities.items()}
+                f = product_feed(scores, adj, roots, published_at)
             elif name == "sort_only":
                 head = sorted((n for n in feed if n in checked),
                               key=lambda n: 0 if link_of(n, cid, role) == "direct"
