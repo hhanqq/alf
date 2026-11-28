@@ -27,6 +27,9 @@ LINK_RANK = {"direct": 2, "indirect": 1, "none": 0}
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="bench/lab")
+    ap.add_argument("--link", default="v1",
+                    choices=["v1", "v2", "v3", "maj", "min", "max", "sum2", "sum3"],
+                    help="какой набор link-вердиктов использовать; maj/min/max/sumN — ансамбль v1+v2+v3")
     args = ap.parse_args()
 
     data = development_slice(json.loads((BENCH / "benchmark-v4.json").read_text(encoding="utf-8")), "v4-dev")
@@ -36,7 +39,36 @@ def main() -> None:
 
     lw_v = json.loads((BENCH / "lab/listwise-verdicts.json").read_text(encoding="utf-8"))
     jd_v = json.loads((BENCH / "lab/judge15-verdicts.json").read_text(encoding="utf-8"))
-    lk_v = json.loads((BENCH / "lab/linkcheck-verdicts.json").read_text(encoding="utf-8"))
+    link_files = {"v1": "linkcheck-verdicts.json", "v2": "linkcheck-verdicts-v2.json",
+                  "v3": "linkcheck-verdicts-v3.json"}
+    if args.link in link_files:
+        lk_v = json.loads((BENCH / "lab" / link_files[args.link]).read_text(encoding="utf-8"))
+    else:
+        # ансамбль: свести вердикты v1+v2+v3 по правилу args.link
+        caches = [json.loads((BENCH / "lab" / f).read_text(encoding="utf-8"))
+                  for f in link_files.values()]
+        ordv = {"none": 0, "indirect": 1, "direct": 2}
+        from collections import Counter
+        lk_v = {}
+        keys = set().union(*[set(c) for c in caches])
+        for ks in keys:
+            vals = [c.get(ks, {}).get("link") for c in caches]
+            vals = [v for v in vals if v in ordv]
+            if not vals:
+                continue
+            if args.link == "min":
+                link = min(vals, key=lambda v: ordv[v])
+            elif args.link == "max":
+                link = max(vals, key=lambda v: ordv[v])
+            elif args.link in ("sum2", "sum3"):
+                s = sum(ordv[v] for v in vals)
+                hi, lo = (4, 2) if args.link == "sum2" else (5, 3)
+                link = "direct" if s >= hi else ("indirect" if s >= lo else "none")
+            else:
+                cnt = Counter(vals)
+                top = max(cnt.values())
+                link = max((v for v, n in cnt.items() if n == top), key=lambda v: ordv[v])
+            lk_v[ks] = {"link": link}
     fr_v = json.loads((BENCH / "lab/frida-wide-score.json").read_text(encoding="utf-8")) \
         if (BENCH / "lab/frida-wide-score.json").exists() else {}
 
@@ -122,7 +154,7 @@ def main() -> None:
     for name, rs in rows.items():
         report["metrics"][name] = aggregate(rs)
     Path(args.out).mkdir(parents=True, exist_ok=True)
-    out = Path(args.out) / "combo-report.json"
+    out = Path(args.out) / f"combo-report-link-{args.link}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     top = sorted(report["metrics"].items(), key=lambda kv: -(kv[1].get("ndcg@5") or 0))[:15]
     for name, m in top:
