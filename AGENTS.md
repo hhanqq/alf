@@ -145,6 +145,18 @@
   best-of-2 арбитр v2 (dropped в ключе) — не лучше одиночного draft, off.
   MECH_CALL=1 реализован (риски/возможности отдельным вызовом по проверенному
   механизму), измерение отложено — лимит шлюза 600₽/день исчерпан.
+- **Link-check prompt-search (28.11, вторая волна):** v1 sort_only 0.659 (P=0.51/R=0.98 vs gold),
+  v2 жёсткий механизм 0.648 (P=0.73/R=0.48 — переусердствовал: gold conditional = «механизм
+  правдоподобен, не доказан», нельзя в none), v3 механизм→факт профиля 0.658 (P=0.69/R=0.74).
+  **Ансамбль большинства v1+v2+v3 — sort_only 0.678**, лучший одиночный link-сигнал; в комбо
+  со стеком слабых сигналов saturates ~0.703. drop_none вредит recall — только sort_only/bonus.
+  Скрипт: `link_check_lab.py --prompt v1|v2|v3|ens --ensemble maj|min|max|sum2|sum3`.
+- **MECH_CALL=1 — ОТКЛОНЁН (A/B v4-dev insight):** pass 13 vs 12, judge(Kimi,17 общих)
+  0.877 vs 0.886, critical 13 vs 10 — шум; risks_expect=0.0 в обоих (драфт over-generates
+  risks на позитивных событиях — отдельная проблема, mech_call лечит только пустые блоки).
+- **Бюджет-2:** лимит поднят до 700₽ и исчерпан за сессию (link v2+v3 ~40₽, 2×insight ~40₽,
+  судья ~25₽). judge_queue имеет кэш *.judged.jsonl — досудить 21 кейс base-очереди
+  (report-20261128-2128) при следующем окне.
 - **Локальный bench insight/impact:** нужен туннель к dev-инстансу:
   `ssh -N -L 16334:127.0.0.1:6334 -L 18181:127.0.0.1:8181 jury`, затем
   `QDRANT_URL=http://localhost:16334 EMBEDDINGS_URL=http://localhost:18181`.
