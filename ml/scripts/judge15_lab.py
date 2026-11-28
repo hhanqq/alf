@@ -63,8 +63,13 @@ async def main() -> None:
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--top", type=int, default=TOP)
     ap.add_argument("--out", default="bench/lab")
+    ap.add_argument("--tag", default="", help="суффикс кэша вердиктов и отчёта (A/B моделей)")
+    ap.add_argument("--model", default="", help="переопределить модель судьи (иначе classify_model)")
     args = ap.parse_args()
 
+    global VERDICTS
+    if args.tag:
+        VERDICTS = BENCH / "lab" / f"judge15-verdicts-{args.tag}.json"
     data = development_slice(json.loads((BENCH / "benchmark-v4.json").read_text(encoding="utf-8")), "v4-dev")
     frozen = json.loads(FROZEN.read_text(encoding="utf-8"))
     lab = Lab(data, frozen)
@@ -101,7 +106,7 @@ async def main() -> None:
                     f"ПРОФИЛЬ КОМПАНИИ {cid}:\n{ptext[:4000]}\n\nРОЛЬ: {role}\n"
                     f"ДАТА НОВОСТИ: {n.get('published_at','')}")
             async with sem:
-                raw, _ = await llm.chat_json(s.classify_model, JUDGE_SYSTEM, user, max_tokens=300,
+                raw, _ = await llm.chat_json(args.model or s.classify_model, JUDGE_SYSTEM, user, max_tokens=300,
                                              retries=2, schema=JUDGE_SCHEMA)
             return "|".join(map(str, key)), raw
 
@@ -181,7 +186,7 @@ async def main() -> None:
               "verdicts": len(verdicts), "frida_pairs": len(frida), "metrics": {}}
     for name, rs in rows.items():
         report["metrics"][name] = aggregate(rs)
-    out = Path(args.out) / "judge15-report.json"
+    out = Path(args.out) / f"judge15-report{'-' + args.tag if args.tag else ''}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(report["metrics"], ensure_ascii=False, indent=1))
     print("→", out)
