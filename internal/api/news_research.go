@@ -413,13 +413,13 @@ func (s *Server) researchView(ctx context.Context, u User, id int64) (researchVi
 func (s *Server) researchItem(ctx context.Context, u User, newsID, storyID int64) (feedItem, error) {
 	it := feedItem{Factors: []string{}}
 	var raw []byte
-	err := s.db.QueryRow(ctx, `SELECT n.story_id,n.id,n.title,coalesce(n.summary,''),coalesce(n.site,src.name),src.id,n.url,coalesce(n.published_at,n.fetched_at),coalesce(f.score,0)::float8,f.score_breakdown,
+	err := s.db.QueryRow(ctx, `SELECT n.story_id,n.id,n.title,coalesce(n.summary,''),coalesce(n.site,src.name),src.id,`+publicationURLSQL+`,coalesce(n.published_at,n.fetched_at),coalesce(f.score,0)::float8,f.score_breakdown,
         coalesce(e.factors,'{}'),coalesce(e.event_type,'other'),
-        (SELECT count(*) FROM news nx JOIN sources sx ON sx.id=nx.source_id WHERE nx.story_id=n.story_id AND sx.kind IN ('rss','web')),
+        (SELECT count(*) FROM news nx JOIN sources sx ON sx.id=nx.source_id WHERE nx.story_id=n.story_id AND sx.kind IN ('rss','web','html','govuk')),
         (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id WHERE i.story_id=n.story_id AND i.company_id=$3 AND i.user_role=$4 AND i.profile_hash=p.profile_hash AND ($5::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+` AND `+insightVersionSQL("6")+` ORDER BY i.id DESC LIMIT 1)
         FROM news n JOIN sources src ON src.id=n.source_id LEFT JOIN news_enrichment e ON e.news_id=n.id
         LEFT JOIN feed_items f ON f.story_id=n.story_id AND f.company_id=$3 AND f.user_role=$4
-        WHERE n.id=$1 AND n.story_id=$2 AND `+production.NewsSQL("n")+` AND src.kind IN ('rss','web') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, newsID, storyID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache,
+        WHERE n.id=$1 AND n.story_id=$2 AND `+production.NewsSQL("n")+` AND src.kind IN ('rss','web','html','govuk') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, newsID, storyID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache,
 		s.insightVersions(ctx)).
 		Scan(&it.StoryID, &it.NewsID, &it.Title, &it.Summary, &it.Source, &it.SourceID, &it.URL, &it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.InsightID)
 	if err != nil {
@@ -575,7 +575,7 @@ var errPublicationPending = errors.New("publication is not clustered yet")
 // corpusPublication — публичная публикация корпуса с этой нормализованной ссылкой (RSS или ранее принятая из веба).
 func (s *Server) corpusPublication(ctx context.Context, key string) (newsID, storyID int64, err error) {
 	err = s.db.QueryRow(ctx, `SELECT n.id,n.story_id FROM news n JOIN sources src ON src.id=n.source_id
-        WHERE n.url=$1 AND n.story_id IS NOT NULL AND src.kind IN ('rss','web') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, key).Scan(&newsID, &storyID)
+        WHERE n.url=$1 AND n.story_id IS NOT NULL AND src.kind IN ('rss','web','html','govuk') AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id)`, key).Scan(&newsID, &storyID)
 	return newsID, storyID, err
 }
 
@@ -707,13 +707,13 @@ func (s *Server) writeSelection(w http.ResponseWriter, r *http.Request, u User, 
 	writeJSON(w, map[string]any{"research_id": id, "item": item, "question": question, "query": query})
 }
 
-// Оба инструмента работают с одним окном публичных RSS-публикаций.
+// Оба инструмента работают с одним окном публичных публикаций от подключённых источников.
 var researchCorpusRowsSQL = `
-        FROM news n JOIN sources src ON src.id=n.source_id WHERE src.kind='rss' AND ` + production.NewsSQL("n") + ` AND n.story_id IS NOT NULL
+        FROM news n JOIN sources src ON src.id=n.source_id WHERE src.kind IN ('rss','html','govuk') AND ` + production.NewsSQL("n") + ` AND n.story_id IS NOT NULL
         AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.news_id=n.id) ORDER BY coalesce(n.published_at,n.fetched_at) DESC,n.id DESC LIMIT 500`
 
 func (s *Server) toolNewsCorpus(r *http.Request, _ run) (any, error) {
-	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,n.title,left(coalesce(n.summary,''),3000),src.name,n.url,coalesce(n.published_at,n.fetched_at)`+researchCorpusRowsSQL)
+	rows, err := s.db.Query(r.Context(), `SELECT n.id,n.story_id,n.title,left(coalesce(n.summary,''),3000),src.name,`+publicationURLSQL+`,coalesce(n.published_at,n.fetched_at)`+researchCorpusRowsSQL)
 	if err != nil {
 		return nil, err
 	}

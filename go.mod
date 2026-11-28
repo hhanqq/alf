@@ -3,6 +3,7 @@ module alf
 go 1.26.0
 
 require (
+	github.com/andybalholm/cascadia v1.3.3
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/mmcdole/gofeed v1.5.0
 	github.com/pgvector/pgvector-go v0.4.1

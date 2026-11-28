@@ -1,4 +1,4 @@
-// Команда collector периодически опрашивает RSS-ленты и обновляет ставку и курсы ЦБ.
+// Команда collector периодически опрашивает источники новостей и обновляет ставку и курсы ЦБ.
 package main
 
 import (
@@ -19,9 +19,9 @@ const userAgent = "alf-news-analytics/0.1 (hackathon prototype; RSS reader)"
 
 func main() {
 	once := flag.Bool("once", false, "один проход и выход")
-	interval := flag.Duration("interval", 10*time.Minute, "период опроса лент")
+	interval := flag.Duration("interval", 10*time.Minute, "период опроса источников")
 	maxAge := flag.Duration("max-age", 7*24*time.Hour, "не загружать записи старше")
-	sourcesPath := flag.String("sources", "seed/news_sources.json", "проверенный реестр RSS; пусто — использовать конфигурацию БД")
+	sourcesPath := flag.String("sources", "seed/news_sources.json", "проверенный реестр источников; пусто — использовать конфигурацию БД")
 	demo := flag.String("demo", os.Getenv("DEMO_NEWS"), "явный файл тестовых новостей; по умолчанию отключён")
 	flag.Parse()
 
@@ -41,7 +41,7 @@ func main() {
 	if *sourcesPath != "" {
 		count, err := collector.SyncSources(ctx, pool, *sourcesPath)
 		if err != nil {
-			log.Error("sync RSS sources", "err", err)
+			log.Error("sync publisher sources", "err", err)
 			os.Exit(1)
 		}
 		entries, err := collector.LoadSources(*sourcesPath)
@@ -50,7 +50,7 @@ func main() {
 			os.Exit(1)
 		}
 		c.SetSourcePolicies(entries)
-		log.Info("RSS manifest loaded", "sources", count)
+		log.Info("source manifest loaded", "sources", count)
 	}
 
 	if *demo != "" {

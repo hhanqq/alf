@@ -140,41 +140,9 @@ func CheckURL(u *url.URL) error {
 
 // Fetch загружает страницу и извлекает читаемый текст. robots.txt соблюдается; закрытые страницы не обходятся.
 func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Page, error) {
-	u, err := url.Parse(strings.TrimSpace(rawURL))
-	if err != nil {
-		return Page{}, fmt.Errorf("%w: неверная ссылка", ErrBlocked)
-	}
-	if err := CheckURL(u); err != nil {
-		return Page{}, err
-	}
-	if err := f.checkRobots(ctx, u); err != nil {
-		return Page{}, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	resp, err := f.Open(ctx, rawURL, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
 	if err != nil {
 		return Page{}, err
-	}
-	req.Header.Set("User-Agent", f.ua)
-	req.Header.Set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
-	req.Header.Set("Accept-Language", "ru,en;q=0.7")
-	// A redirect may change host or enter a disallowed path. Check its policy
-	// before issuing the redirected article request, preserving dial-time SSRF checks.
-	client := *f.client
-	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-		if len(via) >= maxRedirects {
-			return fmt.Errorf("%w: redirect limit", ErrUnavailable)
-		}
-		if err := CheckURL(req.URL); err != nil {
-			return err
-		}
-		return f.checkRobots(ctx, req.URL)
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		if errors.Is(err, ErrBlocked) || errors.Is(err, ErrRestricted) {
-			return Page{}, err
-		}
-		return Page{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	defer resp.Body.Close()
 	switch resp.StatusCode {
@@ -222,6 +190,48 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Page, error) {
 		page.ContentScope = "full"
 	}
 	return page, nil
+}
+
+// Open requests a public resource with the same address and robots checks as Fetch.
+// The caller checks the response status and closes the body.
+func (f *Fetcher) Open(ctx context.Context, rawURL, accept string) (*http.Response, error) {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return nil, fmt.Errorf("%w: неверная ссылка", ErrBlocked)
+	}
+	if err := CheckURL(u); err != nil {
+		return nil, err
+	}
+	if err := f.checkRobots(ctx, u); err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", f.ua)
+	req.Header.Set("Accept", accept)
+	req.Header.Set("Accept-Language", "ru,en;q=0.7")
+	// A redirect may change host or enter a disallowed path. Check its policy
+	// before issuing the redirected article request, preserving dial-time SSRF checks.
+	client := *f.client
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("%w: redirect limit", ErrUnavailable)
+		}
+		if err := CheckURL(req.URL); err != nil {
+			return err
+		}
+		return f.checkRobots(ctx, req.URL)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		if errors.Is(err, ErrBlocked) || errors.Is(err, ErrRestricted) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+	}
+	return resp, nil
 }
 
 // checkRobots fails closed on network/read/parse errors. A real 404/410 permits

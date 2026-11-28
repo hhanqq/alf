@@ -11,6 +11,10 @@ import (
 	"alf/internal/websearch"
 )
 
+// publicationURLSQL отдаёт ссылку на источник материала; n.url служит ключом
+// дедупликации и запасным адресом для записей без метаданных содержимого.
+const publicationURLSQL = `coalesce(n.publisher_url,n.url)`
+
 // fulltextPromptVersion — версия, которой тесты помечают разбор по полному тексту. Продукт версию не фиксирует:
 // актуальные версии отдаёт ML (/v1/versions, insightVersions).
 const fulltextPromptVersion = "insight-v3-fulltext"
@@ -29,14 +33,16 @@ func (s *Server) fulltextNews(ctx context.Context, id int64, actor run) (mlapi.T
 		}
 		return s.recordNewsRead(ctx, n, actor)
 	}
-	if n.ContentOrigin == "user" || n.ContentScope == "full" {
+	if n.ContentOrigin == "user" || n.ContentScope == "full" || n.ContentReason == "publisher_headline_only" {
 		return s.recordNewsRead(ctx, n, actor)
 	}
+	const sourceFetchPolicy = `SELECT n.content_retry_after,s.headline_only FROM news n JOIN sources s ON s.id=n.source_id WHERE n.id=$1`
+	var headlineOnly bool
 	var retry *time.Time
-	if err = s.db.QueryRow(ctx, `SELECT content_retry_after FROM news WHERE id=$1`, id).Scan(&retry); err != nil {
+	if err = s.db.QueryRow(ctx, sourceFetchPolicy, id).Scan(&retry, &headlineOnly); err != nil {
 		return n, err
 	}
-	if retry != nil && retry.After(time.Now()) {
+	if headlineOnly || (retry != nil && retry.After(time.Now())) {
 		return s.recordNewsRead(ctx, n, actor)
 	}
 	fetcher := s.cfg.ContentFetch
@@ -56,10 +62,11 @@ func (s *Server) fulltextNews(ctx context.Context, id int64, actor run) (mlapi.T
 			return nil, err
 		}
 		var next *time.Time
-		if err = s.db.QueryRow(loadCtx, `SELECT content_retry_after FROM news WHERE id=$1`, id).Scan(&next); err != nil {
+		var headlineOnly bool
+		if err = s.db.QueryRow(loadCtx, sourceFetchPolicy, id).Scan(&next, &headlineOnly); err != nil {
 			return nil, err
 		}
-		if current.ContentScope == "full" || (next != nil && next.After(time.Now())) {
+		if headlineOnly || current.ContentScope == "full" || current.ContentReason == "publisher_headline_only" || (next != nil && next.After(time.Now())) {
 			return nil, nil
 		}
 		page, fetchErr := fetcher.Fetch(loadCtx, current.URL)
@@ -76,7 +83,7 @@ func (s *Server) fulltextNews(ctx context.Context, id int64, actor run) (mlapi.T
 				status, reason = "restricted", "unsafe_url"
 			}
 			_, err = s.db.Exec(saveCtx, `UPDATE news SET content_status=$2,content_reason=$3,
-    content_fetched_at=now(),content_retry_after=$4 WHERE id=$1 AND content_scope<>'full'`, id, status, reason, cooldown)
+    content_fetched_at=now(),content_retry_after=$4 WHERE id=$1 AND content_scope<>'full' AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.id=news.source_id AND s.headline_only)`, id, status, reason, cooldown)
 			return nil, err
 		}
 		body := strings.TrimSpace(page.Text)
@@ -104,7 +111,7 @@ func (s *Server) fulltextNews(ctx context.Context, id int64, actor run) (mlapi.T
 		}
 		_, err = s.db.Exec(saveCtx, `UPDATE news SET body=$2,content_scope=$3,content_origin=$4,
    content_status=$5,content_reason=$6,content_url=$7,content_fetched_at=now(),
-   content_retry_after=$8,content_truncated=$9 WHERE id=$1 AND content_scope<>'full'`,
+   content_retry_after=$8,content_truncated=$9 WHERE id=$1 AND content_scope<>'full' AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.id=news.source_id AND s.headline_only)`,
 			id, body, scope, origin, status, reason, page.URL, retryAfter, truncated)
 		return nil, err
 	})

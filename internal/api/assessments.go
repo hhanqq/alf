@@ -216,7 +216,7 @@ func (s *Server) assessmentViews(ctx context.Context, u User, storyIDs []int64) 
 	if len(storyIDs) == 0 {
 		return out, nil
 	}
-	rows, err := s.db.Query(ctx, `SELECT q.story_id,q.model,q.payload,n.id,n.title,coalesce(n.summary,''),coalesce(n.body,''),n.url,coalesce(n.published_at,n.fetched_at)
+	rows, err := s.db.Query(ctx, `SELECT q.story_id,q.model,q.payload,n.id,n.title,coalesce(n.summary,''),coalesce(n.body,''),`+publicationURLSQL+`,coalesce(n.published_at,n.fetched_at)
 		FROM impact_assessments q
 		JOIN feed_items f ON f.company_id=q.company_id AND f.user_role=q.user_role AND f.story_id=q.story_id AND f.news_id=q.news_id
 		JOIN company_profiles p ON p.company_id=q.company_id AND p.profile_hash=q.profile_hash
