@@ -87,9 +87,23 @@
   на 38 кейсах слабо различают варианты; для решений нужен повтор или судья.
 - **ac3 подтверждён повтором (triage3):** pass=21, pass_final=11, judge=0.859, 21.4 ₽
   (triage2: 20/11/0.824). Два прогона ac3ны: pass 20–21, final=11 — эффект triage реальный.
-- **L1 рынки — rank-v7.2 в коде:** правило «курс валюты/облигации — сам предмет → markets=finance».
-  Markets-only патч frozen: nDCG@5 0.612→0.620 (+0.008). Oracle по markets_gold — +0.049 остаток
-  (спорные кейсы: облигации эмитентов = relevant=false по дизайну, ПВЗ ecommerce vs commercial_realty).
+- **L1 рынки — rank-v7.2 в коде, эксперимент закрыт (сверка 28.11, lab/l1-recon).**
+  Реконсиляция frozen единым гридом baseline+oracle_markets на v4-dev:
+  rank-v7 0.612/oracle 0.669 (+0.057); **rank-v7.1 0.634/oracle 0.640 (+0.006 — лучший
+  baseline, markets-щель почти нулевая)**; rank-v7.2-patch 0.598 (+0.056);
+  rank-v7.2-markets-only 0.620 (+0.049); rank-v7.3b 0.594 (+0.053).
+  Качество markets vs markets_gold (76 новостей): v7 F1 0.745/22 расх., v7.1 F1 0.787/18,
+  **v7.2 F1 0.787 R 0.881/17 — лучшее**, v7.3b F1 0.766/20. Вывод: «+0.049 остаток»
+  из прошлой записи — артефакт сравнения с markets-only патчем на v7-базе, а не реальная
+  щель лучшего классификатора; v7.1/v7.2 уже сняли почти весь oracle-эффект (+0.022
+  к baseline от v7 к v7.1). Провал v7.2-patch 0.598 — НЕ регресс markets: markets-only
+  патч дал +0.008, а полные прогоны v7.1↔v7.2 различаются в 48/76 новостей по
+  не-market полям (entities 21, key_facts 16, importance 15) — дисперсия LLM, как у
+  ±2–4 pass. Оставшиеся 17 расхождений v7.2: ~12 over-prediction (новости об одной
+  компании/поручения/лицензии получают рынок вопреки промпту), ~3 missing
+  (АвтоВАЗ+finance, coke fuel-vs-metals, ПВЗ realty-vs-ecommerce), ~2 вероятных
+  дефекта gold (облигации эмитентов relevant=false, но gold=[finance]). Дальше —
+  потолок эталона; промпт не крутить без новых gold-исправлений.
 - **Link-check тюнинг (бесплатно, кэш вердиктов):** продовые бонусы 0.20/0.08 давали +0.033;
   плато sort_only (+0.047) достигается при direct≥0.5 — выставлено LINK_BONUS 0.5/0.2/0.
   indirect-only бонус вредит (0.536), штраф за none не нужен.
@@ -127,3 +141,21 @@
 - Дешёвое сначала: контракты → rank_lab на frozen-разметке → малые LLM-прогоны с `--limit`/`--max-rub`.
 - Не вызывать LLM без сметы и лимита; следить за общим ключом LLM (RANK_DAILY_BUDGET_RUB=100, INSIGHT=350).
 - Секреты только через env (.env), не коммитить.
+- **FRIDA-Decisions-V2 (ai-forever, Apache-2.0) — eval link-check, 28.11.**
+  Модель decision-типа (не генеративная): state + questions (noul/choice/score/ranking),
+  скоринг без генерации. CPU-инференс через transformers pipeline (vLLM-плагин — только CUDA),
+  fp32 на 8 ядрах: noul ~5с/вопрос при батче 20, score ~12с/вопрос.
+  - Рабочая ориентация: state=ПРОФИЛЬ КОМПАНИИ, questions=новости (с role в тексте вопроса).
+    Обратная (state=новость) и мета-инструкции не работают — модель оценивает
+    утверждения, а не следует инструкциям.
+  - noul «есть ли связь» — слабо (nDCG 0.593 < base 0.612).
+  - Декомпозиция на 3 атомарных noul (sector/geo/mechanism): min_all bonus → 0.662.
+  - score 4 уровня (none/thematic/indirect/direct): **лучший вариант, nDCG@5 0.665
+    при alpha=0.1**, ни одного регресса по кейсам; плато alpha 0.08–0.2.
+    Отделение классов: direct 1.27 / indirect 0.68 / none 0.40.
+  - choice direct/indirect/none — коллапс в none, непригоден.
+  - Прогоны: scripts/frida_*_eval.py на сервере /opt/frida (venv py3.12+torch-cpu+transformers 5.24.1,
+    модель /opt/frida/model = FRIDA-Decisions-V2-1.8B); данные bench/lab/frida-*.json.
+  - 28B-A2.5B не тестировалась: 27.9GB BF16 не влезает в 21GB свободной RAM,
+    Q4-рантайма под кастомную архитектуру нет.
+  - Широкое покрытие (532 пары пула) — прогон остановлен на 58/532, не проверено.
