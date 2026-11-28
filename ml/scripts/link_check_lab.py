@@ -29,7 +29,7 @@ from scripts.rank_lab import Lab  # noqa: E402
 
 FROZEN = BENCH / "frozen" / "rank-v7-20261127.json"
 VERDICTS = BENCH / "lab" / "linkcheck-verdicts.json"
-TOP = 10
+TOP = 10  # переопределяется --top
 
 LINK_SYSTEM = """Ты проверяешь, есть ли доказанная связь события с конкретной компанией.
 Вход: новость, профиль компании, роль читателя.
@@ -94,6 +94,7 @@ async def main() -> None:
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--out", default="bench/lab")
     ap.add_argument("--bonus", default="", help="свип надбавок direct,indirect,none — несколько через ;")
+    ap.add_argument("--top", type=int, default=TOP)
     args = ap.parse_args()
 
     data = development_slice(json.loads((BENCH / "benchmark-v4.json").read_text(encoding="utf-8")), "v4-dev")
@@ -109,7 +110,7 @@ async def main() -> None:
         feed, ctx = case_feed(lab, c)
         feeds[c["id"]] = feed
         ctxs[c["id"]] = ctx
-        for nid in feed[:TOP]:
+        for nid in feed[:args.top]:
             jobs[(nid, c["company_id"], c["role"])] = c
     print(f"кейсов: {len(cases)}, проверок link: {len(jobs)}")
 
@@ -172,7 +173,7 @@ async def main() -> None:
         cid, role = c["company_id"], c["role"]
         feed = feeds[c["id"]]
         grades = {int(k): g for k, g in c["grades"].items()}
-        checked = set(feed[:TOP])
+        checked = set(feed[:args.top])
         base5 = set(n for n in feed[:5] if grades.get(n, 0) >= 1)
         for name in variants:
             if name == "base":
