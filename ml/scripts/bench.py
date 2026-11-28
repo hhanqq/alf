@@ -414,6 +414,7 @@ class Bench:
         self._tools: ToolServer | None = None
         self._shared: dict | None = None
         self.frozen: dict | None = None  # замороженные ответы модели пула (--frozen)
+        self.insights_from: str = ""  # --insights-from: report-*.json с готовыми разборами для чата
         self.started = ""
         self.reset()
 
@@ -1170,6 +1171,7 @@ class Bench:
         return out
 
     async def chat(self, run: int = 0) -> dict:
+        self._load_insights_from()
         all_cases = self.cases("chat")
         seq = self.latency_ids("chat")
 
@@ -1178,6 +1180,20 @@ class Bench:
 
         rows = await self.in_parallel([[c] for c in all_cases if c["id"] not in seq], one)
         return self.chat_summary([rows[c["id"]] for c in all_cases if c["id"] in rows])
+
+    def _load_insights_from(self) -> None:
+        """--insights-from: готовые разборы из прошлого отчёта вместо прогона insight — чат меряется
+        на том же входе, что и базовый прогон, и стоит ~4 ₽ вместо ~34 ₽."""
+        if not self.insights_from or self.insights:
+            return
+        rep = json.loads(Path(self.insights_from).read_text(encoding="utf-8"))
+        rows = ((rep.get("runs") or [{}])[0].get("sections") or {}).get("insight", {}).get("cases") or []
+        snaps = (self.data.get("tool_snapshots") or {}).get("cases") or {}
+        for row in rows:
+            # id может не входить в срез insight (chat-кейсы ссылаются и на неразмеченные разборы) —
+            # снимок инструмента общий, поэтому достаточно его наличия.
+            if row.get("status") == "ok" and row.get("insight") and row.get("id") in snaps:
+                self.insights[row["id"]] = {"insight": row["insight"], "snap": self.snapshot(row["id"])}
 
     async def run_chat(self, case: dict, run: int) -> dict:
         if True:
@@ -1686,6 +1702,7 @@ async def main() -> None:
     ap.add_argument("--fresh", action="store_true",
                     help="ленты без затухания по свежести: все новости — часовой давности (релевантность отдельно от свежести)")
     ap.add_argument("--frozen", default="", help="файл bench/frozen/rank-*.json: разметка и сюжеты пула без LLM")
+    ap.add_argument("--insights-from", default="", help="report-*.json: готовые разборы для chat без прогона insight")
     ap.add_argument("--parallel", type=int, default=4, help="разборов и вопросов чата одновременно")
     ap.add_argument("--llm-concurrency", type=int, default=12, help="одновременных вызовов LLM при разметке пула")
     ap.add_argument("--sequential", action="store_true",
@@ -1699,7 +1716,7 @@ async def main() -> None:
     if args.slice and set(selected) - set(supported):
         ap.error(f"--slice {args.slice} supports {', '.join(supported)}")
     only = [s for s in SECTIONS if s in selected]
-    if "chat" in only and "insight" not in only:
+    if "chat" in only and "insight" not in only and not args.insights_from:
         only.insert(only.index("chat"), "insight")  # чату нужен готовый разбор
     data = json.loads((BENCH / args.file).read_text(encoding="utf-8"))
     if args.slice:
@@ -1720,6 +1737,7 @@ async def main() -> None:
 
     b = Bench(data, judge, args.max_rub, args.limit, args.fresh, args.parallel, args.llm_concurrency)
     b.frozen = json.loads((BENCH / "frozen" / args.frozen).read_text(encoding="utf-8")) if args.frozen else None
+    b.insights_from = args.insights_from or ""
     started = datetime.now(timezone.utc)
     b.started = started.strftime("%Y%m%d-%H%M%S")
     report = {"started": started.isoformat(), "benchmark": data["version"], "file": args.file, "only": only,
