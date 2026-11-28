@@ -158,8 +158,11 @@
     модель /opt/frida/model = FRIDA-Decisions-V2-1.8B); данные bench/lab/frida-*.json.
   - 28B-A2.5B не тестировалась: 27.9GB BF16 не влезает в 21GB свободной RAM,
     Q4-рантайма под кастомную архитектуру нет.
-  - Широкое покрытие (532 пары пула): eval_wide_score.py с resume по
-    frida-wide-score.json, прогон на /opt/frida в фоне.
+  - Широкое покрытие ЗАВЕРШЕНО (532/532, frida-wide-score.json): 17 релевантных
+    пар были ниже топ-10 LLM-проверки; FRIDA даёт им score 0.01–1.16 (слабо,
+    топ-скоры ~2+). Полный пул bonus alpha=0.1 → nDCG@5 0.665 (=top-10 результат).
+    judge+frida bonus → 0.697 (=ансамбль судей). FRIDA — слабый, но бесплатный
+    recall-сигнал; основная ценность — замена LLM link-check на полном пуле.
 - **Эксперимент E claims-first (CLAIMS_FIRST, 28.11) — ОТКЛОНЁН.** Перед черновиком
   извлекаются факты-белый список; bench v4-dev insight: pass 0.553 vs 0.632 без него,
   risks_expect 0.0 vs 0.5 (блок рисков пустеет), numbers_in_sources даже хуже
