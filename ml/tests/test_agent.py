@@ -536,6 +536,23 @@ def test_related_context_insight_and_chat(setup, monkeypatch):
         assert user.count("Дополнительная публикация по теме.") == 1
 
 
+def test_bank_view_doc_title_checked_against_cited_sources(monkeypatch):
+    """H-BV1/BANK_TITLE_CHECK: название документа в bank_view обязано быть в цитированных источниках —
+    иначе модель приписывает банку обзор, которого нет (chunk:640 «золото» выдавался за обзор потребления)."""
+    sources = Sources()
+    sources.chunk(CORPUS["chunks"][0])  # «Обзор ставки», с. 2
+    good = {"text": "В обзоре «Обзор ставки» от 11 сентября 2026 банк ждёт ставку 14%.",
+            "kind": "alfa_analytics", "sources": ["chunk:1"]}
+    fake = {"text": "В обзоре «Инфляция 25–31 августа» от 2 сентября 2026 банк ждёт ставку 14%.",
+            "kind": "alfa_analytics", "sources": ["chunk:1"]}
+    # без флага — как раньше: обе ссылки существуют, проверка названия не работает
+    assert check_claim(good, sources, "bank_view") is not None
+    assert check_claim(fake, sources, "bank_view") is not None
+    monkeypatch.setattr("app.claims.BANK_TITLE_CHECK", True)
+    assert check_claim(good, sources, "bank_view") is not None
+    assert check_claim(fake, sources, "bank_view") is None
+
+
 def test_manual_flag_makes_news_unverified():
     sources = Sources()
     sources.news({**NEWS, "is_manual": True, "url": "https://example.org/statement"})
