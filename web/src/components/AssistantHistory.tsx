@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Spinner } from '@alfalab/core-components/spinner';
@@ -40,7 +40,7 @@ export function useConversationHistory(role: string, revision: number) {
     return { ...history, retry: () => setAttempt(value => value + 1) };
 }
 
-export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, generalChatId, returnTo, revision = 0, collapsed, onToggleCollapse }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; generalChatId?: number; returnTo?: string; revision?: number; collapsed: boolean; onToggleCollapse: () => void }) {
+export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, generalChatId, returnTo, revision = 0, collapsed, onToggleCollapse, mobileReturn }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; generalChatId?: number; returnTo?: string; revision?: number; collapsed: boolean; onToggleCollapse: () => void; mobileReturn?: ReactNode }) {
     const { me } = useSession();
     const scope = `${me.id}:${me.company_id}:${me.role}`;
     const [expanded, setExpanded] = useState(false), [retry, setRetry] = useState(0);
@@ -65,7 +65,7 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
     ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const desktopToggleLabel=collapsed?'Развернуть историю':'Свернуть историю';
     return <aside className='assistant-history-rail' aria-label='История диалогов'>
-        <button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button>
+        <div className='reading-history-nav'>{mobileReturn}<button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button></div>
         <div className='assistant-history-desktop-title'>
             <h2>История</h2>
             <IconButton type='button' view='secondary' size={32} icon={collapsed?ChevronLeftMIcon:ChevronRightMIcon}

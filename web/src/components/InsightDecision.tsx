@@ -4,7 +4,7 @@ import { InformationCircleSIcon } from '@alfalab/icons-glyph/InformationCircleSI
 import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
 import { Claim, FeedItem, InsightView, Source } from '../api';
 import { fmtDay, isWebLink } from '../format';
-import { Claims, CiteFn } from './Claims';
+import { Claims, CompactClaims, CiteFn } from './Claims';
 import '../insight-decision.css';
 
 export const SOURCE_MATERIAL_TYPES: Record<Source['kind'], string> = {
@@ -19,20 +19,24 @@ export const SOURCE_MATERIAL_TYPES: Record<Source['kind'], string> = {
 type DecisionProps = { view: InsightView; item: FeedItem; cite: CiteFn; onCite: (n: number) => void };
 
 /** Связывает только уже переданные утверждения и факторы. Не рассчитывает новое влияние. */
-export function InsightDecision({ view, item, cite, onCite, visibleSections=3 }: DecisionProps & {visibleSections?:number}) {
+export function InsightDecision({ view, item, cite, onCite, visibleSections=3, compact=false }: DecisionProps & {visibleSections?:number;compact?:boolean}) {
     const ins = view.insight;
     const factors = item.relevance.matched;
 
 
     return <div className='insight-decision decision-scan'>
         <div className='decision-summary-grid'>
-            <section className='decision-summary-fact' aria-labelledby='decision-event-title'>
+            {compact && visibleSections >= 2 && ins.why_it_matters.length > 0 ? <details className='reading-event-facts'>
+                <summary>Факты публикации</summary>
+                <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
+            </details> : <section className='decision-summary-fact' aria-labelledby='decision-event-title'>
                 <h3 id='decision-event-title'>Что произошло</h3>
                 <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
-            </section>
+            </section>}
             {visibleSections>=2&&<section className='decision-summary-impact' aria-labelledby='decision-impact-title'>
                 <h3 id='decision-impact-title'>Значение для компании</h3>
-                <Claims claims={ins.why_it_matters} cite={cite} onCite={onCite} />
+                {compact ? <CompactClaims claims={ins.why_it_matters} cite={cite} onCite={onCite} limit={1} moreLabel='Другие выводы' />
+                    : <Claims claims={ins.why_it_matters} cite={cite} onCite={onCite} />}
             </section>}
         </div>
         {visibleSections>=3&&<><details className='u5-factor-details decision-relevance-details'>
@@ -52,7 +56,7 @@ export function InsightDecision({ view, item, cite, onCite, visibleSections=3 }:
 }
 
 /** Неизвестные данные — часть основного ответа, перед источниками и оценкой. */
-export function InsightChecks({ view, item }: Pick<DecisionProps, 'view' | 'item'>) {
+export function InsightChecks({ view, item, compact=false }: Pick<DecisionProps, 'view' | 'item'> & {compact?:boolean}) {
     const ins = view.insight;
     const factors = item.relevance.matched;
     const limitations = [...new Set(ins.limitations.map((text) => text.trim()).filter(Boolean))].filter(text=>!(ins.model?.includes('rules-stub')&&/(заглушк|генеративн|rules-stub)/i.test(text))); // Demo mode is already named above the analysis.
@@ -72,8 +76,11 @@ export function InsightChecks({ view, item }: Pick<DecisionProps, 'view' | 'item
 
     return checks.length > 0 ? <section className='decision-checks' aria-labelledby='decision-checks-title'>
             <div className='decision-section-head'><InformationCircleSIcon aria-hidden='true' /><h3 id='decision-checks-title'>Что пока неизвестно</h3></div>
-            <p className='decision-checks-intro'>Ниже — что не удалось учесть или подтвердить. Это может повлиять на выводы о вашей компании.</p>
-            <ul>{checks.map((text, index) => <li key={index}>{text}</li>)}</ul>
+            {!compact && <p className='decision-checks-intro'>Ниже — что не удалось учесть или подтвердить. Это может повлиять на выводы о вашей компании.</p>}
+            <ul>{(compact ? checks.slice(0, 1) : checks).map(text => <li key={text}>{text}</li>)}</ul>
+            {compact && checks.length > 1 && <details><summary>Ещё условий · {checks.length - 1}</summary>
+                <ul>{checks.slice(1).map(text => <li key={text}>{text}</li>)}</ul>
+            </details>}
         </section> : null;
 }
 

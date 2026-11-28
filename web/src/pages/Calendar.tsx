@@ -7,6 +7,7 @@ import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 import { DownloadMIcon } from '@alfalab/icons-glyph/DownloadMIcon';
 import { useSession } from '../App';
+import { useMobileLayout } from '../use-mobile-layout';
 import { KeyFacts } from '../components/KeyFacts';
 import { calendarFacts, calendarSteps } from '../calendar-presentation';
 import '../calendar-scanability.css';
@@ -18,9 +19,11 @@ import { CALENDAR_EVENTS, CALENDAR_CHECKED_AT, CALENDAR_TOPICS, calendarRelevanc
 import { calendarStatus, canRemind, downloadCalendar, eventInstant, formatCalendarDay, formatReminderTime, isReminderCurrent, isReminderDue, moscowDay, REMINDER_OPTIONS, reminderTime, scheduleSignature, timeUntilEvent, type CalendarReminder, type ReminderOffset } from '../calendar-utils';
 import { useCalendarReminders } from '../use-calendar-reminders';
 import '../calendar.css';
+import '../mobile-utilities.css';
 
 type Filter = 'company' | 'all' | 'reminders';
 export function CalendarPage({ eventId, initialFilter }: { eventId?: string; initialFilter?: string }) {
+    const mobile = useMobileLayout();
     const { profile } = useSession();
     const { reminders, save, now } = useCalendarReminders();
     const today = moscowDay(now);
@@ -32,6 +35,14 @@ export function CalendarPage({ eventId, initialFilter }: { eventId?: string; ini
     const [selected,setSelected] = useState<string|null>(eventId ?? null);
     const [showDates,setShowDates] = useState(false);
     useEffect(()=>{if(eventId){setSelected(eventId);setRange('all');setDay(null);setFilter('all');setTopic('all');}},[eventId]);
+    useEffect(() => {
+        if (!mobile || !eventId) return;
+        const frame = requestAnimationFrame(() => {
+            document.getElementById(`calendar-trigger-${eventId}`)?.focus({ preventScroll: true });
+            document.getElementById(`calendar-event-${eventId}`)?.scrollIntoView({ block: 'start' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [mobile, eventId]);
     useEffect(()=>{if(initialFilter==='reminders'){setFilter('reminders');setRange('all');setDay(null);}},[initialFilter]);
     const eligible = CALENDAR_EVENTS.filter(event => (filter === 'all' || (filter === 'reminders' ? Boolean(reminders[event.id]) : Boolean(calendarRelevance(event,profile)))) && (topic === 'all' || event.topic===topic));
     const visible = eligible.filter(event => day ? event.date===day : range==='month' ? event.date.startsWith(month) : range==='upcoming' ? event.date>=today : true);
@@ -44,7 +55,7 @@ export function CalendarPage({ eventId, initialFilter }: { eventId?: string; ini
     const showUpcoming=()=>{setRange('upcoming');setDay(null);setMonth(today.slice(0,7));};
     const chooseMonth=(value:string)=>{setMonth(value);setDay(null);setRange('month');};
     const open=(id:string)=>{setSelected(id);setFilter('all');setTopic('all');setDay(null);setRange('all');requestAnimationFrame(()=>document.getElementById(`calendar-event-${id}`)?.scrollIntoView({block:'nearest',behavior:'smooth'}));};
-    return <div className='u5-calendar-page'>
+    return <div className='u5-calendar-page utility-page'>
         <header className='u5-calendar-heading'><div><h1 tabIndex={-1}>Календарь событий</h1><p>Что впереди и к чему подготовиться</p></div><span>Время — московское</span></header>
         {due.length>0&&<section className='u5-calendar-due' aria-label='Напоминания'><BellMIcon/><div><strong>Вы просили напомнить</strong>{due.map(event=><div key={event.id}><button onClick={()=>open(event.id)}>{event.title} · {formatCalendarDay(event.date)}</button><button aria-label={`Отметить напоминание просмотренным: ${event.title}`} onClick={()=>save(event.id,{...reminders[event.id],acknowledged:true})}><CrossMIcon/></button></div>)}</div></section>}
         <div className='u5-calendar-toolbar'>

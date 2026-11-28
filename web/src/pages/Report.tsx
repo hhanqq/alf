@@ -2,7 +2,8 @@ import {canGenerate} from '../runtime-mode';
 import {ModeRequirement} from '../components/ModeRequirement';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ButtonDesktop } from '@alfalab/core-components/button/desktop';
+import { Button } from '@alfalab/core-components/button';
+import { useMobileLayout } from '../use-mobile-layout';
 import { Checkbox } from '@alfalab/core-components/checkbox';
 import { ChevronDownMIcon } from '@alfalab/icons-glyph/ChevronDownMIcon';
 
@@ -55,6 +56,7 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : '
 export function ReportPage({collectionId}:{collectionId?:number}) {
     const { me, profile: sessionProfile,openModeSelection } = useSession();
     const live=canGenerate(me);
+    const mobile=useMobileLayout();
     const sessionKey = reportNotificationScope(me);
     const preparedId = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('prepared');
     const [dataset, setDataset] = useState<ReportDataset | null>(null);
@@ -242,10 +244,10 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
             <span id='report-period-error' className='report-date-error' role='status'>{!loading && !validPeriod ? 'Укажите корректный период: начало не позже окончания.' : ''}</span>
             <Checkbox label='Только с готовым разбором' checked={readyOnly} disabled={loading || building || discussing} onChange={(_, payload) => setReadyOnly(payload.checked)} />
             <div className='report-control-actions'>
-                <ButtonDesktop size={48} view='primary' loading={building} disabled={loading || building || discussing || !validPeriod || !selected.length} onClick={() => void prepare()}>Подготовить отчёт</ButtonDesktop>
-                <ButtonDesktop size={48} view='secondary' loading={discussing} disabled={(!live&&!collectionMatches)||loading||building||discussing||!validPeriod||!selected.length} onClick={()=>void discuss()}>{live?'Обсудить подборку':'Открыть готовую подборку'}</ButtonDesktop>
-                <ButtonDesktop size={48} view='secondary' disabled={!currentSnapshot || changed || building || loading || printing} onClick={() => void printReport()}>Печать / PDF</ButtonDesktop>
-                <ButtonDesktop size={40} view='text' disabled={loading || building || discussing} onClick={() => { if (preparedId) window.location.hash = collectionId ? `#/report?collection=${collectionId}` : '#/report'; else void load(); }}>Обновить</ButtonDesktop>
+                <Button size={48} view='primary' loading={building} disabled={loading || building || discussing || !validPeriod || !selected.length} onClick={() => void prepare()}>Подготовить отчёт</Button>
+                {(!mobile || live || collectionMatches) && <Button size={48} view='secondary' loading={discussing} disabled={(!live&&!collectionMatches)||loading||building||discussing||!validPeriod||!selected.length} onClick={()=>void discuss()}>{live?'Обсудить подборку':'Открыть готовую подборку'}</Button>}
+                {(!mobile || currentSnapshot) && <Button size={48} view='secondary' disabled={!currentSnapshot || changed || building || loading || printing} onClick={() => void printReport()}>Печать / PDF</Button>}
+                <Button size={40} view='text' disabled={loading || building || discussing} onClick={() => { if (preparedId) window.location.hash = collectionId ? `#/report?collection=${collectionId}` : '#/report'; else void load(); }}>Обновить</Button>
             </div>
             {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
             {discussionError&&<p className='report-warning' role='alert'>{discussionError}</p>}
@@ -258,7 +260,7 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
 
         {loading && <section className='report-status' role='status'><h2>Загружаем материалы…</h2></section>}
         {snapshotNotice && <p className='report-warning' role='status'>{snapshotNotice}</p>}
-        {error && <section className='report-status report-status--error' role='alert'><h2>Не удалось получить все данные</h2><p>{error}</p><ButtonDesktop size={40} view='secondary' onClick={() => void (currentDataset ? prepare() : load())} disabled={building || loading}>Повторить</ButtonDesktop></section>}
+        {error && <section className='report-status report-status--error' role='alert'><h2>Не удалось получить все данные</h2><p>{error}</p><Button size={40} view='secondary' onClick={() => void (currentDataset ? prepare() : load())} disabled={building || loading}>Повторить</Button></section>}
         {currentDataset && !loading && <>
             <section className='report-coverage' aria-label='Состав отчёта'>
                 <div><strong>{selected.length}</strong><span>событий</span></div>
@@ -274,7 +276,7 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
             <CollectionSelection title='Состав отчёта' items={candidates} value={selected.map(item=>item.story_id)} disabled={building||discussing} onChange={ids=>setExcluded(candidates.filter(item=>!ids.includes(item.story_id)).map(item=>item.story_id))}/>
         </section>}
         {collection&&collection.turns?.some(turn=>turn.status==='done')&&<section className='report-collection-summary'>
-            <header><h2>Общий вывод по подборке</h2><ButtonDesktop view='secondary' size={40} href={collectionHref(collection.id)}>Продолжить обсуждение</ButtonDesktop></header>
+            <header><h2>Общий вывод по подборке</h2><Button view='secondary' size={40} href={collectionHref(collection.id)}>Продолжить обсуждение</Button></header>
             {collectionMatches?<><Checkbox label='Включить общий вывод в отчёт' checked={includeSynthesis} onChange={(_,payload)=>setIncludeSynthesis(payload.checked)}/><p className='report-muted'>Основания зафиксированы при создании обсуждения. Материалы не обновляются автоматически.</p></>:<p className='report-warning'>Состав изменён. Общий вывод относится к прежнему набору событий и не войдёт в этот отчёт. Для выбранных событий начните новое обсуждение.</p>}
         </section>}
         {currentSnapshot ? <>
@@ -288,6 +290,7 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
 }
 
 function ReportDocument({ snapshot, prefix, print = false }: { snapshot: ReportSnapshot; prefix: string; print?: boolean }) {
+    const mobile = useMobileLayout();
     const [allExpanded, setAllExpanded] = useState(false);
     const loadedCount = Object.keys(snapshot.insights).length;
     const missingCount = snapshot.items.filter(item => item.insight_id == null).length;
@@ -316,7 +319,7 @@ function ReportDocument({ snapshot, prefix, print = false }: { snapshot: ReportS
         {print ? <section className='report-contents'><h3>События по приоритету</h3><ol>{snapshot.items.map((item, index) => <li key={item.story_id}><ReportAnchor target={`${prefix}-story-${item.story_id}`} print={print}>{item.title}</ReportAnchor><span> №{index + 1} · оценка {reportScore(item.score)}</span></li>)}</ol></section> : <div className='report-story-list-heading'><h3>События по приоритету</h3><button type='button' aria-expanded={allExpanded} onClick={() => setAllExpanded(!allExpanded)}>{allExpanded ? 'Свернуть все' : 'Раскрыть все'}</button></div>}
         {snapshot.items.map((item, index) => print ? <ReportStory key={item.story_id} item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print /> : <details className='report-story-disclosure' key={`${item.story_id}:${allExpanded}`} open={allExpanded}>
             <summary><span className='report-story-index'>{index + 1}</span><span><strong>{item.title}</strong><small>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · {reportDate(item.published_at)}</small></span><span className='report-story-state'>{snapshot.insights[item.story_id] ? 'С разбором' : snapshot.failed.includes(item.story_id) ? 'Разбор недоступен' : 'Публикация'}</span><ChevronDownMIcon aria-hidden='true' /></summary>
-            <ReportStory item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print={false} />
+            <ReportStory item={item} rank={index + 1} view={snapshot.insights[item.story_id]} failed={snapshot.failed.includes(item.story_id)} prefix={prefix} print={false} expandSourceText={mobile} />
         </details>)}
         <footer className='report-document-footer'>Конец отчёта · {snapshot.companyId} · подготовлен {reportDate(snapshot.preparedAt, true)}. Для нового среза вернитесь в сервис и обновите материалы.</footer>
     </article>;
@@ -341,7 +344,7 @@ function ReportScope({ snapshot, loadedCount, missingCount, stubCount }: { snaps
     </section>;
 }
 
-function ReportStory({ item, rank, view, failed, prefix, print }: { item: FeedItem; rank: number; view?: InsightView; failed: boolean; prefix: string; print: boolean }) {
+function ReportStory({ item, rank, view, failed, prefix, print, expandSourceText = false }: { item: FeedItem; rank: number; view?: InsightView; failed: boolean; prefix: string; print: boolean; expandSourceText?: boolean }) {
     const blocks: { title: string; claims: Claim[] }[] = view ? [
         { title: 'Что произошло', claims: view.insight.what_happened ?? [] },
         { title: 'Почему это важно для компании', claims: view.insight.why_it_matters ?? [] },
@@ -371,7 +374,7 @@ function ReportStory({ item, rank, view, failed, prefix, print }: { item: FeedIt
                 const sourceText = source?.text ? source.kind === 'news' ? displaySourceName({source:source.text}) : source.text : '';
                 return <li key={ref} id={`${prefix}-story-${item.story_id}-source-${index + 1}`} tabIndex={-1}>
                     <ReportSourceDisclosure print={print} title={source?.title ?? `Источник ${ref} не получен`}>
-                    {source && <><p>{source.kind === 'analytics' ? 'Банковская аналитика' : source.kind === 'forecast' ? 'Прогноз' : source.kind === 'news' ? 'Публикация' : source.kind === 'market' ? 'Рыночные данные' : 'Контекст компании'} · {reportDate(source.date)}{source.page != null ? ` · страница ${source.page}` : ''}</p>{source.stale && <p>Материал помечен как устаревший. Сохраняющиеся последствия требуют отдельной проверки.</p>}{sourceText && <blockquote>{sourceText.length > 600 ? `${sourceText.slice(0, 600)}…` : sourceText}</blockquote>}{sourceUrl && <a className='report-source-url' href={sourceUrl} target={print ? undefined : '_blank'} rel='noreferrer'>{sourceUrl}</a>}</>}
+                    {source && <><p>{source.kind === 'analytics' ? 'Банковская аналитика' : source.kind === 'forecast' ? 'Прогноз' : source.kind === 'news' ? 'Публикация' : source.kind === 'market' ? 'Рыночные данные' : 'Контекст компании'} · {reportDate(source.date)}{source.page != null ? ` · страница ${source.page}` : ''}</p>{source.stale && <p>Материал помечен как устаревший. Сохраняющиеся последствия требуют отдельной проверки.</p>}{sourceText && <blockquote>{!expandSourceText && sourceText.length > 600 ? `${sourceText.slice(0, 600)}…` : sourceText}</blockquote>}{sourceUrl && <a className='report-source-url' href={sourceUrl} target={print ? undefined : '_blank'} rel='noreferrer'>{sourceUrl}</a>}</>}
                     {!source && <p>Содержание основания недоступно; ссылка в разборе сама по себе его не подтверждает.</p>}
                     </ReportSourceDisclosure>
                 </li>;

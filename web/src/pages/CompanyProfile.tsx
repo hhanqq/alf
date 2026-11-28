@@ -7,7 +7,7 @@ import '../secondary-scanability.css';
 export function CompanyProfile() {
     const { me, profile } = useSession();
     const f = profile.features;
-    return <div className='u5-profile'>
+    return <div className='u5-profile utility-page'>
         <header className='u5-detail-heading'><h1>Профиль компании</h1><p>Данные, по которым подбираем события для вас</p></header>
         <section className='u5-company-card' aria-label='Компания'>
             <div className='u5-company-identity'>

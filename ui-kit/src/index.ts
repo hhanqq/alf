@@ -7,6 +7,7 @@ export * from './components/analytics';
 export * from './project/model';
 export * from './project/components';
 export * from './project/screens';
+export * from './mobile-kit/primitives';
 export { tokens } from './theme/tokens';
 export * from './components/business-widgets';
 

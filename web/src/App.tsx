@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Notification } from '@alfalab/core-components/notification';
 import { Button } from '@alfalab/core-components/button';
 import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
-import { BurgerMIcon } from '@alfalab/icons-glyph/BurgerMIcon';
+import { MobileAppNavigation } from './components/MobileAppNavigation';
+import { useMobileLayout } from './use-mobile-layout';
 import { LogOutMIcon } from '@alfalab/icons-glyph/LogOutMIcon';
 import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type BackgroundWork, type SessionCompany } from './api';
 import { BackgroundWorkButton } from './components/BackgroundWorkButton';
@@ -61,6 +62,7 @@ function readSaved(user: User): number[] {
     try { const value = JSON.parse(localStorage.getItem(savedKey(user)) ?? '[]'); return Array.isArray(value) ? value.filter(item => Number.isSafeInteger(item)) : []; } catch { return []; }
 }
 export function App() {
+    const mobile = useMobileLayout();
     const [state, setState] = useState<'loading'|'login'|'roles'|'ready'|'mode'>('loading');
     const [me, setMe] = useState<User|null>(null);
     const [profile, setProfile] = useState<Profile|null>(null);
@@ -158,7 +160,7 @@ export function App() {
     },[state,me?.id,me?.company_id,me?.role,me?.role_selected,companyPending,rolePending,modePending,me?.mode,me?.saved_at,load]);
     useEffect(() => { setMenu(false); setModeError(null); }, [page, arg]);
     useEffect(()=>{if(page==='companies'){setAllCompanies(companies.length>1);return;}if(['','bank'].includes(page))return;setAllCompanies(false);if(me)try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}},[page,me?.id,companies.length]);
-    useEffect(()=>{if(!menu)return;const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setMenu(false);document.querySelector<HTMLButtonElement>('.u5-mobile-menu')?.focus();}};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[menu]);
+    useEffect(()=>{if(!mobile)setMenu(false);},[mobile]);
     const reloadFeed = useCallback(async () => {const sequence=loadSequence.current;const next=await api.feed(100);if(sequence===loadSequence.current){setFeed(next);setFeedUpdatedAt(Date.now());}}, []);
     const notify = useCallback((title:string,text?:string) => setNote({title,text}), []);
     const logout = async () => { loadSequence.current+=1;await api.logout().catch(() => undefined);setRoles([]);setRolePending(null);setRoleError(null);setWelcome(false);returnAfterLogin.current=null;returnRole.current=null;destinationAfterRole.current=null;setMe(null); setProfile(null); setFeed([]);setFeedUpdatedAt(null); setSavedIds([]); setNote(null); setState('login'); };
@@ -196,19 +198,21 @@ export function App() {
         finally{setModePending(false);}
     };
     const toggleSaved = (id:number) => {
-        if (!me || !feed.some(item => item.story_id === id)) return;
+        if (!me) return;
         setSavedIds(previous => {
+            if (!previous.includes(id) && !feed.some(item => item.story_id === id)) return previous;
             const next = previous.includes(id) ? previous.filter(value => value !== id) : [...previous,id];
             try { localStorage.setItem(savedKey(me),JSON.stringify(next)); } catch { notify('Не удалось сохранить на устройстве','Выбор доступен до закрытия страницы.'); }
             return next;
         });
     };
-    if(state==='mode')return <ModeSelection brand={<Brand/>} value={me?.mode} pending={modePending} error={modeError} onSelect={mode=>{void selectMode(mode)}}/>;
-    if (error) return <div className='u5-start-state'><Brand/><h1>{loadingLabel==='Загружаем роли'?'Не удалось загрузить роли':'Не удалось загрузить кабинет'}</h1><p>{error}</p><Button view='primary' size={40} onClick={load}>Повторить</Button></div>;
-    if (state === 'loading') return <div className='u5-start-state'><Brand/><OnboardingProgress label={loadingLabel}/></div>;
-    if(state==='roles'&&me)return <RoleSelection brand={<Brand/>} company={roleCompany||me.company} roles={roles} onSelect={role=>{void selectRole(role)}} pending={rolePending} error={roleError} onRetry={()=>{void load()}} onLogout={()=>{void logout()}}/>;
-    if (state === 'login' || !me || !profile) return <Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>
-    if (welcome) return <Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>;
+    const accessScreen = (content: ReactNode) => mobile ? <div className="mk-frame mobile-access">{content}</div> : content;
+    if(state==='mode')return accessScreen(<ModeSelection brand={<Brand/>} value={me?.mode} pending={modePending} error={modeError} onSelect={mode=>{void selectMode(mode)}}/>);
+    if (error) return accessScreen(<div className='u5-start-state'><Brand/><h1>{loadingLabel==='Загружаем роли'?'Не удалось загрузить роли':'Не удалось загрузить кабинет'}</h1><p>{error}</p><Button view='primary' size={40} onClick={load}>Повторить</Button></div>);
+    if (state === 'loading') return accessScreen(<div className='u5-start-state'><Brand/><OnboardingProgress label={loadingLabel}/></div>);
+    if(state==='roles'&&me)return accessScreen(<RoleSelection brand={<Brand/>} company={roleCompany||me.company} roles={roles} onSelect={role=>{void selectRole(role)}} pending={rolePending} error={roleError} onRetry={()=>{void load()}} onLogout={()=>{void logout()}}/>);
+    if (state === 'login' || !me || !profile) return accessScreen(<Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>);
+    if (welcome) return accessScreen(<Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>);
     const isAssistant = page === 'assistant';
     const isAnalytics=['subscriptions','analytics','companies','news','saved','assistant','bank-material','report','profile','metrics','calendar'].includes(page);
     const analyticsHref=allCompanies?'#/companies':'#/analytics';
@@ -222,7 +226,7 @@ export function App() {
     const collectionMode=Boolean(collectionId)||routeParams.get('select')==='collection';
     const overviewPage=page==='analytics'||page==='companies';
     const contextPending=companyPending||Boolean(rolePending)||modePending;
-    const analyticsNavigation=<AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
+    const analyticsNavigation=mobile ? null : <AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
     const toggleBackgroundWork = async () => {
         if (!backgroundWork || backgroundPending) return;
         setBackgroundPending(true);
@@ -236,21 +240,24 @@ export function App() {
             setBackgroundPending(false);
         }
     };
+    const backgroundControl=<BackgroundWorkButton enabled={backgroundWork?.enabled} pending={backgroundPending} onToggle={() => { void toggleBackgroundWork(); }}/>;
+    const companyPicker=<CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={mobile?me.role_title:me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>;
+    const rolePicker=<RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>;
+    const notifications=<span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>;
     return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled === true}}>
-        <div className={`shell ab5-theme bank-shell ${isAssistant?'shell--assistant':''} ${menu?'shell--menu-open':''}`}>
+        <div className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
             <header className='topbar'>
-                <Brand/>
+                {!mobile&&<Brand/>}
                 <div className='u5-header-tools'>
-                    <BackgroundWorkButton enabled={backgroundWork?.enabled} pending={backgroundPending} onToggle={() => { void toggleBackgroundWork(); }}/>
-                    <span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>
-                    <CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>
-                    <RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>
-                    <span className='bank-header-logout'><IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={contextPending} aria-label='Выйти'/></span>
-                    <button className='u5-mobile-menu' aria-label='Открыть меню' aria-expanded={menu} onClick={()=>setMenu(!menu)}><BurgerMIcon/></button>
+                    {!mobile&&backgroundControl}
+                    {mobile
+                        ? <>{rolePicker}{companyPicker}{notifications}</>
+                        : <>{notifications}{companyPicker}{rolePicker}
+                            <span className='bank-header-logout'><IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={contextPending} aria-label='Выйти'/></span>
+                        </>}
                 </div>
             </header>
-            {menu&&<button className='bank-menu-backdrop' aria-label='Закрыть меню' onClick={()=>setMenu(false)}/>}
-            <BankSidebar analytics={isAnalytics} bankPage={page==='bank'?arg:undefined} analyticsHref={analyticsHref} onNavigate={()=>setMenu(false)}/>
+            {!mobile&&<BankSidebar analytics={isAnalytics} bankPage={page==='bank'?arg:undefined} analyticsHref={analyticsHref} onNavigate={()=>setMenu(false)}/>}
             <div className='main'>
             {isAnalytics&&!overviewPage&&analyticsNavigation}
             <main className={`page ${isAnalytics?'page--analytics':'page--bank'} ${overviewPage?'page--overview':''}`} key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}`}>
@@ -271,6 +278,7 @@ export function App() {
                 {page==='metrics' && <Metrics/>}
                 {page==='analytics' && <Home navigation={analyticsNavigation}/>}
             </main></div>
+            {mobile&&<MobileAppNavigation page={page} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
         </div>
         {note && <Notification visible title={note.title} onClose={()=>setNote(null)} onCloseTimeout={()=>setNote(null)} autoCloseDelay={4500}>{note.text}</Notification>}
     </SessionContext.Provider>;

@@ -4,6 +4,7 @@ import { Text } from '@alfalab/core-components/typography';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { ArrowsCwMIcon } from '@alfalab/icons-glyph/ArrowsCwMIcon';
+import {RefreshStatus} from '../components/RefreshStatus';
 import { useSession } from '../App';
 import { FeedItem } from '../api';
 import { HomeMarket } from '../components/HomeMarket';
@@ -11,8 +12,10 @@ import {BankResearchWidget} from '../components/OverviewWidgets';
 import {bankMaterialWidget} from '../components/bank-material-model';
 import {useRecommendedBankMaterial} from '../components/useRecommendedBankMaterial';
 import {getNewsImpact} from '../components/NewsImpact';
-import {HomeGreeting} from '../components/HomeGreeting';
-import {RefreshStatus} from '../components/RefreshStatus';
+import {HomeGreeting, briefingHref} from '../components/HomeGreeting';
+import {MobileNewsLead, MobileNewsTopics} from '../components/MobileNewsLead';
+import {useMobileLayout} from '../use-mobile-layout';
+import '../mobile-news.css';
 import {useHomeBriefing} from '../components/useHomeBriefing';
 import {useHomeInsights} from '../components/useHomeInsights';
 import {useHomePreparation} from '../components/useHomePreparation';
@@ -44,6 +47,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
     const backdropOpener=useRef<HTMLElement|null>(null);
     const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
+    const mobile = useMobileLayout();
     const top=feed[0];
     const {now,briefing}=useHomeBriefing(me.id,me.company_id,feed);
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
@@ -59,8 +63,8 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     });
     const preparationFailed=!!preparation.error||preparation.value?.status==='failed'||!!preparation.value?.failed;
     const preparationError=preparation.error
-        ?'Не удалось проверить подготовку оценок. Нажмите «Обновить».'
-        :preparation.value?.status==='failed'||preparation.value?.failed?'Часть оценок не подготовлена. Нажмите «Обновить», чтобы повторить.':undefined;
+        ?(mobile?'Не удалось проверить подготовку оценок.':'Не удалось проверить подготовку оценок. Нажмите «Обновить».')
+        :preparation.value?.status==='failed'||preparation.value?.failed?(mobile?'Часть оценок пока недоступна.':'Часть оценок не подготовлена. Нажмите «Обновить», чтобы повторить.'):undefined;
     const backdrop={...backdropSnapshot,
         ...(preparation.preparing?{preparing:true,...(!backdropSnapshot.related&&!backdropSnapshot.error?{tone:'unknown' as const,label:'Проверяем новости'}:{})}:{}),
         failed:Math.max(backdropSnapshot.failed,preparation.value?.failed??0),
@@ -96,15 +100,27 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const impact=topPreparing
         ?{...initialImpact,explanation:'Готовим предварительную оценку по новости и профилю компании. Она появится автоматически.'}
         :top&&!top.insight_id&&!top.assessment&&(topFailed||preparationFailed)
-            ?{...initialImpact,explanation:'Не удалось подготовить или проверить оценку. Нажмите «Обновить», чтобы повторить.'}
+            ?{...initialImpact,explanation:mobile?'Не удалось подготовить оценку по этой новости.':'Не удалось подготовить или проверить оценку. Нажмите «Обновить», чтобы повторить.'}
             :initialImpact;
     const impactNote=evidence?.condition??(!hasEffects&&!evidence?.review?impact.explanation:undefined);
     return <div className='u5-home home-widgets-page'>
-        <div className='home-heading-row'><HomeGreeting briefing={briefing} updating={busy} showEmptyAction={false}/><div className='home-refresh-controls'><Button className='home-refresh-button' view='secondary' size={40} loading={busy} onClick={refresh} aria-label='Обновить подборку' leftAddons={<ArrowsCwMIcon/>}><span className='home-refresh-label'>Обновить</span></Button><RefreshStatus updatedAt={feedUpdatedAt}/></div></div>
+        <div className='home-heading-row'>
+            {mobile ? <header className='mobile-news-heading'>
+                <h1 tabIndex={-1}>Новостная сводка</h1>
+                {briefing.count ? <a href={briefingHref(briefing)}>{briefing.text}<ChevronRightMIcon aria-hidden='true'/></a> : <p>{briefing.text}</p>}
+            </header> : <><HomeGreeting briefing={briefing} updating={busy} showEmptyAction={false}/><div className='home-refresh-controls'><Button className='home-refresh-button' view='secondary' size={40} loading={busy} onClick={refresh} aria-label='Обновить подборку' leftAddons={<ArrowsCwMIcon/>}><span className='home-refresh-label'>Обновить</span></Button><RefreshStatus updatedAt={feedUpdatedAt}/></div></>}
+        </div>
         {navigation}
         <div className='home-overview-layout'>
             <div className='home-lead-row'>
-            <section className='home-priority overview-widget' aria-label='Главное для компании' data-impact={impact.tone}>
+            {mobile && top && evidence ? <>
+                <MobileNewsLead key={top.story_id} item={top} evidence={evidence}
+                    sources={topView?.sources ?? quick?.sources}
+                    insightHeadline={topView && !/stub|mock|demo/i.test(topView.insight.model) ? topView.insight.headline : undefined}
+                    pendingNote={impact.explanation}
+                    saved={savedIds.includes(top.story_id)} onSave={() => toggleSaved(top.story_id)} />
+                <MobileNewsTopics feed={feed} />
+            </> : <section className='home-priority overview-widget' aria-label='Главное для компании' data-impact={impact.tone}>
                 <header><h2>Главное для компании</h2><span>Из вашей подборки</span></header>
                 {top?<>
                     <div className='home-priority-news'>
@@ -124,8 +140,8 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                     </section>
                     </div>
                     <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
-                </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
-            </section>
+                </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>{mobile?'Проверьте профиль компании.':'Обновите события или проверьте профиль компании.'}</p><a href='#/profile'>Профиль компании</a></div>}
+            </section>}
             <div className='home-support-column'>
                 <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop} compact/>
                 <a className='home-assistant-entry' href='#/assistant' aria-label='Помощник: задать вопрос о бизнесе'><header><h2>Помощник</h2><span className='u5-orb' aria-hidden='true'/></header><p>Обсудите новости и возможное влияние на вашу компанию.</p><span>Задать вопрос<ChevronRightMIcon/></span></a>

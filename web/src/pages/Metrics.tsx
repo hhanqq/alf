@@ -19,7 +19,7 @@ export function Metrics() {
     }, []);
     useEffect(() => { void load(); }, [load]);
     const ins = metrics?.insights;
-    return <div className='u5-service-quality'>
+    return <div className='u5-service-quality utility-page'>
         <header className='u5-detail-heading'><h1>Качество сервиса</h1><p>Работа сервиса и обратная связь · для команды проекта</p></header>
         {error && <section className='u5-quality-error' role='alert'><strong>Не удалось загрузить показатели</strong><p>{error}</p><ButtonDesktop view='secondary' size={40} onClick={() => void load()} disabled={loading}>Повторить</ButtonDesktop></section>}
         {loading && <div className='u5-quality-skeleton' role='status'>Загружаем показатели…</div>}

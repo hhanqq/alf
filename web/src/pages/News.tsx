@@ -15,6 +15,7 @@ import {NewsSectionNav} from '../components/NewsSectionNav';
 import {CountBadge} from '../components/CountBadge';
 import {useNewsNavigation} from '../components/useNewsNavigation';
 import {assistantHref} from '../news-navigation';
+import {useMobileLayout} from '../use-mobile-layout';
 
 function sectionFor(item:FeedItem,grouping:'topic'|'date') {
     if(grouping==='topic'){const type=EVENT_TYPES[item.event_type]?item.event_type:'other';return {id:`topic:${type}`,title:EVENT_TYPES[type]??'Другие события'};}
@@ -32,22 +33,29 @@ export function SavedNews() {
     const [archive, setArchive] = useState<FeedItem[]>([]);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
+        setError('');
+        setLoading(true);
         api.feed(100, 'all', controller.signal)
             .then(items => { if (!controller.signal.aborted) setArchive(items); })
             .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); })
             .finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
-    }, []);
-    if (loading) return <p role='status'>Загружаем сохранённые события…</p>;
-    if (error) return <p role='alert'>{error}</p>;
+    }, [attempt]);
+    if (loading || error) return <section className="news-load-state" role={error ? 'alert' : 'status'}>
+        <h1>Сохранённые события</h1><p>{error ? 'Не удалось загрузить архив событий.' : 'Загружаем сохранённые события…'}</p>
+        {error && <Button view="secondary" size={48} onClick={() => setAttempt(value => value + 1)}>Повторить</Button>}
+    </section>;
     return <News savedFeed={[...archive, ...feed]}/>;
 }
 
 export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string}) {
     const {me,feed:weeklyFeed,savedIds,toggleSaved}=useSession();
+    const mobile = useMobileLayout();
     const savedOnly=savedFeed!==undefined, feed=savedFeed??weeklyFeed;
+    const periodCaption = me.mode === 'saved' ? 'Публикации из сохранённой подборки' : 'Публикации за последние 7 дней';
     const searchId=useId(),resultsTitleId=useId();
     const resultsTitle=useRef<HTMLHeadingElement>(null),resultsList=useRef<HTMLDivElement>(null);
     const [filtersOpen,setFiltersOpen]=useState(false);
@@ -93,7 +101,7 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
     };
     const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':'Новости для вашей компании за последние 7 дней'}</p></div><div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div></header>
+        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':mobile?'События':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве' : mobile ? periodCaption : 'Новости для вашей компании за последние 7 дней'}</p></div>{mobile ? <details className="mobile-news-more"><summary>Действия<ChevronRightMIcon aria-hidden="true"/></summary><div><a href="#/subscriptions">Подписки</a><a href="#/report">Отчёт за период</a></div></details> : <div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div>}</header>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>
@@ -107,7 +115,7 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
                 <label><span>Статус разбора</span><SelectField surface='white' aria-label='Статус разбора' value={filter} onChange={event=>setFilter(event.target.value)}><option value='all'>Все</option><option value='new'>Без разбора</option><option value='ready'>Готовые разборы</option></SelectField></label>
                 {briefingRange?<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value='briefing' disabled><option value='briefing'>{briefingTitle}</option></SelectField></label>:savedOnly&&<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Весь доступный период</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>}
                 <label><span>Тема события</span><SelectField surface='white' aria-label='Тема события' value={topic} onChange={event=>{setTopic(event.target.value);change({section:'all',limit:8});}}><option value='all'>Все темы</option>{topics.map(type=><option key={type} value={type}>{EVENT_TYPES[type]??type}</option>)}</SelectField></label>
-                {!savedOnly&&<p className='u5-news-selection-note'>{briefingRange?`Публикации с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:'Публикации за последние 7 дней'}</p>}
+                {!savedOnly&&<p className='u5-news-selection-note'>{briefingRange?`Публикации с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:(mobile?periodCaption:'Публикации за последние 7 дней')}</p>}
                 <Button size={40} view='text' disabled={!activeFilters&&!query} onClick={resetFilters}>Сбросить фильтры</Button>
             </div>
         </section>
@@ -116,7 +124,7 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
             {(visible.length>0||active)&&<section className='u5-news-group news-explorer-panel' aria-labelledby={resultsTitleId}>
                 <header><h2 ref={resultsTitle} id={resultsTitleId} tabIndex={-1}>{active?.title??(query.trim()?'Результаты поиска':'Все события')}</h2>{active&&<CountBadge value={selectedItems.length}/>}<span className='news-explorer-order'>{grouping==='date'?'Сначала новые':'По значимости'}</span></header>
                 <div ref={resultsList}>{selectedItems.slice(0,limit).map(item=><article key={item.story_id} className='u5-news-row'>
-                    <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={32}/><div className='u5-news-row-content'><div className='u5-news-meta'><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}</span><time dateTime={Number.isFinite(Date.parse(item.published_at))?item.published_at:undefined}>{item.is_manual?'Добавлено ':''}{Number.isFinite(Date.parse(item.published_at))?fmtDateTime(item.published_at):'Дата не указана'}</time>{item.insight_id&&<span className='u5-ready'>Разбор готов</span>}</div><a className='u5-news-title' onClick={rememberReturn} href={assistantHref(item.story_id,returnTo)}>{item.title}</a><div className='news-event-context'>{!active&&<span>{EVENT_TYPES[item.event_type]??'Другие события'}</span>}{item.sources>1&&<span>{item.sources} публикаций в сюжете</span>}</div></div><div className='u5-news-row-actions'><button className='u5-save-icon' aria-label={savedIds.includes(item.story_id)?'Убрать из сохранённого':'Сохранить событие'} aria-pressed={savedIds.includes(item.story_id)} onClick={()=>toggleSaved(item.story_id)}><BookOpenCheckMIcon/></button><a onClick={rememberReturn} href={assistantHref(item.story_id,returnTo)} aria-label={`${item.insight_id?'Открыть разбор':'Разобрать'}: ${item.title}`}><span>{item.insight_id?'Открыть':'Разобрать'}</span><ChevronRightMIcon/></a></div>
+                    <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={mobile ? 20 : 32}/><div className='u5-news-row-content'><div className='u5-news-meta'><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}</span><time dateTime={Number.isFinite(Date.parse(item.published_at))?item.published_at:undefined}>{item.is_manual?'Добавлено ':''}{Number.isFinite(Date.parse(item.published_at))?fmtDateTime(item.published_at):'Дата не указана'}</time>{item.insight_id&&<span className='u5-ready'>Разбор готов</span>}</div><a className='u5-news-title' onClick={rememberReturn} href={assistantHref(item.story_id,returnTo)}>{item.title}</a><div className='news-event-context'>{!active&&<span>{EVENT_TYPES[item.event_type]??'Другие события'}</span>}{item.sources>1&&<span>{item.sources} публикаций в сюжете</span>}</div></div><div className='u5-news-row-actions'><button className='u5-save-icon' aria-label={savedIds.includes(item.story_id)?'Убрать из сохранённого':'Сохранить событие'} aria-pressed={savedIds.includes(item.story_id)} onClick={()=>toggleSaved(item.story_id)}><BookOpenCheckMIcon/></button>{!mobile && <a onClick={rememberReturn} href={assistantHref(item.story_id,returnTo)} aria-label={`${item.insight_id?'Открыть разбор':'Разобрать'}: ${item.title}`}><span>{item.insight_id?'Открыть':'Разобрать'}</span><ChevronRightMIcon/></a>}</div>
                 </article>)}</div>
                 {!selectedItems.length&&<div className='news-section-empty'><h3>{savedOnly?'В этом разделе нет сохранённых событий':'В этом разделе нет подходящих событий'}</h3><p>{visible.length?'В других разделах есть результаты с выбранными фильтрами.':savedOnly?'Других сохранённых событий с этими условиями нет.':'Других событий с этими условиями нет.'}</p><Button size={40} view='secondary' onClick={()=>chooseSection('all')}>Показать все разделы</Button></div>}
                 {selectedItems.length>limit&&<div className='news-explorer-more'><Button view='secondary' size={40} onClick={showMore}>Показать ещё {Math.min(8,selectedItems.length-limit)}</Button></div>}

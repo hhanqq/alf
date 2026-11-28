@@ -1,4 +1,5 @@
 import { useSession } from '../App';
+import {useMobileLayout} from '../use-mobile-layout';
 import { fmtDateTime } from '../format';
 import { BankNewsTile, CompanyNewsSignal, type SignalLayout } from './CompanyNewsSignal';
 import { displaySourceName, SourceLogo } from './SourceLogo';
@@ -7,8 +8,9 @@ import { rateSignalExample as example } from './company-signal-example';
 
 export function BankNewsSignal({ group, analyticsHref }: { group: boolean; analyticsHref: string }) {
     const { feed } = useSession();
+    const mobile = useMobileLayout();
     const item = group ? undefined : feed[0];
-    if (!item) return <BankNewsTile href={analyticsHref}
+    if (!item) return <BankNewsTile href={analyticsHref} sectionLabel={mobile ? 'Новостная аналитика' : undefined}
         title={group ? 'Новости ваших компаний' : 'В подборке пока нет событий'}
         action={group ? 'Открыть общую подборку' : 'Перейти к аналитике'} />;
 
@@ -17,7 +19,9 @@ export function BankNewsSignal({ group, analyticsHref }: { group: boolean; analy
     const context = evidence.unconfirmed
         ? evidence.condition ?? 'Связь с компанией пока не подтверждена.'
         : evidence.reason ?? evidence.condition;
-    return <BankNewsTile key={item.story_id} title={item.title} context={context}
+    const effect = evidence.risk || evidence.opportunity;
+    const mobileContext = effect ? [effect, evidence.condition].filter(Boolean).join(' ') : context;
+    return <BankNewsTile key={item.story_id} sectionLabel={mobile ? 'Новостная аналитика' : undefined} title={item.title} context={mobile ? mobileContext : context}
         href={'#/assistant/' + item.story_id}
         action={item.insight_id ? 'Открыть разбор' : 'Открыть событие'}
         source={<>

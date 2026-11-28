@@ -23,6 +23,7 @@ export function Subscriptions() {
     const [revision, setRevision] = useState(0);
     const [showAll, setShowAll] = useState(false);
     const [notice, setNotice] = useState('');
+    const [section, setSection] = useState('topics');
     const sequence = useRef(0);
 
     const refresh = useCallback(async () => {
@@ -88,21 +89,26 @@ export function Subscriptions() {
     };
     const address = emailDraft ?? settings?.email ?? '';
 
-    return <div className='sub-page'>
+    return <div className='sub-page utility-page' data-section={section}>
         <header className='u5-page-heading'><div><h1>Подписки на новости</h1><p>Выберите, за чем следить и куда получать новые публикации.</p></div></header>
         <span className='sr-only' role='status'>{notice}</span>
         {error && <div className='sub-error' role='alert'>{error} <Button view='text' size={32} onClick={refresh}>Обновить настройки</Button></div>}
         {!settings && !error && <p role='status'>Загружаем настройки…</p>}
         {settings && <>
+            <div className='sub-section-picker' role='group' aria-label='Раздел подписок'>
+                {([['topics', 'Темы'], ['channels', 'Доставка'], ['feed', 'Лента']] as const).map(([id, label]) =>
+                    <button key={id} type='button' aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>
+                )}
+            </div>
             <div className='sub-grid'>
                 <section className='sub-card sub-editor' aria-labelledby='sub-topics'>
                     <h2 id='sub-topics'>Какие новости получать</h2>
                     <div className='sub-market'><Switch block checked={settings.key_news} disabled={busy}
                         label='Главные новости рынка' hint='Ставка, налоги и другие события, важные для бизнеса по всей стране.'
                         onChange={(_, {checked}) => void change(() => api.changeKeyNews(checked), checked ? 'Главные новости включены' : 'Главные новости отключены', true)}/></div>
-                    <h3>Компании и ключевые слова</h3>
+                    <h3 id='sub-phrase-heading'>Компании и ключевые слова</h3>
                     <form className='sub-search' onSubmit={e => { e.preventDefault(); if (canAdd && !busy) void add(term); }}>
-                        <Input block size={48} aria-label='Компания или ключевая фраза' placeholder='Например, ключевая ставка' value={query}
+                        <Input block size={48} aria-labelledby='sub-phrase-heading' placeholder='Например, ключевая ставка' value={query}
                             maxLength={100} leftAddons={<MagnifierMIcon/>} onChange={(_, {value}) => setQuery(value)} />
                         <Button size={48} view='primary' type='submit' disabled={!canAdd || busy}>Добавить</Button>
                     </form>

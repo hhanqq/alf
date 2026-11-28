@@ -47,15 +47,17 @@ export function CompanyNewsSignal({ layout, content, href, onOpen, action = '–û—
 
 type BankNewsTileProps = {
     title: string;
+    sectionLabel?: string;
     source?: ReactNode;
     context?: string;
     action: string;
     href: string;
 };
 
-export function BankNewsTile({ title, source, context, action, href }: BankNewsTileProps) {
+export function BankNewsTile({ title, sectionLabel, source, context, action, href }: BankNewsTileProps) {
     const id = useId();
     return <a className="bank-story" href={href} aria-labelledby={id + '-title ' + id + '-action'}>
+        {sectionLabel && <strong className="mobile-bank-news-label">{sectionLabel}</strong>}
         {source && <span className="bank-story-source">{source}</span>}
         <h2 id={id + '-title'}>{title}</h2>
         {context && <p>{context}</p>}

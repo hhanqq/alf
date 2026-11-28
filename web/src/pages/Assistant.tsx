@@ -6,6 +6,7 @@ import { Button } from '@alfalab/core-components/button';
 import { Select } from '@alfalab/core-components/select';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
+import { OutsideSIcon } from '@alfalab/icons-glyph/OutsideSIcon';
 import { api, type FeedItem, type NewsResearchResult, type NewsResearchChoice } from '../api';
 import { NewsResearchForm, type NewsResearchDraft } from '../components/NewsResearchForm';
 import { ResearchCandidateCard } from '../components/ResearchCandidateCard';
@@ -21,7 +22,9 @@ import { AssistantConversation, GeneralConversation, clearNewGeneralDraft, conve
 import {assistantChatHref,assistantHref,newsReturnTo} from '../news-navigation';
 import {useAssistantEvent} from '../components/useAssistantEvent';
 import {useAssistantHeaderScroll} from '../components/useAssistantHeaderScroll';
+import {useMobileLayout} from '../use-mobile-layout';
 import '../assistant.css';
+import '../mobile-reading.css';
 
 /** A company/user key remounts the entire workspace before a different context is displayed. */
 type AssistantRoute = {storyId?: number; returnTo?: string; generalMode: boolean; generalChatId?: number | null};
@@ -137,13 +140,14 @@ function AssistantWorkspace({ scope, role, storyId: requestedStoryId, returnTo, 
     const showingResults=adding&&!!research&&researchSelected===undefined;
     const initialChoice=!selected&&!adding&&!choosingEvent&&eventStatus==='idle';
     return <section className={`assistant-page${hasDialogue || adding || showingResults ? ' assistant-page--discussing' : ''}`} aria-labelledby='assistant-title'
-        data-header-compact={compact||undefined} onScrollCapture={trackHeaderScroll}>
+        data-header-compact={compact||undefined} data-reading-flow={!live || choosingEvent || !hasDialogue && !adding || undefined} onScrollCapture={trackHeaderScroll}>
         <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span></div>
         <div className='assistant-stage'>
             {generalMode && generalChatId === undefined ? <AssistantWelcome general /> :
                 hasDialogue || adding || showingResults ? <h1 id='assistant-title' className='sr-only'>Помощник по бизнес-аналитике</h1> : <AssistantWelcome />}
             <div className='assistant-workspace' data-history-collapsed={historyCollapsed||undefined}>
                 <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} generalChatId={generalMode ? generalChatId ?? undefined : undefined} returnTo={returnTo} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent}
+                    mobileReturn={selected && <a className='reading-return' href={returnTo ?? '#/analytics'}><ChevronRightMIcon aria-hidden='true'/>{returnTo ? 'К подборке' : 'К сводке'}</a>}
                     collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
                 <div className='assistant-main'>
                     {generalMode ? <>
@@ -230,14 +234,31 @@ function ResearchResults({result,busyId,error,onChoose,onRetry}:{result:NewsRese
 }
 function EventContext({item,onChange}:{item:FeedItem;onChange:()=>void}) {
     const {savedIds,toggleSaved}=useSession();
+    const mobile=useMobileLayout();
     const saved=savedIds.includes(item.story_id);
+    const action = {
+        className: 'mk-button mk-button--secondary',
+        labelClassName: 'mk-button-label',
+        size: 48,
+        view: 'secondary',
+    } as const;
     return <header className='event-context'>
         <div className='event-context-meta'><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={28}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · {fmtDateTime(item.published_at)}</span></div>
         <h2>{item.title}</h2>
-        <div className='event-context-actions'>
+        {mobile ? <div className='event-context-actions mk-actions'>
+            <Button {...action} onClick={onChange} aria-label='Сменить событие'>Сменить</Button>
+            {/^https?:\/\//.test(item.url) && <Button {...action} href={item.url} target='_blank' rel='noopener noreferrer'
+                aria-label='Открыть первоисточник' rightAddons={<OutsideSIcon aria-hidden='true' />}>
+                Оригинал
+            </Button>}
+            <Button {...action} aria-pressed={saved}
+                leftAddons={<BookOpenCheckMIcon aria-hidden='true' />} onClick={()=>toggleSaved(item.story_id)}>
+                {saved ? 'Сохранено' : 'Сохранить'}
+            </Button>
+        </div> : <div className='event-context-actions'>
             <Button size={32} view='text' onClick={onChange}>Сменить событие</Button>
             {/^https?:\/\//.test(item.url)&&<a href={item.url} target='_blank' rel='noopener noreferrer'>Первоисточник ↗</a>}
             <button type='button' className='event-save' aria-pressed={saved} onClick={()=>toggleSaved(item.story_id)}><BookOpenCheckMIcon/>{saved?'Сохранено':'Сохранить'}</button>
-        </div>
+        </div>}
     </header>;
 }

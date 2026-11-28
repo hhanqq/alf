@@ -7,6 +7,7 @@ import {ModeRequirement} from '../components/ModeRequirement';
 import {CitedAnswer} from '../components/CitedAnswer';
 import {ResponseSources} from '../components/ResponseSources';
 import {validateBankMaterialContext} from '../components/bank-material-model';
+import {useMobileLayout} from '../use-mobile-layout';
 import '../bank-material.css';
 type Turn={question:string;result:BankMaterialChat};
 export function BankMaterialPage({id}:{id:string}){
@@ -22,6 +23,7 @@ function BankMaterialWorkspace({id,scope}:{id:string;scope:string}){
  </div>;
 }
 function BankMaterialDiscussion({value,scope}:{value:BankMaterialView;scope:string}){
+ const mobile=useMobileLayout();
  const {me,openModeSelection}=useSession(),material=value.material!,inputId=useId(),mounted=useRef(true),busyRef=useRef(false);
  const storageKey=`alfa:bank-discussion:v1:${scope}:${value.corpus_version}:${value.profile_hash}`;
  const [turns,setTurns]=useState<Turn[]>(()=>{try{const data=JSON.parse(sessionStorage.getItem(storageKey)??'[]');return Array.isArray(data)?data.filter(t=>typeof t.question==='string'&&typeof t.result?.response?.answer==='string'&&t.result.sources&&typeof t.result.sources==='object').slice(-10):[];}catch{return [];}});
@@ -35,7 +37,10 @@ function BankMaterialDiscussion({value,scope}:{value:BankMaterialView;scope:stri
   finally{busyRef.current=false;if(mounted.current)setBusy(false);}
  }
  return <><section className='bank-material-surface bank-material-document'><header><h2>{material.title}</h2><div className='bank-material-meta'><time dateTime={material.published_on}>Оценка от {new Date(material.published_on).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time>{material.stale&&<strong>Архивный материал</strong>}</div></header>
- {material.selection_reasons?.length>0&&<p className='bank-material-reasons'>{material.selection_reasons.join(' · ')}</p>}
+ {material.selection_reasons?.length>0 && (mobile ? <div className='reading-bank-reasons'>
+    <h3>Почему в вашей подборке</h3><p>{material.selection_reasons[0]}</p>
+    {material.selection_reasons.length > 1 && <details><summary>Все основания · {material.selection_reasons.length}</summary><ul>{material.selection_reasons.map((reason,i)=><li key={i}>{reason}</li>)}</ul></details>}
+ </div> : <p className='bank-material-reasons'>{material.selection_reasons.join(' · ')}</p>)}
  <details><summary>Фрагменты материала · {material.fragments.length}</summary><div className='bank-material-passages' tabIndex={0}>{material.fragments.map(fragment=><section key={fragment.ref}><span>Страница {fragment.page} · {fragment.origin==='ocr'?'Текст документа':'Краткое содержание, подготовленное командой'}</span><p>{fragment.text}</p></section>)}</div></details>
  </section><section className='bank-material-surface bank-material-discussion' aria-label='Обсуждение материала'><h2>Что это значит для компании</h2><p className='bank-material-note'>Оценка банка относится к дате материала. Ответ AI учитывает профиль компании и вашу роль.</p>
  {turns.map((turn,index)=>{const panelId=`${inputId}-sources-${index}`;return <article className='bank-material-turn' key={index}><p className='bank-material-question'><strong>Вы</strong>{turn.question}</p><div className='bank-material-answer'><span className='bank-material-note'>Вывод AI</span><CitedAnswer text={turn.result.response.answer} claims={turn.result.response.claims} sources={turn.result.sources} panelId={panelId} onSource={ref=>setActiveSources(previous=>({...previous,[index]:previous[index]===ref?null:ref}))}/><ResponseSources sources={turn.result.sources} activeRef={activeSources[index]??null} onSelect={ref=>setActiveSources(previous=>({...previous,[index]:ref}))} panelId={panelId}/></div></article>;})}

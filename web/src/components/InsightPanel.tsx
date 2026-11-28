@@ -16,6 +16,7 @@ import { Spinner } from '@alfalab/core-components/spinner';
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 
 import { useSession } from '../App';
+import { useMobileLayout } from '../use-mobile-layout';
 import { api, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
 import { FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, PRODUCTS, STEP_KIND } from '../format';
 import { Claims, Legend, SourceChips } from './Claims';
@@ -30,6 +31,7 @@ type Panel = 'sources' | 'trace' | null;
 
 export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
     const { notify } = useSession();
+    const mobile = useMobileLayout();
     const ins = view.insight;
     const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
     const [panel, setPanel] = useState<Panel>(null);
@@ -45,7 +47,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
         setPanel(null); setFlash(null);
         window.requestAnimationFrame(() => {
             const target = sourceTrigger.current?.isConnected ? sourceTrigger.current : analysis.current?.querySelector<HTMLElement>('h2');
-            target?.focus({preventScroll:true});
+            target?.focus({preventScroll:!mobile});
         });
     };
 
@@ -69,7 +71,9 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
         setPanel('sources');
         setFlash(n);
         window.setTimeout(() => {
-            analysis.current?.querySelector('.decision-source-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const destination = analysis.current?.querySelector<HTMLElement>('.decision-source-panel');
+            destination?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+            destination?.focus({preventScroll:true});
         }, 50);
         window.setTimeout(() => setFlash(null), 1800);
     };
@@ -83,8 +87,12 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
     return (
         <>
             <section ref={analysis} className='event-analysis u5-detail-page' aria-label='Разбор события' data-state={partial?'partial':pending?'refreshing':'ready'}>
+                {mobile && order.length > 0 && <button type='button' className='reading-source-strip' onClick={() => onCite(1)}>
+                    <span>Основания разбора · {order.length}</span><ChevronDownSIcon aria-hidden='true' />
+                </button>}
                 <div className='event-analysis-heading'><h2 tabIndex={-1}>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Выводы AI'}</span></div>
-                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} />
+                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} compact={mobile} />
+                {mobile && !partial && <InsightChecks view={view} item={item} compact />}
                 {!partial&&<div className='decision-action-block'>
                     <AnswerSection title='Что стоит проверить'>
                         <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} emptyText='Действия пока не предложены.' />
@@ -99,7 +107,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 </section>}
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} />
                 </section>
-                <InsightChecks view={view} item={item} />
+                {!mobile && <InsightChecks view={view} item={item} />}
                 <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
                 {panel === 'sources' && <SourceList order={order} view={view} flash={flash} onClose={closeSources} />}
                 <details className='event-analysis-details'><summary>Материалы и ход работы</summary>
@@ -275,7 +283,7 @@ function SourceList({ order, view, flash, onClose }: { order: string[]; view: In
         return () => window.removeEventListener('keydown', close);
     }, [onClose]);
     const source = selected === null ? null : view.sources[order[selected - 1]];
-    return <div className='answer-panel decision-source-panel' role='region' aria-label='Источники разбора'>
+    return <div className='answer-panel decision-source-panel' role='region' aria-label='Источники разбора' tabIndex={-1}>
         <div className='decision-source-panel-header'><h3>Источники</h3><button type='button' className='decision-source-close' onClick={onClose}><CrossMIcon aria-hidden='true'/><span>Закрыть источники</span></button></div>
         {!order.length && <p className='decision-muted'>Источники в ответе не переданы.</p>}
         <div className='decision-source-tabs' aria-label='Источники разбора'>{order.map((ref,index) => <button type='button' key={ref} aria-pressed={selected === index + 1} onClick={() => setSelected(selected === index + 1 ? null : index + 1)} title={view.sources[ref].title}>

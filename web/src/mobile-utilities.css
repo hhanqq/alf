@@ -1,0 +1,170 @@
+.sub-section-picker { display: none; }
+
+@media screen and (max-width: 760px) {
+    .bank-shell .utility-page {
+        display: grid;
+        gap: var(--mk-gap, 12px);
+        min-width: 0;
+        max-width: 100%;
+        margin: 0;
+        overflow-wrap: anywhere;
+        color: var(--mk-ink, #202022);
+    }
+
+    .bank-shell .utility-page > header { margin: 0 0 4px; }
+    .bank-shell .utility-page > header h1 {
+        margin: 0;
+        font-size: 28px;
+        line-height: 1.13;
+        letter-spacing: -.03em;
+    }
+    .bank-shell .utility-page > header p {
+        margin: 5px 0 0;
+        color: var(--mk-muted, #5e6069);
+        font-size: 14px;
+        line-height: 20px;
+    }
+    .utility-page :is(.u5-company-card, .u5-profile-panel, .u5-quality-summary, .sub-card, .u5-calendar-empty, .u5-quality-error) {
+        min-width: 0;
+        padding: var(--mk-inset, 20px);
+        margin: 0;
+        border-radius: var(--mk-radius, 22px);
+        background: var(--mk-surface, white);
+    }
+    .utility-page :is(.u5-profile-panel, .sub-card) h2 {
+        font-size: 19px;
+        line-height: 24px;
+        letter-spacing: -.02em;
+    }
+    .utility-page :is(.u5-profile-payments, .sub-grid) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--mk-gap, 12px);
+    }
+
+    /* Company overview: the product band is attached to the facts it qualifies. */
+    .utility-page .u5-company-identity { align-items: flex-start; gap: 10px; }
+    .utility-page .u5-company-monogram {
+        width: 44px; min-height: 44px;
+        border-radius: var(--mk-radius-small, 12px);
+        background: var(--mk-lavender, #e8e5fd);
+        color: var(--mk-ink, #202022);
+    }
+    .utility-page .u5-company-identity h2 { font-size: 18px; line-height: 23px; }
+    .utility-page .u5-company-identity p { margin: 3px 0 0; }
+    .utility-page .u5-company-facts {
+        grid-template-columns: minmax(0, 1fr);
+        margin: 16px 0;
+        gap: 0;
+    }
+    .utility-page .u5-company-facts > div { padding: 10px 0; border-top: 1px solid var(--mk-line, #dddde3); }
+    .utility-page .u5-company-facts dt { margin: 0 0 3px; }
+    .utility-page .u5-company-facts dd { font-size: 16px; line-height: 22px; }
+    .utility-page .u5-company-facts > div:first-child dd { font-size: 25px; line-height: 31px; }
+    .utility-page .u5-company-products {
+        margin: 0 calc(-1 * var(--mk-inset, 20px)) calc(-1 * var(--mk-inset, 20px));
+        padding: 14px var(--mk-inset, 20px);
+        border-radius: 0 0 var(--mk-radius, 22px) var(--mk-radius, 22px);
+        background: var(--mk-mint, #d2f1de);
+    }
+    .utility-page .u5-company-products h3 { margin: 0 0 6px; color: inherit; }
+    .utility-page .u5-company-products span { background: transparent; padding: 0; border: 0; backdrop-filter: none; }
+    .utility-page .u5-company-products span:not(:last-child)::after { content: ' ·'; }
+    .utility-page .u5-panel-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-bottom: 4px; }
+    .utility-page .u5-panel-title a,
+    .utility-page .u5-more-counterparties summary,
+    .utility-page .u5-data-details summary,
+    .utility-page .u5-profile-factors summary {
+        align-content: center;
+        min-height: var(--mk-tap, 44px);
+        margin: 0;
+    }
+    .utility-page .u5-profile-factors { grid-template-columns: minmax(0, 1fr); }
+    .utility-page .u5-profile-factors details { padding: 0; }
+    .utility-page .u5-profile-factors details[open] > ul {
+        margin: 0 0 10px;
+        background: var(--mk-control, #ededf1);
+        font-size: 14px;
+    }
+    .utility-page .u5-data-details {
+        border-radius: var(--mk-radius, 22px);
+        padding: 3px var(--mk-inset, 20px);
+        margin: 0;
+        background: var(--mk-surface, white);
+    }
+    .utility-page .u5-data-details summary { font-weight: 500; font-size: 15px; color: var(--mk-ink, #202022); }
+    .utility-page .u5-reference-facts { margin-top: 0; }
+    .utility-page .u5-reference-facts > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+
+    /* Metrics share one panel so the small-number and zero states stay readable. */
+    .utility-page .u5-quality-summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .utility-page.u5-service-quality .u5-quality-summary > div { padding: 12px 0; background: transparent; border-radius: 0; }
+    .utility-page .u5-quality-summary > div:first-child { padding-top: 0; }
+    .utility-page .u5-quality-summary > div:last-child { padding-bottom: 0; }
+    .utility-page .u5-quality-summary > div + div { border-top: 1px solid var(--mk-line, #dddde3); }
+    .utility-page .u5-quality-summary strong { font-size: 24px; line-height: 30px; margin-top: 2px; }
+    .utility-page.u5-service-quality .u5-quality-summary small { margin-top: 2px; color: var(--mk-muted, #5e6069); }
+    .utility-page .u5-quality-summary .u5-quality-caveat { margin-top: 4px; }
+    .utility-page .u5-quality-table > div { gap: 12px; }
+    .utility-page .u5-quality-table dd { max-width: 50%; white-space: normal; text-align: right; }
+
+    /* Keep the agenda first; date tools expand in place. */
+    .utility-page .u5-calendar-toolbar { flex-direction: column; align-items: stretch; gap: 8px; margin: 0; }
+    .utility-page .u5-calendar-filters, .utility-page .sub-section-picker {
+        display: flex; flex-wrap: nowrap; gap: 2px; align-items: stretch;
+        padding: 3px;
+        border-radius: 14px;
+        background: var(--mk-control, #ededf1);
+    }
+    .utility-page .u5-calendar-filters button, .utility-page .sub-section-picker button {
+        display: flex; align-items: center; justify-content: center; gap: 3px;
+        flex: 1 1 0; min-width: 0; min-height: var(--mk-tap, 44px);
+        padding: 5px; border: 0; border-radius: 11px;
+        background: transparent; color: var(--mk-muted, #5e6069);
+        font-size: 13px; line-height: 16px; white-space: normal; text-align: center;
+    }
+    .utility-page .u5-calendar-filters button[aria-pressed='true'],
+    .utility-page .sub-section-picker button[aria-pressed='true'] {
+        background: var(--mk-surface, white); color: var(--mk-ink, #202022); font-weight: 700;
+    }
+    .utility-page .u5-calendar-topic { width: 100%; }
+    .utility-page .u5-select-field { --u5-select-height: 48px; }
+    .utility-page .u5-calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .utility-page .u5-calendar-sidebar { display: contents; }
+    .utility-page .u5-calendar-dates-toggle { order: -2; min-height: 48px; color: var(--mk-ink, #202022); border-radius: var(--mk-radius-small, 12px); }
+    .utility-page .u5-calendar-date-tools { order: -1; margin: 0; max-width: none; border-radius: var(--mk-radius, 22px); }
+    .utility-page .u5-month-calendar { padding: 16px; border-radius: var(--mk-radius, 22px); }
+    .utility-page .u5-month-calendar header button { width: var(--mk-tap, 44px); height: var(--mk-tap, 44px); }
+    .utility-page .u5-month-calendar td button { height: 44px; }
+    .utility-page .u5-calendar-about { display: block; padding: 4px 16px; background: var(--mk-surface, white); border-radius: var(--mk-radius, 22px); }
+    .utility-page .u5-calendar-about[open] { padding-bottom: 12px; }
+    .utility-page .u5-calendar-about summary, .utility-page .u5-calendar-today, .utility-page .u5-calendar-range button,
+    .utility-page .u5-calendar-evidence summary, .utility-page .u5-calendar-due button {
+        min-height: var(--mk-tap, 44px);
+        align-content: center;
+    }
+    .utility-page .u5-calendar-range { margin: 6px 0; }
+    .utility-page .u5-calendar-groups { padding: 0 16px; border-radius: var(--mk-radius, 22px); }
+    .utility-page .u5-calendar-event-trigger { gap: 10px; min-height: 60px; }
+    .utility-page .u5-calendar-event-copy > strong { font-size: 16px; line-height: 21px; }
+    .utility-page .u5-calendar-event-meta, .utility-page .u5-calendar-event-state,
+    .utility-page .u5-calendar-fact-meta, .utility-page .u5-calendar-delivery { font-size: 12px; line-height: 17px; }
+    .utility-page .u5-calendar-reminder-mark { width: 44px; height: 44px; border-radius: 50%; }
+    .utility-page .u5-calendar-event-detail { padding: 4px 0 20px; }
+    .utility-page .u5-calendar-next-steps li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .utility-page .u5-calendar-next-steps p, .utility-page .u5-calendar-evidence dd { font-size: 14px; line-height: 20px; }
+    .utility-page .u5-calendar-reminder-actions button, .utility-page .u5-calendar-reminder-controls button,
+    .utility-page .u5-quality-error button { min-height: 44px; border-radius: 999px; }
+
+    /* The three sections stay mounted so switching preserves drafts and loaded rows. */
+    .sub-page[data-section='topics'] :is(.sub-channels, .sub-feed),
+    .sub-page[data-section='channels'] :is(.sub-editor, .sub-feed),
+    .sub-page[data-section='feed'] .sub-grid { display: none; }
+    .utility-page .sub-market { background: var(--mk-lavender, #e8e5fd); padding: 14px; }
+    .utility-page .sub-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .utility-page .sub-card :is(button, a[class]) { max-width: 100%; min-height: 44px; }
+    .utility-page :is(.sub-search, .sub-email) button,
+    .utility-page .sub-actions button, .utility-page .sub-channels > button { border-radius: 999px; }
+    .utility-page .sub-tags { gap: 6px; }
+    .utility-page .sub-tags button { min-height: 44px; border-radius: 12px; }
+    .utility-page .sub-feed article a { display: inline-flex; align-items: center; min-height: 44px; }
+}
