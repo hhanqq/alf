@@ -1,51 +1,71 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '@alfalab/core-components/button';
+import { Input } from '@alfalab/core-components/input';
+import { Switch } from '@alfalab/core-components/switch';
+import { Tag } from '@alfalab/core-components/tag';
+import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
+import { MailMIcon } from '@alfalab/icons-glyph/MailMIcon';
+import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon';
+import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
+import { SendMIcon } from '@alfalab/icons-glyph/SendMIcon';
 import { api, type SubscriptionSettings } from '../api';
 import { SubscriptionFeed } from '../components/SubscriptionFeed';
 
+const normalize = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
+
 export function Subscriptions() {
     const [settings, setSettings] = useState<SubscriptionSettings | null>(null);
-    const [name, setName] = useState('');
+    const [query, setQuery] = useState('');
+    const [emailDraft, setEmailDraft] = useState<string | null>(null);
     const [link, setLink] = useState('');
-    const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
     const [revision, setRevision] = useState(0);
-    const [reload, setReload] = useState(0);
+    const [showAll, setShowAll] = useState(false);
+    const [notice, setNotice] = useState('');
+    const sequence = useRef(0);
+
+    const refresh = useCallback(async () => {
+        const id = ++sequence.current;
+        try {
+            const next = await api.subscriptionSettings();
+            if (id !== sequence.current) return;
+            setSettings(next);
+            if (next.linked) setLink('');
+            setError('');
+        } catch (e) {
+            if (id === sequence.current) setError((e as Error).message);
+        }
+    }, []);
     useEffect(() => {
-        let active = true;
-        const refresh = () =>
-            api
-                .subscriptionSettings()
-                .then((s) => {
-                    if (active) {
-                        setSettings(s);
-                        if (s.linked) setLink('');
-                    }
-                })
-                .catch((e) => {
-                    if (active) setError(e.message);
-                });
         void refresh();
+        return () => { sequence.current++; };
+    }, [refresh]);
+    useEffect(() => {
+        if (!link || busy) return;
         window.addEventListener('focus', refresh);
-        return () => {
-            active = false;
-            window.removeEventListener('focus', refresh);
-        };
-    }, [reload]);
-    const change = async (action: () => Promise<SubscriptionSettings>) => {
+        return () => window.removeEventListener('focus', refresh);
+    }, [link, busy, refresh]);
+
+    async function change(action: () => Promise<SubscriptionSettings>, message: string, affectsFeed = false) {
+        sequence.current++;
         setBusy(true);
         setError('');
+        setNotice('');
         try {
             setSettings(await action());
-            setRevision((n) => n + 1);
-            setName('');
-            setLink('');
+            setNotice(message);
+            if (affectsFeed) setRevision(n => n + 1);
+            return true;
         } catch (e) {
             setError((e as Error).message);
+            return false;
         } finally {
             setBusy(false);
         }
-    };
-    const connect = async () => {
+    }
+
+    async function connect() {
         setBusy(true);
         setError('');
         try {
@@ -55,120 +75,76 @@ export function Subscriptions() {
         } finally {
             setBusy(false);
         }
-    };
+    }
+
     const load = useCallback((before: number) => api.subscriptionFeed(before), []);
-    return (
-        <div className='sub-page'>
-            <h1>Подписки на новости</h1>
-            {error && (
-                <p role='alert'>
-                    {error}{' '}
-                    <button
-                        onClick={() => {
-                            setError('');
-                            setReload((n) => n + 1);
-                        }}
-                    >
-                        Обновить
-                    </button>
-                </p>
-            )}
-            {settings ? (
-                <>
-                    <section>
-                        <h2>Конкуренты</h2>
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                void change(() => api.changeCompetitor(name, 'PUT'));
-                            }}
-                        >
-                            <label>
-                                Название компании
-                                <br />
-                                <input
-                                    list='competitor-examples'
-                                    value={name}
-                                    maxLength={100}
-                                    onChange={(e) => setName(e.target.value)}
-                                    placeholder='Например, Газпром'
-                                />
-                            </label>
-                            <datalist id='competitor-examples'>
-                                {settings.suggestions.map((n) => (
-                                    <option key={n} value={n} />
-                                ))}
-                            </datalist>
-                            <button className='sub-primary' disabled={busy || name.trim().length < 2}>
-                                Подписаться
-                            </button>
-                        </form>
-                        <ul>
-                            {settings.names.map((n) => (
-                                <li key={n}>
-                                    {n}
-                                    <button
-                                        aria-label={'Отписаться от ' + n}
-                                        disabled={busy}
-                                        onClick={() => void change(() => api.changeCompetitor(n, 'DELETE'))}
-                                    >
-                                        Отписаться
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                    <section>
-                        <h2>Ключевые новости</h2>
-                        <label>
-                            <input
-                                type='checkbox'
-                                checked={settings.key_news}
-                                disabled={busy}
-                                onChange={(e) => {
-                                    const enabled = e.target.checked;
-                                    void change(() => api.changeKeyNews(enabled));
-                                }}
-                            />{' '}
-                            Получать главные новости рынка
-                        </label>
-                        <p>
-                            События, которые влияют на бизнес по всей стране, включая решения по ставке и
-                            налогам.
-                        </p>
-                    </section>
-                    <section>
-                        <h2>Доставка в Telegram</h2>
-                        {settings.linked ? (
-                            <div className='sub-actions'>
-                                Telegram подключён{' '}
-                                <button disabled={busy} onClick={() => void change(api.telegramUnlink)}>
-                                    Отключить
-                                </button>
-                            </div>
-                        ) : !settings.available ? (
-                            <p>Бот ещё не настроен.</p>
-                        ) : link ? (
-                            <div className='sub-actions'>
-                                <a className='sub-action' href={link} target='_blank' rel='noreferrer'>
-                                    Открыть бота и нажать «Старт»
-                                </a>
-                                <button disabled={busy} onClick={connect}>
-                                    Получить новую ссылку
-                                </button>
-                            </div>
-                        ) : (
-                            <button disabled={busy} onClick={connect}>
-                                Подключить Telegram
-                            </button>
-                        )}
-                    </section>
-                    <h2>Новости по подпискам</h2>
-                    <SubscriptionFeed key={revision} load={load} />
-                </>
-            ) : (
-                !error && <p>Загружаем настройки…</p>
-            )}
-        </div>
-    );
+    const selected = new Set(settings?.names.map(normalize));
+    const term = query.trim().replace(/\s+/g, ' ');
+    const options = settings?.suggestions.filter(s => !selected.has(normalize(s)) && normalize(s).includes(normalize(query))) ?? [];
+    const valid = Array.from(term).length >= 2 && Array.from(term).length <= 100 && /\p{L}/u.test(term);
+    const canAdd = valid && !selected.has(normalize(term));
+    const add = async (name: string) => {
+        if (await change(() => api.changeCompetitor(name, 'PUT'), 'Подписка добавлена', true)) setQuery('');
+    };
+    const address = emailDraft ?? settings?.email ?? '';
+
+    return <div className='sub-page'>
+        <header className='u5-page-heading'><div><h1>Подписки на новости</h1><p>Выберите, за чем следить и куда получать новые публикации.</p></div></header>
+        <span className='sr-only' role='status'>{notice}</span>
+        {error && <div className='sub-error' role='alert'>{error} <Button view='text' size={32} onClick={refresh}>Обновить настройки</Button></div>}
+        {!settings && !error && <p role='status'>Загружаем настройки…</p>}
+        {settings && <>
+            <div className='sub-grid'>
+                <section className='sub-card sub-editor' aria-labelledby='sub-topics'>
+                    <h2 id='sub-topics'>Какие новости получать</h2>
+                    <div className='sub-market'><Switch block checked={settings.key_news} disabled={busy}
+                        label='Главные новости рынка' hint='Ставка, налоги и другие события, важные для бизнеса по всей стране.'
+                        onChange={(_, {checked}) => void change(() => api.changeKeyNews(checked), checked ? 'Главные новости включены' : 'Главные новости отключены', true)}/></div>
+                    <h3>Компании и ключевые слова</h3>
+                    <form className='sub-search' onSubmit={e => { e.preventDefault(); if (canAdd && !busy) void add(term); }}>
+                        <Input block size={48} aria-label='Компания или ключевая фраза' placeholder='Например, ключевая ставка' value={query}
+                            maxLength={100} leftAddons={<MagnifierMIcon/>} onChange={(_, {value}) => setQuery(value)} />
+                        <Button size={48} view='primary' type='submit' disabled={!canAdd || busy}>Добавить</Button>
+                    </form>
+                    {term && !canAdd && <p className='sub-muted'>{selected.has(normalize(term)) ? 'Вы уже подписаны на эту фразу.' : 'Введите хотя бы два символа, включая букву.'}</p>}
+                    <div className='sub-options'>
+                        <h4>{query.trim() ? 'Совпадения в новостях' : 'Из новостей за неделю'}</h4>
+                        <div className='sub-tags'>
+                            {(showAll || query.trim() ? options : options.slice(0, 6)).map(name =>
+                                <Tag key={name} size={32} shape='rounded' view='outlined' disabled={busy} rightAddons={<PlusMIcon/>}
+                                    aria-label={`Подписаться на ${name}`} onClick={() => void add(name)}>{name}</Tag>)}
+                        </div>
+                        {!options.length && !selected.has(normalize(term)) && <p className='sub-muted'>{term ? 'Совпадений среди подсказок нет. Можно добавить свою фразу.' : 'Новых подсказок пока нет. Добавьте своё слово или фразу.'}</p>}
+                        {!term && options.length > 6 && <Button size={32} view='text' onClick={() => setShowAll(!showAll)}>{showAll ? 'Свернуть' : 'Показать все'}</Button>}
+                    </div>
+                    {settings.names.length > 0 && <div className='sub-options'><h4>Вы подписаны</h4><div className='sub-tags'>
+                        {settings.names.map(name => <Tag key={name} size={32} shape='rounded' checked disabled={busy} rightAddons={<CrossMIcon/>}
+                            aria-label={`Отписаться от ${name}`} onClick={() => void change(() => api.changeCompetitor(name, 'DELETE'), 'Подписка удалена', true)}>{name}</Tag>)}
+                    </div></div>}
+                </section>
+                <section className='sub-card sub-channels' aria-labelledby='sub-channels'>
+                    <h2 id='sub-channels'>Куда доставлять</h2>
+                    <div className='sub-channel'><span className='sub-mark sub-mark-tg'><SendMIcon/></span><div><h3>Telegram</h3><p>{settings.linked ? 'Бот подключён' : 'Уведомления в личном чате с ботом'}</p></div></div>
+                    {settings.linked ? <Button view='secondary' size={40} disabled={busy} onClick={() => void change(api.telegramUnlink, 'Telegram отключён')}>Отключить Telegram</Button>
+                        : !settings.available ? <p className='sub-muted'>Бот ещё не настроен.</p>
+                        : link ? <div className='sub-actions'><Button view='primary' size={40} href={link} target='_blank' rel='noreferrer'>Открыть бота и нажать «Старт»</Button>
+                            <Button view='text' size={32} disabled={busy} onClick={connect}>Новая ссылка</Button></div>
+                        : <Button view='secondary' size={40} disabled={busy} onClick={connect}>Подключить Telegram</Button>}
+                    <div className='sub-channel sub-channel-email'><span className='sub-mark sub-mark-mail'><MailMIcon/></span><div><h3>Электронная почта</h3><p>Письмо при новой публикации по подписке</p></div></div>
+                    {settings.email && emailDraft === null ? <div className='sub-email'>
+                        <strong>{settings.email}</strong>
+                        <div className='sub-actions'><Button view='secondary' size={32} disabled={busy} onClick={() => setEmailDraft(settings.email)}>Изменить</Button>
+                        <Button view='text' size={32} disabled={busy} onClick={() => void change(api.removeSubscriptionEmail, 'Почта отключена')}>Отключить</Button></div>
+
+                    </div> : <form className='sub-email' onSubmit={async e => { e.preventDefault(); if (await change(() => api.saveSubscriptionEmail(address.trim()), 'Адрес сохранён')) setEmailDraft(null); }}>
+                        <Input block type='email' size={48} label='Адрес почты' labelView='outer' placeholder='name@company.ru' autoComplete='email' maxLength={254} required value={address} onChange={(_, {value}) => setEmailDraft(value)}/>
+                        <div className='sub-actions'><Button type='submit' view='secondary' size={40} disabled={busy || !address.trim()}>Сохранить адрес</Button>
+                        {settings.email && <Button view='text' size={32} onClick={() => setEmailDraft(null)}>Отмена</Button>}</div>
+                    </form>}
+                    {!settings.email_available && <p className='sub-note'>Почтовый сервис ещё не подключён. Адрес можно сохранить заранее.</p>}
+                </section>
+            </div>
+            <SubscriptionFeed key={revision} load={load}/>
+        </>}
+    </div>;
 }

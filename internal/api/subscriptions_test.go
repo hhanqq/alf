@@ -2,10 +2,12 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -186,4 +188,84 @@ func TestKeyNewsSubscription(t *testing.T) {
 	count(2)
 	enable("DELETE")
 	count(1)
+}
+
+func TestSubscriptionEmailAndCustomPhrase(t *testing.T) {
+	f := newFixture(t)
+	cookie := sessionFor(f, "c1_cfo")
+	request := func(method, path, body string, status int) map[string]any {
+		t.Helper()
+		code, raw := call(t, f.srv.Handler(), method, path, "", body, cookie)
+		if code != status {
+			t.Fatalf("%s %s returned %d: %s", method, path, code, raw)
+		}
+		var got map[string]any
+		if err := json.Unmarshal([]byte(raw), &got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	request("PUT", "/api/subscriptions/email", `{"email":"Someone <team@example.org>"}`, 400)
+	request("PUT", "/api/subscriptions/email", `{"email":"demo@"}`, 400)
+	request("PUT", "/api/subscriptions/email", `{"email":"team@example.org"}`, 200)
+	if settings := request("GET", "/api/subscriptions", "", 200); settings["email"] != "team@example.org" {
+		t.Fatalf("email not persisted: %v", settings["email"])
+	}
+	request("PUT", "/api/subscriptions/competitor", `{"name":"ключевая ставка"}`, 200)
+	_, err := f.pool.Exec(t.Context(), `INSERT INTO news(source_id,url,title,published_at) VALUES('rbc','https://example.org/rate','Изменение ключевой ставки',now())`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, raw := call(t, f.srv.Handler(), "GET", "/api/subscriptions/feed", "", "", cookie)
+	if code != 200 || !strings.Contains(raw, "Изменение ключевой ставки") {
+		t.Fatalf("phrase feed %d %s", code, raw)
+	}
+	request("DELETE", "/api/subscriptions/email", "", 200)
+	if settings := request("GET", "/api/subscriptions", "", 200); settings["email"] != "" {
+		t.Fatal("email still enabled")
+	}
+}
+
+func TestEmailDeliveryRetriesAndStopsAfterSuccessOrDisconnect(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	_, err := f.pool.Exec(ctx, `INSERT INTO competitor_subscriptions(user_id,name) SELECT id,'рынок' FROM users;
+		INSERT INTO subscription_emails(user_id,address) SELECT id,'team@example.org' FROM users;
+		INSERT INTO news(source_id,title,url) VALUES ('rbc','Рынок нефти','https://example.org/oil');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	send := func(_ context.Context, m newsEmail) error {
+		count++
+		if m.To != "team@example.org" || m.Title != "Рынок нефти" || m.URL != "https://example.org/oil" {
+			t.Fatal(m)
+		}
+		if count == 1 {
+			return errors.New("temporary transport failure")
+		}
+		return nil
+	}
+	if ok, err := f.srv.deliverEmail(ctx, send); ok || err == nil {
+		t.Fatal(ok, err)
+	}
+	if ok, err := f.srv.deliverEmail(ctx, send); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if _, err = f.pool.Exec(ctx, "UPDATE email_deliveries SET retry_at=now()"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := f.srv.deliverEmail(ctx, send); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if ok, err := f.srv.deliverEmail(ctx, send); ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if _, err = f.pool.Exec(ctx, `DELETE FROM subscription_emails;
+		INSERT INTO news(source_id,title,url) VALUES('rbc','Рынок другой','https://example.org/new');`); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := f.srv.deliverEmail(ctx, send); ok || err != nil || count != 2 {
+		t.Fatal(ok, err, count)
+	}
 }

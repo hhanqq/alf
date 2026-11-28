@@ -1,3 +1,5 @@
+import '@alfalab/core-components/themes/corp.css';
+import './design-system/tokens.generated.css';
 import { createRoot } from 'react-dom/client';
 import { SubscriptionFeed, type SubscriptionArticle } from './components/SubscriptionFeed';
 
@@ -19,8 +21,7 @@ async function load(before: number, article: number): Promise<SubscriptionArticl
 }
 const article = Number(new URLSearchParams(location.search).get('article'));
 createRoot(document.getElementById('root')!).render(
-    <div className='sub-page'>
-        <h1>Новости по подпискам</h1>
+    <div className='ab5-theme sub-page'>
         {app?.initData ? (
             <SubscriptionFeed
                 load={load}

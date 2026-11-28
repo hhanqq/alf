@@ -32,6 +32,7 @@ import (
 )
 
 type Config struct {
+	Email           EmailConfig
 	Telegram        TelegramConfig
 	ContentFetch    *websearch.Fetcher // selected article retrieval, independent of search availability
 	IgnoreStubCache bool               // legacy compatibility field; production always rejects test model caches
@@ -124,6 +125,8 @@ func (s *Server) Handler() http.Handler {
 		})
 	}
 	mux.HandleFunc("GET /api/subscriptions", session(s.subscriptionSettings))
+	mux.HandleFunc("PUT /api/subscriptions/email", session(s.changeSubscriptionEmail))
+	mux.HandleFunc("DELETE /api/subscriptions/email", session(s.changeSubscriptionEmail))
 	mux.HandleFunc("PUT /api/subscriptions/key-news", session(s.changeKeyNews))
 	mux.HandleFunc("DELETE /api/subscriptions/key-news", session(s.changeKeyNews))
 	mux.HandleFunc("PUT /api/subscriptions/competitor", session(s.changeCompetitor))

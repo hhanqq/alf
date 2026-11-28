@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Button } from '@alfalab/core-components/button';
+import { SourceLogo, displaySourceName } from './SourceLogo';
 import './subscriptions.css';
 
 export interface SubscriptionArticle {
@@ -46,11 +48,12 @@ export function SubscriptionFeed({
         };
     }, [load, before, focus, revision]);
     return (
-        <section className='sub-feed' aria-label='Новости по подпискам'>
+        <section className='sub-card sub-feed' aria-label='Новости по подпискам'>
+            <header><h2>Новости по подпискам</h2>
             {focus > 0 ? (
-                <button onClick={() => setFocus(0)}>Все новости по подпискам</button>
+                <Button view='secondary' size={32} onClick={() => setFocus(0)}>Все новости</Button>
             ) : (
-                <button
+                <Button view='secondary' size={32}
                     disabled={busy}
                     onClick={() => {
                         setBefore(0);
@@ -58,13 +61,13 @@ export function SubscriptionFeed({
                     }}
                 >
                     Обновить ленту
-                </button>
+                </Button>
             )}
+            </header>
             {items.map((item) => (
                 <article key={item.id}>
-                    <small>
-                        {item.source} · {new Date(item.published).toLocaleDateString('ru-RU')}
-                    </small>
+                    <div className='sub-article-meta'><SourceLogo source={item.source} url={item.url} size={24}/><span>{displaySourceName({source:item.source,url:item.url})}</span> · <time dateTime={item.published}>{new Date(item.published).toLocaleDateString('ru-RU')}
+                    </time></div>
                     <h3>{item.title}</h3>
                     {item.summary && <p>{item.summary}</p>}
                     {/^https?:\/\//i.test(item.url) && (
@@ -77,20 +80,20 @@ export function SubscriptionFeed({
             {busy && <p role='status'>Загружаем новости…</p>}
             {error && (
                 <p role='alert'>
-                    {error} <button onClick={() => setRevision((n) => n + 1)}>Повторить</button>
+                    {error} <Button view='text' size={32} onClick={() => setRevision((n) => n + 1)}>Повторить</Button>
                 </p>
             )}
             {!busy && !error && !items.length && (
-                <p>
+                <p className='sub-empty'>
                     {focus
                         ? 'Публикация больше не входит в ваши подписки.'
                         : 'Здесь появятся новые публикации по вашим подпискам.'}
                 </p>
             )}
             {!error && more && (
-                <button disabled={busy} onClick={() => setBefore(items[items.length - 1].id)}>
+                <Button view='secondary' size={40} disabled={busy} onClick={() => setBefore(items[items.length - 1].id)}>
                     Ещё новости
-                </button>
+                </Button>
             )}
         </section>
     );

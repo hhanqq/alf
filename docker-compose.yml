@@ -197,11 +197,16 @@ services:
     command: ["/app/api"]
     environment:
       <<: *go-env
-      # Пустой APP_SECRET — случайный секрет при старте: сессии сбрасываются при перезапуске.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_MINI_APP_URL: ${TELEGRAM_MINI_APP_URL:-}
+      # Пустой APP_SECRET — случайный секрет при старте: сессии сбрасываются при перезапуске.
       APP_SECRET: ${APP_SECRET:-}
       # Tool API слушается на внутреннем порту, который наружу не публикуется: к нему обращается только ML.
       INTERNAL_PORT: "8079"

@@ -426,9 +426,11 @@ function query(params: Record<string, string | number | undefined>): string {
     return text ? `?${text}` : '';
 }
 
-export interface SubscriptionSettings { names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
+export interface SubscriptionSettings { email:string; email_available:boolean; names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
 export const api = {
     subscriptionSettings:()=>request<SubscriptionSettings>('/api/subscriptions'),
+    saveSubscriptionEmail:(email:string)=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'PUT',body:JSON.stringify({email})}),
+    removeSubscriptionEmail:()=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'DELETE'}),
     changeKeyNews:(enabled:boolean)=>request<SubscriptionSettings>('/api/subscriptions/key-news',{method:enabled?'PUT':'DELETE'}),
     changeCompetitor:(name:string,method:'PUT'|'DELETE')=>request<SubscriptionSettings>('/api/subscriptions/competitor',{method,body:JSON.stringify({name})}),
     telegramLink:()=>request<{url:string}>('/api/subscriptions/telegram',{method:'POST'}),

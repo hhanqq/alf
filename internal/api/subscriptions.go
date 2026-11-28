@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"net/http"
+	"net/mail"
 	"strconv"
 	"strings"
 	"time"
@@ -18,21 +19,24 @@ import (
 func (s *Server) subscriptionSettings(w http.ResponseWriter, r *http.Request, u User) {
 	var names, suggestions []string
 	var linked, keyNews bool
+	var email string
 	err := s.db.QueryRow(r.Context(), `SELECT ARRAY(SELECT name FROM competitor_subscriptions WHERE user_id=$1 ORDER BY name_key),
  EXISTS(SELECT 1 FROM telegram_accounts WHERE user_id=$1 AND chat_id IS NOT NULL),
  EXISTS(SELECT 1 FROM key_news_subscriptions WHERE user_id=$1),
+ coalesce((SELECT address FROM subscription_emails WHERE user_id=$1),''),
  ARRAY(SELECT min(entity->>'name') FROM (
      SELECT e.entities FROM subscription_enrichment e JOIN subscription_news n ON n.id=e.news_id
-     WHERE ($2::timestamptz IS NULL OR greatest(n.fetched_at,n.published_at,e.created_at)<=$2)
-     ORDER BY e.news_id DESC LIMIT 500
+     WHERE n.published_at BETWEEN coalesce($2::timestamptz, now()) - interval '168 hours' AND coalesce($2::timestamptz, now())
+       AND ($2::timestamptz IS NULL OR greatest(n.fetched_at,n.published_at,e.created_at)<=$2)
+     ORDER BY n.published_at DESC, e.news_id DESC LIMIT 500
  ) recent CROSS JOIN LATERAL jsonb_array_elements(recent.entities) entity
  WHERE entity->>'type'='company' AND length(trim(entity->>'name')) BETWEEN 2 AND 100
- GROUP BY lower(entity->>'name') ORDER BY count(*) DESC,lower(entity->>'name') LIMIT 40)`, u.ID, u.SavedAt).Scan(&names, &linked, &keyNews, &suggestions)
+ GROUP BY lower(entity->>'name') ORDER BY count(*) DESC,lower(entity->>'name') LIMIT 40)`, u.ID, u.SavedAt).Scan(&names, &linked, &keyNews, &email, &suggestions)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	writeJSON(w, map[string]any{"names": names, "suggestions": suggestions, "key_news": keyNews, "linked": linked, "available": s.cfg.Telegram.enabled()})
+	writeJSON(w, map[string]any{"email": email, "email_available": s.cfg.Email.enabled(), "names": names, "suggestions": suggestions, "key_news": keyNews, "linked": linked, "available": s.cfg.Telegram.enabled()})
 }
 
 func (s *Server) changeKeyNews(w http.ResponseWriter, r *http.Request, u User) {
@@ -50,12 +54,12 @@ func (s *Server) changeKeyNews(w http.ResponseWriter, r *http.Request, u User) {
 func (s *Server) changeCompetitor(w http.ResponseWriter, r *http.Request, u User) {
 	var input struct{ Name string }
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&input) != nil {
-		httpError(w, 400, "Укажите название конкурента")
+		httpError(w, 400, "Укажите компанию или ключевую фразу")
 		return
 	}
 	name := strings.Join(strings.Fields(input.Name), " ")
 	if utf8.RuneCountInString(name) < 2 || utf8.RuneCountInString(name) > 100 || strings.IndexFunc(name, unicode.IsLetter) < 0 {
-		httpError(w, 400, "Введите название от 2 до 100 символов")
+		httpError(w, 400, "Введите от 2 до 100 символов, включая хотя бы одну букву")
 		return
 	}
 	var err error
@@ -63,6 +67,35 @@ func (s *Server) changeCompetitor(w http.ResponseWriter, r *http.Request, u User
 		_, err = s.db.Exec(r.Context(), `DELETE FROM competitor_subscriptions WHERE user_id=$1 AND name_key=lower($2)`, u.ID, name)
 	} else {
 		_, err = s.db.Exec(r.Context(), `INSERT INTO competitor_subscriptions(user_id,name) VALUES ($1,$2) ON CONFLICT DO NOTHING`, u.ID, name)
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	s.subscriptionSettings(w, r, u)
+}
+
+func (s *Server) changeSubscriptionEmail(w http.ResponseWriter, r *http.Request, u User) {
+	var err error
+	if r.Method == http.MethodDelete {
+		_, err = s.db.Exec(r.Context(), "DELETE FROM subscription_emails WHERE user_id=$1", u.ID)
+	} else {
+		var input struct {
+			Email string `json:"email"`
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&input) != nil {
+			httpError(w, 400, "Укажите адрес электронной почты")
+			return
+		}
+		address := strings.TrimSpace(input.Email)
+		parsed, parseErr := mail.ParseAddress(address)
+		if parseErr != nil || parsed.Address != address || len(address) > 254 || strings.ContainsAny(address, "\r\n") {
+			httpError(w, 400, "Проверьте адрес электронной почты")
+			return
+		}
+		_, err = s.db.Exec(r.Context(), `INSERT INTO subscription_emails(user_id,address) VALUES ($1,$2)
+			ON CONFLICT(user_id) DO UPDATE SET address=excluded.address, since=now()
+			WHERE subscription_emails.address<>excluded.address`, u.ID, address)
 	}
 	if err != nil {
 		s.serverError(w, r, err)

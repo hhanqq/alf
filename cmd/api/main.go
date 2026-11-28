@@ -50,6 +50,7 @@ func main() {
 	defer pool.Close()
 
 	srv := api.New(api.Config{
+		Email: api.EmailConfig{Host: os.Getenv("SMTP_HOST"), Port: os.Getenv("SMTP_PORT"), From: os.Getenv("SMTP_FROM"), Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD")},
 		Telegram: api.TelegramConfig{
 			Token:         os.Getenv("TELEGRAM_BOT_TOKEN"),
 			Username:      os.Getenv("TELEGRAM_BOT_USERNAME"),
@@ -79,6 +80,7 @@ func main() {
 		failed = make(chan error, len(servers))
 	)
 	wg.Go(func() { srv.RunTelegram(ctx) })
+	wg.Go(func() { srv.RunEmail(ctx) })
 	for _, hs := range servers {
 		wg.Go(func() {
 			log.Info("api listening", "addr", hs.Addr)
