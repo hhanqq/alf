@@ -30,6 +30,7 @@ jobs:
 
       - name: Deploy release to the final server
         env:
+          SMTP_ENV: ${{ secrets.ALF_SMTP_ENV }}
           DEPLOY_HOST: ${{ vars.ALF_DEPLOY_HOST }}
           DEPLOY_KEY: ${{ secrets.ALF_DEPLOY_KEY }}
           KNOWN_HOSTS: ${{ vars.ALF_DEPLOY_KNOWN_HOSTS }}
@@ -47,7 +48,15 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > "$work/key"
           printf '%s\n' "$KNOWN_HOSTS" > "$work/known_hosts"
           unset DEPLOY_KEY GH_TOKEN
-          git archive --format=tar.gz -o "$work/source.tar.gz" "$GITHUB_SHA"
+          git archive --format=tar -o "$work/source.tar" "$GITHUB_SHA"
+          if [[ -n "$SMTP_ENV" ]]; then
+            printf '%s\n' "$SMTP_ENV" > "$work/.env.smtp"
+            # Only SMTP settings may be passed into the API from this secret.
+            awk '!/^SMTP_(HOST|PORT|FROM|USERNAME|PASSWORD)=/ { exit 1 }' "$work/.env.smtp"
+            tar --append --file="$work/source.tar" --mode=0600 --directory="$work" .env.smtp
+          fi
+          unset SMTP_ENV
+          gzip -1 "$work/source.tar"
           docker save "alf-go:$GITHUB_SHA" "alf-ml:$GITHUB_SHA" | gzip -1 > "$work/images.tar.gz"
           tar -C "$work" -cf - source.tar.gz images.tar.gz |
             ssh -T -i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \

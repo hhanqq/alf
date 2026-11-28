@@ -2,6 +2,7 @@
 data
 docs
 .env
+.env.smtp
 bin
 web/node_modules
 web/dist
