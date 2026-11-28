@@ -61,6 +61,10 @@ class Settings:
     # Эксперимент Б: при провале проверки (сняты утверждения или все шаги) — один повтор черновика
     # с фидбеком вместо смирения с урезанным ответом.
     self_repair: bool = field(default_factory=lambda: _env("SELF_REPAIR", "0") == "1")
+    # Link-check ленты (эксперимент В): LLM-вердикт связи события с компанией для топ-10
+    # кандидатов каждой пары (компания, роль) в /v1/rank; надбавка к priority, кэш в памяти.
+    link_check: bool = field(default_factory=lambda: _env("LINK_CHECK", "0") == "1")
+    link_check_model: str = field(default_factory=lambda: _env("LINK_CHECK_MODEL", "deepseek/deepseek-v4.1-flash"))
 
     # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
     # без LLM — дубль от STORY_SIM.

@@ -53,10 +53,12 @@ def template_enrichment(enrichment: dict) -> bool:
 
 class Ranker:
     def __init__(self, embedder: Embedder, classifier: Classifier, dedup: Deduper, semantic: SemanticRange,
-                 profile_vectors: ProfileVectors | None = None):
+                 profile_vectors: ProfileVectors | None = None, linkcheck=None):
         self.embedder, self.classifier, self.dedup, self.semantic = embedder, classifier, dedup, semantic
         self.profile_vectors = profile_vectors or ProfileVectors()
+        self.linkcheck = linkcheck  # LinkChecker | None: LLM-проверка связи для топ-кандидатов ленты
         self.profiles: dict[str, tuple[np.ndarray, dict]] = {}  # hash → (вектор, features)
+        self.texts: dict[str, str] = {}  # company_id → текст профиля (для link-check)
         self.lock = asyncio.Lock()
 
     async def _profiles(self, profiles: list[dict]) -> dict[str, tuple[np.ndarray, dict]]:
@@ -75,6 +77,7 @@ class Ranker:
                 if isinstance(f, str):
                     f = json.loads(f)
                 self.profiles[p["hash"]] = (stored[p["hash"]], f)
+                self.texts[p["company_id"]] = p.get("text") or ""
         return {p["company_id"]: self.profiles[p["hash"]] for p in profiles}
 
     async def _news_vectors(self, news: list[dict]) -> list[np.ndarray]:
@@ -109,6 +112,7 @@ class Ranker:
 
         now = datetime.now(timezone.utc)
         results = []
+        link_cands = []  # кандидаты для link-check: топ-N по (компания, роль) после цикла
         # Дубли — по очереди: новость пачки должна видеть уже обработанных соседей по этой же пачке.
         async with self.lock:  # индекс сюжетов общий: пачки не должны перемешиваться
             for i, n in enumerate(news):
@@ -140,11 +144,22 @@ class Ranker:
                         b, ok = score(inp, features, canonical_role(role), now, self.semantic)
                         if ok:
                             reasons = reasons_by_role[role]
-                            res["matches"].append({"company_id": company_id, "user_role": role,
-                                                   "score": b["score"], "breakdown": b,
-                                                   "priority": feed_priority(b["score"], reasons),
-                                                   "priority_version": PRIORITY_VERSION, "priority_reasons": reasons})
+                            match = {"company_id": company_id, "user_role": role,
+                                     "score": b["score"], "breakdown": b,
+                                     "priority": feed_priority(b["score"], reasons),
+                                     "priority_version": PRIORITY_VERSION, "priority_reasons": reasons}
+                            res["matches"].append(match)
+                            if self.linkcheck is not None:
+                                link_cands.append({"match": match, "news": n,
+                                                   "profile": self.texts.get(company_id, ""),
+                                                   "role": canonical_role(role)})
                 results.append(res)
+        if self.linkcheck is not None and link_cands:
+            try:
+                n_checked = await self.linkcheck.apply(link_cands)
+                log.info("link-check: %d кандидатов, проверок за запрос: %d", len(link_cands), n_checked)
+            except Exception as e:  # link-check не должен ронять ранжирование
+                log.warning("link-check skipped: %s", e)
         return {"results": results}
 
     async def _classify(self, n: dict) -> dict | ClassifyFailed:

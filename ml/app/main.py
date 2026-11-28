@@ -22,6 +22,7 @@ from .config import Settings
 from .dedup import DedupConfig, Deduper
 from .embed import Embedder
 from .llm import LLM, Budget, LLMUnavailable
+from .linkcheck import LinkChecker
 from .qdrant import Qdrant, QdrantError
 from .ranker import Ranker
 from .research import NewsResearch
@@ -57,7 +58,9 @@ def build(s: Settings) -> dict:
     # Проверка дублей LLM — часть разметки ленты и тратит тот же дневной лимит.
     dedup = Deduper(stories, llm, rank_budget, _models(s.dedup_models),
                     DedupConfig(low=s.story_sim_low, fallback=s.story_sim))
-    ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles)
+    linkcheck = LinkChecker(llm, s.link_check_model, rank_budget) if s.link_check else None
+    ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles,
+                    linkcheck=linkcheck)
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                               _models(s.chat_models)), chat_verify=s.chat_verify,

@@ -461,3 +461,51 @@ def test_rescore_rejects_legacy_prompt_version_with_real_model_name():
     with pytest.raises(LLMUnavailable, match="Сохранённая разметка"):
         run(ranker.rank({"profiles": [PROFILE], "news": [item]}))
     assert embedder.texts == [] and budget.calls == 0
+
+
+class LinkLLM:
+    configured = True
+
+    def __init__(self, link="direct"):
+        self.link, self.calls = link, 0
+
+    async def chat_json(self, model, system, user, max_tokens=800, retries=2, schema=None):
+        self.calls += 1
+        return {"link": self.link, "company_fact": "факт", "news_fact": "факт", "channel": "цена"}, \
+            Usage(model, 10, 0, 0.001)
+
+
+def test_rank_link_check_bonus_and_cache():
+    """Link-check (LINK_CHECK=1): direct поднимает priority, вердикт кэшируется по (news, company, role)."""
+    from app.linkcheck import LINK_BONUS, LinkChecker
+
+    r, _, _ = make(FakeLLM())
+    llm = LinkLLM("direct")
+    r.linkcheck = LinkChecker(llm, "lm")
+    req = {"profiles": [PROFILE], "news": [news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)]}
+    (res,) = run(r.rank(req))["results"]
+    assert res["matches"] and all(m.get("link_check") == "direct" for m in res["matches"])
+    for m in res["matches"]:
+        # priority = feed_priority(score, reasons) + LINK_BONUS["direct"]
+        assert m["priority"] > m["score"] or m["priority"] > m["score"] + LINK_BONUS["direct"] - 0.16
+    n_calls = llm.calls
+    assert n_calls == len(res["matches"])  # по одной проверке на (новость, компания, роль)
+
+    # Повторный пересчёт ленты: вердикты из кэша, LLM не зовём.
+    again = news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)
+    again["enrichment"] = res["enrichment"]
+    run(r.rank({"profiles": [PROFILE], "news": [again]}))
+    assert llm.calls == n_calls
+
+
+def test_rank_link_check_none_has_no_bonus():
+    from app.linkcheck import LinkChecker
+
+    r, _, _ = make(FakeLLM())
+    r.linkcheck = LinkChecker(LinkLLM("none"), "lm")
+    (res,) = run(r.rank({"profiles": [PROFILE],
+                         "news": [news(1, "Банк России сохранил ключевую ставку на уровне 14%", 1)]}))["results"]
+    assert all(m.get("link_check") == "none" for m in res["matches"])
+    from app.priority import feed_priority
+    m = res["matches"][0]
+    assert m["priority"] == feed_priority(m["score"], m["priority_reasons"])
