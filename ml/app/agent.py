@@ -396,12 +396,13 @@ def layer_key(news: dict, profile: dict, corpus_version: str) -> str:
 class Agent:
     def __init__(self, llm: LLM, budget: Budget, index: AnalyticsIndex, models: AgentModels,
                  chat_verify: bool = False, action_check: bool = False, self_repair: bool = False,
-                 draft_best_of_2: bool = False):
+                 draft_best_of_2: bool = False, claims_first: bool = False):
         self.llm, self.budget, self.index, self.models = llm, budget, index, models
         self.chat_verify = chat_verify  # LLM-проверка утверждений ответа чата: +1 вызов на вопрос
         self.action_check = action_check  # A1: контракт воздержания в actions (ACTION_CHECK=1)
         self.self_repair = self_repair  # эксперимент Б: один повтор черновика после провала verify
         self.best_of_2 = draft_best_of_2  # эксперимент 5: два черновика, детерминированный выбор
+        self.claims_first = claims_first  # эксперимент E: белый список фактов перед черновиком
         self.layers: OrderedDict[str, CompanyLayer] = OrderedDict()
         self.layer_locks: dict[str, asyncio.Lock] = {}
 
@@ -625,6 +626,22 @@ class Agent:
                 draft_user += "\n\nРЕШЕНИЕ ПО ШАГАМ: " + _TRIAGE_NOTE[triage["decision"]]
                 if triage["decision"] == "abstain" and str(triage.get("reason") or "").strip():
                     draft_user += f" Причина: {str(triage['reason']).strip()[:200]}"
+        if self.claims_first:
+            try:
+                facts, usage = await self._llm(run, self.models.draft, CLAIMS_SYSTEM,
+                                               prefix + sources, 3000, "Извлечение фактов",
+                                               schema=CLAIMS_SCHEMA)
+            except AgentError as e:
+                await run.log("check", "Извлечение фактов не удалось", str(e)[:200])
+                facts = {}
+            flist = [str(f) for f in (facts.get("facts") or []) if str(f).strip()]
+            if flist:
+                draft_user += ("\n\nДОПУСТИМЫЕ ФАКТЫ — числа, даты, суммы, названия и события "
+                               "бери только из этого списка; любой другой факт переформулируй "
+                               "без новых чисел или не упоминай:\n"
+                               + "\n".join(f"- {f[:300]}" for f in flist[:80]))
+                await run.log("llm", "Белый список фактов",
+                              f"извлечено: {len(flist)}, передано: {min(len(flist), 80)}")
         models = []
         draft_system = DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM
         draft_schema = DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA
@@ -1603,6 +1620,16 @@ def _draft_schema(extra: list[str] | None = None) -> dict:
 
 
 DRAFT_SCHEMA = _draft_schema()
+# claims-first (эксперимент E): белый список атомарных фактов для черновика разбора.
+CLAIMS_SYSTEM = """Ты готовишь фактуру для аналитического разбора новости.
+Извлеки из источников атомарные проверяемые факты: числа, даты, суммы, ставки, названия
+органов/компаний/продуктов, факты о событиях. Каждый факт — одна строка, дословно
+подтверждаемая текстом источника (точная переформулировка или цитата с ref-маркером).
+Только факты, полезные для выводов о компании и её решениях. Никаких выводов,
+рекомендаций и собственных чисел. Если числа нет в источнике — его здесь быть не должно."""
+CLAIMS_SCHEMA = {"type": "object", "additionalProperties": False,
+                 "required": ["facts"],
+                 "properties": {"facts": {"type": "array", "items": {"type": "string"}}}}
 # abstain_reason — в конце: модель объясняет пустой actions после самих действий; null при непустых.
 DRAFT_SCHEMA_AC = _draft_schema([("abstain_reason", {"type": "string"})])  # "" — шаги есть, причины нет
 

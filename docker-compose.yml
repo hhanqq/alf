@@ -146,6 +146,7 @@ services:
       DRAFT_BEST_OF_2: ${DRAFT_BEST_OF_2:-0}
       LINK_CHECK: ${LINK_CHECK:-0}
       LINK_CHECK_MODEL: ${LINK_CHECK_MODEL:-}
+      CLAIMS_FIRST: ${CLAIMS_FIRST:-0}
       CLASSIFY_GEO: ${CLASSIFY_GEO:-0}
       ML_BUDGET_DIR: /srv/budgets
       # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль решает LLM; без LLM (ошибка, лимит) — дубль от STORY_SIM.

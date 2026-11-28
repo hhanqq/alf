@@ -69,6 +69,10 @@ class Settings:
     # кандидатов каждой пары (компания, роль) в /v1/rank; надбавка к priority, кэш в памяти.
     link_check: bool = field(default_factory=lambda: _env("LINK_CHECK", "0") == "1")
     link_check_model: str = field(default_factory=lambda: _env("LINK_CHECK_MODEL", "deepseek/deepseek-v4.1-flash"))
+    # Эксперимент E (claims-first): перед черновиком разбора LLM извлекает атомарные
+    # факты с цитатами; в промпт черновика добавляется белый список фактов —
+    # числа и утверждения только оттуда (цель: numbers_in_sources / no_dropped).
+    claims_first: bool = field(default_factory=lambda: _env("CLAIMS_FIRST", "0") == "1")
 
     # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
     # без LLM — дубль от STORY_SIM.
