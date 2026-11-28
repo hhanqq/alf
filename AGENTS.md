@@ -97,8 +97,20 @@
   territory, evidence_quote}; промпт-блок в конце SYSTEM. rank_lab: GEO_SOURCE=clf.
   Замер (frozen v7.2+geo, изоляция от дрифта): штраф mismatch −0.10 → +0.007 nDCG@5;
   oracle по jury_v4 — +0.019, классификатор покрывает ~треть. В прод-ранкер не заведён.
-- В работе (сервер, очередь /tmp/exp-queue.sh): repair-v3 actions-only (SELF_REPAIR=1+ACTION_CHECK=1),
-  best-of-2 (DRAFT_BEST_OF_2=1+ACTION_CHECK=1), CHAT_VERIFY=1 vs 0 на чате v4-dev.
+- **repair-v3 (SELF_REPAIR=1, только actions) — ОТКЛОНЁН.** pass=16, pass_final=10,
+  judge=0.829 (triage3: 21/11/0.859). Триггер сработал ~1/38 — дельта в пределах
+  шума, механизм вреда v1 устранён, но и пользы нет. SELF_REPAIR оставлен за флагом, off.
+- **best-of-2 (DRAFT_BEST_OF_2=1) — ОТКЛОНЁН.** pass=15, pass_final=6, judge=0.791,
+  critical=43: детерминированный арбитр выбирает «больше утверждений» → больше
+  critical-ошибок судьи. Дороже (30 ₽ vs 21 ₽) и хуже.
+- **CHAT_VERIFY=1 — НЕОДНОЗНАЧНО, повторить на стабильном шлюзе.** Чат v4 (19 кейсов,
+  insight+chat, judge kimi): pass 0.684→0.526, но judge_score 0.881→0.937 и
+  critical 18→6. Прогон verify-шёл на фоне ConnectTimeout шлюза (insight pass
+  той же конфигурации упал 0.632→0.421 — чистый шум/инфра). Сигнал судьи
+  многообещающий, формальные проверки просели — нужен чистый повтор (~45 ₽).
+- **Внимание-2: шум одноконфигурационных прогонов ещё больше — pass 21 vs 16
+  на одном и том же ac3 (repair3 ≈ triage3 + 1 срабатывание). Дельты <5 pass
+  на 38 кейсах не различимы; для решений — повторы или судья.
 - Судья офлайн: `python -m scripts.judge_queue <queue.judge.jsonl> --merge <a0-отчёт>.json`
   (Kimi K2.6 через gateway, ~0.64 ₽/кейс, judged-кэш *.judge.judged.jsonl).
 
