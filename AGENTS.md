@@ -85,6 +85,20 @@
   (story, company, role), проверка на holdout/ноябрьском срезе.
 - **Внимание: дисперсия прогонов ±2–4 pass** между одинаковыми конфигурами — одиночные замеры
   на 38 кейсах слабо различают варианты; для решений нужен повтор или судья.
+- **ac3 подтверждён повтором (triage3):** pass=21, pass_final=11, judge=0.859, 21.4 ₽
+  (triage2: 20/11/0.824). Два прогона ac3ны: pass 20–21, final=11 — эффект triage реальный.
+- **L1 рынки — rank-v7.2 в коде:** правило «курс валюты/облигации — сам предмет → markets=finance».
+  Markets-only патч frozen: nDCG@5 0.612→0.620 (+0.008). Oracle по markets_gold — +0.049 остаток
+  (спорные кейсы: облигации эмитентов = relevant=false по дизайну, ПВЗ ecommerce vs commercial_realty).
+- **Link-check тюнинг (бесплатно, кэш вердиктов):** продовые бонусы 0.20/0.08 давали +0.033;
+  плато sort_only (+0.047) достигается при direct≥0.5 — выставлено LINK_BONUS 0.5/0.2/0.
+  indirect-only бонус вредит (0.536), штраф за none не нужен.
+- **L3 geography — rank-v7.3:** классификатор отдаёт geography {scope, region_codes(ГИБДД),
+  territory, evidence_quote}; промпт-блок в конце SYSTEM. rank_lab: GEO_SOURCE=clf.
+  Замер (frozen v7.2+geo, изоляция от дрифта): штраф mismatch −0.10 → +0.007 nDCG@5;
+  oracle по jury_v4 — +0.019, классификатор покрывает ~треть. В прод-ранкер не заведён.
+- В работе (сервер, очередь /tmp/exp-queue.sh): repair-v3 actions-only (SELF_REPAIR=1+ACTION_CHECK=1),
+  best-of-2 (DRAFT_BEST_OF_2=1+ACTION_CHECK=1), CHAT_VERIFY=1 vs 0 на чате v4-dev.
 - Судья офлайн: `python -m scripts.judge_queue <queue.judge.jsonl> --merge <a0-отчёт>.json`
   (Kimi K2.6 через gateway, ~0.64 ₽/кейс, judged-кэш *.judge.judged.jsonl).
 

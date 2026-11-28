@@ -2,7 +2,8 @@
 
 ACCEPTED = {"agreed", "reviewed_by_ai"}
 V4_SECTIONS = {
-    "v4-dev": ("rank", "insight", "research"),
+    # chat: кейсы не размечены jury_v4, development_slice их не фильтрует — все 19 входят в срез.
+    "v4-dev": ("rank", "insight", "research", "chat"),
     "v4-limited-text": ("insight",),
 }
 
