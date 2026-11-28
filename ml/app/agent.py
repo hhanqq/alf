@@ -1067,7 +1067,10 @@ class Agent:
         all_removed = bool(review and review.action_ids
                            and review.action_ids <= set(verdicts)
                            and all(verdicts[i].get("verdict") == "remove" for i in review.action_ids))
-        if not (removed or all_removed):
+        # v2: триггер — только полный отказ по шагам. Снятие отдельных утверждений
+        # не чинится перегенерацией: повтор провоцирует модель добавлять числа
+        # и ссылки, которых нет в источниках (замер a0-repair-on: pass 20→16).
+        if not all_removed:
             return ins, removed, review, draft_abstain
         fb = []
         if removed:
