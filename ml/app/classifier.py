@@ -367,7 +367,6 @@ class Classifier:
                 return raw, model, False
             except BudgetExceeded as err:
                 self._spend(err)
-                self.budget.exhaust()  # ключ исчерпан целиком: до сброса не тратим время на вызовы
                 log.warning("news %s: budget exceeded at gateway", news.get("id"))
                 return None, model, True
             except LLMUnavailable as err:

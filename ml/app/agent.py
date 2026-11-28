@@ -438,7 +438,6 @@ class Agent:
                                                      **({"schema": schema} if schema else {}))
             except BudgetExceeded as e:
                 self._spend(e)
-                self.budget.exhaust()
                 run.llm_off = BudgetError("исчерпан бюджет ключа LLM", str(e))
                 raise run.llm_off from e
             except LLMError as e:

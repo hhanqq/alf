@@ -10,8 +10,9 @@ import logging
 import os
 import re
 import tempfile
+import time
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -160,6 +161,12 @@ class Budget:
                 "by_model": {k: round(v, 4) for k, v in self.by_model.items()}}
 
 
+def _next_utc_midnight() -> float:
+    """Метка времени ближайшей полуночи UTC — сброс дневного лимита ключа шлюза."""
+    return (datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+            + timedelta(days=1)).timestamp()
+
+
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
 
@@ -182,6 +189,10 @@ class LLM:
         self.api_key = api_key
         self.http = client or httpx.AsyncClient(timeout=timeout_s)
         self.sem = asyncio.Semaphore(concurrency)
+        # Дневной лимит ключа шлюза общий для всех потребителей (прод, dev, прогоны).
+        # Когда он исчерпан, chat_json падает BudgetExceeded без запроса к шлюзу до полуночи UTC —
+        # локальный Budget при этом не трогаем: его учёт расхода остаётся честным.
+        self.key_blocked_until = 0.0
 
     @property
     def configured(self) -> bool:
@@ -194,6 +205,8 @@ class LLM:
 
         schema — JSON Schema ответа (structured output). Провайдер может соблюдать её не полностью,
         поэтому ответ всё равно проверяется кодом."""
+        if time.time() < self.key_blocked_until:
+            raise BudgetExceeded("дневной лимит ключа LLM-шлюза исчерпан до полуночи UTC")
         body = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -220,6 +233,7 @@ class LLM:
                 # LiteLLM: «Budget has been exceeded…», «ExceededTokenBudget…». Одного слова budget мало: исчерпание
                 # блокирует разборы до конца дня, а слово бывает и в других ошибках.
                 if "budget" in text.lower() and "exceed" in text.lower():
+                    self.key_blocked_until = max(self.key_blocked_until, _next_utc_midnight())
                     last = BudgetExceeded(f"{model}: {text}")
                     break
                 if r.status_code in (429, 500, 502, 503, 504):
