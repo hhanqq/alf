@@ -37,6 +37,7 @@ class Settings:
     classify_model: str = field(default_factory=lambda: _env("CLASSIFY_MODEL", "deepseek/deepseek-v4.1-flash"))
     classify_fallback_model: str = field(default_factory=lambda: _env("CLASSIFY_FALLBACK_MODEL", "z-ai/glm-5.3-flash"))
     classify_body_chars: int = field(default_factory=lambda: _int("CLASSIFY_BODY_CHARS", 0))  # 0 — новость целиком
+    classify_geo: bool = field(default_factory=lambda: _env("CLASSIFY_GEO", "0") == "1")  # rank-v7.3: +geography
     llm_concurrency: int = field(default_factory=lambda: _int("LLM_CONCURRENCY", 8))
     llm_timeout_s: float = field(default_factory=lambda: _float("LLM_TIMEOUT_S", 60))
     # Дневной лимит на разметку внутри общих 500 ₽; сброс — 00:00 UTC, как у ключа.

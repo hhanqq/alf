@@ -24,7 +24,7 @@ async def label(ids: list[int], news: dict, max_rub: float, concurrency: int) ->
     s = Settings()
     llm = LLM(s.llm_base_url, s.llm_api_key, s.llm_timeout_s, concurrency)
     budget = Budget(max_rub)
-    clf = Classifier(llm, budget, s.classify_model, "", s.classify_body_chars)
+    clf = Classifier(llm, budget, s.classify_model, "", s.classify_body_chars, geo=True)
     sem = asyncio.Semaphore(concurrency)
     answers, errors = {}, {}
 

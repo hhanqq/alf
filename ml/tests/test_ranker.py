@@ -64,7 +64,7 @@ PROFILE = {"company_id": "C1", "hash": "h1", "text": "Компания с кре
 def make(llm, budget_rub=100):
     emb = FakeEmbedder()
     budget = Budget(budget_rub)
-    clf = Classifier(llm, budget, "m1", "m2")
+    clf = Classifier(llm, budget, "m1", "m2", geo=True)
     dedup = Deduper(StoryIndex(timedelta(hours=72)), llm, budget, ["m1"], DedupConfig())
     r = Ranker(emb, clf, dedup, SemanticRange(0.4, 0.6))
     return r, emb, budget

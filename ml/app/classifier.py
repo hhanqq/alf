@@ -20,7 +20,8 @@ from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, 
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rank-v7.3"  # v7.3: +geography (scope/region_codes/territory/evidence_quote) для L3
+PROMPT_VERSION = "rank-v7.2"  # v7.2: finance — рынок и для новостей о курсе/облигациях, где он сам предмет
+GEO_PROMPT_VERSION = "rank-v7.3"  # v7.3 = v7.2 + geography (scope/region_codes/territory/evidence_quote), за CLASSIFY_GEO
 MAX_TOKENS = 2500  # обычный ответ — 300–500 токенов; оборванный JSON стоит трёх вызовов и ошибки разметки
 
 
@@ -32,14 +33,16 @@ class ClassifyFailed(LLMError):
     """Модели ответили, но ответ не разобрать: ошибка этой новости, а не шлюза."""
 
 
-def empty_enrichment(model: str, prompt_version: str) -> dict:
-    return {
+def empty_enrichment(model: str, prompt_version: str, geo: bool = True) -> dict:
+    e = {
         "relevant": False, "event_type": "other", "factors": [], "okved_sections": [], "okved_divisions": [],
         "countries": [], "currencies": [], "commodities": [], "entities": [], "key_facts": [],
         "importance": 0.0, "model": model, "prompt_version": prompt_version,
         "impact": "",  # механизм влияния своими словами; backend пока не хранит
-        "geography": {"scope": "unknown", "region_codes": [], "territory": "", "evidence_quote": ""},
     }
+    if geo:
+        e["geography"] = {"scope": "unknown", "region_codes": [], "territory": "", "evidence_quote": ""}
+    return e
 
 
 _FACTOR_LINES = "\n".join(f"- {f}: {t}" for f, t in FACTOR_TITLE.items())
@@ -157,6 +160,11 @@ SYSTEM = _ROLE + f"""
 - entities: организации, ведомства, государства, люди, товары и индексы из новости:
   [{{"name": ..., "type": ...}}], type — одно из {", ".join(ENTITY_TYPES)}. Не больше 6, главные первыми.
   Если relevant=false — [].
+"""
+
+# Блок geography добавляется к SYSTEM только при CLASSIFY_GEO=1: без потребителя в ранкере
+# лишнее поле — только токены и риск дрифта остальных полей.
+_GEO_PROMPT = f"""
 - geography: география действия или покрытия события — по ней лента отличает
   локальную меру от федеральной. Заполняй последним, не меняя остальные поля.
   scope: federal — эффект подтверждён для всей России; limited — действие, статистика
@@ -172,12 +180,13 @@ SYSTEM = _ROLE + f"""
   РЕГИОНЫ (код — субъект РФ):
 {_REGION_LINES}
 """
+SYSTEM_GEO = SYSTEM + _GEO_PROMPT
 
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
     "required": ["impact", "relevant", "event_type", "factors", "markets", "countries", "currencies", "commodities",
-                 "importance", "key_facts", "entities", "geography"],
+                 "importance", "key_facts", "entities"],
     "properties": {
         "impact": {"type": "string"},
         "relevant": {"type": "boolean"},
@@ -192,15 +201,20 @@ SCHEMA = {
         "entities": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["name", "type"],
             "properties": {"name": {"type": "string"}, "type": {"type": "string", "enum": ENTITY_TYPES}}}},
-        "geography": {"type": "object", "additionalProperties": False,
-                      "required": ["scope", "region_codes", "territory", "evidence_quote"],
-                      "properties": {
-                          "scope": {"type": "string", "enum": GEO_SCOPES},
-                          "region_codes": {"type": "array", "items": {"type": "string"}},
-                          "territory": {"type": "string"},
-                          "evidence_quote": {"type": "string"}}},
     },
 }
+
+_GEO_SCHEMA_PROP = {
+    "type": "object", "additionalProperties": False,
+    "required": ["scope", "region_codes", "territory", "evidence_quote"],
+    "properties": {
+        "scope": {"type": "string", "enum": GEO_SCOPES},
+        "region_codes": {"type": "array", "items": {"type": "string"}},
+        "territory": {"type": "string"},
+        "evidence_quote": {"type": "string"}},
+}
+SCHEMA_GEO = {**SCHEMA, "required": SCHEMA["required"] + ["geography"],
+              "properties": {**SCHEMA["properties"], "geography": _GEO_SCHEMA_PROP}}
 
 
 def user_prompt(news: dict, body_chars: int = 0) -> str:
@@ -233,9 +247,9 @@ def _country(name: str) -> str | None:
     return n if n in FTS_COUNTRIES else None
 
 
-def validate(raw: dict, model: str) -> dict:
+def validate(raw: dict, model: str, geo: bool = True) -> dict:
     """Приводит ответ модели к контракту: только значения словарей, массивы — не null."""
-    e = empty_enrichment(model, PROMPT_VERSION)
+    e = empty_enrichment(model, GEO_PROMPT_VERSION if geo else PROMPT_VERSION, geo)
     impact = raw.get("impact")
     e["impact"] = impact.strip() if isinstance(impact, str) else ""
     e["relevant"] = bool(raw.get("relevant"))
@@ -267,7 +281,8 @@ def validate(raw: dict, model: str) -> dict:
         e["key_facts"], e["entities"] = _facts_entities(raw)
     else:
         e["factors"] = []
-    e["geography"] = _geography(raw.get("geography"))
+    if geo:
+        e["geography"] = _geography(raw.get("geography"))
     return e
 
 
@@ -296,10 +311,14 @@ def _facts_entities(raw: dict) -> tuple[list[str], list[dict]]:
 
 
 class Classifier:
-    def __init__(self, llm: LLM, budget: Budget, model: str, fallback_model: str, body_chars: int = 0):
+    def __init__(self, llm: LLM, budget: Budget, model: str, fallback_model: str, body_chars: int = 0,
+                 geo: bool = False):
         self.llm, self.budget = llm, budget
         self.models = [m for m in (model, fallback_model) if m]
         self.body_chars = body_chars
+        self.geo = geo
+        self.system = SYSTEM_GEO if geo else SYSTEM
+        self.schema = SCHEMA_GEO if geo else SCHEMA
 
     async def classify(self, news: dict) -> dict:
         """Only an actual model response may classify a publication.
@@ -310,14 +329,14 @@ class Classifier:
         спишет попытку этой новости, после пяти попыток она станет failed и будет видна в метриках."""
         if not self.llm.configured:
             raise ClassifyUnavailable("не задан ключ LLM: разметка без LLM выключена")
-        raw, model, budget_hit = await self._call(news, SYSTEM, user_prompt(news, self.body_chars), SCHEMA,
-                                                  MAX_TOKENS)
+        raw, model, budget_hit = await self._call(news, self.system, user_prompt(news, self.body_chars),
+                                                  self.schema, MAX_TOKENS)
         if raw is None:
             if budget_hit:
                 raise ClassifyUnavailable("исчерпан дневной лимит разметки")
             raise ClassifyFailed("ответ модели разметки не разобрать")
         # Пустые key_facts остаются пустыми: копия лида выдавала себя за факты, выписанные моделью.
-        return validate(raw, model)
+        return validate(raw, model, self.geo)
 
     async def _call(self, news: dict, system: str, prompt: str, schema: dict,
                     max_tokens: int) -> tuple[dict | None, str, bool]:

@@ -569,7 +569,7 @@ class Bench:
         if self.ranked is None:
             budget = self.cap("rank")
             classifier = Classifier(self.llm, budget, self.s.classify_model, self.s.classify_fallback_model,
-                                    self.s.classify_body_chars)
+                                    self.s.classify_body_chars, geo=self.s.classify_geo)
             ranker = Ranker(self.embedder, classifier, self.deduper(budget),
                             SemanticRange(self.s.semantic_low, self.s.semantic_high))
             news = sorted((self.item(i) for i in rank_pool_ids(self.data, self.limit)),

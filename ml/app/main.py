@@ -54,7 +54,8 @@ def build(s: Settings) -> dict:
     budget_dir = Path(s.ml_budget_dir) if s.ml_budget_dir else None
     rank_budget = Budget(s.rank_daily_budget_rub, storage_path=budget_dir / "rank.json" if budget_dir else None)
     insight_budget = Budget(s.insight_daily_budget_rub, storage_path=budget_dir / "insight.json" if budget_dir else None)
-    classifier = Classifier(llm, rank_budget, s.classify_model, s.classify_fallback_model, s.classify_body_chars)
+    classifier = Classifier(llm, rank_budget, s.classify_model, s.classify_fallback_model, s.classify_body_chars,
+                            geo=s.classify_geo)
     # Проверка дублей LLM — часть разметки ленты и тратит тот же дневной лимит.
     dedup = Deduper(stories, llm, rank_budget, _models(s.dedup_models),
                     DedupConfig(low=s.story_sim_low, fallback=s.story_sim))
