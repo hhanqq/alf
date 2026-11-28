@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "chat.schema.json",
-  "title": "Ответ на уточняющий вопрос: POST /v1/chat",
+  "title": "Ответ помощника: POST /v1/chat",
   "type": "object",
   "required": ["answer", "claims", "suggested_questions"],
   "properties": {
@@ -10,6 +10,7 @@
     "suggested_questions": {"type": "array", "items": {"type": "string"}},
     "limitations": {"type": "array", "items": {"type": "string"},
                     "description": "Оговорки о полноте использованных материалов: неполный текст, ручной ввод"},
+    "unavailable_reason": {"enum": ["model_not_configured", "budget_exhausted"], "description": "Причина недоступности модели в свободном чате"},
     "prompt_version": {"type": "string", "description": "Версия промпта чата"}
   }
 }

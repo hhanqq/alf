@@ -197,18 +197,20 @@ type ChatMessage struct {
 }
 
 type ChatRequest struct {
+	General        bool          `json:"general,omitempty"`
 	AnalyticsDocID string        `json:"analytics_doc_id,omitempty"`
 	RunID          int64         `json:"run_id"`
 	CompanyID      string        `json:"company_id"`
 	UserRole       string        `json:"user_role"`
-	Insight        Insight       `json:"insight"`
-	NewsID         int64         `json:"news_id"`
+	Insight        Insight       `json:"insight,omitzero"`
+	NewsID         int64         `json:"news_id,omitempty"`
 	Question       string        `json:"question"`
 	History        []ChatMessage `json:"history"`
 	Tools          ToolsAccess   `json:"tools"`
 }
 
 type ChatResponse struct {
+	UnavailableReason  string   `json:"unavailable_reason,omitempty"`
 	Model              string   `json:"model,omitempty"`
 	Answer             string   `json:"answer"`
 	Claims             []Claim  `json:"claims"`

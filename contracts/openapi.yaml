@@ -478,6 +478,7 @@ paths:
     get:
       tags: [insights]
       summary: Диалоги пользователя в компании сессии, свежие первыми
+      description: Общий чат появляется в списке активной роли после приёма первого вопроса. Его заголовком становится текст первого отправленного вопроса (до 300 символов).
       parameters:
         - {name: story_id, in: query, schema: {type: integer}}
         - {name: role, in: query, schema: {$ref: "#/components/schemas/Role"}}
@@ -492,23 +493,33 @@ paths:
         "400": {description: Неверный story_id}
     post:
       tags: [insights]
-      summary: Новый диалог о событии ленты в активной роли
-      description: Повтор с тем же client_id возвращает уже созданный диалог.
+      summary: Общий чат или диалог о событии в активной роли
+      description: Повтор с тем же client_id возвращает уже созданный диалог того же контекста. Для общего чата передайте general=true и опустите story_id и insight_id.
       requestBody:
         content:
           application/json:
             schema:
               type: object
-              required: [story_id]
+              oneOf:
+                - required: [story_id]
+                  properties:
+                    general: {const: false}
+                - required: [general]
+                  properties:
+                    general: {const: true}
+                  not:
+                    anyOf: [{required: [story_id]}, {required: [insight_id]}]
               properties:
-                story_id: {type: integer}
+                general: {type: boolean, default: false}
+                story_id: {type: integer, minimum: 1}
                 insight_id: {type: integer, description: Разбор этой же компании, роли и сюжета}
-                title: {type: string, description: "Пусто — заголовок сюжета; до 300 символов"}
+                title: {type: string, description: "По умолчанию заголовок сюжета или «Новый чат». До 300 символов"}
                 client_id: {type: string, maxLength: 100}
       responses:
         "200": {description: Диалог, content: {application/json: {schema: {$ref: "#/components/schemas/Conversation"}}}}
-        "400": {description: Нет story_id}
+        "400": {description: Некорректный или неоднозначный контекст}
         "404": {description: События нет в ленте компании и роли или разбор не найден}
+        "409": {description: client_id уже использован для другого контекста}
   /api/conversations/{id}/messages:
     get:
       tags: [insights]
@@ -849,6 +860,13 @@ paths:
         - {name: indicator, in: query, required: true, schema: {type: string, enum: [key_rate, usd_rub, eur_rub, cny_rub]}}
         - {name: days, in: query, schema: {type: integer, default: 30}}
       responses: {"200": {description: ToolMarket}}
+  /internal/tools/general_news:
+    get:
+      tags: [tools]
+      summary: Краткие публикации для общего чата
+      description: До 40 последних публичных событий за 30 суток из ленты компании и роли запуска. Каждая запись содержит ref, title, summary, source, url и published_at.
+      security: [{runToken: []}]
+      responses: {"200": {description: "ToolNews[] с content_scope=snippet"}}
   /internal/tools/news_corpus:
     get:
       tags: [tools]
@@ -1235,6 +1253,7 @@ components:
       properties:
         id: {type: integer}
         story_id: {type: [integer, "null"]}
+        general: {type: boolean, description: Общий диалог без события и разбора}
         story_title: {type: string}
         insight_id: {type: [integer, "null"], description: Закрепляется за диалогом с первым вопросом}
         user_role: {$ref: "#/components/schemas/Role"}

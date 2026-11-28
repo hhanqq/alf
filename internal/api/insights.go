@@ -489,6 +489,8 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, u User) {
 
 // errChatML — ML не ответил на вопрос: для пользователя это не внутренняя ошибка, а повод повторить позже.
 var errChatML = errors.New("ml chat failed")
+var errGeneralBudget = errors.New("Дневной лимит модели исчерпан. Попробуйте позже.")
+var errGeneralModel = errors.New("Модель для общего чата не настроена.")
 var errChatContext = errors.New("Материал слишком объёмный для одного ответа. Текст сохранён без сокращений; выберите более короткую публикацию или подборку.")
 
 // chatResult — проверенный ответ на вопрос по разбору.
@@ -536,23 +538,39 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 	if err = s.requireProductionNews(ctx, newsID, u); err != nil {
 		return chatResult{}, err
 	}
+	return s.runChat(ctx, u, &storyID, mlapi.ChatRequest{Insight: ins, NewsID: newsID, Question: question, History: history})
+}
+
+func (s *Server) runChat(ctx context.Context, u User, storyID *int64, req mlapi.ChatRequest) (chatResult, error) {
 	var res chatResult
-	err = s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, user_role, story_id, news_id, kind)
-		VALUES ($1, $2, $3, $4, nullif($5, 0), 'chat') RETURNING id`, u.CompanyID, u.ID, u.Role, storyID, newsID).Scan(&res.RunID)
+	err := s.db.QueryRow(ctx, `INSERT INTO agent_runs (company_id, user_id, user_role, story_id, news_id, kind)
+		VALUES ($1, $2, $3, $4, nullif($5::bigint, 0), 'chat') RETURNING id`, u.CompanyID, u.ID, u.Role, storyID, req.NewsID).Scan(&res.RunID)
 	if err != nil {
 		return chatResult{}, err
 	}
-	resp, err := s.ml.Chat(ctx, mlapi.ChatRequest{
-		RunID: res.RunID, CompanyID: u.CompanyID, UserRole: u.Role, Insight: ins, NewsID: newsID,
-		Question: question, History: history,
-		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(res.RunID)},
-	})
+	req.RunID, req.CompanyID, req.UserRole = res.RunID, u.CompanyID, u.Role
+	req.Tools = mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(res.RunID)}
+	resp, err := s.ml.Chat(ctx, req)
+	if err == nil && req.General && resp.UnavailableReason != "" {
+		err = errLegacyOutput
+		if resp.Model == "" && len(resp.Claims) == 0 && len(resp.SuggestedQuestions) == 0 {
+			switch resp.UnavailableReason {
+			case "budget_exhausted":
+				err = errGeneralBudget
+			case "model_not_configured":
+				err = errGeneralModel
+			}
+		}
+	}
 	if err == nil && !production.ModelAllowed(resp.Model) {
 		err = errLegacyOutput
 	}
 	s.finishRun(res.RunID, err)
 	if err != nil {
 		s.log.Error("chat", "run", res.RunID, "err", err)
+		if errors.Is(err, errGeneralBudget) || errors.Is(err, errGeneralModel) {
+			return chatResult{}, err
+		}
 		if contextCapacityMessage(err) != "" {
 			return chatResult{}, errChatContext
 		}
@@ -562,20 +580,70 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 	if err != nil {
 		return chatResult{}, err
 	}
+	known, err := s.chatSources(ctx, resp.Claims, f, u, req.General)
+	if err != nil {
+		return chatResult{}, err
+	}
+	if req.General {
+		// A claim that cites a foreign or unknown source cannot be rescued by another valid reference.
+		for i := range resp.Claims {
+			if slices.ContainsFunc(resp.Claims[i].Sources, func(ref string) bool { _, ok := known[ref]; return !ok }) {
+				resp.Claims[i].Sources = nil
+			}
+		}
+	}
 	check := mlapi.Insight{WhatHappened: resp.Claims}
-	if res.Validation, err = s.validate(ctx, &check, f, u.Role); err != nil {
-		return chatResult{}, err
-	}
+	res.Validation = filterClaims(&check, known)
 	resp.Claims = check.WhatHappened
-	var refs []string
-	for _, c := range resp.Claims {
-		refs = append(refs, c.Sources...)
+	if req.General && res.Validation.Dropped > 0 {
+		parts := make([]string, 0, len(resp.Claims)+len(resp.Limitations))
+		for _, claim := range resp.Claims {
+			parts = append(parts, claim.Text)
+		}
+		if len(parts) == 0 {
+			parts = append(parts, "Недостаточно подтверждённых данных для ответа.")
+		}
+		parts = append(parts, resp.Limitations...)
+		resp.Answer = strings.Join(parts, "\n\n")
+		resp.SuggestedQuestions = []string{}
+		// Validation diagnostics normally quote rejected text, which does not belong in the saved chat.
+		res.Validation.Problems = []string{"Часть утверждений исключена при проверке источников."}
 	}
-	if res.Sources, err = s.resolve(ctx, refs, f, u.Role); err != nil {
-		return chatResult{}, err
+	res.Sources = make(map[string]Source)
+	for _, claim := range resp.Claims {
+		for _, ref := range claim.Sources {
+			res.Sources[ref] = known[ref]
+		}
 	}
 	res.Response = resp
 	return res, nil
+}
+
+func (s *Server) chatSources(ctx context.Context, claims []mlapi.Claim, f profile.Features, u User, general bool) (map[string]Source, error) {
+	var refs []string
+	var hasNews bool
+	for _, claim := range claims {
+		for _, ref := range claim.Sources {
+			if general && strings.HasPrefix(ref, "news:") {
+				hasNews = true
+				continue
+			}
+			refs = append(refs, ref)
+		}
+	}
+	known, err := s.resolve(ctx, refs, f, u.Role)
+	if err != nil || !hasNews {
+		return known, err
+	}
+	news, err := s.generalNews(ctx, u.CompanyID, u.Role)
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range news {
+		known[item.Ref] = Source{NewsContent: item.NewsContent, Ref: item.Ref, Kind: "news", Title: item.Title,
+			Text: item.Summary, URL: item.URL, Date: item.PublishedAt.Format(time.DateOnly)}
+	}
+	return known, nil
 }
 
 var feedbackReasons = map[string]bool{

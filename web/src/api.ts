@@ -262,6 +262,7 @@ export interface ChatResult {
 /** A saved dialog of the user in the session company; the server owns its history. */
 export interface ConversationSummary {
     id: number;
+    general?: boolean;
     story_id: number | null;
     story_title?: string;
     insight_id: number | null;
@@ -477,7 +478,7 @@ export const api = {
     insight: (id: number, signal?: AbortSignal) => request<InsightView>(`/api/insights/${id}`, {signal}),
     conversations: (filter: { story_id?: number; role?: string; limit?: number; offset?: number } = {}, signal?: AbortSignal) =>
         request<ConversationSummary[] | null>(`/api/conversations${query(filter)}`, { signal }).then(list => list ?? []),
-    createConversation: (draft: { story_id: number; insight_id?: number; title?: string; client_id?: string }, signal?: AbortSignal) =>
+    createConversation: (draft: ({ story_id: number; insight_id?: number } | { general: true }) & { title?: string; client_id?: string }, signal?: AbortSignal) =>
         request<ConversationSummary>('/api/conversations', { method: 'POST', body: JSON.stringify(draft), signal }),
     conversationMessages: (id: number, page: { before?: number; limit?: number } = {}, signal?: AbortSignal) =>
         request<ConversationPage>(`/api/conversations/${id}/messages${query(page)}`, { signal })

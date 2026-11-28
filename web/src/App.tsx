@@ -215,6 +215,9 @@ export function App() {
     const companyName=allCompanies?'Мои компании':companies.find(company=>company.id===me.company_id)?.title??me.company;
     const routeParams=new URLSearchParams(query),rawCollectionId=Number(routeParams.get('collection'));
     const collectionId=Number.isSafeInteger(rawCollectionId)&&rawCollectionId>0?rawCollectionId:undefined;
+    const chatParam = routeParams.get('chat');
+    const generalChatId = chatParam === null ? undefined
+        : /^[1-9]\d*$/.test(chatParam) && Number.isSafeInteger(Number(chatParam)) ? Number(chatParam) : null;
     const signalLayout=routeParams.get('layout')==='brief'?'brief':'signal';
     const collectionMode=Boolean(collectionId)||routeParams.get('select')==='collection';
     const overviewPage=page==='analytics'||page==='companies';
@@ -260,7 +263,7 @@ export function App() {
                 {page==='subscriptions' && <Subscriptions/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
                 {page==='saved' && <SavedNews/>}
-                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage storyId={arg?Number(arg):undefined} returnTo={routeParams.get('returnTo')??undefined}/>)}
+                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage storyId={arg?Number(arg):undefined} generalMode={!arg&&routeParams.get('select')!=='story'} generalChatId={generalChatId} returnTo={routeParams.get('returnTo')??undefined}/>)}
                 {page==='bank-material'&&<BankMaterialPage id={arg??''}/>}
                 {page==='report' && <ReportPage key={`report:${collectionId??'new'}`} collectionId={collectionId}/>}
                 {page==='calendar' && <CalendarPage eventId={arg} initialFilter={new URLSearchParams(query).get('filter')??'company'}/>}

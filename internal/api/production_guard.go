@@ -65,6 +65,9 @@ func redactLegacyMessage(m *messageView) {
 }
 
 func (s *Server) guardConversation(ctx context.Context, u User, v *conversationView) error {
+	if v.General {
+		return nil
+	}
 	var synthetic, legacy, badSource bool
 	err := s.db.QueryRow(ctx, `SELECT
  EXISTS(SELECT 1 FROM news n WHERE n.story_id=$1) AND NOT EXISTS(SELECT 1 FROM news n WHERE n.story_id=$1 AND `+production.NewsSQL("n")+`),

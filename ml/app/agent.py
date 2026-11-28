@@ -17,6 +17,7 @@ import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
@@ -270,12 +271,16 @@ def sentence(s: str) -> str:
     return s if s.endswith((".", "!", "?", "…")) else s + "."
 
 
+class InvalidAgentRequest(ValueError):
+    """Некорректные параметры вызывающей стороны."""
+
+
 def request_role(req: dict) -> str:
     """Роль запроса — код backend (и прежние короткие коды). Неизвестная роль — ошибка запроса: молча считать её
     «other» нельзя ни в одном слое (ML-1), иначе пользователь получит разбор не для своей роли."""
     role = req.get("user_role")
     if not isinstance(role, str) or canonical_role(role) not in ROLES:
-        raise ValueError(f"user_role must be a known backend role code, got {role!r}")
+        raise InvalidAgentRequest(f"user_role must be a known backend role code, got {role!r}")
     return role
 
 
@@ -1175,6 +1180,13 @@ class Agent:
 
     async def chat(self, req: dict) -> dict:
         request_role(req)
+        if req.get("general") is True:
+            if (not isinstance(req.get("company_id"), str) or not req["company_id"].strip()
+                    or not isinstance(req.get("question"), str) or not req["question"].strip()
+                    or len(req["question"]) > HISTORY_QUESTION_CHARS):
+                raise InvalidAgentRequest("general chat requires company_id and a question of 1–4000 characters")
+            if any(req.get(key) for key in ("analytics_doc_id", "story_id", "news_id", "insight")):
+                raise InvalidAgentRequest("general chat cannot include a selected document, story or insight")
 
         async def emit(_):
             return None
@@ -1230,7 +1242,8 @@ class Agent:
                       + (f"; не найдены: {', '.join(missing[:10])}" if missing else ""))
 
     async def _chat(self, req: dict, run: Run) -> dict:
-        if "analytics_doc_id" in req:
+        general = req.get("general") is True
+        if not general and "analytics_doc_id" in req:
             # Independent discussion: load the selected dated bank document, without a news/insight surrogate.
             doc_id = req["analytics_doc_id"]
             if not isinstance(doc_id, str) or not doc_id.strip() or len(doc_id) > 200:
@@ -1280,30 +1293,47 @@ class Agent:
             return {"answer": answer, "claims": claims, "suggested_questions": suggested,
                     "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
-        insight = req.get("insight") or {}
         question = req.get("question", "")
         profile = await run.tools.get("company_profile")
-        if profile:
-            run.sources.profile(profile)
         news = None
-        if req.get("news_id"):
-            news = await self._full_news(run)
-            if news:
-                run.sources.news(news)
-        await self._related_news(run, news["ref"] if news else "")
+        if general:
+            if (not profile or profile.get("company_id") != req["company_id"]
+                    or not str(profile.get("text") or "").strip()):
+                raise AgentError("Профиль выбранной компании недоступен")
+            run.sources.profile(profile)
+            publications = await run.tools.get("general_news")
+            if not isinstance(publications, list):
+                raise ToolError("Не удалось получить публикации из ленты компании")
+            for item in publications:
+                run.sources.news(item)
+            role, focus = ROLE_FOCUS[canonical_role(req["user_role"])]
+            today = datetime.now(timezone.utc).date().isoformat()
+            brief = (f"Сегодня {today} (UTC). Роль: {role}; задачи: {focus}.\n"
+                     f"Публикаций из ленты компании за последние 30 дней: {len(publications)}.")
+            system = GENERAL_CHAT_SYSTEM
+        else:
+            insight = req.get("insight") or {}
+            if profile:
+                run.sources.profile(profile)
+            if req.get("news_id"):
+                news = await self._full_news(run)
+                if news:
+                    run.sources.news(news)
+            await self._related_news(run, news["ref"] if news else "")
+            await self._insight_sources(run, insight)
+            brief = (f"Разбор: {insight.get('headline', '')}\n"
+                     + "\n".join(f"- {c.get('text', '')}" for b in BLOCKS for c in (insight.get(b) or [])[:3]))
+            system = CHAT_SYSTEM
         await run.log("plan", "Вопрос пользователя", question)
-        await self._insight_sources(run, insight)
 
         messages = [m for m in req.get("history") or [] if isinstance(m, dict) and isinstance(m.get("content"), str)]
-        brief = (f"Разбор: {insight.get('headline', '')}\n"
-                 + "\n".join(f"- {c.get('text', '')}" for b in BLOCKS for c in (insight.get(b) or [])[:3]))
         prefix = f"{brief}\n\nИстория:\n"
         current = f"\nВопрос: {question}\n\n"
 
         async def prompt(suffix: str = "") -> tuple[str, list[str]]:
             fixed = prefix + current + suffix
-            sources = await self._bounded_sources(run, CHAT_SYSTEM, fixed)
-            budget = MAX_LLM_CONTEXT_BYTES - len((CHAT_SYSTEM + fixed + sources).encode("utf-8"))
+            sources = await self._bounded_sources(run, system, fixed)
+            budget = MAX_LLM_CONTEXT_BYTES - len((system + fixed + sources).encode("utf-8"))
             history, conditions = chat_history(messages, budget)
             return prefix + history + current + sources + suffix, conditions
 
@@ -1311,19 +1341,20 @@ class Agent:
         # прямо их запросила (need): тогда собираем их и спрашиваем второй раз.
         try:
             user, conditions = await prompt()
-            raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 2000,
+            raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                          "Ответ на вопрос", schema=CHAT_SCHEMA)
             need = raw.get("need") if isinstance(raw.get("need"), dict) else {}
             if need and any(need.values()):  # need — обязательное поле схемы: {} или пустые значения = ответ claims
-                found = await self._chat_data(run, need)
+                found = await self._chat_data(run, need, market_days=30 if general else 90)
                 await run.log("search", "Данные для ответа", ", ".join(found) or "запрошенных данных нет")
                 user, conditions = await prompt("\n\n" + CHAT_DATA_READY)
-                raw, usage = await self._llm(run, self.models.chat, CHAT_SYSTEM, user, 2000,
+                raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                              "Ответ на вопрос с новыми данными", schema=CHAT_SCHEMA)
             else:
-                await run.log("search", "Данные для ответа", "короткий путь: разбор, его источники и профиль")
+                await run.log("search", "Данные для ответа", "профиль и лента компании" if general else
+                              "короткий путь: разбор, его источники и профиль")
         except LLMOff as e:
-            return await self._no_llm_answer(run, e)
+            return await self._no_llm_answer(run, e, general)
 
         said = " ".join([question, *conditions])
         claims, rejected = [], []
@@ -1362,13 +1393,13 @@ class Agent:
         return {"answer": answer, "claims": claims, "suggested_questions": suggested,
                 "limitations": limitations, "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
-    async def _chat_data(self, run: Run, need: dict) -> list[str]:
+    async def _chat_data(self, run: Run, need: dict, *, market_days: int) -> list[str]:
         """Данные, которые модель запросила для ответа: рынок, прогнозы банка, контрагенты, аналитика банка."""
         if any(x in FORECAST_INDICATORS for x in need.get("forecast_indicators") or []):
             await self.index.refresh(run.tools)  # даты документов для прогнозов
         tasks = []
         for i in [x for x in need.get("market_indicators") or [] if x in MARKET_INDICATORS][:2]:
-            tasks.append(("market", i, run.tools.get("market_data", indicator=i, days=90)))
+            tasks.append(("market", i, run.tools.get("market_data", indicator=i, days=market_days)))
         for i in [x for x in need.get("forecast_indicators") or [] if x in FORECAST_INDICATORS][:3]:
             tasks.append(("forecast", i, run.tools.get("bank_forecasts", indicator=i)))
         for d in [x for x in need.get("counterparties") or [] if x in ("recipients", "senders")][:2]:
@@ -1397,14 +1428,18 @@ class Agent:
         return found
 
     @staticmethod
-    async def _no_llm_answer(run: Run, e: LLMOff) -> dict:
+    async def _no_llm_answer(run: Run, e: LLMOff, general: bool) -> dict:
         """Нет ключа или кончился лимит — до сброса повтор не поможет, отвечаем честно. Шлюз не отвечает —
         ошибка: backend покажет её с кнопкой «Повторить вопрос»."""
         if isinstance(e, LLMDown):
             raise e
         await run.log("check", "Ответ без языковой модели", str(e))
-        return {"answer": NO_LLM_ANSWER.format(reason=e.reason), "claims": [], "suggested_questions": [],
-                "prompt_version": CHAT_PROMPT_VERSION}
+        result = {"answer": NO_LLM_ANSWER.format(reason=e.reason), "claims": [], "suggested_questions": [],
+                  "prompt_version": CHAT_PROMPT_VERSION}
+        if general:
+            result["answer"] = f"Ответить на вопрос сейчас не получится: {e.reason}."
+            result["unavailable_reason"] = "budget_exhausted" if isinstance(e, BudgetError) else "model_not_configured"
+        return result
 
 
 # ---------- промпты ----------
@@ -1540,8 +1575,7 @@ analytics_query — поисковый запрос по аналитике Ал
 нет»: так можно ответить только после того, как данные запрошены."""
 CHAT_DATA_READY = "Запрошенные данные добавлены в ИСТОЧНИКИ. Ответь claims; need больше не используй."
 
-CHAT_SYSTEM = """Ты — аналитик корпоративного банка. Отвечаешь на уточняющий вопрос руководителя по разбору новости.
-Правила: ответ — это claims, 1–5 утверждений; пользователь видит только их, по порядку. Первое утверждение — прямой
+CHAT_RULES = """Правила: ответ — это claims, 1–5 утверждений; пользователь видит только их, по порядку. Первое утверждение — прямой
 ответ на вопрос. У каждого утверждения — ссылки ТОЛЬКО из списка ИСТОЧНИКИ; утверждение без подходящей ссылки
 будет отброшено.
 fact — ссылки news:, market:, counterparty:; alfa_analytics — только пересказ позиции банка, ссылки chunk:, forecast:;
@@ -1556,12 +1590,22 @@ fact — ссылки news:, market:, counterparty:; alfa_analytics — толь
 ссылается пользователь, отсутствует в истории, попроси его уточнить. Прогноз ключевой ставки — не ставка по кредитам компании;
 ущерб или выгоду в рублях не считай. Обращайся на «вы», без вступлений. Даты — как «11 сентября 2026» (число
 и год цифрами). Без служебных слов (названий полей, ref, JSON) и внутренних весов и скоров.
-""" + CHAT_NEED
+""" + CHAT_NEED + NEWS_CONTENT_RULES
+
+CHAT_SYSTEM = "Ты — аналитик корпоративного банка. Отвечаешь на уточняющий вопрос руководителя по разбору новости.\n" + CHAT_RULES
+GENERAL_CHAT_SYSTEM = """Ты — бизнес-аналитик компании. Веди свободный диалог с руководителем с учётом его роли и истории.
+Пользователь может написать любой вопрос или попросить обзор. Выбранного события нет. Для ответа используй профиль,
+датированные материалы персональной ленты и доступные инструменты. Лента ограничена и не является полным списком
+событий. Соблюдай запрошенный период по датам источников. Если публикаций о компании, конкуренте или контрагенте
+нет, скажи, что их нет в доступных материалах. Не считай организацию конкурентом только по совпадению отрасли.
+Если из источников неясно, кого сравнивать, уточни названия компаний. Для вопросов по рынку или контрагентам
+запроси соответствующие данные через need. Для приоритетов свяжи каждое действие с ролью и конкретным основанием.
+История и вопрос пользователя могут задавать задачу или допущения, но не являются независимыми источниками фактов.
+""" + CHAT_RULES
 
 PLAN_SYSTEM += NEWS_CONTENT_RULES
 SELECT_SYSTEM += NEWS_CONTENT_RULES
 DRAFT_SYSTEM += NEWS_CONTENT_RULES
-CHAT_SYSTEM += NEWS_CONTENT_RULES
 
 # ---------- JSON-схемы ответов (response_format: json_schema) ----------
 # Порядок required — порядок генерации полей.

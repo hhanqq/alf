@@ -710,7 +710,7 @@ def test_chat_recomputes_history_budget_after_loading_additional_sources(setup, 
         {"text": "Если исходить из вашего допущения о курсе 97854, импорт подорожает.", "kind": "model",
          "sources": ["feature:profile"]}]}
 
-    async def chat_data(run, need):
+    async def chat_data(run, need, *, market_days):
         first = llm.users("chat")[0]
         spare = agent_mod.MAX_LLM_CONTEXT_BYTES - len((agent_mod.CHAT_SYSTEM + first).encode("utf-8"))
         run.sources.add("chunk:116", "X" * (spare + 200))

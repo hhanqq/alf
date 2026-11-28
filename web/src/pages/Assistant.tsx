@@ -17,23 +17,25 @@ import {AssistantHistory, useConversationHistory} from '../components/AssistantH
 import {collectionHref} from '../collection';
 import { greeting } from '../components/greeting';
 import { fmtDateTime } from '../format';
-import { AssistantConversation, conversationScope, dropLegacyHistory } from '../components/AssistantConversation';
-import {assistantHref,newsReturnTo} from '../news-navigation';
+import { AssistantConversation, GeneralConversation, clearNewGeneralDraft, conversationScope, dropLegacyHistory } from '../components/AssistantConversation';
+import {assistantChatHref,assistantHref,newsReturnTo} from '../news-navigation';
 import {useAssistantEvent} from '../components/useAssistantEvent';
 import {useAssistantHeaderScroll} from '../components/useAssistantHeaderScroll';
 import '../assistant.css';
 
 /** A company/user key remounts the entire workspace before a different context is displayed. */
-export function AssistantPage({ storyId,returnTo }: { storyId?: number;returnTo?:string }) {
+type AssistantRoute = {storyId?: number; returnTo?: string; generalMode: boolean; generalChatId?: number | null};
+export function AssistantPage({ storyId, returnTo, generalMode, generalChatId }: AssistantRoute) {
     const { me } = useSession();
     const scope = conversationScope(me);
     useEffect(() => { dropLegacyHistory(); }, []);
-    return <AssistantWorkspace key={`${scope}:${modeCacheKey(me)}`} scope={scope} role={me.role} requestedStoryId={storyId} returnTo={newsReturnTo(returnTo)} />;
+    return <AssistantWorkspace key={`${scope}:${modeCacheKey(me)}`} scope={scope} role={me.role} storyId={storyId} generalMode={generalMode} generalChatId={generalChatId} returnTo={newsReturnTo(returnTo)} />;
 }
 
-function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope: string; role:string; requestedStoryId?: number;returnTo?:string }) {
+function AssistantWorkspace({ scope, role, storyId: requestedStoryId, returnTo, generalMode, generalChatId }: AssistantRoute & {scope: string; role: string}) {
     const { feed, reloadFeed, notify,me,openModeSelection } = useSession();
     const live=canGenerate(me);
+    const [newChatKey, setNewChatKey] = useState(0);
     const [adding, setAdding] = useState(false);
     const [choosingEvent, setChoosingEvent] = useState(false);
     const editorSession = useRef(0);
@@ -53,12 +55,13 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
     const [manualRevision, setManualRevision] = useState(0);
     const localEvents = [...new Map([...researchItems, ...manualEvents, ...feed].map(item => [item.story_id, item])).values()];
     useEffect(() => {
+        if (generalMode) return;
         let current = true; setManualLoading(true);
         api.manualEvents().then(items => {if(current){setManualEvents(items);setManualError('');}}).catch(error => {if(current)setManualError(error instanceof Error ? error.message : 'Не удалось загрузить добавленные события.');}).finally(() => {if(current)setManualLoading(false);});
         return () => {current=false;};
-    }, [manualRevision]);
+    }, [manualRevision, generalMode]);
     const [selectedId, setSelectedId] = useState<number | null | undefined>(() => requestedStoryId ?? null);
-    const {compact,trackHeaderScroll}=useAssistantHeaderScroll(adding?'search':selectedId);
+    const {compact,trackHeaderScroll}=useAssistantHeaderScroll(generalMode ? `chat:${generalChatId ?? 'new'}` : adding ? 'search' : selectedId);
     const [historyRevision, setHistoryRevision] = useState(0);
     const [historyCollapsed, setHistoryCollapsed] = useState(false);
     const eventSelect = useRef<HTMLDivElement>(null);
@@ -68,14 +71,14 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
         researchController.current?.abort();editorSession.current++;
         setSelectedId(requestedStoryId ?? null); setAdding(false); setChoosingEvent(false); setSearching(false); setChoosing(null);
         setInitialQuestion(current => current?.storyId === requestedStoryId ? current : null);
-    }, [requestedStoryId]);
+    }, [requestedStoryId, generalMode]);
     useEffect(() => () => { researchController.current?.abort();editorSession.current++; }, []);
     useEffect(() => {
         // Core 50 labels the focusable field, but its outer combobox omits that name.
         eventSelect.current?.querySelector('[role=combobox]')?.setAttribute('aria-label', 'Событие для разбора');
-    }, [selected?.story_id, adding, choosingEvent]);
+    }, [selected?.story_id, adding, choosingEvent, generalMode]);
     const history = useConversationHistory(role, historyRevision);
-    const hasDialogue = !!selected;
+    const hasDialogue = generalMode || !!selected;
 
     async function choosePublication(result:NewsResearchResult, choice:NewsResearchChoice) {
         if(!live)return false;
@@ -124,7 +127,8 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
         setAdding(false); setResearch(null); setResearchSelected(undefined);
         setSubmittedQuery('');setSearching(false);setChoosing(null);setResearchError(''); setInitialQuestion(null);
         setSelectedId(null); setChoosingEvent(false); window.location.hash=assistantHref(undefined,returnTo);
-        requestAnimationFrame(() => eventSelect.current?.querySelector<HTMLElement>('[role=combobox] input, [role=combobox] button, [role=combobox]')?.focus());
+        clearNewGeneralDraft(scope);
+        setNewChatKey(value => value + 1);
     }
     function selectEvent(id:number) {
         researchController.current?.abort();editorSession.current++; setAdding(false); setSearching(false); setResearch(null); setInitialQuestion(null); setChoosingEvent(false); setSelectedId(id);
@@ -136,35 +140,49 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
         data-header-compact={compact||undefined} onScrollCapture={trackHeaderScroll}>
         <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span></div>
         <div className='assistant-stage'>
-            {hasDialogue || adding || showingResults ? <h1 id='assistant-title' className='sr-only'>Помощник по бизнес-аналитике</h1> : <AssistantWelcome />}
+            {generalMode && generalChatId === undefined ? <AssistantWelcome general /> :
+                hasDialogue || adding || showingResults ? <h1 id='assistant-title' className='sr-only'>Помощник по бизнес-аналитике</h1> : <AssistantWelcome />}
             <div className='assistant-workspace' data-history-collapsed={historyCollapsed||undefined}>
-                <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent}
+                <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} generalChatId={generalMode ? generalChatId ?? undefined : undefined} returnTo={returnTo} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent}
                     collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
                 <div className='assistant-main'>
-                    {!adding && (!selected || choosingEvent) && <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
-                        {initialChoice&&<header><h2>Что обсудим?</h2><p>Выберите одну новость или несколько событий для общего вывода.</p></header>}
-                        <div className='assistant-selection-controls'>
-                        <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
-                        <div className='assistant-selection-multiple'><span>Общий разбор</span><Button className='assistant-collection-choice' size={48} view='secondary' block href={collectionHref()} leftAddons={<DocumentsLinesMIcon/>} aria-label='Выбрать несколько событий'>Выбрать несколько</Button></div>
-                        </div>
-                        {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' disabled={!live} onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}
-                        {selected && choosingEvent && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
-                        {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
-                    </section>}
-                    {adding ? <div className='assistant-research-dialogue'>
-                        <div className='assistant-scroll assistant-research-transcript' role='region' aria-label='Поиск новости'>
-                            {submittedQuery ? <div className='assistant-user-question'><span>Вы</span><p>{submittedQuery}</p></div> : <div className='assistant-research-intro'><h2>Какую новость разберём?</h2><p>Опишите своими словами и задайте вопрос.</p><span>Например: «Китайские банки задерживают платежи. Это касается оплаты нашим поставщикам?»</span></div>}
-                            {(searching||choosing!==null)&&<div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>{choosing!==null?'Открываем найденную публикацию…':research?.status==='checking'?'Проверяем найденные публикации…':'Ищем публикации…'}</span></div>}
-                            {!searching&&research&&<ResearchResults result={research} busyId={choosing} error={researchError} onRetry={retryResearch} onChoose={choice=>void choosePublication(research,choice)}/>}
-                            {!searching&&!research&&researchError&&<div className='assistant-response-error' role='alert'><p>{researchError}</p><Button view='secondary' size={40} onClick={retryResearch}>Повторить поиск</Button></div>}
-                        </div>
-                        <NewsResearchForm onSubmit={findPublications} disabled={!live||searching||choosing!==null}/>
-                    </div> : <>
-                        {manualError&&<div className='assistant-manual-load-error' role='status'><span>Не удалось загрузить добавленные события.</span><Button size={32} view='text' onClick={()=>setManualRevision(value=>value+1)}>Повторить</Button></div>}
-                        {selected ? <>
-                            {selected.is_manual&&<details className='assistant-manual-context'><summary><strong>Добавлено вами</strong><span>Без внешней проверки</span></summary><p>{selected.summary}</p>{/^https?:\/\//.test(selected.url)&&<a href={selected.url} target='_blank' rel='noopener noreferrer'>Указанный источник</a>}</details>}
-                            <AssistantConversation key={`${scope}:${selected.story_id}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={<EventContext item={selected} onChange={()=>setChoosingEvent(true)}/>}  onChanged={()=>setHistoryRevision(value=>value+1)}/>
-                        </> : eventStatus==='loading' ? <div className='assistant-no-events'><div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Открываем новость…</span></div></div> : eventStatus==='error' ? <div className='assistant-no-events' role='alert'><h2>Не удалось загрузить новость</h2><p>Повторите загрузку или выберите другое событие.</p><Button view='secondary' size={40} onClick={retryEvent}>Повторить</Button></div> : eventStatus==='notFound' ? <div className='assistant-no-events'><h2>Новость недоступна для выбранной компании и роли</h2><p>Выберите другое событие в подборке или найдите новость.</p><Button view='secondary' size={40} onClick={()=>{window.location.hash=returnTo??'#/news';}}>К подборке</Button> <Button view='text' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div> : null}
+                    {generalMode ? <>
+                        <nav className='assistant-chat-choices' aria-label='Разбор новостей'>
+                            <Button size={32} view='secondary' href={assistantChatHref({select:'story', returnTo})}>Выбрать новость</Button>
+                            <Button size={32} view='secondary' href={collectionHref()}>Выбрать подборку</Button>
+                        </nav>
+                        {generalChatId === null ? <div className='assistant-no-events' role='alert'>
+                            <h2>Некорректная ссылка на диалог</h2>
+                            <Button size={40} view='secondary' onClick={startNewChat}>Открыть новый чат</Button>
+                        </div> : <GeneralConversation key={newChatKey} scope={scope} conversationId={generalChatId}
+                            onAccepted={id=>{window.location.hash=assistantChatHref({chat:id, returnTo});}}
+                            onChanged={()=>setHistoryRevision(value=>value+1)}/>}
+                    </> : <>
+                        {!adding && (!selected || choosingEvent) && <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
+                            {initialChoice&&<header><h2>Что обсудим?</h2><p>Выберите одну новость или несколько событий для общего вывода.</p></header>}
+                            <div className='assistant-selection-controls'>
+                            <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
+                            <div className='assistant-selection-multiple'><span>Общий разбор</span><Button className='assistant-collection-choice' size={48} view='secondary' block href={collectionHref()} leftAddons={<DocumentsLinesMIcon/>} aria-label='Выбрать несколько событий'>Выбрать несколько</Button></div>
+                            </div>
+                            {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' disabled={!live} onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}
+                            {selected && choosingEvent && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
+                            {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
+                        </section>}
+                        {adding ? <div className='assistant-research-dialogue'>
+                            <div className='assistant-scroll assistant-research-transcript' role='region' aria-label='Поиск новости'>
+                                {submittedQuery ? <div className='assistant-user-question'><span>Вы</span><p>{submittedQuery}</p></div> : <div className='assistant-research-intro'><h2>Какую новость разберём?</h2><p>Опишите своими словами и задайте вопрос.</p><span>Например: «Китайские банки задерживают платежи. Это касается оплаты нашим поставщикам?»</span></div>}
+                                {(searching||choosing!==null)&&<div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>{choosing!==null?'Открываем найденную публикацию…':research?.status==='checking'?'Проверяем найденные публикации…':'Ищем публикации…'}</span></div>}
+                                {!searching&&research&&<ResearchResults result={research} busyId={choosing} error={researchError} onRetry={retryResearch} onChoose={choice=>void choosePublication(research,choice)}/>}
+                                {!searching&&!research&&researchError&&<div className='assistant-response-error' role='alert'><p>{researchError}</p><Button view='secondary' size={40} onClick={retryResearch}>Повторить поиск</Button></div>}
+                            </div>
+                            <NewsResearchForm onSubmit={findPublications} disabled={!live||searching||choosing!==null}/>
+                        </div> : <>
+                            {manualError&&<div className='assistant-manual-load-error' role='status'><span>Не удалось загрузить добавленные события.</span><Button size={32} view='text' onClick={()=>setManualRevision(value=>value+1)}>Повторить</Button></div>}
+                            {selected ? <>
+                                {selected.is_manual&&<details className='assistant-manual-context'><summary><strong>Добавлено вами</strong><span>Без внешней проверки</span></summary><p>{selected.summary}</p>{/^https?:\/\//.test(selected.url)&&<a href={selected.url} target='_blank' rel='noopener noreferrer'>Указанный источник</a>}</details>}
+                                <AssistantConversation key={`${scope}:${selected.story_id}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={<EventContext item={selected} onChange={()=>setChoosingEvent(true)}/>}  onChanged={()=>setHistoryRevision(value=>value+1)}/>
+                            </> : eventStatus==='loading' ? <div className='assistant-no-events'><div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Открываем новость…</span></div></div> : eventStatus==='error' ? <div className='assistant-no-events' role='alert'><h2>Не удалось загрузить новость</h2><p>Повторите загрузку или выберите другое событие.</p><Button view='secondary' size={40} onClick={retryEvent}>Повторить</Button></div> : eventStatus==='notFound' ? <div className='assistant-no-events'><h2>Новость недоступна для выбранной компании и роли</h2><p>Выберите другое событие в подборке или найдите новость.</p><Button view='secondary' size={40} onClick={()=>{window.location.hash=returnTo??'#/news';}}>К подборке</Button> <Button view='text' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div> : null}
+                        </>}
                     </>}
                 </div>
             </div>
@@ -174,7 +192,7 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
 
 
 /** Refresh on return to the tab and while it stays open across a time-of-day boundary. */
-function AssistantWelcome() {
+function AssistantWelcome({general = false}: {general?: boolean}) {
     const [salutation, setSalutation] = useState(() => greeting());
     useEffect(() => {
         const refresh = () => setSalutation(greeting());
@@ -183,7 +201,7 @@ function AssistantWelcome() {
         document.addEventListener('visibilitychange', refresh);
         return () => {window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh);};
     }, []);
-    return <div className='assistant-welcome'><h1 id='assistant-title'>{salutation}</h1><p>Помогу разобраться, что новости меняют для вашего бизнеса.</p></div>;
+    return <div className='assistant-welcome'><h1 id='assistant-title'>{salutation}</h1>{!general && <p>Помогу разобраться, что новости меняют для вашего бизнеса.</p>}</div>;
 }
 
 function choiceKey(choice:NewsResearchChoice):string {

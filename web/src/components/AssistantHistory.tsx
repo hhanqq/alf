@@ -7,6 +7,7 @@ import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
 import { api, type CollectionSummary, type ConversationSummary } from '../api';
 import { collectionCount, collectionHref } from '../collection';
+import { assistantChatHref } from '../news-navigation';
 import { fmtDateTime } from '../format';
 import { useSession } from '../App';
 
@@ -15,7 +16,12 @@ type HistoryState = { status: 'loading' | 'ready' | 'error'; items: Conversation
 /** A story opens its newest dialog, so older dialogs about the same story are not listed separately. */
 function newestPerStory(items: ConversationSummary[]) {
     const seen = new Set<number>();
-    return items.filter(item => item.story_id !== null && !seen.has(item.story_id) && !!seen.add(item.story_id));
+    return items.filter(item => {
+        if (item.general) return item.messages > 0;
+        if (item.story_id === null || seen.has(item.story_id)) return false;
+        seen.add(item.story_id);
+        return true;
+    });
 }
 
 /** Saved dialogs of the active role; the list does not depend on the current feed. */
@@ -34,7 +40,7 @@ export function useConversationHistory(role: string, revision: number) {
     return { ...history, retry: () => setAttempt(value => value + 1) };
 }
 
-export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, revision = 0, collapsed, onToggleCollapse }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; revision?: number; collapsed: boolean; onToggleCollapse: () => void }) {
+export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, generalChatId, returnTo, revision = 0, collapsed, onToggleCollapse }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; generalChatId?: number; returnTo?: string; revision?: number; collapsed: boolean; onToggleCollapse: () => void }) {
     const { me } = useSession();
     const scope = `${me.id}:${me.company_id}:${me.role}`;
     const [expanded, setExpanded] = useState(false), [retry, setRetry] = useState(0);
@@ -50,7 +56,11 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
     }, [scope, collectionId, revision, retry]);
     const items = collections.scope === scope ? collections.items : [];
     const entries = [
-        ...history.items.map(item => ({ key: `story:${item.story_id}`, title: item.story_title || item.title, detail: item.pending ? 'Готовим ответ…' : item.last_message, updatedAt: item.updated_at, current: item.story_id === selectedId, open: () => onSelectStory(item.story_id!) })),
+        ...history.items.map(item => item.general ? {
+            key: `chat:${item.id}`, title: item.title, detail: item.pending ? 'Готовим ответ…' : item.last_message,
+            updatedAt: item.updated_at, current: item.id === generalChatId,
+            open: () => { window.location.hash = assistantChatHref({chat: item.id, returnTo}); },
+        } : ({ key: `story:${item.story_id}`, title: item.story_title || item.title, detail: item.pending ? 'Готовим ответ…' : item.last_message, updatedAt: item.updated_at, current: item.story_id === selectedId, open: () => onSelectStory(item.story_id!) })),
         ...items.map(item => ({ key: `collection:${item.id}`, title: item.title, detail: `Подборка · ${collectionCount(item.story_ids.length)}`, updatedAt: item.updated_at, current: item.id === collectionId, open: () => { window.location.hash = collectionHref(item.id); } })),
     ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const desktopToggleLabel=collapsed?'Развернуть историю':'Свернуть историю';

@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
 from .agent import CHAT_PROMPT_VERSION, PROMPT_VERSION as INSIGHT_VERSION, TEMPLATE_VERSION
-from .agent import Agent, AgentError, AgentModels, ContextExceeded, request_role
+from .agent import Agent, AgentError, AgentModels, ContextExceeded, InvalidAgentRequest, request_role
 from .assessment import PROMPT_VERSION as IMPACT_VERSION, QuickAssessment
 from .card_preview import CardPreview
 from .analytics import AnalyticsIndex, QdrantAnalytics
@@ -216,11 +216,9 @@ async def chat(request: Request) -> Response:
     agent: Agent = request.app.state.c["agent"]
     req = await request.json()
     try:
-        request_role(req)
-    except ValueError as e:
-        return JSONResponse({"error": str(e)}, status_code=400)
-    try:
         return JSONResponse(await agent.chat(req))
+    except InvalidAgentRequest as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
     except ContextExceeded as e:
         log.warning("chat run=%s: %s", req.get("run_id"), e)
         return JSONResponse({"code": "context_exceeded", "error": str(e)}, status_code=413)

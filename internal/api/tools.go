@@ -70,6 +70,9 @@ func (s *Server) registerTools(mux *http.ServeMux) {
 	tool("news", func(r *http.Request, rn run) (any, error) { return s.toolNews(r.Context(), rn.NewsID, rn) })
 	tool("news_fulltext", func(r *http.Request, rn run) (any, error) { return s.fulltextNews(r.Context(), rn.NewsID, rn) })
 	tool("news_corpus", s.toolNewsCorpus)
+	tool("general_news", func(r *http.Request, rn run) (any, error) {
+		return s.generalNews(r.Context(), rn.CompanyID, rn.Role)
+	})
 	tool("related_news", s.toolRelatedNews)
 	tool("company_profile", s.toolProfile)
 	tool("relevance", s.toolRelevance)
@@ -262,6 +265,30 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		}
 	}
 	return n, nil
+}
+
+// generalNews supplies publication snippets from the current company's role-specific feed.
+// Only the run token selects the company and role; clients cannot widen them with query parameters.
+func (s *Server) generalNews(ctx context.Context, company, role string) ([]mlapi.ToolNews, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT n.id, n.title, left(coalesce(n.summary,''), 1200), coalesce(length(n.summary) > 1200, false),
+		       src.name, `+publicationURLSQL+`, coalesce(n.published_at,n.fetched_at)
+		FROM feed_items f JOIN news n ON n.id = f.news_id AND n.story_id = f.story_id
+		JOIN sources src ON src.id = n.source_id
+		WHERE f.company_id=$1 AND f.user_role=$2 AND `+production.NewsSQL("n")+`
+		  AND NOT EXISTS (SELECT 1 FROM manual_events m WHERE m.story_id=n.story_id)
+		  AND coalesce(n.published_at,n.fetched_at) BETWEEN now() - interval '30 days' AND now()
+		ORDER BY coalesce(n.published_at,n.fetched_at) DESC, n.id DESC LIMIT 40`, company, role)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (mlapi.ToolNews, error) {
+		var n mlapi.ToolNews
+		err := row.Scan(&n.ID, &n.Title, &n.Summary, &n.ContentTruncated, &n.Source, &n.URL, &n.PublishedAt)
+		n.Ref = fmt.Sprintf("news:%d", n.ID)
+		n.ContentScope = "snippet"
+		return n, err
+	})
 }
 
 func (s *Server) toolProfile(r *http.Request, rn run) (any, error) {

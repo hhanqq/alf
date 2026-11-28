@@ -9,12 +9,12 @@ import {ChevronRightMIcon} from '@alfalab/icons-glyph/ChevronRightMIcon';
 import {api,type CollectionView} from '../api';
 import {useSession} from '../App';
 import {COLLECTION_INITIAL_QUESTION,collectionCount,collectionHref,collectionPeriod,newRequestId} from '../collection';
-import {assistantHref} from '../news-navigation';
+import {assistantChatHref,assistantHref} from '../news-navigation';
+import {clearNewGeneralDraft,conversationScope} from '../components/AssistantConversation';
 import {AssistantHistory,useConversationHistory} from '../components/AssistantHistory';
 import {CollectionSelection} from '../components/CollectionSelection';
 import {CollectionAnswer} from '../components/CollectionAnswer';
 import {CollectionNewsPills} from '../components/CollectionNewsPills';
-import {AssistantPromptChips} from '../components/AssistantPromptChips';
 import '../collection.css';
 
 const errorText=(error:unknown)=>error instanceof Error?error.message:'Не удалось загрузить подборку. Повторите попытку.';
@@ -89,11 +89,11 @@ export function CollectionAssistantPage({collectionId,start=false}:{collectionId
         data-header-compact={compact||undefined} onScrollCapture={trackHeaderScroll}>
         <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span><a href='#/report'>К отчёту <ChevronRightMIcon/></a></div>
         <div className='assistant-stage'><h1 id='collection-title' className='sr-only'>Общий разбор подборки</h1><div className='assistant-workspace' data-history-collapsed={historyCollapsed||undefined}>
-            <AssistantHistory history={history} onRetry={history.retry} collectionId={collectionId} revision={historyRevision} onNewChat={()=>{window.location.hash='#/assistant';}} onSelectStory={id=>{window.location.hash=assistantHref(id);}}
+            <AssistantHistory history={history} onRetry={history.retry} collectionId={collectionId} revision={historyRevision} onNewChat={()=>{clearNewGeneralDraft(conversationScope(me));window.location.hash=assistantChatHref();}} onSelectStory={id=>{window.location.hash=assistantHref(id);}}
                 collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
             <div className='assistant-main'>
                 {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
-                {!collectionId?<div className='collection-create'><CollectionSelection items={feed} value={selected} onChange={setSelected} disabled={creating}/><div className='collection-create-actions'><p>Получите общий вывод по выбранным публикациям и готовым разборам.</p>{error&&<p className='collection-error' role='alert'>{error}</p>}<Button view='primary' size={48} loading={creating} disabled={!selected.length||creating} onClick={()=>void create()}>{live?'Обсудить подборку':'Открыть подборку'}</Button><Button view='text' size={40} href='#/assistant'>К одной новости</Button></div></div>:loading?<div className='assistant-no-events' role='status'><Spinner visible preset={24}/><p>Открываем подборку…</p></div>:!view?<div className='assistant-no-events' role='alert'><h2>Не удалось открыть подборку</h2><p>{error}</p><Button view='secondary' size={40} onClick={()=>setRevision(value=>value+1)}>Повторить</Button> <Button view='text' size={40} href={collectionHref()}>Выбрать события</Button></div>:<>
+                {!collectionId?<div className='collection-create'><CollectionSelection items={feed} value={selected} onChange={setSelected} disabled={creating}/><div className='collection-create-actions'><p>Получите общий вывод по выбранным публикациям и готовым разборам.</p>{error&&<p className='collection-error' role='alert'>{error}</p>}<Button view='primary' size={48} loading={creating} disabled={!selected.length||creating} onClick={()=>void create()}>{live?'Обсудить подборку':'Открыть подборку'}</Button><Button view='text' size={40} href={assistantChatHref({select:'story'})}>К одной новости</Button></div></div>:loading?<div className='assistant-no-events' role='status'><Spinner visible preset={24}/><p>Открываем подборку…</p></div>:!view?<div className='assistant-no-events' role='alert'><h2>Не удалось открыть подборку</h2><p>{error}</p><Button view='secondary' size={40} onClick={()=>setRevision(value=>value+1)}>Повторить</Button> <Button view='text' size={40} href={collectionHref()}>Выбрать события</Button></div>:<>
                     <details className='collection-context'><summary><span><strong>{view.title}</strong><small>{collectionPeriod(view)}</small></span><span>{collectionCount(view.items.length)}</span><ChevronRightMIcon/></summary><div><ol>{view.items.map(item=><li key={item.story_id}>{item.title}</li>)}</ol><p>Состав зафиксирован. Для другого набора событий начните новый разбор.</p><Button view='secondary' size={32} href={collectionHref()}>Выбрать другие события</Button></div></details>
                     <div className='assistant-dialogue'>
                         <div className='assistant-scroll collection-transcript' ref={area} role='region' aria-label='Общий разбор и переписка' tabIndex={0} onScroll={event=>{const el=event.currentTarget;follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<64;setAway(!follow.current);}}>
@@ -105,7 +105,6 @@ export function CollectionAssistantPage({collectionId,start=false}:{collectionId
                             {ready&&<div className='collection-export'><Button view='secondary' size={40} href={`#/report?collection=${view.id}`}>Включить общий вывод в отчёт</Button></div>}
                         </div>
                         {away&&<button className='collection-latest' onClick={()=>{follow.current=true;area.current?.scrollTo({top:area.current.scrollHeight,behavior:'smooth'});setAway(false);}}>К последнему ответу ↓</button>}
-                        <AssistantPromptChips onSelect={fillQuestion} disabled={!live || busy} />
                         <AssistantQuestionForm inputRef={input} value={question} onChange={setQuestion} onSubmit={submit}
                             disabled={!live} busy={busy} label='Вопрос по подборке' placeholder='Что хотите узнать по этим новостям?'
                             sendLabel='Отправить вопрос по подборке'/>

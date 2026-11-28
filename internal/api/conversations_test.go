@@ -26,6 +26,7 @@ type fakeChatML struct {
 	release   chan struct{}
 	started   chan struct{}
 	status    int
+	response  string
 }
 
 func (m *fakeChatML) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +38,7 @@ func (m *fakeChatML) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
 	m.histories = append(m.histories, req.History)
 	m.requests = append(m.requests, req)
-	release, started, status := m.release, m.started, m.status
+	release, started, status, response := m.release, m.started, m.status, m.response
 	m.mu.Unlock()
 	if started != nil {
 		started <- struct{}{}
@@ -54,6 +55,10 @@ func (m *fakeChatML) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	if response != "" {
+		fmt.Fprint(w, response)
+		return
+	}
 	fmt.Fprintf(w, `{"model":"test-model","answer": "Ответ на: %s", "claims": [], "suggested_questions": []}`, req.Question)
 }
 
@@ -615,5 +620,138 @@ func TestCreateConversationValidation(t *testing.T) {
 	c := newConversation(t, h, f.cfo, fmt.Sprintf(`{"story_id": 1, "insight_id": %d, "client_id": %q}`, f.insightID, strings.Repeat("я", 100)))
 	if c.InsightID == nil || *c.InsightID != f.insightID {
 		t.Errorf("own insight: %+v", c)
+	}
+}
+
+func TestGeneralConversation(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	const create = `{"general": true, "client_id": "general-first", "title": "Первый черновик"}`
+	conv := newConversation(t, h, f.cfo, create)
+	if conv.StoryID != nil || conv.InsightID != nil || conv.Title != "Первый черновик" || conv.Role != "cfo" {
+		t.Fatalf("general conversation: %+v", conv)
+	}
+	if code, raw := call(t, h, "POST", "/api/conversations", "", create, f.cfo); code != 200 || !jsonHasID(raw, conv.ID) || !strings.Contains(raw, `"general":true`) {
+		t.Fatalf("retry: %d %s", code, raw)
+	}
+	for _, invalid := range []string{`{"general":true,"story_id":1}`, `{"general":true,"insight_id":1}`} {
+		if code, body := call(t, h, "POST", "/api/conversations", "", invalid, f.cfo); code != http.StatusBadRequest {
+			t.Fatalf("ambiguous context accepted: %d %s", code, body)
+		}
+	}
+	if code, _ := call(t, h, "POST", "/api/conversations", "", `{"story_id":1,"client_id":"general-first"}`, f.cfo); code != http.StatusConflict {
+		t.Fatalf("reused id across contexts: %d", code)
+	}
+	treasurer := &http.Cookie{Name: sessionCookie, Value: f.srv.seal(purposeSession, sessionValue("c1_cfo", "treasurer"))}
+	if code, _ := call(t, h, "GET", fmt.Sprintf("/api/conversations/%d/messages", conv.ID), "", "", treasurer); code != http.StatusNotFound {
+		t.Fatalf("general history in another role: %d", code)
+	}
+	if code, _ := postQuestion(t, h, conv.ID, f.ceo, `{"text":"Чужой чат"}`); code != http.StatusNotFound {
+		t.Fatalf("foreign user: %d", code)
+	}
+	if code, raw := call(t, h, "GET", "/api/conversations?role=cfo&limit=1", "", "", f.cfo); code != http.StatusOK || strings.TrimSpace(raw) != "[]" {
+		t.Fatalf("unsent conversation appeared in history: %d %s", code, raw)
+	}
+	const message = `{"text":"Обзор отрасли","client_id":"first"}`
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, message); code != http.StatusAccepted {
+		t.Fatalf("first question: %d", code)
+	}
+	page := f.waitAnswered(t, conv.ID)
+	if len(page.Messages) != 2 || page.Messages[1].Status != "done" {
+		t.Fatalf("first answer: %+v", page)
+	}
+	if code, pair := postQuestion(t, h, conv.ID, f.cfo, message); code != http.StatusAccepted || pair.Question.ID != page.Messages[0].ID {
+		t.Fatalf("message retry: %d %+v", code, pair)
+	}
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text":"Подробнее"}`); code != http.StatusAccepted {
+		t.Fatalf("second question: %d", code)
+	}
+	page = f.waitAnswered(t, conv.ID)
+	if page.Conversation.Title != "Обзор отрасли" {
+		t.Errorf("history title after second message: %q", page.Conversation.Title)
+	}
+	newConversation(t, h, f.cfo, `{"general":true,"client_id":"empty-newer"}`)
+	code, rawList := call(t, h, "GET", "/api/conversations?role=cfo&limit=1", "", "", f.cfo)
+	var list []conversationView
+	if code != 200 || json.Unmarshal([]byte(rawList), &list) != nil || len(list) != 1 || list[0].ID != conv.ID {
+		t.Fatalf("empty conversation hid nonempty result: %d %s", code, rawList)
+	}
+	calls := f.ml.calls()
+	if len(page.Messages) != 4 || len(calls) != 2 || len(calls[1].History) != 2 || calls[1].History[0].Content != "Обзор отрасли" || calls[1].CompanyID != "C1" || calls[1].UserRole != "cfo" || calls[1].NewsID != 0 {
+		t.Fatalf("history/context: %+v, %+v", page, calls)
+	}
+	raw, err := json.Marshal(calls[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"general":true`) || strings.Contains(string(raw), `"news_id":`) || strings.Contains(string(raw), `"insight":`) {
+		t.Fatalf("general ML payload: %s", raw)
+	}
+	var orphan int64
+	if err := f.srv.db.QueryRow(t.Context(), `INSERT INTO conversations(user_id,company_id,user_role,title)
+		SELECT id, company_id, role, 'legacy' FROM users WHERE login='c1_cfo' RETURNING id`).Scan(&orphan); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := postQuestion(t, h, orphan, f.cfo, `{"text":"Вопрос без события"}`); code != http.StatusConflict {
+		t.Errorf("orphan event treated as general: %d", code)
+	}
+
+}
+
+func TestGeneralNewsIsScopedToRun(t *testing.T) {
+	f := newConversationFixture(t)
+	ctx := t.Context()
+	_, err := f.srv.db.Exec(ctx, `
+INSERT INTO companies (id) VALUES ('C2');
+INSERT INTO stories (id,title) OVERRIDING SYSTEM VALUE SELECT n, 'Событие '||n FROM generate_series(2,7) n;
+INSERT INTO news (id, source_id, title, url, summary, published_at, story_id, status) OVERRIDING SYSTEM VALUE
+ SELECT 10+n, CASE n WHEN 5 THEN 'manual' WHEN 7 THEN 'demo' ELSE 'rbc' END,
+ 'Новость '||n, 'https://test.invalid/new-'||n, 'Описание', now() + CASE n WHEN 4 THEN interval '-31 days' WHEN 6 THEN interval '2 days' ELSE interval '0 days' END, n, 'matched'
+ FROM generate_series(2,7) n;
+INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown)
+ SELECT CASE n WHEN 3 THEN 'C2' ELSE 'C1' END, CASE n WHEN 2 THEN 'ceo' ELSE 'cfo' END, n, 10+n, 1, '{}' FROM generate_series(2,7) n;
+INSERT INTO manual_events(story_id,news_id,company_id,user_role,request_id) VALUES(5,15,'C1','cfo','manual');
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var runID int64
+	if err := f.srv.db.QueryRow(ctx, `INSERT INTO agent_runs(company_id,user_role,kind) VALUES('C1','cfo','chat') RETURNING id`).Scan(&runID); err != nil {
+		t.Fatal(err)
+	}
+	h := f.srv.ToolsHandler()
+	const path = "/internal/tools/general_news"
+	if code, _ := call(t, h, "GET", path, "", "", nil); code != http.StatusUnauthorized {
+		t.Fatalf("anonymous access: %d", code)
+	}
+	code, body := call(t, h, "GET", path+"?company_id=C2&role=ceo", f.srv.runToken(runID), "", nil)
+	var news []mlapi.ToolNews
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &news) != nil || len(news) != 1 || news[0].ID != 7 || news[0].ContentScope != "snippet" || news[0].Ref != "news:7" {
+		t.Fatalf("scoped news: %d %s", code, body)
+	}
+}
+
+func TestGeneralConversationRejectsUnverifiedAnswerText(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	conv := newConversation(t, h, f.cfo, `{"general":true}`)
+	for _, tc := range []struct{ raw, status, want string }{
+		{`{"model":"real-model","answer":"Чужой факт и верный факт","claims":[{"kind":"fact","text":"Чужой факт","sources":["news:8","feature:profile"]},{"kind":"model","text":"Верный факт","sources":["feature:profile"]}],"limitations":["Недостаточно истории"],"suggested_questions":["Чужой факт?"]}`, "done", "Верный факт\n\nНедостаточно истории"},
+		{`{"model":"real-model","answer":"Чужой факт","claims":[{"kind":"fact","text":"Чужой факт","sources":["news:8"]}]}`, "done", "Недостаточно подтверждённых данных для ответа."},
+		{`{"unavailable_reason":"budget_exhausted","answer":"Чужой факт","claims":[],"suggested_questions":[]}`, "error", "Дневной лимит модели исчерпан. Попробуйте позже."},
+		{`{"unavailable_reason":"model_not_configured","claims":[],"suggested_questions":[]}`, "error", "Модель для общего чата не настроена."},
+		{`{"model":"stub","unavailable_reason":"budget_exhausted","claims":[]}`, "error", "ML-сервис не ответил. Задайте вопрос ещё раз позже."},
+	} {
+		f.ml.mu.Lock()
+		f.ml.response = tc.raw
+		f.ml.mu.Unlock()
+		if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text":"Что известно?"}`); code != 202 {
+			t.Fatalf("post: %d", code)
+		}
+		page := f.waitAnswered(t, conv.ID)
+		a := page.Messages[len(page.Messages)-1]
+		if a.Status != tc.status || a.Text != tc.want || strings.Contains(string(a.Answer), "Чужой факт") {
+			t.Errorf("response %s: got %+v", tc.raw, a)
+		}
 	}
 }
