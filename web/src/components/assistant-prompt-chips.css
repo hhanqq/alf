@@ -1,0 +1,31 @@
+.assistant-prompt-chips {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.assistant-prompt-chips button {
+    padding: 6px 12px;
+    border: 1px solid #e5dfee;
+    border-radius: 999px;
+    background: #fff;
+    color: #51425e;
+    font: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.assistant-prompt-chips button:hover:enabled { background: #efebfb; }
+.assistant-prompt-chips button:focus-visible { outline: 2px solid #7753b4; }
+.assistant-prompt-chips button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 760px) {
+    .assistant-prompt-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 2px;
+    }
+}
