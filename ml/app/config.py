@@ -73,6 +73,11 @@ class Settings:
     # факты с цитатами; в промпт черновика добавляется белый список фактов —
     # числа и утверждения только оттуда (цель: numbers_in_sources / no_dropped).
     claims_first: bool = field(default_factory=lambda: _env("CLAIMS_FIRST", "0") == "1")
+    # Судья релевантности роли для топ-15 ленты (judge15_lab: +0.079 nDCG@5,
+    # ансамбль 3 моделей +0.085): grade 0/1/2 → bonus 0/0.2/0.4 к priority.
+    # Lab-проверка без link-check — связку проверять на holdout перед продом.
+    judge_check: bool = field(default_factory=lambda: _env("JUDGE_CHECK", "0") == "1")
+    judge_model: str = field(default_factory=lambda: _env("JUDGE_MODEL", "deepseek/deepseek-v4.1-flash"))
 
     # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
     # без LLM — дубль от STORY_SIM.
