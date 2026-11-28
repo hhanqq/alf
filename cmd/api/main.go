@@ -50,6 +50,12 @@ func main() {
 	defer pool.Close()
 
 	srv := api.New(api.Config{
+		Telegram: api.TelegramConfig{
+			Token:         os.Getenv("TELEGRAM_BOT_TOKEN"),
+			Username:      os.Getenv("TELEGRAM_BOT_USERNAME"),
+			WebhookSecret: os.Getenv("TELEGRAM_WEBHOOK_SECRET"),
+			MiniAppURL:    os.Getenv("TELEGRAM_MINI_APP_URL"),
+		},
 		IgnoreStubCache: true,
 		Secret:          secret,
 		ToolsBaseURL:    cmp.Or(os.Getenv("TOOLS_BASE_URL"), "http://localhost:"+internalPort+"/internal/tools"),
@@ -72,6 +78,7 @@ func main() {
 		wg     sync.WaitGroup
 		failed = make(chan error, len(servers))
 	)
+	wg.Go(func() { srv.RunTelegram(ctx) })
 	for _, hs := range servers {
 		wg.Go(func() {
 			log.Info("api listening", "addr", hs.Addr)

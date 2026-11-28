@@ -74,7 +74,7 @@ export function News({initialFilter='all',initialTopic='all',savedOnly=false,bri
     };
     const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':'Новости, отобранные для вашей компании'}</p></div><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></header>
+        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве':'Новости, отобранные для вашей компании'}</p></div><div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div></header>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>

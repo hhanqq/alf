@@ -17,5 +17,5 @@ export default defineConfig({
     server: {
         proxy: { '/api': process.env.API_URL ?? 'http://localhost:8080' },
     },
-    build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 3000 },
+    build: { rollupOptions:{input:['index.html','telegram.html']}, outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 3000 },
 });

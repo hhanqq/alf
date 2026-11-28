@@ -7,6 +7,7 @@ import { BurgerMIcon } from '@alfalab/icons-glyph/BurgerMIcon';
 import { LogOutMIcon } from '@alfalab/icons-glyph/LogOutMIcon';
 import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type SessionCompany } from './api';
 import { Login } from './pages/Login';
+import {Subscriptions} from './pages/Subscriptions';
 import { Home } from './pages/Home';
 import { News } from './pages/News';
 import { CompanyProfile } from './pages/CompanyProfile';
@@ -182,7 +183,7 @@ export function App() {
     if (state === 'login' || !me || !profile) return <Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>
     if (welcome) return <Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>;
     const isAssistant = page === 'assistant';
-    const isAnalytics=['analytics','companies','news','saved','assistant','bank-material','report','profile','metrics','calendar'].includes(page);
+    const isAnalytics=['subscriptions','analytics','companies','news','saved','assistant','bank-material','report','profile','metrics','calendar'].includes(page);
     const analyticsHref=allCompanies?'#/companies':'#/analytics';
     const companyName=allCompanies?'Мои компании':companies.find(company=>company.id===me.company_id)?.title??me.company;
     const routeParams=new URLSearchParams(query),rawCollectionId=Number(routeParams.get('collection'));
@@ -211,6 +212,7 @@ export function App() {
                 {!isAnalytics&&page!=='bank'&&<BankHome company={companyName} companyCount={allCompanies?companies.length:1} analyticsHref={analyticsHref} feedCount={allCompanies?0:feed.length}/>}
                 {page==='bank'&&<BankServicePage id={arg} analyticsHref={analyticsHref}/>}
                 {page==='companies'&&<Portfolio navigation={analyticsNavigation} onOpenCompany={(id,storyId)=>{void selectCompany(id,storyId?`#/assistant/${storyId}`:'#/analytics');}}/>}
+                {page==='subscriptions' && <Subscriptions/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
                 {page==='saved' && <News key='saved' savedOnly/>}
                 {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage storyId={arg?Number(arg):undefined} returnTo={routeParams.get('returnTo')??undefined}/>)}

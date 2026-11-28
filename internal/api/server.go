@@ -32,6 +32,7 @@ import (
 )
 
 type Config struct {
+	Telegram        TelegramConfig
 	ContentFetch    *websearch.Fetcher // selected article retrieval, independent of search availability
 	IgnoreStubCache bool               // legacy compatibility field; production always rejects test model caches
 	Secret          string             // подпись cookie и токенов запусков
@@ -122,6 +123,16 @@ func (s *Server) Handler() http.Handler {
 			h(w, r, u)
 		})
 	}
+	mux.HandleFunc("GET /api/subscriptions", session(s.subscriptionSettings))
+	mux.HandleFunc("PUT /api/subscriptions/key-news", session(s.changeKeyNews))
+	mux.HandleFunc("DELETE /api/subscriptions/key-news", session(s.changeKeyNews))
+	mux.HandleFunc("PUT /api/subscriptions/competitor", session(s.changeCompetitor))
+	mux.HandleFunc("DELETE /api/subscriptions/competitor", session(s.changeCompetitor))
+	mux.HandleFunc("POST /api/subscriptions/telegram", session(s.telegramLink))
+	mux.HandleFunc("DELETE /api/subscriptions/telegram", session(s.telegramLink))
+	mux.HandleFunc("GET /api/subscriptions/feed", session(s.subscriptionFeed))
+	mux.HandleFunc("POST /api/telegram/webhook", s.telegramWebhook)
+	mux.HandleFunc("POST /api/telegram/feed", s.telegramFeed)
 	mux.HandleFunc("GET /api/me", session(s.me))
 	mux.HandleFunc("POST /api/session/mode", session(s.selectSessionMode))
 	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))

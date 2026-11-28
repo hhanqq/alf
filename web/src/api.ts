@@ -426,7 +426,14 @@ function query(params: Record<string, string | number | undefined>): string {
     return text ? `?${text}` : '';
 }
 
+export interface SubscriptionSettings { names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
 export const api = {
+    subscriptionSettings:()=>request<SubscriptionSettings>('/api/subscriptions'),
+    changeKeyNews:(enabled:boolean)=>request<SubscriptionSettings>('/api/subscriptions/key-news',{method:enabled?'PUT':'DELETE'}),
+    changeCompetitor:(name:string,method:'PUT'|'DELETE')=>request<SubscriptionSettings>('/api/subscriptions/competitor',{method,body:JSON.stringify({name})}),
+    telegramLink:()=>request<{url:string}>('/api/subscriptions/telegram',{method:'POST'}),
+    telegramUnlink:()=>request<SubscriptionSettings>('/api/subscriptions/telegram',{method:'DELETE'}),
+    subscriptionFeed:(before:number)=>request<import('./components/SubscriptionFeed').SubscriptionArticle[]>('/api/subscriptions/feed?before='+before),
     notifications:(signal?:AbortSignal)=>request<{items:CenterNotification[]}>('/api/notifications',{signal}),
     recommendedBankMaterial:(signal?:AbortSignal)=>request<BankMaterialView>('/api/analytics/recommended',{signal}),
     bankMaterial:(id:string,signal?:AbortSignal)=>request<BankMaterialView>(`/api/analytics/docs/${encodeURIComponent(id)}`,{signal}),
