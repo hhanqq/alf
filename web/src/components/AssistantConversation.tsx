@@ -242,7 +242,6 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
     const model = analysis.view?.insight.model;
 
     return <div ref={dialogue} className='assistant-dialogue'>
-        <AssistantPromptChips onSelect={fillQuestion} disabled={!live || busy} />
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
         {context}
         {!live&&!analysis.preparing&&!analysisView&&!analysis.error&&<section className='assistant-saved-empty'><h2>Разбор ещё не сохранён</h2>{usefulRssDescription(story.title,story.summary)&&<NewsCardPreview status='ready' origin='rss' summary={usefulRssDescription(story.title,story.summary)} sourceUrl={story.url}/>}</section>}
@@ -279,6 +278,7 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
         {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
+        <AssistantPromptChips onSelect={fillQuestion} disabled={!live || busy} />
         <AssistantQuestionForm inputRef={input} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
             onChange={text=>setDraft({text,clientId:text===draft.text?draft.clientId:undefined})}
             label='Вопрос по выбранному событию' placeholder='Что хотите узнать об этом событии?' sendLabel='Отправить вопрос'/>
