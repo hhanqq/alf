@@ -1,6 +1,6 @@
 import {useId,useRef,useState,type FormEvent} from 'react';
 import {Button} from '@alfalab/core-components/button';
-import {Textarea} from '@alfalab/core-components/textarea';
+import {ResizableComposer} from './ResizableComposer';
 import {newClientId} from './client-id';
 import './news-research-form.css';
 
@@ -21,9 +21,9 @@ export function NewsResearchForm({onSubmit,initialQuery='',disabled=false}:{onSu
  }
  return <form className='u5-news-research-form' onSubmit={event=>void submit(event)} noValidate>
   {error&&<p id={`${queryId}-error`} className='u5-news-research-error' role='alert'>{error}</p>}
-  <div className='u5-news-research-surface' aria-busy={busy}>
-   <Textarea id={queryId} aria-label='Опишите новость и что хотите узнать' aria-invalid={!!error} aria-describedby={error?`${queryId}-error`:undefined} className='u5-news-research-control' fieldClassName='u5-news-research-field' textareaClassName='u5-news-research-input' block autosize={false} rows={2} resize='none' maxLength={4000} value={query} onChange={event=>{setQuery(event.target.value);setError('');}} disabled={busy||disabled} autoFocus placeholder='Что будем искать?' />
-   <Button type='submit' view='primary' size={40} loading={busy} disabled={disabled||!query.trim()}>Найти и разобрать</Button>
-  </div>
+  <ResizableComposer variant='search' busy={busy} id={queryId} aria-label='Опишите новость и что хотите узнать'
+   aria-invalid={!!error} aria-describedby={error?`${queryId}-error`:undefined} value={query}
+   onChange={text=>{setQuery(text);setError('');}} disabled={busy||disabled} autoFocus placeholder='Что будем искать?'
+   action={<Button type='submit' view='primary' size={40} loading={busy} disabled={disabled||!query.trim()}>Найти и разобрать</Button>}/>
  </form>;
 }

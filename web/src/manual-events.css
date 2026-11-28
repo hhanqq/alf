@@ -17,16 +17,6 @@
 .assistant-research-results>header h2{font-size:22px;line-height:28px;margin:0 0 8px}
 .assistant-research-results>header p{font-size:14px;line-height:21px;color:#6d6475;margin:0}
 .assistant-research-query{padding:12px 16px;margin:20px 0 8px;border-radius:10px;background:#f0ebf5;font-size:14px;line-height:21px;color:#594a65;white-space:pre-wrap;overflow-wrap:anywhere}
-.assistant-research-scope{font-size:12px;line-height:18px;color:#776c80}
-.assistant-research-candidates{margin:20px 0 24px;display:grid;gap:0}
-.assistant-research-candidates>article{padding:20px 0;border-bottom:1px solid #e7e2ec}
-.assistant-research-candidates>article:first-child{padding-top:0}
-.assistant-research-source{display:flex;align-items:center;gap:10px;color:#6d6475;font-size:12px;line-height:18px}
-.assistant-research-source>span{min-width:0}
-.assistant-research-source time{display:block;font-size:11px}
-.assistant-research-candidates h3{font-size:17px;line-height:24px;font-weight:500;margin:12px 0 16px;overflow-wrap:anywhere}
-.assistant-research-candidate-actions{display:flex;align-items:center;gap:20px}
-.assistant-research-candidate-actions>a{font-size:12px;line-height:18px;color:#715788;text-underline-offset:3px}
 .assistant-research-context ul{list-style:none;margin:16px 0;padding:0;display:grid;gap:12px}
 .assistant-research-context li{min-width:0}
 .assistant-research-context li>a{font-size:13px;line-height:20px;overflow-wrap:anywhere}
@@ -45,9 +35,6 @@
 .assistant-research-transcript .assistant-research-results{overflow:visible;padding:24px 0 0;background:transparent}
 .assistant-research-results>header h2{font-size:18px;line-height:25px}
 .assistant-research-results>header p{margin-bottom:8px}
-.assistant-research-candidates{gap:12px;margin:16px 0 0}
-.assistant-research-candidates>article,.assistant-research-candidates>article:first-child{padding:16px;border:1px solid #e7e2ec;border-radius:12px;background:#fff}
-.assistant-research-candidates h3{font-size:15px;line-height:22px;margin:10px 0 12px}
 .assistant-found-publication{display:flex;gap:12px;align-items:center;flex:none;padding:12px 16px;margin-bottom:12px;background:#ffffffbd;border-radius:12px;color:#302936;text-decoration:none}
 .assistant-found-publication>.assistant-found-publication-text{min-width:0;flex:1}
 .assistant-found-publication small{font-size:11px;line-height:17px;color:#6d6475;display:block}

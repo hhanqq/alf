@@ -7,4 +7,27 @@
 .analytics-more-item>svg{width:18px;height:18px;flex:none;color:#79727f}.analytics-more-item>span{min-width:0;overflow-wrap:anywhere}
 .analytics-more-item:hover,.analytics-more-item[aria-current=page]{background:#f3f0f8;color:#514061}
 .analytics-more-item:focus-visible{outline:2px solid #7753b4;outline-offset:-2px;background:#f3f0f8}
+.analytics-more-menu{overflow-y:auto;overscroll-behavior:contain}
+.analytics-more-menu[data-above=true]{top:auto;bottom:calc(100% + 8px)}
 @media(max-width:760px){.analytics-more-trigger.analytics-more-trigger{height:40px;min-height:40px;padding:10px 12px;font-size:12px;line-height:18px}}
+
+.analytics-navigation {
+    container: analytics-nav / inline-size;
+}
+
+@container analytics-nav (650px <= width < 1040px) {
+    .analytics-navigation .analytics-tabs {
+        gap: 6px;
+    }
+    .analytics-navigation .analytics-tabs > a {
+        gap: 6px;
+        padding-inline: 12px;
+    }
+    .analytics-navigation .analytics-tabs > a > svg {
+        width: 18px;
+        height: 18px;
+    }
+    .analytics-more-trigger.analytics-more-trigger {
+        padding-inline: 12px;
+    }
+}

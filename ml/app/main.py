@@ -124,18 +124,37 @@ async def stats(request: Request) -> dict:
             "qdrant": bool(c["qdrant"]), **(await c["ranker"].stats())}
 
 
+async def _until_disconnect(request: Request, work):
+    """Cancel queued LLM calls when the Go worker closes its request."""
+    async def wait_for_disconnect():
+        while (await request.receive())["type"] != "http.disconnect":
+            pass
+
+    job = asyncio.create_task(work)
+    disconnected = asyncio.create_task(wait_for_disconnect())
+    try:
+        await asyncio.wait({job, disconnected}, return_when=asyncio.FIRST_COMPLETED)
+        return job.result() if job.done() else None
+    finally:
+        job.cancel()
+        disconnected.cancel()
+        await asyncio.gather(job, disconnected, return_exceptions=True)
+
+
 @app.post("/v1/rank")
 async def rank(request: Request) -> Response:
     c = request.app.state.c
     req = await request.json()
     try:
-        resp = await c["ranker"].rank(req)
+        resp = await _until_disconnect(request, c["ranker"].rank(req))
     except (httpx.HTTPError, QdrantError, LLMUnavailable) as e:
         # Эмбеддинги, Qdrant или LLM недоступны: ошибка вернёт пачку в очередь без списания попытки.
         log.error("rank: %s", e)
         return JSONResponse({"error": str(e)}, status_code=503)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+    if resp is None:
+        return Response(status_code=499)
     ranked = sum(r["status"] == "ranked" for r in resp["results"])
     log.info("rank: news=%d ranked=%d spent=%.3f", len(resp["results"]), ranked, c["rank_budget"].snapshot()["spent_rub"])
     return JSONResponse(resp)
@@ -214,7 +233,8 @@ async def chat(request: Request) -> Response:
 async def assess(request: Request) -> Response:
     try:
         req = await request.json()
-        return JSONResponse(await QuickAssessment(request.app.state.c["agent"]).assess(req))
+        result = await _until_disconnect(request, QuickAssessment(request.app.state.c["agent"]).assess(req))
+        return Response(status_code=499) if result is None else JSONResponse(result)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     except AgentError as e:

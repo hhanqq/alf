@@ -854,7 +854,11 @@
     "component": "src/components/NewsResearchForm.tsx",
     "story": "src/stories/NewsResearch.stories.tsx",
     "semantics": "Сначала найти реальную публикацию, затем ответить на полный исходный запрос. До3 вариантов при неоднозначности. Веб-поиск пока заглушка по решению пользователя; демо ищет RSS-корпус.",
-    "input": "Что будем искать?; autosize=false, textarea48px, surface72px desktop/120px до760px; длинный текст прокручивается, высота не растёт. Ошибка отдельно над полем."
+    "input": "Что будем искать? Одна строка по центру, вторая плавно поднимает текст. Поверхность начинается с 64 px на десктопе и 112 px до 760 px, растёт с третьей строки. Кнопка находится внизу справа. После 11 строк на широком и 6 на мобильном экране текст прокручивается внутри. В низких окнах предел меньше. Ошибка отдельно над полем.",
+    "resultCard": "src/components/ResearchCandidateCard.tsx",
+    "resultStory": "project-news-research--results",
+    "questionComposer": "src/components/AssistantQuestionForm.tsx",
+    "questionStory": "project-news-research--assistant-question"
   },
   "overviewWidgets": {
     "components": [
@@ -863,44 +867,34 @@
       "src/components/NewsBackdrop.tsx"
     ],
     "story": "src/stories/OverviewWidgets.stories.tsx",
-    "approved": "25.10.2026, правка 20:19–20:21: восстановить быстрые действия, три вкладки и правую ленту; уменьшить показатели до четырёх плиток с раскрытием графика. 3D-отчёт согласован отдельно.",
+    "approved": "25.10.2026, правка 20:19–20:21: восстановить быстрые действия, три вкладки и правую ленту; четыре плитки показателей; 28.11 графики встроены в плитки. 3D-отчёт согласован отдельно.",
     "rules": [
       "Быстрые действия: Найти событие, Собрать отчёт, Обновить",
-      "Главное событие над вкладками; Для компании / Рынок / Контрагенты меняют нижний блок. Показатели только в Рынке. Справа Впереди и последние события",
+      "Главное событие над вкладками. Для компании показывает аналитику Альфа-Банка, Рынок — показатели, Контрагенты — данные по контрагентам. Справа Впереди и последние события",
       "Главное событие выбрано по значимости, правая лента — по дате публикации",
-      "Ключевая ставка, USD, EUR, CNY — четыре компактные плитки; история одного показателя раскрывается по нажатию",
+      "Ключевая ставка, USD, EUR, CNY — четыре плитки с открытыми мини-графиками",
       "Дата, период, единица и источник рядом с показателем; общие ориентиры не доказывают валюты платежей компании",
       "Банковский материал датирован; не маркировать старый документ новым",
       "Открытие и обновление главной не запускают генерацию",
-      "Каждый 3D-объект используется один раз на экране; четыре уникальных объекта показателей и один отчёт разрешены пользователем25.10.2026",
+      "3D-объект аналитического материала банка относится к его карточке",
       "Новостной фон справа от уменьшенного Главного сегодня; детали под парой, вкладки ниже. На узком экране блоки следуют друг за другом."
     ],
     "marketTiles": {
-      "request": "25.10.2026 21:19: насыщенные цвета, различимые плитки, новые3Dсправа снизу",
+      "request": "28.11.2026: значения и мини-графики по показателям, период и источник под плитками",
       "colours": {
         "key_rate": "#f7ded8",
         "usd_rub": "#e8f1c7",
         "eur_rub": "#dce8f8",
         "cny_rub": "#e9e1f3"
       },
-      "assets": [
-        "public/assets/ui5/market-rate-object.webp",
-        "public/assets/ui5/market-dollar-object.webp",
-        "public/assets/ui5/market-euro-object.webp",
-        "public/assets/ui5/market-yuan-object.webp"
-      ],
-      "generation": "Built-in image_gen; four distinct transparent objects",
-      "provenance": "../research/prototype-ui5-2026-10-25/market-tiles-assets/prompts.json",
       "semantics": "Цвет — категория, не изменение/благоприятность",
-      "expansion": "Нажатие открывает общий график. Дата/курс — в подсказке при hover/touch или клавиатуре; реальная ближайшая точка, без интерполяции. Таблица/полоса Значения за период удалена25.10.2026 22:33.",
+      "expansion": "Мини-график постоянно виден в плитке при наличии ряда. Дата и значение ближайшей точки доступны по указателю, касанию и с клавиатуры.",
       "placement": "Только вкладка Рынок под главной карточкой; default Для компании не монтирует и не запрашивает показатели. Правка25.10.2026 21:20:55.",
-      "paletteRevision": "25.10.2026 22:36: по просьбе пользователя смягчены насыщенные фоны; тематический тёмный текст и тонкий контур выбора. Иконки сохранены.",
-      "tileLayout": "25.10.2026 23:00: изменение в светлой вложенной плашке внизу; На… и короткий диапазон удалены из плитки. MarketDataNote под рядом: фактические даты валют и ставки раздельно, без Рыночных ориентиров/Банка России в шапке. Период в title/доступном описании и раскрытом графике.",
+      "paletteRevision": "Тематические цвета плиток, графиков и значений.",
+      "tileLayout": "Заголовок и текущее значение над мини-графиком. Под плитками даты валют, ставки и весь фактический период.",
       "sourceComponent": "src/components/MarketIndicators.tsx#MarketDataNote",
-      "objectLayout": "26.10.2026 02:37: прямой img144px (уменьшен с160px на10%) в основной цветной плитке без подложек; right:-20px bottom:-24px, overflow:hidden. Остальная композиция сохранена.",
-      "movementChip": "width:fit-content; padding6×10, font14/20 (узкий13/18), margin-top:auto: внизу слева,3Dвнизу справа. Значение и заголовок сверху.",
-      "valueTypography": "26.10.2026 01:29: основные значения36px/44px, единицы22px. При контейнере≤320pxчисла34px/42px. Четыре показателя, без изменения расположения3D/изменений.",
-      "sourceLayout": "26.10.2026 02:41: обе подписи слева рядом через /, flex-start/gap8px; на узком размере естественный перенос. Фактические даты валют/ставки раздельно."
+      "valueTypography": "Основные значения 36 px / 44 px, единицы 22 px. При контейнере до 320 px числа 34 px / 42 px.",
+      "sourceLayout": "Официальные курсы и ставка подписаны раздельно. Период графиков отдельной строкой снизу."
     },
     "upcomingCard": {
       "component": "src/components/OverviewWidgets.tsx#UpcomingCalendarCard",
@@ -963,17 +957,16 @@
   "homeGreeting": {
     "component": "src/components/HomeGreeting.tsx",
     "story": "src/stories/HomeGreeting.stories.tsx",
-    "request": "25.10.2026 21:17: приветствие с именем вместо Обзора бизнеса и описания компании, краткая новостная сводка",
+    "request": "28.11.2026: заголовок состояния подборки открывает обзор аналитики без строки приветствия",
     "rules": [
-      "Локальное время браузера, официальное приветствие, реальное имя из профиля",
-      "Роль не подставлять вместо имени",
+      "Период подборки определяется по локальному времени браузера",
       "Утро / повторный визит / сегодня / нет новых / пусто / обновление",
       "Количество относится к доступной подборке, не ко всем событиям мира",
       "Предыдущий визит изолирован по user/company на устройстве"
     ],
-    "layout": "25.10.2026 23:04: H2 приветствия над H1 фактического статуса новостей; рядом Core outlined rounded Посмотреть.",
+    "layout": "H1 фактического статуса новостей, рядом Core outlined rounded Посмотреть.",
     "action": "briefingHref сохраняет точный startAt/endAt/kind; News открывает только этот срез, позволяет смотреть/фильтровать/снять ограничение. Нет новых — вся подборка; пусто — обновление.",
-    "props": "HomeGreeting({name?,briefing:HomeBriefing,now?,updating?,onRefresh?}); прежний message:string заменён.",
+    "props": "HomeGreeting({briefing:HomeBriefing,updating?,onRefresh?,showEmptyAction?})",
     "verification": "../research/prototype-ui5-2026-10-25/home-briefing-header/"
   },
   "newsBackdrop": {
@@ -1171,7 +1164,7 @@
     "components": [
       "ModeSelection",
       "ModeOptions",
-      "ModeControl"
+      "ModeSettings"
     ],
     "modes": [
       "saved",
@@ -1180,7 +1173,9 @@
     "saved": "Real prepared sources and existing analyses only; no inference or external retrieval",
     "live": "Connected parser/search/model work; explicit errors, no fabricated fallback",
     "cache": "signed session mode + saved_at; context and cache isolation",
-    "startup": "preloaded portable dataset for a clean installation without a model key"
+    "startup": "preloaded portable dataset for a clean installation without a model key",
+    "settingsRoute": "#/bank/settings",
+    "settingsStory": "project-runtime-modes--choices"
   },
   "bankResearchIndependent": {
     "updatedAt": "2026-10-26",

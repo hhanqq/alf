@@ -1,7 +1,6 @@
 .home-greeting{margin:0 0 20px;min-width:0}
-.home-greeting h2{margin:0 0 8px;font-size:16px;line-height:24px;font-weight:500;color:#6e6c76;overflow-wrap:anywhere}
 .home-greeting-briefing{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
 .home-greeting h1{margin:0;font-size:30px;line-height:38px;letter-spacing:-.6px;font-weight:700;color:#252629;overflow-wrap:anywhere;max-width:100%}
 .home-greeting-action{flex:none;--button-outlined-color:#72539b;--button-outlined-base-border-color:#d8cce9;--button-outlined-hover-border-color:#bba6d5;--button-outlined-base-bg-color:#f4f0fa;--button-outlined-hover-bg-color:#ece5f5;--button-outlined-active-bg-color:#e4d9f0}
 .home-greeting-action:focus-visible{outline:2px solid #7555a7;outline-offset:3px}
-@media(max-width:600px){.home-greeting h2{font-size:14px;line-height:22px}.home-greeting h1{font-size:26px;line-height:34px;letter-spacing:-.4px}.home-greeting-briefing{gap:12px}}
+@media(max-width:600px){.home-greeting h1{font-size:26px;line-height:34px;letter-spacing:-.4px}.home-greeting-briefing{gap:12px}}

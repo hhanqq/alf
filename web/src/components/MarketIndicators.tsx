@@ -9,28 +9,18 @@ const LABELS: Record<Indicator, { title: string; unit: string }> = {
     eur_rub: { title: 'Евро', unit: '₽' },
     usd_rub: { title: 'Доллар', unit: '₽' },
 };
-const OBJECTS:Record<Indicator,string>={key_rate:'market-rate-object',usd_rub:'market-dollar-object',eur_rub:'market-euro-object',cny_rub:'market-yuan-object'};
 const number = (value: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(value);
 const numericDay = (date: string) => new Date(date).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const fullDay = (date: string) => new Date(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortDay = (date: string) => new Date(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const preciseValue=(value:number,unit:string)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:unit==='₽'?2:0,maximumFractionDigits:6}).format(value);
 
-/** The initial view is a compact market snapshot; only the selected series reveals its history. */
 export function MarketIndicators({data}:{data:Series[]}) {
-    const [selected,setSelected]=useState<Indicator|null>(null);
-    const panelId=useId();
-    const active=data.find(series=>series.id===selected&&series.points.length>0);
     return <div className='home-market-content'>
         <div className='home-market-series' style={{'--market-columns':Math.min(4,Math.max(1,data.length))} as CSSProperties}>
-            {data.map(series=><IndicatorCard key={series.id} series={series} expanded={active?.id===series.id} panelId={panelId} onClick={()=>setSelected(current=>current===series.id?null:series.id)}/>)}
+            {data.map(series=><IndicatorCard key={series.id} series={series}/>)}
         </div>
         {!data.length&&<p className='home-market-no-chart' role='status'>Показатели пока недоступны.</p>}
-        <div id={panelId} hidden={!active} className='home-market-detail' data-indicator={active?.id} role='region' aria-label={active?`Динамика: ${LABELS[active.id].title}`:'Динамика показателя'}>
-            {active&&<>
-                <div className='home-market-detail-heading'><h3>{LABELS[active.id].title}</h3><span>{fullDay(active.points[0].date)} — {fullDay(active.points.at(-1)!.date)}</span></div>
-                {active.points.length>1?<MarketChart key={active.id} points={active.points} title={LABELS[active.id].title} unit={LABELS[active.id].unit}/>:<p className='home-market-no-chart'>{fullDay(active.points[0].date)} — <strong>{preciseValue(active.points[0].value,LABELS[active.id].unit)} {LABELS[active.id].unit}</strong>. Доступно одно значение.</p>}
-            </>}
-        </div>
     </div>;
 }
 
@@ -39,25 +29,25 @@ export function MarketDataNote({data}:{data:Series[]}) {
     const currencies=data.filter(series=>series.id!=='key_rate'&&series.points.length);
     const dates=[...new Set(currencies.map(series=>series.points.at(-1)!.date.slice(0,10)))];
     const rate=data.find(series=>series.id==='key_rate')?.points.at(-1);
+    const bounds=data.flatMap(({points})=>points.length>1?[points[0].date.slice(0,10),points.at(-1)!.date.slice(0,10)]:[]).sort();
+    const first=bounds[0],last=bounds.at(-1);
     return <div className='home-market-footer'>
         <p><a href='https://www.cbr.ru/' target='_blank' rel='noopener noreferrer'>Официальные курсы ЦБ</a>{dates.length===1&&<> · на <time dateTime={dates[0]}>{numericDay(dates[0])}</time></>}{dates.length>1&&currencies.map(series=><span key={series.id}> · {LABELS[series.id].title.toLowerCase()} на <time dateTime={series.points.at(-1)!.date}>{numericDay(series.points.at(-1)!.date)}</time></span>)}</p>
         {rate&&<p><span className='home-market-note-separator' aria-hidden='true'>/ </span>Ключевая ставка · на <time dateTime={rate.date}>{numericDay(rate.date)}</time></p>}
+        {first&&last&&<p className='home-market-period'>Период графиков · {first!==last&&<><time dateTime={first}>{first.slice(0,4)===last.slice(0,4)?shortDay(first):fullDay(first)}</time> — </>}<time dateTime={last}>{fullDay(last)}</time></p>}
     </div>;
 }
-function IndicatorCard({series,expanded,panelId,onClick}:{series:Series;expanded:boolean;panelId:string;onClick:()=>void}) {
+function IndicatorCard({series}:{series:Series}) {
     const {title,unit}=LABELS[series.id];
-    const first=series.points[0],last=series.points.at(-1);
-    const change=first&&last&&series.points.length>1?series.id==='key_rate'?last.value-first.value:first.value!==0?(last.value/first.value-1)*100:null:null;
-    const delta=change===null?'Нет сравнения':Math.abs(change)<.005?'Без изменений':`${change>0?'+':'−'}${number(Math.abs(change))} ${series.id==='key_rate'?'п. п.':'%'}`;
-    const object=<img className='home-market-object' src={`/assets/ui5/${OBJECTS[series.id]}.webp`} alt='' aria-hidden='true' width={144} height={144} loading='lazy' decoding='async'/>;
-    return <button type='button' className={`home-market-indicator home-market-indicator--${series.id}`} aria-expanded={expanded} aria-controls={panelId} disabled={!last} onClick={onClick}>
-        <span className='home-market-indicator-heading'><span className='home-market-indicator-title'>{title}</span><svg viewBox='0 0 16 16' aria-hidden='true'><path d='m4 6 4 4 4-4' fill='none' stroke='currentColor' strokeWidth='1.5' strokeLinecap='round' strokeLinejoin='round'/></svg></span>
+    const last=series.points.at(-1);
+    return <article className={`home-market-indicator home-market-indicator--${series.id}`}>
+        <h3 className='home-market-indicator-title'>{title}</h3>
         {last?<>
             <strong className='home-market-value'>{number(last.value)} <span>{unit}</span></strong>
-            {object}
-            <span className='home-market-movement' title={series.points.length>1?`Изменение с ${fullDay(first.date)} по ${fullDay(last.date)}`:'Доступно одно значение'}><span className='home-market-delta'>{delta}</span><span className='home-market-chart-help'>{series.points.length>1?`Изменение с ${fullDay(first.date)} по ${fullDay(last.date)}`:'Доступно одно значение'}. Значение на {numericDay(last.date)}.</span></span>
-        </>:<><span className='home-market-unavailable'><strong>Нет данных</strong><span>{series.failed?'Не удалось загрузить':'Нет значений за 90 дней'}</span></span>{object}</>}
-    </button>;
+            {series.points.length>1?<MarketChart points={series.points} title={title} unit={unit}/>
+                :<p className='home-market-no-chart'>Доступно одно значение.</p>}
+        </>:<div className='home-market-unavailable'><strong>Нет данных</strong><span>{series.failed?'Не удалось загрузить':'Нет значений за 90 дней'}</span></div>}
+    </article>;
 }
 function MarketChart({points,title,unit}:{points:MarketPoint[];title:string;unit:string}) {
     const plot=useRef<HTMLDivElement>(null),lastIndex=useRef(points.length-1),helpId=useId(),tooltipId=useId();
@@ -92,7 +82,7 @@ function MarketChart({points,title,unit}:{points:MarketPoint[];title:string;unit
         const box=plot.current?.getBoundingClientRect();if(!box)return;
         const [x,y]=coordinates[index];lastIndex.current=index;setSelection({index,x:x/600*box.width,y:y/104*box.height,width:box.width,height:box.height,mode:'keyboard'});
     };
-    const tooltipWidth=Math.min(174,(selection?.width??186)-12),tooltipHeight=66;
+    const tooltipWidth=Math.min(174,(selection?.width??186)-12),tooltipHeight=56;
     const tooltipLeft=selection?Math.max(6,Math.min(selection.width-tooltipWidth-6,selection.x+16+tooltipWidth<=selection.width?selection.x+16:selection.x-tooltipWidth-16)):0;
     const tooltipTop=selection?Math.max(6,Math.min(selection.height-tooltipHeight-6,selection.y-tooltipHeight-12>=6?selection.y-tooltipHeight-12:selection.y+12)):0;
     return <figure className='home-market-chart'>
@@ -108,6 +98,5 @@ function MarketChart({points,title,unit}:{points:MarketPoint[];title:string;unit
             <svg viewBox='0 0 600 104' preserveAspectRatio='none' aria-hidden='true'><path className='home-market-chart-axis' d='M8 94H592'/><path d={d} className='home-market-chart-line'/>{selection&&<path className='home-market-crosshair' d={`M${position[0]} 4V96`}/>}</svg>
             {selection&&<><span className='home-market-point' style={{left:`${position[0]/6}%`,top:`${position[1]/104*100}%`}} aria-hidden='true'/><div className='home-market-tooltip' id={tooltipId} role='tooltip' style={{left:tooltipLeft,top:tooltipTop}}><time dateTime={point.date}>{fullDay(point.date)}</time><strong>{preciseValue(point.value,unit)} <span>{unit}</span></strong></div></>}
         </div>
-        <figcaption><time dateTime={first.date}>{numericDay(first.date)}</time><time dateTime={last.date}>{numericDay(last.date)}</time></figcaption>
     </figure>;
 }

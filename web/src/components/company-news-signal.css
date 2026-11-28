@@ -1,0 +1,86 @@
+.company-signal{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:26px;align-items:center;background:var(--ds-color-surface,#fff);border-radius:var(--ds-radius-card,16px);padding:24px 28px;min-width:0;color:var(--ds-color-text,#27292c);overflow-wrap:anywhere;font-family:var(--font-family-system,'Alfa Interface Sans',Arial,sans-serif)}
+.company-signal-lead,.company-signal-facts{min-width:0}
+.company-signal .company-signal-source{display:flex;align-items:center;gap:8px;color:var(--ds-color-muted,#646b73);font-size:13px;line-height:18px}
+.company-signal h2{font-size:clamp(24px,2.1vw,34px);line-height:1.15;letter-spacing:-.023em;margin:10px 0 9px;text-wrap:balance;color:inherit}
+.company-signal p{font-size:15px;line-height:1.45;margin:5px 0 0;color:var(--ds-color-muted,#646b73)}
+.company-signal .company-signal-event,.company-signal .company-signal-reason b{color:var(--ds-color-text,#27292c);font-weight:500}
+.company-signal-reason b{display:block;font-size:13px;line-height:19px;margin:8px 0 2px}
+.company-signal-lead > a,.company-signal-lead > button{margin-top:16px}
+.company-signal-facts{padding-left:22px;border-left:1px solid #dfe2e5}
+.company-signal h3{font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-muted,#646b73);margin:0 0 6px}
+.company-signal-impact > strong{display:block;font-size:20px;line-height:1.28;font-weight:700}
+.company-signal[data-layout='brief']{background:transparent;padding:0;gap:12px;align-items:stretch}
+.company-signal[data-layout='brief'] .company-signal-lead,.company-signal[data-layout='brief'] .company-signal-impact,.company-signal-check{background:var(--ds-color-surface,#fff);border-radius:var(--ds-radius-card,16px);padding:22px 24px}
+.company-signal[data-layout='brief'] .company-signal-facts{display:grid;align-content:stretch;gap:12px;padding:0;border:0}
+.company-signal[data-layout='brief'] .company-signal-impact{background:var(--ds-color-watch-bg,#edf3fb);color:#234567}
+.company-signal[data-layout='brief'] .company-signal-impact h3,.company-signal[data-layout='brief'] .company-signal-impact p{color:#365775}
+.company-signal-check p{color:var(--ds-color-text,#27292c);font-weight:500}
+.bank-home>.company-signal{margin-bottom:20px}
+@media(max-width:760px){.company-signal{grid-template-columns:minmax(0,1fr);gap:16px;padding:18px}.company-signal-facts{border-left:0;border-top:1px solid #dfe2e5;padding:14px 0 0}.company-signal[data-layout='brief'] .company-signal-lead,.company-signal[data-layout='brief'] .company-signal-impact,.company-signal-check{padding:18px}.company-signal[data-layout='brief'] .company-signal-facts{gap:8px}.company-signal-lead > a,.company-signal-lead > button{margin-top:12px}}
+
+.bank-story {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 20px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #382322, #501b15);
+    color: #fff;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.bank-story-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 16px;
+    color: #ecd3cb;
+    font-size: 12px;
+    line-height: 18px;
+}
+.bank-story h2 {
+    margin: 0;
+    font-size: clamp(20px, 1.5vw, 25px);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -.018em;
+    text-wrap: pretty;
+}
+.bank-story p {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #ebd8d2;
+}
+.bank-story-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 18px;
+    font-size: 14px;
+    font-weight: 500;
+}
+.bank-story-arrow {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #ffffff16;
+}
+.bank-story-arrow svg { width: 18px; height: 18px; }
+.bank-story:is(:hover, :focus-visible) .bank-story-arrow { background: #ffffff30; }
+.bank-story:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+@media (prefers-reduced-motion: no-preference) {
+    .bank-story-source ~ .bank-story-action svg { animation: bank-story-invite 850ms ease-out 240ms 1; }
+    @keyframes bank-story-invite {
+        0%, 100% { transform: translateX(0); }
+        45% { transform: translateX(4px); }
+    }
+}

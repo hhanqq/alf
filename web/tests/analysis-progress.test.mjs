@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runInsight} from '../src/api.ts';
+import {api,runInsight} from '../src/api.ts';
 import {partialInsight} from '../src/components/analysis-progress-model.ts';
 const source={ref:'news:7',kind:'news',title:'Публикация',text:'Полная формулировка с условием.'};
 const section={story_id:224,section:'what_happened',claims:[{kind:'fact',text:'Полная формулировка с условием.',sources:['news:7']}],sources:{'news:7':source}};
 const story={story_id:224,news_id:7,title:'Событие',summary:'Описание',source:'Издатель',url:'https://example.org',published_at:'2026-10-25'};
 const sse=(event,data)=>new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+
+test.before(async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+        globalThis.fetch = async () => Response.json({id:1,company_id:'C1',role:'cfo',mode:'live'});
+        await api.me();
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
 
 test('partial view contains only received facts, preserves sources and has no persisted id',()=>{
     const view=partialInsight(story,section);

@@ -7,7 +7,7 @@ import '../login-company.css';
 
 export function Login({onLogin,notice}:{notice?:string;onLogin:(login:string,password:string,mode:WorkspaceMode)=>Promise<void>}) {
     const [mode,setMode]=useState<WorkspaceMode>('saved');
-    const [login,setLogin]=useState('alfa-demo'),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
+    const [login,setLogin]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
     async function submit(event:FormEvent){event.preventDefault();if(!login.trim()||!password){setError('Введите логин и пароль');return}setBusy(true);setError(null);try{await onLogin(login.trim(),password,mode)}catch(err){setError((err as Error).message);setBusy(false)}}
     return <div className='login'><div className='login-box'>
         <Brand/>
@@ -19,7 +19,7 @@ export function Login({onLogin,notice}:{notice?:string;onLogin:(login:string,pas
                     <Input block size={56} label='Пароль' type='password' value={password} autoComplete='current-password' disabled={busy} onChange={(_,data)=>{setPassword(data.value);setError(null)}} error={error??undefined}/>
                     <Button view='primary' size={56} block type='submit' loading={busy}>Войти</Button>
                 </form>
-                <p className='bank-login-hint'>Демовход: <b>alfa-demo</b> / <b>alfa-demo-2026</b><br/>Компанию можно выбрать после входа.</p>
+                <p className='bank-login-hint'>Компанию можно выбрать после входа.</p>
             </section>
         </div>
     </div></div>;

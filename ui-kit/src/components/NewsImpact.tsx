@@ -59,9 +59,8 @@ export function NewsImpact({value}:{value:NewsImpactValue}) {
             onOpenDelay={120}
             onCloseDelay={100}
             position='right-start'
-            fallbackPlacements={['bottom-start','top-start','left-start']}
-            // Let Core/Popper shift the hint when start alignment reaches a viewport edge.
-            preventOverflow={false}
+            fallbackPlacements={['bottom-end','top-end','left-start']}
+            preventOverflow
             anchor={anchor}
             offset={[0,6]}
             withTransition={false}

@@ -24,6 +24,8 @@ export { SelectField } from './components/SelectField';
 export { KeyFacts, type KeyFact } from './components/KeyFacts';
 
 export { NewsResearchForm, type NewsResearchDraft } from './components/NewsResearchForm';
+export { AssistantQuestionForm } from './components/AssistantQuestionForm';
+export { ResearchCandidateCard } from './components/ResearchCandidateCard';
 export {UpcomingEventsWidget,UpcomingCalendarCard,BankResearchWidget,type UpcomingWidgetEvent,type BankWidgetMaterial} from './components/OverviewWidgets';
 export {MarketIndicators,MarketDataNote} from './components/MarketIndicators';
 export {RoleSelection,RoleSwitcher,OnboardingProgress} from './components/RoleSelection';
@@ -34,4 +36,4 @@ export {NewsSectionNav,type NewsSection} from './components/NewsSectionNav';
 
 export {NewsCardPreview,validCardPreview,CARD_PREVIEW_MAX_CHARS,type CardPreviewStatus} from './components/NewsCardPreview';
 
-export {ModeOptions,ModeSelection,ModeControl,WORKSPACE_MODES,type WorkspaceMode} from './components/ModeSelection';
+export {ModeOptions,ModeSelection,ModeSettings,WORKSPACE_MODES,type WorkspaceMode} from './components/ModeSelection';

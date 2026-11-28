@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {automaticResearchChoice,researchErrorMessage,researchHeading,researchScopeLabel,resolveNewsResearch} from '../src/news-research.ts';
+import {automaticResearchChoice,researchErrorMessage,researchHeading,resolveNewsResearch} from '../src/news-research.ts';
 
 const result=(changes={})=>({research_id:7,query:'Ставка Банка России',question:'',status:'ready',search_scope:'corpus',ambiguous:false,matches:[],web_candidates:[],...changes});
 const match={item:{story_id:101,title:'Ставка'},score:.9};
-test('Scope comes from the actual response; before it arrives capability is unknown',()=>{
- assert.equal(researchScopeLabel(null),'Поиск публикаций');
- assert.equal(researchScopeLabel(result()),'Подключённые публикации');
- assert.equal(researchScopeLabel(result({search_scope:'web'})),'Веб-поиск и подключённые публикации');
-});
 test('Confirmed web result selects its saved candidate index rather than an invented story id',()=>{
  const ready=result({search_scope:'web',outcome:'confirmed',web_candidates:[{url:'https://example.com/a',verdict:'match'}]});
  assert.deepEqual(automaticResearchChoice(ready),{candidate:0});

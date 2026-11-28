@@ -137,6 +137,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/telegram/webhook", s.telegramWebhook)
 	mux.HandleFunc("POST /api/telegram/feed", s.telegramFeed)
 	mux.HandleFunc("GET /api/me", session(s.me))
+	mux.HandleFunc("GET /api/background-work", user(s.backgroundWork))
+	mux.HandleFunc("PUT /api/background-work", user(s.changeBackgroundWork))
 	mux.HandleFunc("POST /api/session/mode", session(s.selectSessionMode))
 	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))
 	mux.HandleFunc("POST /api/session/role", session(s.selectSessionRole))

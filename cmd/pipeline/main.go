@@ -12,9 +12,12 @@ import (
 	"syscall"
 	"time"
 
+	"alf/internal/backgroundwork"
 	"alf/internal/db"
 	"alf/internal/mlapi"
 	"alf/internal/pipeline"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type options struct {
@@ -93,7 +96,13 @@ func main() {
 
 	p := pipeline.New(pipeline.DefaultConfig(), pool,
 		mlapi.NewClient(cmp.Or(os.Getenv("ML_URL"), "http://localhost:8090"), mlTimeouts), log)
-	if err := execute(ctx, p, opts, log); err != nil {
+	run := execute
+	if !opts.once && !opts.rescoreOnly && opts.reclassifyLegacy == 0 {
+		run = func(ctx context.Context, p pipelineRunner, opts options, log *slog.Logger) error {
+			return executeBackground(ctx, pool, p, opts, log)
+		}
+	}
+	if err := run(ctx, p, opts, log); err != nil {
 		log.Error("pipeline failed", "err", err)
 		os.Exit(1)
 	}
@@ -103,6 +112,34 @@ type pipelineRunner interface {
 	Rescore(context.Context, time.Duration) (int, error)
 	RunOnce(context.Context) (pipeline.Stats, error)
 	ReclassifyLegacy(context.Context, time.Duration, int) (pipeline.ReclassifyStats, error)
+}
+
+func executeBackground(ctx context.Context, pool *pgxpool.Pool, p pipelineRunner, opts options, log *slog.Logger) error {
+	for ctx.Err() == nil {
+		readCtx, cancelRead := context.WithTimeout(ctx, backgroundwork.CheckInterval)
+		state, err := backgroundwork.Read(readCtx, pool)
+		cancelRead()
+		if err != nil && ctx.Err() == nil {
+			log.Warn("read background work setting", "err", err)
+		}
+		if err == nil && state.Enabled {
+			workCtx, cancel := backgroundwork.Watch(ctx, pool, state.Revision)
+			if workCtx.Err() == nil {
+				err = execute(workCtx, p, opts, log)
+				// Perform the startup rescore at most once per process, even across pauses.
+				opts.rescore = 0
+			}
+			cancel()
+			if err != nil {
+				return err
+			}
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(backgroundwork.CheckInterval):
+		}
+	}
+	return nil
 }
 
 func execute(ctx context.Context, p pipelineRunner, opts options, log *slog.Logger) error {
@@ -127,7 +164,7 @@ func execute(ctx context.Context, p pipelineRunner, opts options, log *slog.Logg
 		return errors.New("-rescore-only requires a positive -rescore interval")
 	}
 
-	for {
+	for ctx.Err() == nil {
 		st, err := p.RunOnce(ctx)
 		if err != nil {
 			log.Error("pipeline pass", "err", err)
@@ -147,4 +184,5 @@ func execute(ctx context.Context, p pipelineRunner, opts options, log *slog.Logg
 			}
 		}
 	}
+	return nil
 }

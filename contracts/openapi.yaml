@@ -332,6 +332,26 @@ paths:
       responses:
         "200": {description: Текущий пользователь, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "401": {description: Нет сессии}
+  /api/background-work:
+    get:
+      tags: [session]
+      summary: Настройка автоматической обработки для стенда
+      responses:
+        "200": {description: "Состояние {enabled, revision}"}
+        "401": {description: Нет сессии}
+    put:
+      tags: [session]
+      summary: Включить или остановить автоматические запросы к моделям на стенде
+      description: Настройка общая для стенда. Явные запросы на разбор, поиск и чат по-прежнему зависят от режима сессии.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [enabled], properties: {enabled: {type: boolean}}}
+      responses:
+        "200": {description: "Сохранённое состояние {enabled, revision}"}
+        "400": {description: Некорректная настройка}
+        "401": {description: Нет сессии}
   /api/session/feed:
     get:
       tags: [feed]

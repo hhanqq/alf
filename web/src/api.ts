@@ -57,6 +57,7 @@ export interface Relevance {
     components: Record<string, number>;
     matched: MatchedFactor[];
     reasons: string[];
+    link_basis?: string[];
 }
 
 export interface QuickAssessment {
@@ -427,7 +428,12 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 export interface SubscriptionSettings { email:string; email_available:boolean; names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
+export interface BackgroundWork { enabled: boolean; revision: number }
 export const api = {
+    backgroundWork: (signal?: AbortSignal) => request<BackgroundWork>('/api/background-work', { signal }),
+    setBackgroundWork: (enabled: boolean) => request<BackgroundWork>('/api/background-work', {
+        method: 'PUT', body: JSON.stringify({ enabled }),
+    }),
     subscriptionSettings:()=>request<SubscriptionSettings>('/api/subscriptions'),
     saveSubscriptionEmail:(email:string)=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'PUT',body:JSON.stringify({email})}),
     removeSubscriptionEmail:()=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'DELETE'}),

@@ -1,8 +1,6 @@
 import type {NewsResearchChoice,NewsResearchResult} from './api';
 
 export const researchPending = (result:NewsResearchResult):boolean => result.status==='searching'||result.status==='checking';
-export const researchScopeLabel = (result:NewsResearchResult|null):string => !result ? 'Поиск публикаций'
-    : result.search_scope==='web' ? 'Веб-поиск и подключённые публикации' : 'Подключённые публикации';
 
 const ERROR_MESSAGES:Record<string,string>={
     ml_unavailable:'Сервис поиска не ответил. Повторите поиск.',

@@ -3,50 +3,29 @@
 .home-market-heading h2{font-size:18px;line-height:25px;margin:0;font-weight:700}
 .home-market-content{container-type:inline-size;min-width:0}
 .home-market-series{display:grid;grid-template-columns:repeat(var(--market-columns,4),minmax(0,1fr));gap:12px 10px}
-.home-market-indicator{position:relative;display:flex;flex-direction:column;min-width:0;min-height:216px;padding:13px 14px;border:1px solid transparent;border-radius:12px;background:var(--market-tile);text-align:left;color:var(--market-tile-ink,#fff);font:inherit;overflow-wrap:anywhere;overflow:hidden;cursor:pointer;isolation:isolate}
-.home-market-indicator--key_rate{--market-tile:#f7ded8;--market-tile-hover:#f2d2ca;--market-tile-ink:#713c33;--market-tile-selection:#b56858}
-.home-market-indicator--usd_rub{--market-tile:#e8f1c7;--market-tile-hover:#dfebb6;--market-tile-ink:#465527;--market-tile-selection:#7c914b}
-.home-market-indicator--eur_rub{--market-tile:#dce8f8;--market-tile-hover:#cfdef2;--market-tile-ink:#355275;--market-tile-selection:#6c8db6}
-.home-market-indicator--cny_rub{--market-tile:#e9e1f3;--market-tile-hover:#ded3ec;--market-tile-ink:#58466f;--market-tile-selection:#9277ad}
-.home-market-indicator:hover:not(:disabled){background:var(--market-tile-hover)}
-.home-market-indicator[aria-expanded=true]{box-shadow:inset 0 0 0 1px var(--market-tile-selection)}
-.home-market-indicator:disabled{cursor:default;opacity:1}
-.home-market-indicator-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;margin-bottom:7px}
-.home-market-indicator-title{font-size:12px;line-height:18px;font-weight:500}
-.home-market-indicator-heading>svg{flex:none;width:14px;height:14px}
-.home-market-indicator[aria-expanded=true] .home-market-indicator-heading>svg{transform:rotate(180deg)}
-.home-market-indicator:disabled .home-market-indicator-heading>svg{visibility:hidden}
-.home-market-value{display:block;font-size:36px;line-height:44px;letter-spacing:-.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:12px}
+.home-market-indicator{display:flex;flex-direction:column;min-width:0;min-height:172px;padding:13px 14px;border-radius:12px;background:var(--market-tile);color:var(--market-tile-ink,#29272c);overflow-wrap:anywhere}
+.home-market-indicator--key_rate{--market-tile:#f7ded8;--market-tile-ink:#713c33;--market-line:#a04234}
+.home-market-indicator--usd_rub{--market-tile:#e8f1c7;--market-tile-ink:#465527;--market-line:#477105}
+.home-market-indicator--eur_rub{--market-tile:#dce8f8;--market-tile-ink:#355275;--market-line:#255fba}
+.home-market-indicator--cny_rub{--market-tile:#e9e1f3;--market-tile-ink:#58466f;--market-line:#66529a}
+.home-market-indicator-title{font-size:12px;line-height:18px;font-weight:500;margin:0 0 6px}
+.home-market-value{display:block;font-size:36px;line-height:44px;letter-spacing:-.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-market-value>span{font-size:22px;font-weight:500;letter-spacing:0}
-.home-market-movement{display:block;position:relative;align-self:flex-start;margin-top:auto;z-index:1;width:fit-content;max-width:100%;padding:6px 10px;border-radius:8px;background:#ffffff80;box-sizing:border-box}
-.home-market-delta{display:block;font-size:14px;line-height:20px;font-weight:500}
-.home-market-object{display:block;position:absolute;right:-20px;bottom:-24px;width:144px;height:144px;max-width:none;object-fit:contain;pointer-events:none;user-select:none;z-index:-1}
-.home-market-indicator:disabled .home-market-object{opacity:.5}
-.home-market-indicator:focus-visible{outline:2px solid #252629;outline-offset:3px}
-.home-market-detail{margin-top:12px;padding:18px;border-radius:12px;background:#f5f4f7;min-width:0}
-.home-market-detail[data-indicator=key_rate]{--market-line:#c9261b}
-.home-market-detail[data-indicator=usd_rub]{--market-line:#477105}
-.home-market-detail[data-indicator=eur_rub]{--market-line:#255fba}
-.home-market-detail[data-indicator=cny_rub]{--market-line:#66529a}
-.home-market-detail[hidden]{display:none}
-.home-market-detail-heading{display:flex;justify-content:space-between;gap:8px 14px;align-items:baseline;flex-wrap:wrap}
-.home-market-detail-heading h3{font-size:15px;line-height:22px;margin:0;font-weight:600}
-.home-market-detail-heading>span{font-size:11px;line-height:18px;color:#776a82}
-.home-market-chart{margin:16px 0 0;color:var(--market-line,#66529a)}
-.home-market-plot{position:relative;width:100%;height:112px;touch-action:pan-y;cursor:crosshair;border-radius:6px}
+.home-market-chart{margin:auto 0 0;padding-top:10px;color:var(--market-line,#66529a)}
+.home-market-plot{position:relative;width:100%;height:68px;touch-action:pan-y;cursor:crosshair;border-radius:6px}
 .home-market-plot>svg{display:block;width:100%;height:100%;overflow:visible}
 .home-market-chart-help{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .home-market-crosshair{stroke:currentColor;stroke-width:1;stroke-dasharray:3 4;opacity:.55;fill:none;vector-effect:non-scaling-stroke}
 .home-market-point{position:absolute;width:9px;height:9px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:currentColor;pointer-events:none}
-.home-market-tooltip{position:absolute;z-index:2;box-sizing:border-box;width:174px;max-width:calc(100% - 12px);padding:9px 12px;border-radius:10px;background:#29272e;color:#fff;box-shadow:0 4px 14px #211b2d26;pointer-events:none;line-height:18px;text-align:left}
+.home-market-tooltip{position:absolute;z-index:2;box-sizing:border-box;width:174px;max-width:calc(100% - 12px);padding:7px 10px;border-radius:10px;background:#29272e;color:#fff;box-shadow:0 4px 14px #211b2d26;pointer-events:none;line-height:18px;text-align:left}
 .home-market-tooltip time{display:block;font-size:11px;line-height:17px;color:#ece9f1;white-space:nowrap}
-.home-market-tooltip strong{display:block;font-size:18px;line-height:26px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.home-market-tooltip strong{display:block;font-size:16px;line-height:23px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-market-tooltip strong>span{font-size:13px;font-weight:400}
 .home-market-chart-axis{stroke:#ded8e5;stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
 .home-market-chart-line{stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;vector-effect:non-scaling-stroke}
-.home-market-chart figcaption{display:flex;justify-content:space-between;gap:8px;font-size:10px;line-height:16px;color:#756b7d}
 .home-market-footer{display:flex;justify-content:flex-start;align-items:baseline;flex-wrap:wrap;gap:6px 8px;margin-top:12px;color:#716779;font-size:11px;line-height:18px}
 .home-market-footer>p{margin:0;max-width:75ch}
+.home-market-period{flex-basis:100%}
 .home-market-note-separator{margin-right:8px}
 .home-market-footer a{color:inherit;text-decoration:none}
 .home-market-footer a:hover{text-decoration:underline;text-underline-offset:3px}
@@ -61,6 +40,6 @@
 .home-market-retry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:12px;color:#7c5b52}
 .home-market :focus-visible{outline:2px solid #7555a7;outline-offset:3px}
 @container(max-width:1060px){.home-market-series{grid-template-columns:repeat(2,minmax(0,1fr))}.home-market-indicator:only-child{grid-column:1/-1}}
-@container(max-width:360px){.home-market-series{grid-template-columns:minmax(0,1fr)}.home-market-indicator{min-height:200px}.home-market-delta{font-size:13px;line-height:18px}}
+@container(max-width:360px){.home-market-series{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:320px){.home-market-indicator{padding:12px 10px}.home-market-value{font-size:34px;line-height:42px}.home-market-indicator-title{font-size:11px}}
-@media(max-width:760px){.home-market{padding:18px 16px}.home-market-heading{align-items:flex-start}.home-market-heading h2{font-size:17px;line-height:24px}.home-market-detail{padding:13px}.home-market-retry{flex-wrap:wrap}}
+@media(max-width:760px){.home-market{padding:18px 16px}.home-market-heading{align-items:flex-start}.home-market-heading h2{font-size:17px;line-height:24px}.home-market-retry{flex-wrap:wrap}}

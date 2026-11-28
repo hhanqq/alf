@@ -36,6 +36,7 @@ const KNOWN_BRANDS = {
     'procurement-gkgz': { name: 'Госзакупки.ру', file: 'gkgz.png', domains: ['gkgz.ru'] },
     energyland: { name: 'Energyland', file: 'energyland.png', domains: ['energyland.info'] },
     autostat: { name: 'Автостат', file: 'autostat.svg', domains: ['autostat.ru'] },
+    'rambler-auto': { name: 'Рамблер Авто', file: 'rambler-auto.png', domains: ['auto.rambler.ru'] },
     abreview: { name: 'АвтоБизнесРевю', file: 'abreview.png', domains: ['abreview.ru'] },
     gruzovoy: { name: 'Грузовики', file: 'gruzovoy.png', domains: ['gruzovoy.ru'] },
     retailer: { name: 'Retailer', file: 'retailer.png', domains: ['retailer.ru'] },

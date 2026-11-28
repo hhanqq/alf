@@ -10,8 +10,8 @@ import { HomeMarket } from '../components/HomeMarket';
 import {BankResearchWidget} from '../components/OverviewWidgets';
 import {bankMaterialWidget} from '../components/bank-material-model';
 import {useRecommendedBankMaterial} from '../components/useRecommendedBankMaterial';
-import {NewsImpact,getNewsImpact} from '../components/NewsImpact';
-import {HomeGreeting,personalGreetingName} from '../components/HomeGreeting';
+import {getNewsImpact} from '../components/NewsImpact';
+import {HomeGreeting} from '../components/HomeGreeting';
 import {RefreshStatus} from '../components/RefreshStatus';
 import {useHomeBriefing} from '../components/useHomeBriefing';
 import {useHomeInsights} from '../components/useHomeInsights';
@@ -20,19 +20,12 @@ import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {NewsBackdrop,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
 import { UpcomingCalendarEntry } from './Calendar';
 import '../home-widgets.css';
-import {NewsCardPreview} from '../components/NewsCardPreview';
-import {useCardPreview} from '../components/useCardPreview';
+import {NewsSelectionReason} from '../components/NewsSelectionReason';
+import {KeyFacts, type KeyFact} from '../components/KeyFacts';
+import {signalEvidence} from '../components/signal-evidence';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { type ActivityDay } from '../design-system/business-widgets';
-import { capitalize, fmtDateTime, fmtNum } from '../format';
-
-export function whyLine(item: FeedItem): string {
-    const matched = item.relevance?.matched?.[0];
-    if (!matched) return 'Отобрано по профилю компании';
-    const reason = matched.reasons?.[0];
-    if (!reason) return capitalize(matched.title);
-    return reason.replace(/^основной вид деятельности:\s*/i, 'Ваша отрасль: ').replace(/^есть внешнеторговые операции по данным ФТС$/i, 'У компании есть внешнеторговые операции').replace(/\s*—\s*платежи зависят от ставки/i, ' — условия платежей стоит проверить');
-}
+import { fmtDateTime, fmtNum } from '../format';
 export function CellTitle({title,subtitle}:{title:string;subtitle?:string}) {
     return <><Text view='component-primary' tag='div'>{title}</Text>{subtitle&&<Text view='primary-small' color='secondary' tag='div'>{subtitle}</Text>}</>;
 }
@@ -84,33 +77,51 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     },[backdropFilter]);
     const closeBackdrop=()=>{setBackdropFilter(null);backdropOpener.current?.focus({preventScroll:true});};
     const refresh=async()=>{if(busy)return;setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
-    const preview=useCardPreview(scope,top,attempt);
     const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
+    const evidence=top?signalEvidence(top,topView):undefined;
+    const hasEffects=Boolean(evidence?.risk||evidence?.opportunity);
+    const keyFacts:KeyFact[]=[
+        {label:'Риск',value:evidence?.risk??'Пока не оценён.',tone:evidence?.risk?'risk':undefined},
+        {label:'Возможность',value:evidence?.opportunity??'Пока не оценена.',tone:evidence?.opportunity?'opportunity':undefined},
+    ];
     const quick=top?.assessment;
     const quickImpact=quick?getNewsImpact({insight:quick,sources:quick.sources}):undefined;
-    const initialImpact=topView?getNewsImpact(topView):quick&&quickImpact
-        ?{...quickImpact,label:quick.tone==='unknown'?'Недостаточно данных':quickImpact.label,explanation:`Предварительная оценка по новости и профилю компании. ${quick.reason}`}
+    const initialImpact=evidence?.unconfirmed
+        ?{...getNewsImpact(undefined),explanation:evidence.condition??'Не хватает данных о компании.'}
+        :topView?getNewsImpact(topView):quick&&quickImpact
+        ?quickImpact
         :getNewsImpact(undefined,top?.insight_id?(loading?'loading':'error'):'missing');
     const topFailed=top&&preparation.value?.failed_story_ids.includes(top.story_id);
     const topPreparing=top&&!top.insight_id&&!top.assessment&&preparation.preparing&&!topFailed;
     const impact=topPreparing
-        ?{...initialImpact,label:'Готовим оценку',explanation:'Готовим предварительную оценку по новости и профилю компании. Она появится автоматически.'}
+        ?{...initialImpact,explanation:'Готовим предварительную оценку по новости и профилю компании. Она появится автоматически.'}
         :top&&!top.insight_id&&!top.assessment&&(topFailed||preparationFailed)
-            ?{...initialImpact,label:'Оценка не готова',explanation:'Не удалось подготовить или проверить оценку. Нажмите «Обновить», чтобы повторить.'}
+            ?{...initialImpact,explanation:'Не удалось подготовить или проверить оценку. Нажмите «Обновить», чтобы повторить.'}
             :initialImpact;
+    const impactNote=evidence?.condition??(!hasEffects&&!evidence?.review?impact.explanation:undefined);
     return <div className='u5-home home-widgets-page'>
-        <div className='home-heading-row'><HomeGreeting name={personalGreetingName(me.display_name,me.role_title)} now={now} briefing={briefing} updating={busy} showEmptyAction={false}/><div className='home-refresh-controls'><Button className='home-refresh-button' view='secondary' size={40} loading={busy} onClick={refresh} aria-label='Обновить подборку' leftAddons={<ArrowsCwMIcon/>}><span className='home-refresh-label'>Обновить</span></Button><RefreshStatus updatedAt={feedUpdatedAt}/></div></div>
+        <div className='home-heading-row'><HomeGreeting briefing={briefing} updating={busy} showEmptyAction={false}/><div className='home-refresh-controls'><Button className='home-refresh-button' view='secondary' size={40} loading={busy} onClick={refresh} aria-label='Обновить подборку' leftAddons={<ArrowsCwMIcon/>}><span className='home-refresh-label'>Обновить</span></Button><RefreshStatus updatedAt={feedUpdatedAt}/></div></div>
         {navigation}
-        <div className='home-overview-layout'><div className='home-overview-main'>
+        <div className='home-overview-layout'>
             <div className='home-lead-row'>
             <section className='home-priority overview-widget' aria-label='Главное для компании' data-impact={impact.tone}>
                 <header><h2>Главное для компании</h2><span>Из вашей подборки</span></header>
                 {top?<>
                     <div className='home-priority-news'>
-                    <div className='home-priority-source'><SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/><span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span></div>
-                    <NewsImpact key={`${top.story_id}:${top.insight_id??'pending'}`} value={impact}/>
-                    <a className='home-priority-title' href={`#/assistant/${top.story_id}`}>{top.title}</a>
-                    <NewsCardPreview status={preview.value.status} summary={preview.value.summary} origin={preview.value.origin} reason={preview.value.reason} sourceUrl={top.url} onRetry={preview.retry}/>
+                    <div className='home-priority-meta'>
+                        <div className='home-priority-source'>
+                            <SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/>
+                            <span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span>
+                        </div>
+                        <NewsSelectionReason key={top.story_id} relevance={top.relevance}/>
+                    </div>
+                    <h3 className='home-priority-title'>{top.title}</h3>
+                    <section className='home-priority-impact' aria-labelledby='home-priority-impact-title'>
+                        <h4 id='home-priority-impact-title'>Как это влияет на компанию</h4>
+                        {impactNote&&<p className='home-priority-impact-note'>{impactNote}</p>}
+                        <KeyFacts label='Риски и возможности по оценке сервиса' facts={keyFacts}/>
+                        {!evidence?.condition&&evidence?.review&&<p className='home-priority-impact-note'><strong>Что проверить. </strong>{evidence.review}</p>}
+                    </section>
                     </div>
                     <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
                 </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>Обновите события или проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
@@ -121,19 +132,6 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             </div>
             {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>{void refresh();}}/>}
             </div>
-            <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
-                {([['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']] as const).map(([id,title])=><button type='button' key={id} id={`overview-tab-${id}`} role='tab' aria-controls='overview-panel' tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{
-                    const tabs=['summary','market','payments'] as const;const index=tabs.indexOf(tab);
-                    const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;
-                    if(next!==null){event.preventDefault();setTab(tabs[next]);document.getElementById(`overview-tab-${tabs[next]}`)?.focus();}
-                }}>{title}</button>)}
-            </div>
-            <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
-            {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
-            {tab!=='payments'&&<BankResearchWidget key={material?.id??'empty'} material={material} loading={bank.loading} failed={Boolean(bank.error)&&!material} notice={bank.error&&material?'Не удалось обновить материал. Показан предыдущий результат.':undefined} onRetry={()=>setBankAttempt(x=>x+1)}/>}
-            {tab==='payments'&&<Payments/>}
-            </div>
-        </div>
         <aside className='u5-right-feed home-latest-feed' aria-label='Последние события'>
             <UpcomingCalendarEntry/>
             <div className='u5-card-heading'><h2>Последние события</h2><a href='#/news' aria-label='Все события'><ChevronRightMIcon/></a></div>
@@ -144,7 +142,22 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             </a>)}</div>
             {!recent.length&&<p className='home-widget-empty'>События появятся после обновления подборки.</p>}
             <a className='u5-all-events' href='#/news'>Вся подборка <ChevronRightMIcon/></a>
-        </aside></div>
+        </aside>
+        <div className='home-overview-main'>
+            <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
+                {([['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']] as const).map(([id,title])=><button type='button' key={id} id={`overview-tab-${id}`} role='tab' aria-controls='overview-panel' tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{
+                    const tabs=['summary','market','payments'] as const;const index=tabs.indexOf(tab);
+                    const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;
+                    if(next!==null){event.preventDefault();setTab(tabs[next]);document.getElementById(`overview-tab-${tabs[next]}`)?.focus();}
+                }}>{title}</button>)}
+            </div>
+            <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
+                {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
+                {tab==='summary'&&<BankResearchWidget key={material?.id??'empty'} material={material} loading={bank.loading} failed={Boolean(bank.error)&&!material} notice={bank.error&&material?'Не удалось обновить материал. Показан предыдущий результат.':undefined} onRetry={()=>setBankAttempt(x=>x+1)}/>}
+                {tab==='payments'&&<Payments/>}
+            </div>
+        </div>
+        </div>
         <details className='home-supporting home-selection'><summary>О подборке</summary><p>События отобраны по профилю компании. Их порядок — оценка значимости сервиса, не вероятность ущерба. Данные компании обезличены. Перед решением проверьте основания и условия применимости.</p></details>
     </div>;
 }

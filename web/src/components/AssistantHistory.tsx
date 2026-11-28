@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { Button } from '@alfalab/core-components/button';
+import { IconButton } from '@alfalab/core-components/icon-button';
 import { Spinner } from '@alfalab/core-components/spinner';
+import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
 import { api, type CollectionSummary, type ConversationSummary } from '../api';
@@ -32,7 +34,7 @@ export function useConversationHistory(role: string, revision: number) {
     return { ...history, retry: () => setAttempt(value => value + 1) };
 }
 
-export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, revision = 0 }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; revision?: number }) {
+export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, revision = 0, collapsed, onToggleCollapse }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; revision?: number; collapsed: boolean; onToggleCollapse: () => void }) {
     const { me } = useSession();
     const scope = `${me.id}:${me.company_id}:${me.role}`;
     const [expanded, setExpanded] = useState(false), [retry, setRetry] = useState(0);
@@ -51,8 +53,15 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
         ...history.items.map(item => ({ key: `story:${item.story_id}`, title: item.story_title || item.title, detail: item.pending ? 'Готовим ответ…' : item.last_message, updatedAt: item.updated_at, current: item.story_id === selectedId, open: () => onSelectStory(item.story_id!) })),
         ...items.map(item => ({ key: `collection:${item.id}`, title: item.title, detail: `Подборка · ${collectionCount(item.story_ids.length)}`, updatedAt: item.updated_at, current: item.id === collectionId, open: () => { window.location.hash = collectionHref(item.id); } })),
     ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const desktopToggleLabel=collapsed?'Развернуть историю':'Свернуть историю';
     return <aside className='assistant-history-rail' aria-label='История диалогов'>
         <button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button>
+        <div className='assistant-history-desktop-title'>
+            <h2>История</h2>
+            <IconButton type='button' view='secondary' size={32} icon={collapsed?ChevronLeftMIcon:ChevronRightMIcon}
+                aria-label={desktopToggleLabel} title={desktopToggleLabel} aria-expanded={!collapsed} aria-controls={listId}
+                onClick={onToggleCollapse}/>
+        </div>
         <section id={listId} className={`assistant-history${expanded ? ' is-expanded' : ''}`}>
             <div className='assistant-history-title'><h2>История</h2></div>
             <div className='assistant-history-create'><Button block size={40} view='secondary' leftAddons={<PlusMIcon />} onClick={() => { onNewChat(); setExpanded(false); }}>Новый чат</Button></div>

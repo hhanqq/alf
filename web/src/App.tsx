@@ -5,7 +5,9 @@ import { Button } from '@alfalab/core-components/button';
 import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
 import { BurgerMIcon } from '@alfalab/icons-glyph/BurgerMIcon';
 import { LogOutMIcon } from '@alfalab/icons-glyph/LogOutMIcon';
-import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type SessionCompany } from './api';
+import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type BackgroundWork, type SessionCompany } from './api';
+import { BackgroundWorkButton } from './components/BackgroundWorkButton';
+import { BankSignalExample } from './components/BankNewsSignal';
 import { Login } from './pages/Login';
 import {Subscriptions} from './pages/Subscriptions';
 import { Home } from './pages/Home';
@@ -18,19 +20,20 @@ import {CollectionAssistantPage} from './pages/CollectionAssistant';
 import { ReportPage } from './pages/Report';
 import { CalendarPage } from './pages/Calendar';
 import {NotificationCenter} from './components/NotificationCenter';
-import {AnalyticsNavigation,BankServicePage,BankHome,BankSidebar,CompanySwitcher} from './components/BankShell';
+import {AnalyticsNavigation,BankServicePage,BankHome,BankSidebar,CompanySwitcher,bankMenuSettingsHref} from './components/BankShell';
 import {Portfolio} from './pages/Portfolio';
 import {routeAfterContextChange} from './context-routes';
 import { Welcome } from './components/Welcome';
 import {RoleSelection,RoleSwitcher,OnboardingProgress,type RoleChoice} from './components/RoleSelection';
 import {personalGreetingName} from './components/HomeGreeting';
-import {ModeSelection,ModeControl,type WorkspaceMode} from './components/ModeSelection';
+import {ModeSelection,ModeSettings,type WorkspaceMode} from './components/ModeSelection';
 
 export interface Session {
     me: User; profile: Profile; feed: FeedItem[]; feedUpdatedAt:number|null;
     reloadFeed: () => Promise<void>;
     notify: (title: string, text?: string) => void;
     openModeSelection: () => void;
+    backgroundEnabled: boolean;
     savedIds: number[]; toggleSaved: (id: number) => void;
 }
 const SessionContext = createContext<Session | null>(null);
@@ -67,6 +70,27 @@ export function App() {
     const [error, setError] = useState<string|null>(null);
     const [note, setNote] = useState<{title:string;text?:string}|null>(null);
     const [menu, setMenu] = useState(false);
+    const [backgroundWork, setBackgroundWork] = useState<BackgroundWork>();
+    const [backgroundPending, setBackgroundPending] = useState(false);
+    const acceptBackgroundWork = useCallback((next: BackgroundWork) => {
+        setBackgroundWork(previous => previous && previous.revision > next.revision ? previous : next);
+    }, []);
+    useEffect(() => {
+        if (state !== 'ready') {
+            setBackgroundWork(undefined);
+            return;
+        }
+        const controller = new AbortController();
+        const read = () => {
+            void api.backgroundWork(controller.signal).then(acceptBackgroundWork).catch(() => undefined);
+        };
+        read();
+        const timer = window.setInterval(read, 5_000);
+        return () => {
+            controller.abort();
+            window.clearInterval(timer);
+        };
+    }, [state, me?.id, acceptBackgroundWork]);
     const [companies,setCompanies]=useState<SessionCompany[]>([]);
     const [allCompanies,setAllCompanies]=useState(false);
     const [companyPending,setCompanyPending]=useState(false);
@@ -80,7 +104,7 @@ export function App() {
     const [roleError,setRoleError]=useState<string|null>(null);
     const [loadingLabel,setLoadingLabel]=useState('Проверяем вход');
     const [modePending,setModePending]=useState(false),[modeError,setModeError]=useState<string|null>(null);
-    const openModeSelection=useCallback(()=>{setModeError(null);setMenu(false);setState('mode');},[]);
+    const openModeSelection=useCallback(()=>{setModeError(null);setMenu(false);window.location.hash=bankMenuSettingsHref;},[]);
     const loadSequence=useRef(0);
     const returnAfterLogin=useRef<string|null>(null);
     const returnRole=useRef<string|null>(null);
@@ -99,6 +123,9 @@ export function App() {
         return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
     }, [state,me]);
     const [page, arg, query] = useRoute();
+    const localHost=['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
+    const rateExample=localHost&&page===''&&new URLSearchParams(query).get('example')==='rate';
+    const signalExample=localHost&&page==='bank'&&arg==='signal-example';
     const load = useCallback(async () => {
         const sequence=++loadSequence.current;
         setError(null);
@@ -124,12 +151,12 @@ export function App() {
         if(state!=='ready'||companyPending||rolePending)return;
         let checking=false,active=true,reloading=false;
         const changed=()=>{if(!active||reloading)return;reloading=true;loadSequence.current+=1;setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(false);setMenu(false);setLoadingLabel('Обновляем контекст кабинета');setState('loading');window.location.hash=routeAfterContextChange(window.location.hash);setNote({title:'Контекст кабинета обновлён',text:'Компания, роль или режим изменились в другой вкладке.'});void load();};
-        const check=async()=>{if(checking||document.visibilityState==='hidden')return;checking=true;try{const current=await api.me();if(active&&(current.id!==me?.id||current.company_id!==me?.company_id||current.role!==me?.role||current.mode!==me?.mode||current.saved_at!==me?.saved_at||current.role_selected!==me?.role_selected))changed();}catch{}finally{checking=false;}};
+        const check=async()=>{if(modePending||checking||document.visibilityState==='hidden')return;checking=true;try{const current=await api.me();if(active&&(current.id!==me?.id||current.company_id!==me?.company_id||current.role!==me?.role||current.mode!==me?.mode||current.saved_at!==me?.saved_at||current.role_selected!==me?.role_selected))changed();}catch{}finally{checking=false;}};
         const visible=()=>{if(document.visibilityState==='visible')void check();};
         window.addEventListener(SESSION_CONTEXT_CHANGED_EVENT,changed);window.addEventListener('focus',check);document.addEventListener('visibilitychange',visible);
         return()=>{active=false;window.removeEventListener(SESSION_CONTEXT_CHANGED_EVENT,changed);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',visible);};
-    },[state,me?.id,me?.company_id,me?.role,me?.role_selected,companyPending,rolePending,me?.mode,me?.saved_at,load]);
-    useEffect(() => { setMenu(false); }, [page, arg]);
+    },[state,me?.id,me?.company_id,me?.role,me?.role_selected,companyPending,rolePending,modePending,me?.mode,me?.saved_at,load]);
+    useEffect(() => { setMenu(false); setModeError(null); }, [page, arg]);
     useEffect(()=>{if(page==='companies'){setAllCompanies(companies.length>1);return;}if(['','bank'].includes(page))return;setAllCompanies(false);if(me)try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}},[page,me?.id,companies.length]);
     useEffect(()=>{if(!menu)return;const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setMenu(false);document.querySelector<HTMLButtonElement>('.u5-mobile-menu')?.focus();}};window.addEventListener('keydown',escape);return()=>window.removeEventListener('keydown',escape);},[menu]);
     const reloadFeed = useCallback(async () => {const sequence=loadSequence.current;const next=await api.feed(100);if(sequence===loadSequence.current){setFeed(next);setFeedUpdatedAt(Date.now());}}, []);
@@ -163,9 +190,9 @@ export function App() {
         finally{setCompanyPending(false);}
     };
     const selectMode=async(mode:WorkspaceMode)=>{
-        if(modePending)return;setModePending(true);setModeError(null);
+        if(modePending||companyPending||rolePending||mode===me?.mode)return;setModePending(true);setModeError(null);
         try{await api.sessionMode(mode);loadSequence.current+=1;setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(false);setNote(null);setLoadingLabel('Открываем кабинет');setState('loading');await load();}
-        catch(error){setModeError(error instanceof Error?error.message:'Не удалось сменить режим. Попробуйте ещё раз.');setState('mode');}
+        catch(error){setModeError(error instanceof Error?error.message:'Не удалось сменить режим. Попробуйте ещё раз.');}
         finally{setModePending(false);}
     };
     const toggleSaved = (id:number) => {
@@ -176,11 +203,11 @@ export function App() {
             return next;
         });
     };
-    if(state==='mode')return <ModeSelection brand={<Brand/>} value={me?.mode} pending={modePending} error={modeError} onSelect={mode=>{void selectMode(mode)}} onCancel={profile?()=>{setState('loading');void load();}:undefined}/>;
+    if(state==='mode')return <ModeSelection brand={<Brand/>} value={me?.mode} pending={modePending} error={modeError} onSelect={mode=>{void selectMode(mode)}}/>;
     if (error) return <div className='u5-start-state'><Brand/><h1>{loadingLabel==='Загружаем роли'?'Не удалось загрузить роли':'Не удалось загрузить кабинет'}</h1><p>{error}</p><Button view='primary' size={40} onClick={load}>Повторить</Button></div>;
     if (state === 'loading') return <div className='u5-start-state'><Brand/><OnboardingProgress label={loadingLabel}/></div>;
     if(state==='roles'&&me)return <RoleSelection brand={<Brand/>} company={roleCompany||me.company} roles={roles} onSelect={role=>{void selectRole(role)}} pending={rolePending} error={roleError} onRetry={()=>{void load()}} onLogout={()=>{void logout()}}/>;
-    if (state === 'login' || !me || !profile) return <Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>
+    if (state === 'login' || !me || !profile) return <Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>
     if (welcome) return <Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>;
     const isAssistant = page === 'assistant';
     const isAnalytics=['subscriptions','analytics','companies','news','saved','assistant','bank-material','report','profile','metrics','calendar'].includes(page);
@@ -188,19 +215,34 @@ export function App() {
     const companyName=allCompanies?'Мои компании':companies.find(company=>company.id===me.company_id)?.title??me.company;
     const routeParams=new URLSearchParams(query),rawCollectionId=Number(routeParams.get('collection'));
     const collectionId=Number.isSafeInteger(rawCollectionId)&&rawCollectionId>0?rawCollectionId:undefined;
+    const signalLayout=routeParams.get('layout')==='brief'?'brief':'signal';
     const collectionMode=Boolean(collectionId)||routeParams.get('select')==='collection';
     const overviewPage=page==='analytics'||page==='companies';
+    const contextPending=companyPending||Boolean(rolePending)||modePending;
     const analyticsNavigation=<AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
-    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved,openModeSelection}}>
+    const toggleBackgroundWork = async () => {
+        if (!backgroundWork || backgroundPending) return;
+        setBackgroundPending(true);
+        try {
+            const next = await api.setBackgroundWork(!backgroundWork.enabled);
+            acceptBackgroundWork(next);
+            notify(next.enabled ? 'Фоновая работа включена' : 'Фоновая работа остановлена');
+        } catch (error) {
+            notify('Не удалось изменить фоновую работу', (error as Error).message);
+        } finally {
+            setBackgroundPending(false);
+        }
+    };
+    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled === true}}>
         <div className={`shell ab5-theme bank-shell ${isAssistant?'shell--assistant':''} ${menu?'shell--menu-open':''}`}>
             <header className='topbar'>
                 <Brand/>
                 <div className='u5-header-tools'>
-                    {me.mode&&<ModeControl mode={me.mode} onClick={openModeSelection} disabled={companyPending||Boolean(rolePending)}/>}
+                    <BackgroundWorkButton enabled={backgroundWork?.enabled} pending={backgroundPending} onToggle={() => { void toggleBackgroundWork(); }}/>
                     <span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>
-                    <CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={me.display_name} pending={companyPending||Boolean(rolePending)} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>
-                    <RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={companyPending||Boolean(rolePending)}/>
-                    <span className='bank-header-logout'><IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={companyPending||Boolean(rolePending)} aria-label='Выйти'/></span>
+                    <CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>
+                    <RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>
+                    <span className='bank-header-logout'><IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={contextPending} aria-label='Выйти'/></span>
                     <button className='u5-mobile-menu' aria-label='Открыть меню' aria-expanded={menu} onClick={()=>setMenu(!menu)}><BurgerMIcon/></button>
                 </div>
             </header>
@@ -209,8 +251,11 @@ export function App() {
             <div className='main'>
             {isAnalytics&&!overviewPage&&analyticsNavigation}
             <main className={`page ${isAnalytics?'page--analytics':'page--bank'} ${overviewPage?'page--overview':''}`} key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}`}>
-                {!isAnalytics&&page!=='bank'&&<BankHome company={companyName} companyCount={allCompanies?companies.length:1} analyticsHref={analyticsHref} feedCount={allCompanies?0:feed.length}/>}
-                {page==='bank'&&<BankServicePage id={arg} analyticsHref={analyticsHref}/>}
+                {!isAnalytics&&page!=='bank'&&<BankHome company={companyName} companyCount={allCompanies?companies.length:1} analyticsHref={analyticsHref} signalLayout={signalLayout} rateExample={rateExample}/>}
+                {signalExample&&<BankSignalExample layout={signalLayout} detail/>}
+                {page==='bank'&&!signalExample&&<BankServicePage id={arg} analyticsHref={analyticsHref}>
+                    {arg==='settings'&&me.mode?<ModeSettings value={me.mode} pending={modePending} disabled={contextPending} error={modeError} onSelect={mode=>{void selectMode(mode)}}/>:null}
+                </BankServicePage>}
                 {page==='companies'&&<Portfolio navigation={analyticsNavigation} onOpenCompany={(id,storyId)=>{void selectCompany(id,storyId?`#/assistant/${storyId}`:'#/analytics');}}/>}
                 {page==='subscriptions' && <Subscriptions/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}

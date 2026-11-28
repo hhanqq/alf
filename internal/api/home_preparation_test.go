@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,6 +19,7 @@ func homeFixture(t *testing.T) (fixture, *http.Cookie) {
 	t.Helper()
 	f := newFixture(t)
 	_, err := f.pool.Exec(t.Context(), `
+  UPDATE background_work SET enabled=true;
   INSERT INTO stories(id,title) OVERRIDING SYSTEM VALUE VALUES(101,'priority'),(102,'today'),(103,'old'),(104,'synthetic'),(105,'other company');
   INSERT INTO news(id,source_id,url,title,story_id,status,published_at) OVERRIDING SYSTEM VALUE VALUES
    (101,'rbc','https://example.test/home101','priority',101,'matched',now()-interval '2 days'),
@@ -205,5 +207,67 @@ func TestHomePreparationBatchesAndDoesNotReuseOldProfile(t *testing.T) {
 	v := waitHome(t, f, cookie)
 	if v.Total != 3 || v.Completed != 3 || calls.Load() != 1 || peak.Load() > 2 {
 		t.Fatalf("progress %+v calls=%d peak=%d", v, calls.Load(), peak.Load())
+	}
+}
+
+func TestBackgroundWorkPausesAndResumesHomePreparation(t *testing.T) {
+	f, cookie := homeFixture(t)
+	h := f.srv.Handler()
+	set := func(enabled bool) {
+		t.Helper()
+		raw, _ := json.Marshal(map[string]bool{"enabled": enabled})
+		if code, body := call(t, h, "PUT", "/api/background-work", "", string(raw), cookie); code != 200 {
+			t.Fatalf("set background work: %d %s", code, body)
+		}
+	}
+	if code, _ := call(t, h, "PUT", "/api/background-work", "", `{"enabled":true}`, nil); code != 401 {
+		t.Fatalf("unauthenticated update: %d", code)
+	}
+	started, canceled := make(chan struct{}), make(chan struct{})
+	var calls atomic.Int32
+	ml := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) > 1 {
+			homeML(w, r)
+			return
+		}
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(started)
+		select {
+		case <-r.Context().Done():
+			close(canceled)
+		case <-time.After(5 * time.Second):
+		}
+	}))
+	defer ml.Close()
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	prepare := func() preparationView {
+		t.Helper()
+		code, body := call(t, h, "POST", "/api/home/prepare", "", `{"story_id":101}`, cookie)
+		var view preparationView
+		if code != 200 || json.Unmarshal([]byte(body), &view) != nil {
+			t.Fatalf("prepare: %d %s", code, body)
+		}
+		return view
+	}
+
+	prepare()
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("ML did not start")
+	}
+	set(false)
+	if view := prepare(); view.Status != "idle" {
+		t.Fatalf("paused preparation: %+v", view)
+	}
+	select {
+	case <-canceled:
+	case <-time.After(3 * time.Second):
+		t.Fatal("pausing did not cancel the active ML request")
+	}
+	set(true)
+	prepare()
+	if view := waitHome(t, f, cookie); view.Status != "done" || calls.Load() != 2 {
+		t.Fatalf("resumed preparation: %+v, calls: %d", view, calls.Load())
 	}
 }

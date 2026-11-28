@@ -29,7 +29,6 @@
 .detail-assistant>header h2{font-size:18px;line-height:24px;margin:0 0 6px}
 .detail-assistant>header p{font-size:12px;line-height:18px;color:#685c74;margin:0 0 20px}
 .event-conversation .assistant-question,.event-conversation .assistant-quick-prompts,.event-conversation .assistant-conversation,.event-conversation .assistant-storage-note{margin-left:0}
-.event-conversation .assistant-question input{font-size:14px!important}
 .event-conversation .assistant-quick-prompts{grid-template-columns:1fr;gap:8px;margin-top:12px}
 .event-conversation .assistant-quick-prompts>button{justify-content:flex-start;font-size:12px;line-height:18px;padding:12px;gap:8px;background:#ffffffa6;color:#51425e}
 .event-conversation .assistant-quick-prompts svg{width:16px;height:16px}

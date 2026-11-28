@@ -2,12 +2,10 @@ import {NewsCardPreview} from './NewsCardPreview';
 import {usefulRssDescription} from './rss-description';
 import {canGenerate} from '../runtime-mode';
 import {ModeRequirement} from './ModeRequirement';
-import { useEffect, useLayoutEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {AssistantQuestionForm} from './AssistantQuestionForm';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
-import { IconButton } from '@alfalab/core-components/icon-button';
-import { Input } from '@alfalab/core-components/input';
 import { Spinner } from '@alfalab/core-components/spinner';
-import { ArrowUpMIcon } from '@alfalab/icons-glyph/ArrowUpMIcon';
 import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon';
 import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
@@ -89,7 +87,7 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
     const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
     const analysis = useEventAnalysis(story);
     const analysisView=analysis.view??analysis.partial;
-    const input = useRef<HTMLInputElement>(null);
+    const input = useRef<HTMLTextAreaElement>(null);
     const dialogue = useRef<HTMLDivElement>(null);
     const scrollArea = useRef<HTMLDivElement>(null);
     const followLatest = useRef(true);
@@ -105,7 +103,6 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
         window.addEventListener('resize', resize);
         return () => {window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize); surface?.style.removeProperty('--chat-viewport-height');};
     }, []);
-    const questionId = useId();
     const active = useRef(true);
     const sendingRef = useRef(false);
     const controller = useRef<AbortController>();
@@ -280,10 +277,9 @@ export function AssistantConversation({ scope, story, onChanged = () => {}, init
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
         {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
-        <form className='assistant-question' onSubmit={submit}>
-            <label className='sr-only' htmlFor={questionId}>Вопрос по выбранному событию</label>
-            <Input disabled={!live} className='assistant-question-control' fieldClassName='assistant-question-field' id={questionId} ref={input} block size={64} value={draft.text} onChange={event => { const text = event.target.value; setDraft({ text, clientId: text === draft.text ? draft.clientId : undefined }); }} placeholder='Что хотите узнать об этом событии?' maxLength={4000} rightAddons={<IconButton icon={ArrowUpMIcon} type='submit' size={40} view='primary' aria-label='Отправить вопрос' disabled={!live || busy || !draft.text.trim()} />} />
-        </form>
+        <AssistantQuestionForm inputRef={input} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
+            onChange={text=>setDraft({text,clientId:text===draft.text?draft.clientId:undefined})}
+            label='Вопрос по выбранному событию' placeholder='Что хотите узнать об этом событии?' sendLabel='Отправить вопрос'/>
 
     </div>;
 }

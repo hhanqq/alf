@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState,type ReactNode,type KeyboardEvent as ReactKeyboardEvent} from 'react';
+import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode,type KeyboardEvent as ReactKeyboardEvent} from 'react';
 import {Button} from '@alfalab/core-components/button';
 import {Input} from '@alfalab/core-components/input';
 import {NavigationHomeMIcon} from '@alfalab/icons-glyph/NavigationHomeMIcon';
@@ -22,6 +22,8 @@ import {CheckmarkMIcon} from '@alfalab/icons-glyph/CheckmarkMIcon';
 import type {SessionCompany} from '../api';
 import {CountBadge} from './CountBadge';
 import './analytics-more.css';
+import { BankNewsSignal, BankSignalExample } from './BankNewsSignal';
+import type { SignalLayout } from './CompanyNewsSignal';
 
 export const bankItems=[
     {id:'services',title:'Все сервисы',icon:OfficeMIcon},
@@ -38,6 +40,7 @@ export const bankItems=[
     {id:'cards',title:'Карты',icon:WalletMIcon},
     {id:'procurement',title:'Госзакупки',icon:OfficeMIcon},
 ];
+export const bankMenuSettingsHref='#/bank/settings';
 export function BankSidebar({analytics,bankPage,analyticsHref,onNavigate}:{analytics:boolean;bankPage?:string;analyticsHref:string;onNavigate:()=>void}) {
     return <aside className='sidebar bank-sidebar' aria-label='Разделы интернет-банка'><nav className='menu'>
         <BankLink href='#/' current={!analytics&&!bankPage} icon={<NavigationHomeMIcon/>} onClick={onNavigate}>Главная</BankLink>
@@ -45,7 +48,7 @@ export function BankSidebar({analytics,bankPage,analyticsHref,onNavigate}:{analy
         <hr className='menu-divider'/>
         <BankLink href={analyticsHref} current={analytics} featured icon={<NavigationNewsMIcon/>} onClick={onNavigate}>Новостная аналитика</BankLink>
         {bankItems.slice(1).map(({id,title,icon:Icon})=><BankLink key={id} href={`#/bank/${id}`} current={bankPage===id} icon={<Icon/>} onClick={onNavigate}>{title}</BankLink>)}
-    </nav><a className='bank-menu-settings' href='#/bank/settings' onClick={onNavigate}><SettingsLineMIcon/>Настроить меню</a></aside>;
+    </nav><a className='bank-menu-settings' href={bankMenuSettingsHref} aria-current={bankPage==='settings'?'page':undefined} onClick={onNavigate}><SettingsLineMIcon aria-hidden='true'/>Настроить меню</a></aside>;
 }
 function BankLink({href,current,featured=false,icon,children,onClick}:{href:string;current:boolean;featured?:boolean;icon:ReactNode;children:ReactNode;onClick:()=>void}) {
     return <a className={`menu-item${featured?' menu-item--featured':''}`} href={href} aria-current={current?'page':undefined} title={featured?'Новый раздел':undefined} onClick={onClick}><span className='menu-item-icon' aria-hidden='true'>{icon}</span><span className='menu-item-text'>{children}</span></a>;
@@ -94,17 +97,42 @@ export function AnalyticsNavigation({page,saved,all,onRequireCompany}:{page:stri
 
 const secondaryAnalyticsItems=[{id:'profile',title:'Профиль компании',icon:OfficeMIcon},{id:'metrics',title:'Качество сервиса',icon:ChartLineAscMIcon}];
 function AnalyticsMoreMenu({page,all,onRequireCompany}:{page:string;all:boolean;onRequireCompany:(page:string,title:string)=>void}) {
-    const [open,setOpen]=useState(false),[menuOffset,setMenuOffset]=useState(0);
+    const [open,setOpen]=useState(false);
+    const [placement,setPlacement]=useState<{left:number;above:boolean;maxHeight?:number}>({left:0,above:false});
     const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),items=useRef<(HTMLAnchorElement|null)[]>([]),initialFocus=useRef(0);
+    const menu=useRef<HTMLDivElement>(null);
     const menuId=useId(),current=secondaryAnalyticsItems.some(item=>item.id===page);
-    const placeMenu=()=>{const bounds=root.current?.getBoundingClientRect();if(!bounds)return;const width=Math.min(240,window.innerWidth-24);setMenuOffset(Math.max(12,Math.min(bounds.right-width,window.innerWidth-width-12))-bounds.left);};
-    const show=(index:number)=>{placeMenu();initialFocus.current=index;if(open)items.current[index]?.focus();else setOpen(true);};
+    const placeMenu=useCallback(()=>{
+        const bounds=root.current?.getBoundingClientRect();
+        if(!bounds||!menu.current)return;
+        const viewportWidth=document.documentElement.clientWidth;
+        const width=menu.current.offsetWidth;
+        const left=Math.max(12,Math.min(bounds.right-width,viewportWidth-width-12))-bounds.left;
+        const headerBottom=document.querySelector('.topbar')?.getBoundingClientRect().bottom??0;
+        const spaceBelow=window.innerHeight-bounds.bottom-20;
+        const spaceAbove=bounds.top-Math.max(0,headerBottom)-20;
+        const above=menu.current.scrollHeight>spaceBelow&&spaceAbove>spaceBelow;
+        setPlacement({left,above,maxHeight:Math.max(0,above?spaceAbove:spaceBelow)});
+    },[]);
+    const show=(index:number)=>{initialFocus.current=index;if(open)items.current[index]?.focus();else setOpen(true);};
+    useLayoutEffect(()=>{if(open)placeMenu();},[open,placeMenu]);
     useEffect(()=>{if(open)items.current[initialFocus.current]?.focus();},[open]);
     useEffect(()=>setOpen(false),[page,all]);
-    useEffect(()=>{if(!open)return;const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false);};const resize=()=>placeMenu();document.addEventListener('pointerdown',outside);window.addEventListener('resize',resize);return()=>{document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',resize);};},[open]);
+    useEffect(()=>{
+        if(!open)return;
+        const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false);};
+        document.addEventListener('pointerdown',outside);
+        window.addEventListener('resize',placeMenu);
+        window.addEventListener('scroll',placeMenu,{passive:true});
+        return()=>{
+            document.removeEventListener('pointerdown',outside);
+            window.removeEventListener('resize',placeMenu);
+            window.removeEventListener('scroll',placeMenu);
+        };
+    },[open,placeMenu]);
     return <div className='analytics-more' ref={root} onBlurCapture={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget as Node))setOpen(false);}} onKeyDown={event=>{if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setOpen(false);trigger.current?.focus();}}}>
         <Button ref={trigger} className='analytics-more-trigger' size={40} view='secondary' aria-label='Ещё разделы' aria-haspopup='menu' aria-expanded={open} aria-controls={menuId} data-current={current||undefined} rightAddons={<ChevronDownMIcon/>} onClick={()=>open?setOpen(false):show(Math.max(0,secondaryAnalyticsItems.findIndex(item=>item.id===page)))} onKeyDown={(event:ReactKeyboardEvent<HTMLButtonElement>)=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();show(event.key==='ArrowUp'?secondaryAnalyticsItems.length-1:0);}}}>Ещё</Button>
-        {open&&<div className='analytics-more-menu' style={{left:menuOffset}} id={menuId} role='menu' aria-label='Дополнительные разделы аналитики' onKeyDown={event=>{
+        {open&&<div ref={menu} className='analytics-more-menu' data-above={placement.above||undefined} style={{left:placement.left,maxHeight:placement.maxHeight}} id={menuId} role='menu' aria-label='Дополнительные разделы аналитики' onKeyDown={event=>{
             const index=items.current.indexOf(document.activeElement as HTMLAnchorElement);let next:number|null=null;
             if(event.key==='ArrowDown')next=(index+1)%secondaryAnalyticsItems.length;
             if(event.key==='ArrowUp')next=(index-1+secondaryAnalyticsItems.length)%secondaryAnalyticsItems.length;
@@ -114,22 +142,27 @@ function AnalyticsMoreMenu({page,all,onRequireCompany}:{page:string;all:boolean;
     </div>;
 }
 
-export function BankHome({company,companyCount,analyticsHref,feedCount}:{company:string;companyCount:number;analyticsHref:string;feedCount:number}) {
+export function BankHome({company,companyCount,analyticsHref,signalLayout='signal',rateExample=false}:{company:string;companyCount:number;analyticsHref:string;signalLayout?:SignalLayout;rateExample?:boolean}) {
     const demo=(id:string)=>`#/bank/${id}`;
     return <div className='bank-home'>
         <h1 className='visually-hidden'>Главная Альфа-Бизнеса</h1>
         <nav className='bank-quick-actions' aria-label='Быстрые действия банка'><Button view='secondary' size={48} href={demo('statement')} leftAddons={<DownloadMIcon/>}>Скачать выписку</Button><Button view='secondary' size={48} href={demo('import')} leftAddons={<DocumentArrowRightMIcon/>}>Импорт платежей</Button><Button view='secondary' size={48} href={demo('payment')} leftAddons={<PlusMIcon/>}>Создать платёж</Button><Button view='secondary' size={48} href={demo('services')}>Ещё</Button></nav>
-        <a className='bank-news-entry' href={analyticsHref}><span className='bank-news-icon'><NavigationNewsMIcon/></span><span><strong>Новостная аналитика</strong><span>Что происходит в мире и что это значит для {companyCount>1?'ваших компаний':'вашего бизнеса'}</span></span><span className='bank-news-open'>Открыть<ChevronRightMIcon/></span></a>
-        <section className='bank-account-overview' aria-label='Пример банковской сводки'><div className='bank-demo-label'>Демонстрация банковского экрана · суммы из референса</div><div className='bank-account-panels'>
-            <div className='bank-balance'><span>{companyCount>1?`В ${companyCount} компаниях`:company}</span><strong>2 524 550 000,00 <span>RUB</span></strong><small>10 800 570 344,95 RUB с овердрафтом</small><p>4 000,00 CNY <span>·</span> 40 000,00 KZT</p><div className='bank-account-services'><a href={demo('accounts')}><WalletMIcon/><span>Счета<small>Демонстрационный экран</small></span><ChevronRightMIcon/></a><a href={demo('cards')}><PlusMIcon/><span>Бизнес-карты<small>Реквизиты и операции</small></span></a></div><footer><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></div>
+        {rateExample && <BankSignalExample layout={signalLayout} detail={false}/>}
+        <section className='bank-account-overview' aria-label='Банковская сводка'><div className='bank-account-panels' data-example={rateExample || undefined}>
+            <div className='bank-balance'><span>{companyCount>1?`В ${companyCount} компаниях`:company}</span><strong>2 524 550 000,00 <span>RUB</span></strong><small>10 800 570 344,95 RUB с овердрафтом</small><p>4 000,00 CNY <span>·</span> 40 000,00 KZT</p><div className='bank-account-services'><a href={demo('accounts')}><WalletMIcon/><span>Счета</span><ChevronRightMIcon/></a><a href={demo('cards')}><PlusMIcon/><span>Бизнес-карты<small>Реквизиты и операции</small></span></a></div><footer><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></div>
             <div className='bank-work'><h2>Дела в работе</h2>{['Подписать и отправить','В работе у банка','Отклонённые','Черновики','Оплатить','Доработать','Принять предложение'].map((title,i)=><a key={title} href={demo('pending')}><span>{title}</span><b>{[1,7,4,1,1,0,3][i]}</b></a>)}</div>
-            <a className='bank-news-promo' href={analyticsHref} aria-label='Новостная аналитика: значимые события для вашего бизнеса'><NavigationNewsMIcon aria-hidden='true'/><h2>Новостная аналитика</h2><p>Находите значимые события и разбирайте их влияние на ваш бизнес.</p><span className='bank-news-promo-action'>Перейти к аналитике<ChevronRightMIcon aria-hidden='true'/></span></a>
+            {!rateExample && <BankNewsSignal group={companyCount > 1} analyticsHref={analyticsHref}/>}
         </div></section>
         <nav className='bank-summary-tabs' aria-label='Сводка банка'><a href='#/' aria-current='page'>Сводка</a><a href={demo('accounts')}>{companyCount>1?'Остатки по компаниям':'Счета на главной'}</a><a href={demo('multibank')}>Мультибанк</a><a href={demo('metals')}>Металлы</a></nav>
-        <div className='bank-summary-content'><section><h2>Актуально для бизнеса</h2><a className='bank-summary-news' href={analyticsHref}><span className='bank-news-icon'><NavigationNewsMIcon/></span><span><strong>{feedCount?`${feedCount} событий в подборке`:'Новости для вашей компании'}</strong><small>Главное, источники и возможное влияние</small></span><ChevronRightMIcon/></a><a href={analyticsHref}>Открыть новостную аналитику</a></section><section><h2>Активные заявки</h2><p>Банковские операции в этом прототипе не подключены.</p><Button view='secondary' size={40} href={demo('requests')}>Посмотреть раздел</Button></section></div>
+        <section className="bank-requests-summary">
+            <div><h2>Активные заявки</h2><p>Данные по заявкам недоступны.</p></div>
+            <Button view="secondary" size={40} href={demo('requests')}>Посмотреть раздел</Button>
+        </section>
     </div>;
 }
-export function BankServicePage({id,analyticsHref}:{id?:string;analyticsHref:string}) {
+export function BankServicePage({id,analyticsHref,children}:{id?:string;analyticsHref:string;children?:ReactNode}) {
+    const heading=useRef<HTMLHeadingElement>(null);
+    useEffect(()=>{if(id==='settings') heading.current?.focus();},[id]);
     const title=bankItems.find(item=>item.id===id)?.title??({settings:'Настройки меню',multibank:'Мультибанк',metals:'Металлы'}[id??'']??'Все сервисы');
-    return <div className='bank-service-page'><a href='#/'>← На главную Альфа-Бизнеса</a><h1>{title}</h1>{id==='services'?<div className='bank-services'><a href={analyticsHref}><NavigationNewsMIcon/><span><strong>Новостная аналитика</strong><small>Новости, готовые разборы, помощник, календарь и отчёты</small></span><ChevronRightMIcon/></a></div>:<section className='bank-unavailable'><OfficeMIcon/><h2>Раздел не подключён</h2><p>Для этого раздела нужны данные банковских систем. Сейчас доступна новостная аналитика.</p><Button view='primary' size={48} href={analyticsHref}>Открыть новостную аналитику</Button></section>}</div>;
+    return <div className='bank-service-page'><a href='#/'>← На главную Альфа-Бизнеса</a><h1 ref={heading} tabIndex={id==='settings'?-1:undefined}>{title}</h1>{children??(id==='services'?<div className='bank-services'><a href={analyticsHref}><NavigationNewsMIcon/><span><strong>Новостная аналитика</strong><small>Новости, готовые разборы, помощник, календарь и отчёты</small></span><ChevronRightMIcon/></a></div>:<section className='bank-unavailable'><OfficeMIcon/><h2>Раздел не подключён</h2><p>Для этого раздела нужны данные банковских систем. Сейчас доступна новостная аналитика.</p><Button view='primary' size={48} href={analyticsHref}>Открыть новостную аналитику</Button></section>)}</div>;
 }

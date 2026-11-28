@@ -1,6 +1,6 @@
 import {canGenerate,modeCacheKey} from '../runtime-mode';
 import {ModeRequirement} from '../components/ModeRequirement';
-import {automaticResearchChoice,researchErrorMessage,researchHeading,researchPending,researchScopeLabel,resolveNewsResearch} from '../news-research';
+import {automaticResearchChoice,researchErrorMessage,researchHeading,researchPending,resolveNewsResearch} from '../news-research';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Select } from '@alfalab/core-components/select';
@@ -8,6 +8,7 @@ import { Spinner } from '@alfalab/core-components/spinner';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { api, type FeedItem, type NewsResearchResult, type NewsResearchChoice } from '../api';
 import { NewsResearchForm, type NewsResearchDraft } from '../components/NewsResearchForm';
+import { ResearchCandidateCard } from '../components/ResearchCandidateCard';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { DocumentsLinesMIcon } from '@alfalab/icons-glyph/DocumentsLinesMIcon';
@@ -19,6 +20,7 @@ import { fmtDateTime } from '../format';
 import { AssistantConversation, conversationScope, dropLegacyHistory } from '../components/AssistantConversation';
 import {assistantHref,newsReturnTo} from '../news-navigation';
 import {useAssistantEvent} from '../components/useAssistantEvent';
+import {useAssistantHeaderScroll} from '../components/useAssistantHeaderScroll';
 import '../assistant.css';
 
 /** A company/user key remounts the entire workspace before a different context is displayed. */
@@ -56,7 +58,9 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
         return () => {current=false;};
     }, [manualRevision]);
     const [selectedId, setSelectedId] = useState<number | null | undefined>(() => requestedStoryId ?? null);
+    const {compact,trackHeaderScroll}=useAssistantHeaderScroll(adding?'search':selectedId);
     const [historyRevision, setHistoryRevision] = useState(0);
+    const [historyCollapsed, setHistoryCollapsed] = useState(false);
     const eventSelect = useRef<HTMLDivElement>(null);
     const {selected,remoteItems,status:eventStatus,retry:retryEvent}=useAssistantEvent(scope,role,selectedId,localEvents,manualLoading);
     const events=[...new Map([...remoteItems,...localEvents].map(item=>[item.story_id,item])).values()];
@@ -128,25 +132,26 @@ function AssistantWorkspace({ scope, role, requestedStoryId,returnTo }: { scope:
     }
     const showingResults=adding&&!!research&&researchSelected===undefined;
     const initialChoice=!selected&&!adding&&!choosingEvent&&eventStatus==='idle';
-    return <section className={`assistant-page${hasDialogue || adding || showingResults ? ' assistant-page--discussing' : ''}`} aria-labelledby='assistant-title'>
-        <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span><a href={returnTo??'#/news'}>{returnTo?.startsWith('#/saved')?'К сохранённым':'К событиям'} <ChevronRightMIcon /></a></div>
+    return <section className={`assistant-page${hasDialogue || adding || showingResults ? ' assistant-page--discussing' : ''}`} aria-labelledby='assistant-title'
+        data-header-compact={compact||undefined} onScrollCapture={trackHeaderScroll}>
+        <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span></div>
         <div className='assistant-stage'>
             {hasDialogue || adding || showingResults ? <h1 id='assistant-title' className='sr-only'>Помощник по бизнес-аналитике</h1> : <AssistantWelcome />}
-            <div className='assistant-workspace'>
-                <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent} />
+            <div className='assistant-workspace' data-history-collapsed={historyCollapsed||undefined}>
+                <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent}
+                    collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
                 <div className='assistant-main'>
-                    {(!selected || choosingEvent || adding) && <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
+                    {!adding && (!selected || choosingEvent) && <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
                         {initialChoice&&<header><h2>Что обсудим?</h2><p>Выберите одну новость или несколько событий для общего вывода.</p></header>}
                         <div className='assistant-selection-controls'>
-                        <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={adding?'search':selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
+                        <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
                         <div className='assistant-selection-multiple'><span>Общий разбор</span><Button className='assistant-collection-choice' size={48} view='secondary' block href={collectionHref()} leftAddons={<DocumentsLinesMIcon/>} aria-label='Выбрать несколько событий'>Выбрать несколько</Button></div>
                         </div>
                         {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' disabled={!live} onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}
-                        {selected && choosingEvent && !adding && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
+                        {selected && choosingEvent && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
                         {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
                     </section>}
                     {adding ? <div className='assistant-research-dialogue'>
-                        <span className='assistant-research-scope'>{researchScopeLabel(research)}</span>
                         <div className='assistant-scroll assistant-research-transcript' role='region' aria-label='Поиск новости'>
                             {submittedQuery ? <div className='assistant-user-question'><span>Вы</span><p>{submittedQuery}</p></div> : <div className='assistant-research-intro'><h2>Какую новость разберём?</h2><p>Опишите своими словами и задайте вопрос.</p><span>Например: «Китайские банки задерживают платежи. Это касается оплаты нашим поставщикам?»</span></div>}
                             {(searching||choosing!==null)&&<div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>{choosing!==null?'Открываем найденную публикацию…':research?.status==='checking'?'Проверяем найденные публикации…':'Ищем публикации…'}</span></div>}
@@ -184,7 +189,6 @@ function AssistantWelcome() {
 function choiceKey(choice:NewsResearchChoice):string {
     return 'story_id' in choice?`story:${choice.story_id}`:'candidate' in choice?`web:${choice.candidate}`:`url:${choice.url}`;
 }
-function safeSourceUrl(url:string):boolean {try{return ['http:','https:'].includes(new URL(url).protocol);}catch{return false;}}
 function ResearchResults({result,busyId,error,onChoose,onRetry}:{result:NewsResearchResult;busyId:string|null;error:string;onChoose:(choice:NewsResearchChoice)=>void;onRetry:()=>void}) {
     const heading=researchHeading(result),serverError=researchErrorMessage(result);
     return <section className='assistant-research-results'>
@@ -192,16 +196,18 @@ function ResearchResults({result,busyId,error,onChoose,onRetry}:{result:NewsRese
         {!!error&&<p role='alert' className='u5-news-research-error'>{error}</p>}
         {!!serverError&&result.status!=='error'&&<p role='alert' className='u5-news-research-error'>{serverError}</p>}
         {(error||serverError||researchPending(result))&&<Button size={40} view='secondary' disabled={busyId!==null} onClick={onRetry}>{researchPending(result)?'Обновить статус':'Повторить поиск'}</Button>}
-        {!researchPending(result)&&<div className='assistant-research-candidates'>{result.matches.slice(0,3).map(({item})=><article key={`corpus:${item.story_id}`}>
-            <div className='assistant-research-source'><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={28}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}<time>{fmtDateTime(item.published_at)}</time></span></div>
-            <h3>{item.title}</h3><div className='assistant-research-candidate-actions'><Button size={40} view='secondary' loading={busyId===`story:${item.story_id}`} disabled={busyId!==null} onClick={()=>onChoose({story_id:item.story_id})}>Разобрать</Button>{safeSourceUrl(item.url)&&<a href={item.url} target='_blank' rel='noopener noreferrer'>Источник</a>}</div>
-        </article>)}{(result.web_candidates??[]).map((candidate,index)=><article key={`web:${candidate.url}`}>
-            <div className='assistant-research-source'><SourceLogo source={candidate.source} url={candidate.url} size={28}/><span>{displaySourceName({source:candidate.source,url:candidate.url})}{candidate.published_at&&Number.isFinite(Date.parse(candidate.published_at))&&<time>{fmtDateTime(candidate.published_at)}</time>}</span></div>
-            <h3>{candidate.title}</h3><p>{candidate.verdict==='match'?'Совпадает с описанием':candidate.verdict==='related'?'Связанный материал':'Другое событие'}{candidate.reason?`. ${candidate.reason}`:''}</p>
-            {candidate.content_scope!=='full'&&<p>Доступен фрагмент публикации.</p>}
-            {candidate.snippet&&<details><summary>Фрагмент источника</summary><p>{candidate.snippet}</p></details>}
-            <div className='assistant-research-candidate-actions'><Button size={40} view='secondary' loading={busyId===`web:${index}`} disabled={busyId!==null||candidate.verdict==='unrelated'||!safeSourceUrl(candidate.url)} onClick={()=>onChoose({candidate:index})}>Разобрать публикацию</Button>{safeSourceUrl(candidate.url)&&<a href={candidate.url} target='_blank' rel='noopener noreferrer'>Источник</a>}</div>
-        </article>)}</div>}
+        {!researchPending(result)&&<div className='assistant-research-candidates'>
+            {result.matches.slice(0,3).map(({item})=><ResearchCandidateCard key={`corpus:${item.story_id}`}
+                source={item.source} sourceId={item.source_id} url={item.url} title={item.title}
+                publishedAt={{value:item.published_at,label:fmtDateTime(item.published_at)}} actionLabel='Разобрать'
+                busy={busyId===`story:${item.story_id}`} disabled={busyId!==null} onChoose={()=>onChoose({story_id:item.story_id})}/>) }
+            {(result.web_candidates??[]).map((candidate,index)=><ResearchCandidateCard key={`web:${candidate.url}`}
+                source={candidate.source} url={candidate.url} title={candidate.title} verdict={candidate.verdict}
+                publishedAt={candidate.published_at&&Number.isFinite(Date.parse(candidate.published_at))
+                    ?{value:candidate.published_at,label:fmtDateTime(candidate.published_at)}:undefined}
+                reason={candidate.reason} excerpt={candidate.snippet} partial={candidate.content_scope!=='full'}
+                busy={busyId===`web:${index}`} disabled={busyId!==null} onChoose={()=>onChoose({candidate:index})}/>) }
+        </div>}
     </section>;
 }
 function EventContext({item,onChange}:{item:FeedItem;onChange:()=>void}) {

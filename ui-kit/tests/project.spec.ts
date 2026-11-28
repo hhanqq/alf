@@ -114,3 +114,103 @@ test('форма поиска открывается и отправляет з�
     await expect(page.getByRole('alert')).toContainText('поиск выполняется приложением');
     await expect(query).toHaveValue('Новость о банковских платежах');
 });
+
+test('строка поиска центрирована, длинный запрос прокручивается в поле', async ({page}) => {
+    for (const [width, height, limit] of [[1440, 64, 11], [390, 112, 6]]) {
+        await page.setViewportSize({width,height:900});
+        await page.goto('/iframe.html?id=project-news-research--research&viewMode=story');
+        const input = page.getByRole('textbox', {name:'Опишите новость и что хотите узнать'});
+        const surface = page.locator('.u5-news-research-surface');
+        const submit = page.getByRole('button', {name:'Найти и разобрать'});
+        await page.evaluate(()=>document.fonts.ready);
+        await expect(input).toBeFocused();
+        await expect(surface).toHaveCSS('height', `${height}px`);
+        await expect(input).toHaveCSS('height','24px');
+        await expect(input).toHaveCSS('transition-property','height');
+        const inputTop = (await input.boundingBox())!.y;
+        const surfaceTop = (await surface.boundingBox())!.y;
+        const submitTop = (await submit.boundingBox())!.y;
+        expect(inputTop - surfaceTop).toBeCloseTo(20, 0);
+
+        await input.fill('Новость о ставке');
+        expect((await input.boundingBox())!.y).toBeCloseTo(inputTop, 0);
+        await input.press('Enter');
+        await input.pressSequentially('Вторая строка');
+        await expect(input).toHaveCSS('height', '48px');
+        await expect(surface).toHaveCSS('height', `${height}px`);
+        expect((await input.boundingBox())!.y).toBeCloseTo(inputTop-12, 0);
+        expect((await submit.boundingBox())!.y).toBeCloseTo(submitTop, 0);
+
+        await input.fill('Первая строка\nВторая строка\nТретья строка');
+        await expect(input).toHaveCSS('height', '72px');
+        await expect(surface).toHaveCSS('height', `${height+24}px`);
+        await input.fill('Первая строка\nВторая строка\nТретья строка\nЧетвёртая строка');
+        await expect(input).toHaveCSS('height', '96px');
+        await expect(surface).toHaveCSS('height', `${height+48}px`);
+
+        const textHeight=limit*24;
+        await input.fill(Array.from({length:15},(_,i)=>`Строка ${i+1}`).join('\n'));
+        await expect(input).toHaveCSS('height', `${textHeight}px`);
+        await expect(surface).toHaveCSS('height', `${height+textHeight-48}px`);
+        expect(await input.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;})).toBeGreaterThan(0);
+        const expanded=await surface.boundingBox();
+        const footer=await submit.boundingBox();
+        expect(expanded!.y+expanded!.height-footer!.y-footer!.height).toBeCloseTo(8,0);
+
+        await input.fill('');
+        await expect(surface).toHaveCSS('height', `${height}px`);
+        await expect(input).toHaveCSS('height','24px');
+        expect((await input.boundingBox())!.y).toBeCloseTo(inputTop, 0);
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const surface = page.locator('.u5-news-research-surface');
+    await expect.poll(()=>surface.evaluate(el=>Number.parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
+});
+
+test('карточки результатов показывают логотип и разделяют действия', async ({page}) => {
+    await page.setViewportSize({width:390,height:900});
+    await page.goto('/iframe.html?id=project-news-research--results&viewMode=story');
+    const cards = page.locator('.assistant-research-candidate');
+    await expect(cards).toHaveCount(2);
+    const first = cards.first();
+    await expect(first.getByText('Рамблер Авто',{exact:true})).toBeVisible();
+    await expect.poll(()=>first.locator('.source-logo img').evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.assistant-research-candidates')).toHaveCSS('row-gap','16px');
+    await expect(first.getByRole('button',{name:'Разобрать публикацию'})).toBeEnabled();
+    await expect(first.getByRole('link',{name:'Открыть источник'})).toHaveAttribute('href','https://auto.rambler.ru/');
+    await first.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(first.getByText('В материале обсуждается изменение объёма импорта.')).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('поле диалога переносит длинный текст без пробелов и прокручивает его внутри', async ({page}) => {
+    for (const [width,limit] of [[1440,264],[390,144]]) {
+        await page.setViewportSize({width,height:900});
+        await page.goto('/iframe.html?id=project-news-research--assistant-question&viewMode=story');
+        const field=page.getByRole('textbox',{name:'Вопрос по выбранному событию'});
+        const surface=page.locator('.u5-composer-surface');
+        await expect(surface).toHaveCSS('height','64px');
+        await field.fill('цргмицуршгмикргшцуик'.repeat(95));
+        await expect(field).toHaveCSS('height',`${limit}px`);
+        await expect(surface).toHaveCSS('height',`${limit+16}px`);
+        expect(await field.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+        expect(await field.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;})).toBeGreaterThan(0);
+        const send=page.getByRole('button',{name:'Отправить вопрос',exact:true});
+        const [editor,button,container]=await Promise.all([field.boundingBox(),send.boundingBox(),surface.boundingBox()]);
+        expect(container!.x+container!.width-editor!.x-editor!.width).toBeCloseTo(width===1440?16:12,0);
+        expect(editor!.x+editor!.width-button!.x-button!.width).toBeCloseTo(12,0);
+        const padding=await field.evaluate(el=>Number.parseFloat(getComputedStyle(el).paddingRight));
+        expect(editor!.x+editor!.width-padding).toBeLessThan(button!.x);
+
+        await field.fill('Первый вопрос');
+        await field.press('Shift+Enter');
+        await field.pressSequentially('Второй вопрос');
+        await expect(field).toHaveValue('Первый вопрос\nВторой вопрос');
+        await expect(page.getByText('Вопрос принят')).toHaveCount(0);
+        await field.press('Enter');
+        await expect(page.getByRole('status')).toHaveText('Вопрос принят');
+        await expect(field).toHaveValue('');
+        await expect(surface).toHaveCSS('height','64px');
+    }
+});
