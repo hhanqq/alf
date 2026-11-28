@@ -18,10 +18,12 @@ from .llm import LLM, Budget, BudgetExceeded, BudgetStorageError, LLMError, LLMU
 from .markets import MARKET_LINES, MARKETS, market_okved
 from .taxonomy import COUNTRY_ALIASES, ENTITY_TYPES, EVENT_TYPES, FACTOR_TITLE, FACTORS, FTS_COUNTRIES, GEO_SCOPES, REGION_CODES
 
+EVENT_STAGES = ["decision", "proposal", "forecast", "observation", "retrospective", "other"]
+
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "rank-v7.2"  # v7.2: finance — рынок и для новостей о курсе/облигациях, где он сам предмет
-GEO_PROMPT_VERSION = "rank-v7.3"  # v7.3 = v7.2 + geography (scope/region_codes/territory/evidence_quote), за CLASSIFY_GEO
+PROMPT_VERSION = "rank-v7.4"  # v7.4 = v7.2 + event_stage; v7.2: finance — рынок и для новостей о курсе/облигациях
+GEO_PROMPT_VERSION = "rank-v7.5"  # v7.5 = v7.4 + geography (scope/region_codes/territory/evidence_quote), за CLASSIFY_GEO
 MAX_TOKENS = 2500  # обычный ответ — 300–500 токенов; оборванный JSON стоит трёх вызовов и ошибки разметки
 
 
@@ -39,6 +41,7 @@ def empty_enrichment(model: str, prompt_version: str, geo: bool = True) -> dict:
         "countries": [], "currencies": [], "commodities": [], "entities": [], "key_facts": [],
         "importance": 0.0, "model": model, "prompt_version": prompt_version,
         "impact": "",  # механизм влияния своими словами; backend пока не хранит
+        "event_stage": "other",  # decision/proposal/forecast/observation/retrospective/other
     }
     if geo:
         e["geography"] = {"scope": "unknown", "region_codes": [], "territory": "", "evidence_quote": ""}
@@ -160,6 +163,13 @@ SYSTEM = _ROLE + f"""
 - entities: организации, ведомства, государства, люди, товары и индексы из новости:
   [{{"name": ..., "type": ...}}], type — одно из {", ".join(ENTITY_TYPES)}. Не больше 6, главные первыми.
   Если relevant=false — [].
+- event_stage: стадия события, заполняй последним, не меняя остальные поля:
+  decision — принятое решение или свершившийся факт (ставку повысили, закон подписан, завод открыт);
+  proposal — предложение, проект или незавершённое рассмотрение (законопроект, план, «предлагается»);
+  forecast — прогноз, ожидание, оценка будущего («аналитики ждут», «может вырасти»);
+  observation — наблюдаемое событие и текущие данные (выпуск, цены за период, статистика, инцидент);
+  retrospective — отчёт или итоги за прошедший период (итоги года, полугодовая отчётность);
+  other — не подходит ни одна стадия или relevant=false.
 """
 
 # Блок geography добавляется к SYSTEM только при CLASSIFY_GEO=1: без потребителя в ранкере
@@ -186,7 +196,7 @@ SCHEMA = {
     "type": "object", "additionalProperties": False,
     # impact — первым: модель называет механизм влияния до того, как решает relevant (порядок генерации — по схеме).
     "required": ["impact", "relevant", "event_type", "factors", "markets", "countries", "currencies", "commodities",
-                 "importance", "key_facts", "entities"],
+                 "importance", "key_facts", "entities", "event_stage"],
     "properties": {
         "impact": {"type": "string"},
         "relevant": {"type": "boolean"},
@@ -201,6 +211,7 @@ SCHEMA = {
         "entities": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["name", "type"],
             "properties": {"name": {"type": "string"}, "type": {"type": "string", "enum": ENTITY_TYPES}}}},
+        "event_stage": {"type": "string", "enum": EVENT_STAGES},
     },
 }
 
@@ -277,6 +288,8 @@ def validate(raw: dict, model: str, geo: bool = True) -> dict:
     except (TypeError, ValueError):
         e["importance"] = 0.0
 
+    stage = raw.get("event_stage")
+    e["event_stage"] = stage if stage in EVENT_STAGES else "other"
     if e["relevant"]:
         e["key_facts"], e["entities"] = _facts_entities(raw)
     else:

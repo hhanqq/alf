@@ -901,7 +901,8 @@ class Bench:
                                             _models(s.chat_models)), chat_verify=s.chat_verify,
                                 action_check=s.action_check,
                                 self_repair=s.self_repair,
-                                draft_best_of_2=s.draft_best_of_2)
+                                draft_best_of_2=s.draft_best_of_2,
+                                mech_call=s.mech_call)
             self._tools = ToolServer()
         return self._agent
 

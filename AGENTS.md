@@ -134,6 +134,22 @@
 - **Релизный реестр:** `PROD_RELEASE.md` в корне — что из `ml` уходит на прод при
   merge в main, какие флаги и как включать. География теперь за `CLASSIFY_GEO=1`
   (дефолт off): rank-v7.3 активируется только env-флагом, без него промпт = v7.2.
+- **Часть A гипотез (2026-11-28, детали — `ML_HYPOTHESES.md` корня workspace):**
+  oracle_link +0.136 — связь доминирующий резервуар ошибки ленты; listwise
+  реранкер 0.657 за ~21 вызов; комбо judge+listwise+frida 0.701 (в кэше,
+  `scripts/combo_lab.py`); event_stage добавлен в классификатор (rank-v7.4/7.5,
+  acc 83% vs gold) но stage-скоринг отклонён (рычага нет даже на oracle);
+  self-consistency classify отклонён (шум — дрифт промптов, не sampling);
+  LTR-lite на 121 строке отклонён (даже gold-trained 0.641 < ручной комбо);
+  ASSESS_RETRY=1 отклонён (unknown — честные воздержания, не баг цитат);
+  best-of-2 арбитр v2 (dropped в ключе) — не лучше одиночного draft, off.
+  MECH_CALL=1 реализован (риски/возможности отдельным вызовом по проверенному
+  механизму), измерение отложено — лимит шлюза 600₽/день исчерпан.
+- **Локальный bench insight/impact:** нужен туннель к dev-инстансу:
+  `ssh -N -L 16334:127.0.0.1:6334 -L 18181:127.0.0.1:8181 jury`, затем
+  `QDRANT_URL=http://localhost:16334 EMBEDDINGS_URL=http://localhost:18181`.
+  Внимание: dev-Qdrant analytics corpus ≠ benchmark corpus_version — warning,
+  возможен дрифт результатов.
 
 ## Правила работы
 
