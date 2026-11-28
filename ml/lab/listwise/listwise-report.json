@@ -1,0 +1,78 @@
+{
+ "frozen": "rank-v7-20261127.json",
+ "cases": 21,
+ "top": 15,
+ "verdicts": 21,
+ "metrics": {
+  "base": {
+   "all_ndcg@5": 0.612,
+   "all_ndcg@10": 0.627,
+   "all_precision": 0.423,
+   "all_recall": 0.71,
+   "main_ndcg@5": 0.612,
+   "main_ndcg@10": 0.627,
+   "main_precision": 0.423,
+   "main_recall": 0.71,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "sort": {
+   "all_ndcg@5": 0.657,
+   "all_ndcg@10": 0.669,
+   "all_precision": 0.423,
+   "all_recall": 0.71,
+   "main_ndcg@5": 0.657,
+   "main_ndcg@10": 0.669,
+   "main_precision": 0.423,
+   "main_recall": 0.71,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "bonus_0.2": {
+   "all_ndcg@5": 0.657,
+   "all_ndcg@10": 0.669,
+   "all_precision": 0.423,
+   "all_recall": 0.71,
+   "main_ndcg@5": 0.657,
+   "main_ndcg@10": 0.669,
+   "main_precision": 0.423,
+   "main_recall": 0.71,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "bonus_0.4": {
+   "all_ndcg@5": 0.657,
+   "all_ndcg@10": 0.669,
+   "all_precision": 0.423,
+   "all_recall": 0.71,
+   "main_ndcg@5": 0.657,
+   "main_ndcg@10": 0.669,
+   "main_precision": 0.423,
+   "main_recall": 0.71,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  },
+  "drop0": {
+   "all_ndcg@5": 0.514,
+   "all_ndcg@10": 0.519,
+   "all_precision": 0.378,
+   "all_recall": 0.587,
+   "main_ndcg@5": 0.514,
+   "main_ndcg@10": 0.519,
+   "main_precision": 0.378,
+   "main_recall": 0.587,
+   "holdout_time_ndcg@5": null,
+   "holdout_time_ndcg@10": null,
+   "holdout_time_precision": null,
+   "holdout_time_recall": null
+  }
+ }
+}
