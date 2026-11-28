@@ -83,6 +83,20 @@ type tableSpec struct {
 	identity, auxiliary bool
 }
 
+// Version 1 is the original bundled snapshot. PostgreSQL supplies defaults
+// for publisher fields that did not exist when it was captured.
+func (t tableSpec) snapshotColumns(version int) string {
+	if version == 2 {
+		switch t.name {
+		case "sources":
+			return t.columns + ",html_card,headline_only"
+		case "news":
+			return t.columns + ",publisher_url"
+		}
+	}
+	return t.columns
+}
+
 var tables = []tableSpec{
 	{"sources", "id,name,url,kind,trust,enabled", "id", false, false},
 	{"analytics_docs", "id,title,published_on,topic,factors,file_name,pages,stale", "id", false, true},
@@ -171,7 +185,7 @@ func Read(manifestPath string) (*Bundle, error) {
 
 func (b *Bundle) Validate() error {
 	s, m := b.Snapshot, b.Manifest
-	if s.SchemaVersion != 1 || s.CapturedAt.IsZero() || !s.CapturedAt.Equal(m.CapturedAt) || len(s.Tables) != len(tables) || len(m.Counts) != len(tables) {
+	if (s.SchemaVersion != 1 && s.SchemaVersion != 2) || s.CapturedAt.IsZero() || !s.CapturedAt.Equal(m.CapturedAt) || len(s.Tables) != len(tables) || len(m.Counts) != len(tables) {
 		return errors.New("invalid prepared snapshot structure")
 	}
 	if len(s.RequiredProfiles) == 0 || len(s.Contexts) == 0 || len(s.Sources) != m.SourceSnapshots {
@@ -183,7 +197,7 @@ func (b *Bundle) Validate() error {
 		if !ok || len(rows) != m.Counts[spec.name] {
 			return fmt.Errorf("invalid table count %s", spec.name)
 		}
-		cols := strings.Split(spec.columns, ",")
+		cols := strings.Split(spec.snapshotColumns(s.SchemaVersion), ",")
 		seen := map[string]bool{}
 		index[spec.name] = map[string]Row{}
 		for _, row := range rows {
@@ -358,7 +372,7 @@ func Import(ctx context.Context, pool *pgxpool.Pool, b *Bundle) (Result, error) 
 			continue
 		}
 		table := pgx.Identifier{spec.name}.Sanitize()
-		columns := quotedColumns(spec.columns)
+		columns := quotedColumns(spec.snapshotColumns(b.Snapshot.SchemaVersion))
 		raw, _ := json.Marshal(rows)
 		if spec.auxiliary {
 			if _, err = tx.Exec(ctx, "LOCK TABLE "+table+" IN SHARE ROW EXCLUSIVE MODE"); err != nil {

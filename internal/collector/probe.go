@@ -21,7 +21,7 @@ const ProbeUserAgent = "alf-news-analytics/0.1 (hackathon prototype; RSS reader)
 
 const probeBodyLimit = 16 * 1024 * 1024
 
-// SourceProbe reports one enabled RSS source. Date counts describe the actual feed response,
+// SourceProbe reports one enabled publisher source. Date counts describe the actual feed response,
 // not an inferred archive or new database rows. An empty valid feed is distinguishable from failure.
 type SourceProbe struct {
 	ID                         string     `json:"id"`
@@ -41,7 +41,7 @@ type SourceProbe struct {
 	LatestNonfuturePublication *time.Time `json:"latest_nonfuture_publication"`
 }
 
-// ProbeSources checks enabled RSS entries in manifest order using the same robots policy and
+// ProbeSources checks enabled publisher entries in manifest order using the same robots policy and
 // gofeed parser as collection. It never opens a database, activates a source or calls ML.
 // HTTP timeout is 30 seconds, feed bodies are limited to 16 MiB, and at most six checks run together.
 func ProbeSources(ctx context.Context, entries []SourceSpec, userAgent string) []SourceProbe {
@@ -53,7 +53,7 @@ func ProbeSources(ctx context.Context, entries []SourceSpec, userAgent string) [
 	defer c.http.CloseIdleConnections()
 	var enabled []SourceSpec
 	for _, entry := range entries {
-		if entry.Enabled && (entry.Kind == "" || entry.Kind == "rss") {
+		if entry.Enabled && (entry.Kind == "" || entry.Kind == "rss" || entry.Kind == "html" || entry.Kind == "govuk") {
 			enabled = append(enabled, entry)
 		}
 	}
@@ -80,6 +80,17 @@ func (c *Collector) probe(ctx context.Context, entry SourceSpec) SourceProbe {
 	r := SourceProbe{ID: entry.ID, URL: entry.URL, CheckedAt: time.Now().UTC()}
 	fail := func(status string, err error) SourceProbe {
 		r.Status, r.Error = status, err.Error()
+		return r
+	}
+	if entry.Kind == "govuk" || entry.Kind == "html" {
+		entries, err := c.publisherEntries(ctx, source{id: entry.ID, url: entry.URL, kind: entry.Kind, card: entry.Card})
+		if err != nil {
+			return fail("publisher_error", err)
+		}
+		r.Status, r.FeedType, r.FeedValid, r.HTTPStatus, r.TotalItems = "ok", entry.Kind, true, http.StatusOK, len(entries)
+		for _, e := range entries {
+			r.countDate(e.date, r.CheckedAt)
+		}
 		return r
 	}
 	if !webLink(entry.URL) {
@@ -137,25 +148,29 @@ func (c *Collector) probe(ctx context.Context, entry SourceSpec) SourceProbe {
 		} else if item.UpdatedParsed != nil {
 			published = *item.UpdatedParsed
 		}
-		switch {
-		case published.IsZero():
-			r.Undated++
-		case published.After(now):
-			r.Future++
-		default:
-			published = published.UTC()
-			if r.LatestNonfuturePublication == nil || published.After(*r.LatestNonfuturePublication) {
-				r.LatestNonfuturePublication = &published
-			}
-			if !published.Before(now.Add(-24 * time.Hour)) {
-				r.DatedLast24H++
-			}
-			if !published.Before(now.Add(-7 * 24 * time.Hour)) {
-				r.DatedLast7D++
-			}
-		}
+		r.countDate(published, now)
 	}
 	return r
+}
+
+func (r *SourceProbe) countDate(published, now time.Time) {
+	switch {
+	case published.IsZero():
+		r.Undated++
+	case published.After(now):
+		r.Future++
+	default:
+		published = published.UTC()
+		if r.LatestNonfuturePublication == nil || published.After(*r.LatestNonfuturePublication) {
+			r.LatestNonfuturePublication = &published
+		}
+		if !published.Before(now.Add(-24 * time.Hour)) {
+			r.DatedLast24H++
+		}
+		if !published.Before(now.Add(-7 * 24 * time.Hour)) {
+			r.DatedLast7D++
+		}
+	}
 }
 
 type probeReadKey struct{}

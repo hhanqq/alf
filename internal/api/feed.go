@@ -186,7 +186,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 // feedItems reads the already-ranked company/role slice; it never generates ML.
 func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64) ([]feedItem, error) {
 	rows, err := s.db.Query(ctx, `
-		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
+		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,
 			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
 			e.factors, coalesce(e.event_type, ''),
 			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id AND `+production.NewsSQL("x")+`), m.story_id IS NOT NULL,
@@ -256,7 +256,7 @@ func (s *Server) story(w http.ResponseWriter, r *http.Request, u User) {
 		return
 	}
 	rows, err := s.db.Query(r.Context(), `
-		SELECT n.id, n.title, coalesce(n.summary, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END, coalesce(n.published_at, n.fetched_at)
+		SELECT n.id, n.title, coalesce(n.summary, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END, coalesce(n.published_at, n.fetched_at)
 		FROM news n JOIN sources src ON src.id = n.source_id
 		LEFT JOIN manual_events m ON m.story_id=n.story_id
 		WHERE n.story_id = $1 AND `+production.NewsSQL("n")+` `+savedNewsSQL("n", u)+` AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$3)) ORDER BY n.published_at`, id, u.CompanyID, u.Role)

@@ -43,8 +43,8 @@ func TestCardPreviewHydratesMissingRSSAndCachesArticle(t *testing.T) {
 	p := addResearchPublication(t, f, "rbc", "Заголовок без описания")
 	web, fetch := pageServer(t)
 	f.srv.cfg.ContentFetch = fetch
-	if _, err := f.pool.Exec(t.Context(), `UPDATE news SET summary=title,body='',url=$2,
- content_scope='unknown',content_origin='rss',content_status='unavailable',content_reason='rss_no_text' WHERE id=$1`, p.news, web.URL+"/article"); err != nil {
+	if _, err := f.pool.Exec(t.Context(), `UPDATE news SET summary=title,body='',publisher_url=$2,
+ content_scope='unknown',content_origin='rss',content_status='unavailable',content_reason='rss_no_text' WHERE id=$1`, p.news, web.URL+"/publisher-redirect"); err != nil {
 		t.Fatal(err)
 	}
 	u := User{CompanyID: "C1", Role: "cfo"}
@@ -55,6 +55,9 @@ func TestCardPreviewHydratesMissingRSSAndCachesArticle(t *testing.T) {
 	n, err := f.srv.hydrateCardPreviewSource(t.Context(), u, before)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if n.URL != web.URL+"/publisher-redirect" || n.ContentURL != web.URL+"/article" {
+		t.Fatalf("publisher URL %q, fetched URL %q", n.URL, n.ContentURL)
 	}
 	if !hasCardPreviewSourceText(n) || n.ContentScope != "full" || n.ContentOrigin != "web" || n.ContentHash == before.ContentHash || n.Enrichment != nil {
 		t.Fatalf("source not hydrated: %+v", n)
@@ -128,5 +131,23 @@ func TestCardPreviewSourceLeavesManualEventAlone(t *testing.T) {
 		if err != nil || got.Body != "" || got.ID != n.ID || got.ContentOrigin != n.ContentOrigin {
 			t.Fatalf("manual changed: %+v err=%v", got, err)
 		}
+	}
+}
+
+func TestHeadlineOnlyPublisherDoesNotHydratePreviouslyCollectedURL(t *testing.T) {
+	f := newFixture(t)
+	t.Cleanup(func() { f.srv.Close(context.Background()) })
+	p := addResearchPublication(t, f, "rbc", "Только заголовок публикации")
+	web, fetch := pageServer(t)
+	f.srv.cfg.ContentFetch = fetch
+	if _, err := f.pool.Exec(t.Context(), `UPDATE sources SET headline_only=true WHERE id='rbc'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(t.Context(), `UPDATE news SET summary='',body='',url=$2,content_scope='unknown',content_reason='rss_no_text' WHERE id=$1`, p.news, web.URL+"/article"); err != nil {
+		t.Fatal(err)
+	}
+	n, err := f.srv.fulltextNews(t.Context(), p.news, actorForUser(User{CompanyID: "C1", Role: "cfo"}))
+	if err != nil || n.Body != "" || n.ContentScope != "unknown" {
+		t.Fatalf("headline policy lost: %+v, %v", n, err)
 	}
 }

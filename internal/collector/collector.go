@@ -1,8 +1,6 @@
-// Package collector собирает новости из RSS-лент и рыночные данные ЦБ.
+// Package collector собирает публикации издателей и рыночные данные ЦБ.
 //
-// Правила легального сбора: только RSS, условные запросы (ETag / If-Modified-Since),
-// проверка robots.txt, честный User-Agent. Пользователю показываем заголовок, лид и ссылку;
-// полный текст из ленты хранится только для анализа.
+// У RSS используются условные запросы; HTML-рубрики и открытые API опрашиваются по реестру.
 package collector
 
 import (
@@ -25,6 +23,7 @@ import (
 
 	"alf/internal/cbr"
 	"alf/internal/news"
+	"alf/internal/websearch"
 )
 
 const (
@@ -35,6 +34,7 @@ const (
 type Collector struct {
 	db     *pgxpool.Pool
 	http   *http.Client
+	public *websearch.Fetcher
 	ua     string
 	maxAge time.Duration // старые записи лент не загружаем
 	log    *slog.Logger
@@ -48,6 +48,7 @@ type Collector struct {
 func New(db *pgxpool.Pool, userAgent string, maxAge time.Duration, log *slog.Logger) *Collector {
 	return &Collector{
 		db:     db,
+		public: websearch.NewFetcher(userAgent),
 		http:   &http.Client{Timeout: 30 * time.Second},
 		ua:     userAgent,
 		maxAge: maxAge,
@@ -56,20 +57,23 @@ func New(db *pgxpool.Pool, userAgent string, maxAge time.Duration, log *slog.Log
 }
 
 type source struct {
-	id, url            string
+	headlineOnly       bool
+	id, url, kind      string
+	card               *HTMLCard
 	etag, lastModified *string
 }
 
-// RunOnce опрашивает все включённые RSS-источники параллельно.
+// RunOnce опрашивает все включённые источники параллельно.
 func (c *Collector) RunOnce(ctx context.Context) (int, error) {
-	rows, err := c.db.Query(ctx, `SELECT id, url, etag, last_modified FROM sources WHERE enabled AND kind = 'rss'`)
+	rows, err := c.db.Query(ctx, `SELECT id, url, etag, last_modified,kind,html_card,headline_only FROM sources WHERE enabled AND kind IN ('rss','html','govuk')`)
 	if err != nil {
 		return 0, err
 	}
+	defer rows.Close()
 	var sources []source
 	for rows.Next() {
 		var s source
-		if err := rows.Scan(&s.id, &s.url, &s.etag, &s.lastModified); err != nil {
+		if err := rows.Scan(&s.id, &s.url, &s.etag, &s.lastModified, &s.kind, &s.card, &s.headlineOnly); err != nil {
 			return 0, err
 		}
 		sources = append(sources, s)
@@ -107,6 +111,9 @@ func (c *Collector) RunOnce(ctx context.Context) (int, error) {
 }
 
 func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
+	if s.kind == "html" || s.kind == "govuk" {
+		return c.collectPublisher(ctx, s)
+	}
 	allowed, err := c.allowed(ctx, s.url)
 	if err != nil {
 		return 0, fmt.Errorf("robots.txt: %w", err)
@@ -151,6 +158,7 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 	}
 
 	added := 0
+	var legacyKeys, publisherLinks []string
 	now := time.Now()
 	if c.now != nil {
 		now = c.now()
@@ -171,13 +179,35 @@ func (c *Collector) fetchSource(ctx context.Context, s source) (int, error) {
 			deferred = true
 			continue
 		}
-		content := exportedContent(item)
-		ok, err := c.insert(ctx, s.id, item.GUID, item.Link, item.Title, item.Description, content.body, published, content)
+		description := item.Description
+		content := rssContent{scope: "unknown", status: "not_requested", reason: "publisher_headline"}
+		if s.headlineOnly {
+			description = ""
+			content.reason = "publisher_headline_only"
+		} else {
+			content = exportedContent(item)
+		}
+		ok, err := c.insert(ctx, s.id, item.GUID, item.Link, item.Title, description, content.body, published, content)
 		if err != nil {
 			return added, err
 		}
 		if ok {
 			added++
+		} else if key := news.NormalizeURL(item.Link); key != strings.TrimSpace(item.Link) {
+			legacyKeys = append(legacyKeys, key)
+			publisherLinks = append(publisherLinks, strings.TrimSpace(item.Link))
+		}
+	}
+
+	// On RSS replay, older rows may still use their dedup key as the public link.
+	// Repair only these placeholders, without replacing a fetched body or counting new articles.
+	if len(legacyKeys) > 0 {
+		_, err := c.db.Exec(ctx, `UPDATE news n SET publisher_url=links.publisher
+			FROM unnest($2::text[], $3::text[]) AS links(key, publisher)
+			WHERE n.source_id=$1 AND n.url=links.key
+			AND n.publisher_url IS NULL`, s.id, legacyKeys, publisherLinks)
+		if err != nil {
+			return added, fmt.Errorf("restore RSS publisher links: %w", err)
 		}
 	}
 
@@ -214,7 +244,10 @@ func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, sum
 	origin := ""
 	if len(content) > 0 {
 		metadata = content[0]
-		origin = "rss"
+		origin = metadata.origin
+		if origin == "" {
+			origin = "rss"
+		}
 		body = metadata.body
 	} else {
 		body = news.StripHTML(body, bodyLimit)
@@ -222,23 +255,23 @@ func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, sum
 	if summary == title {
 		summary = ""
 	}
-	// RSS adoption makes a web discovery available to the shared pipeline without
-	// discarding its fetched text. Only verified full RSS content may improve an
-	// incomplete web body; user-provided material is never adopted or overwritten.
-	const replaceContent = `((news.content_scope<>'full' AND EXCLUDED.content_scope='full'
+	// Preserve previously fetched text on adoption unless the publisher requires headline-only storage.
+	const headlineOnly = `EXCLUDED.content_reason='publisher_headline_only'`
+	const replaceContent = `(` + headlineOnly + ` OR (news.content_scope<>'full' AND EXCLUDED.content_scope='full'
     AND EXCLUDED.content_status='available' AND NOT EXCLUDED.content_truncated)
    OR (news.source_id<>'web' AND news.content_origin NOT IN ('web','user')
     AND (coalesce(news.body,'')='' OR news.content_scope='unknown'
      OR (news.content_scope<>'full' AND length(EXCLUDED.body)>length(news.body)))))`
 	tag, err := c.db.Exec(ctx, `
 		INSERT INTO news (source_id,guid,url,title,summary,body,published_at,title_simhash,
-   content_scope,content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated)
-  VALUES ($1,nullif($2,''),$3,$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$3,now(),$13)
+   content_scope,content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated,publisher_url)
+  VALUES ($1,nullif($2,''),$3,$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$14,now(),$13,$14)
   ON CONFLICT (url) DO UPDATE SET
    source_id=EXCLUDED.source_id,
+   publisher_url=coalesce(news.publisher_url,EXCLUDED.publisher_url),
    guid=CASE WHEN news.source_id='web' THEN EXCLUDED.guid ELSE news.guid END,
    title=CASE WHEN news.source_id='web' THEN EXCLUDED.title ELSE news.title END,
-   summary=CASE WHEN news.source_id='web' THEN EXCLUDED.summary ELSE news.summary END,
+   summary=CASE WHEN news.source_id='web' OR `+headlineOnly+` THEN EXCLUDED.summary ELSE news.summary END,
    published_at=CASE WHEN news.source_id='web' THEN EXCLUDED.published_at ELSE news.published_at END,
    title_simhash=CASE WHEN news.source_id='web' THEN EXCLUDED.title_simhash ELSE news.title_simhash END,
    status=CASE WHEN news.source_id='web' THEN 'new' ELSE news.status END,
@@ -254,10 +287,13 @@ func (c *Collector) insert(ctx context.Context, sourceID, guid, link, title, sum
    content_fetched_at=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_fetched_at ELSE news.content_fetched_at END,
    content_retry_after=CASE WHEN `+replaceContent+` THEN NULL ELSE news.content_retry_after END,
    content_truncated=CASE WHEN `+replaceContent+` THEN EXCLUDED.content_truncated ELSE news.content_truncated END
-  WHERE EXCLUDED.content_origin='rss' AND news.source_id<>'manual' AND news.content_origin<>'user'
-   AND (news.source_id='web' OR (news.source_id=EXCLUDED.source_id AND `+replaceContent+`))`,
+  WHERE EXCLUDED.content_origin IN ('rss','html','govuk') AND news.source_id<>'manual' AND news.content_origin<>'user'
+   AND (news.source_id='web' OR (news.source_id=EXCLUDED.source_id AND `+replaceContent+`
+     AND ((news.body,news.content_scope,news.content_origin,news.content_status,news.content_reason,news.content_truncated)
+       IS DISTINCT FROM (EXCLUDED.body,EXCLUDED.content_scope,EXCLUDED.content_origin,EXCLUDED.content_status,EXCLUDED.content_reason,EXCLUDED.content_truncated)
+       OR (`+headlineOnly+` AND news.summary IS NOT NULL))))`,
 		sourceID, guid, news.NormalizeURL(link), title, summary, body, published, news.SimHash(title),
-		metadata.scope, origin, metadata.status, metadata.reason, metadata.truncated)
+		metadata.scope, origin, metadata.status, metadata.reason, metadata.truncated, strings.TrimSpace(link))
 	if err != nil {
 		return false, fmt.Errorf("insert news: %w", err)
 	}

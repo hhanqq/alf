@@ -43,15 +43,15 @@ WITH contexts(company_id,user_role) AS (VALUES
  AND trim(a.model)<>'' AND a.model !~* 'stub|mock|demo|fallback|prefilter|(^|[/:_-])rules([/:_-]|$)'
 )
 SELECT jsonb_build_object(
- 'schema_version',1,
+ 'schema_version',2,
  'captured_at',now(),
  'origin','existing local RSS/web corpus and previously completed real-model analyses; read-only export',
  'required_profiles',(SELECT jsonb_agg(to_jsonb(x) ORDER BY company_id) FROM (SELECT company_id,profile_hash FROM company_profiles WHERE company_id IN (SELECT company_id FROM contexts)) x),
  'contexts',(SELECT jsonb_agg(to_jsonb(c) ORDER BY company_id,user_role) FROM contexts c),
  'tables',jsonb_build_object(
-  'sources',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY id),'[]') FROM (SELECT id,name,url,kind,trust,enabled FROM sources WHERE id IN (SELECT source_id FROM selected_news)) x),
+  'sources',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY id),'[]') FROM (SELECT id,name,url,kind,trust,enabled,html_card,headline_only FROM sources WHERE id IN (SELECT source_id FROM selected_news)) x),
   'stories',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY id),'[]') FROM (SELECT id,title,first_seen_at,last_seen_at FROM stories WHERE id IN (SELECT story_id FROM selected_news)) x),
-  'news',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY id),'[]') FROM (SELECT id,source_id,guid,url,title,summary,body,published_at,fetched_at,title_simhash,story_id,status,content_scope,site,content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated FROM selected_news) x),
+  'news',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY id),'[]') FROM (SELECT id,source_id,guid,url,title,summary,body,published_at,fetched_at,title_simhash,story_id,status,content_scope,site,content_origin,content_status,content_reason,content_url,content_fetched_at,content_truncated,publisher_url FROM selected_news) x),
   'news_enrichment',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY news_id),'[]') FROM (SELECT news_id,relevant,event_type,okved_sections,okved_divisions,entities,countries,currencies,commodities,factors,key_facts,importance,model,prompt_version,created_at,markets,impact FROM news_enrichment WHERE news_id IN (SELECT id FROM selected_news) AND trim(coalesce(model,''))<>'' AND model !~* 'stub|mock|demo|fallback|prefilter|(^|[/:_-])rules([/:_-]|$)') x),
   'feed_items',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY company_id,user_role,story_id),'[]') FROM (SELECT company_id,user_role,story_id,news_id,score,score_breakdown,created_at FROM chosen_feed) x),
   'insights',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY id),'[]') FROM (SELECT id,company_id,user_role,story_id,profile_hash,payload,validation,model,prompt_version,created_at,news_content_hash FROM chosen_insights) x),

@@ -215,7 +215,7 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		relevant  *bool
 	)
 	err := s.db.QueryRow(ctx, `
-		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE n.url END,
+		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,
 			coalesce(n.published_at, n.fetched_at),
 			e.relevant, e.event_type, e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,
 			e.commodities, e.entities, e.key_facts, e.importance, e.model, m.story_id IS NOT NULL, e.markets, coalesce(e.impact, ''),

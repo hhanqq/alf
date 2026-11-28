@@ -42,6 +42,10 @@ func pageServer(t *testing.T) (*httptest.Server, *websearch.Fetcher) {
 	t.Helper()
 	body := strings.Repeat("Банк России объявил о новых требованиях к проверке платежей. ", 20)
 	srv := newMLTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/publisher-redirect" {
+			http.Redirect(w, r, "/article", http.StatusFound)
+			return
+		}
 		if r.URL.Path == "/robots.txt" {
 			http.NotFound(w, r)
 			return

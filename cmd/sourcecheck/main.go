@@ -1,4 +1,4 @@
-// sourcecheck inspects the configured RSS responses without a database or ML calls.
+// sourcecheck inspects the configured publisher responses without a database or ML calls.
 package main
 
 import (
@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	path := flag.String("sources", "seed/news_sources.json", "RSS manifest; only enabled entries are checked")
+	path := flag.String("sources", "seed/news_sources.json", "Publisher manifest; only enabled entries are checked")
 	flag.Parse()
 	entries, err := collector.LoadSources(*path)
 	if err != nil {

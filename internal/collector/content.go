@@ -12,8 +12,8 @@ import (
 // RSS export is the publisher's actual supplied text. Its presence or length
 // alone never establishes completeness; no article HTML is fetched by collector.
 type rssContent struct {
-	body, scope, status, reason string
-	truncated                   bool
+	body, scope, status, reason, origin string
+	truncated                           bool
 }
 
 func exportedContent(item *gofeed.Item) rssContent {
@@ -71,6 +71,10 @@ func rssVisibleText(raw string) (string, int, bool) {
 	if err != nil {
 		return "", 0, false
 	}
+	return visibleNodeText(root)
+}
+
+func visibleNodeText(root *html.Node) (string, int, bool) {
 	var b strings.Builder
 	paragraphs := 0
 	article := false
