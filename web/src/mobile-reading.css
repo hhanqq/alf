@@ -111,7 +111,10 @@
         color: var(--mk-ink);
         min-width: 0;
     }
-    .bank-shell .assistant-page .event-context { margin-bottom: var(--mk-gap, 12px); }
+    .bank-shell .assistant-page .event-context {
+        margin-bottom: var(--mk-gap, 12px);
+        padding-block-end: 12px;
+    }
     .bank-shell .assistant-page .event-context--compact { flex: none; margin-bottom: 0; }
     .bank-shell .event-context.event-context--compact h2 { font-size: 17px; line-height: 1.25; }
     .bank-shell .assistant-page .event-context:has(+ .event-analysis > .reading-source-strip) {
@@ -137,7 +140,8 @@
         background: var(--mk-surface, white);
     }
     .bank-shell .event-analysis .decision-summary-grid { display: flex; flex-direction: column; gap: 0; }
-    .bank-shell .event-analysis .decision-summary-grid .decision-summary-impact { background: var(--mk-sky); }
+    .bank-shell .event-analysis .decision-summary-grid > section.decision-outcomes { --decision-outcome-inset: 16px; padding-inline: 0; }
+    .bank-shell .event-analysis .decision-summary-grid .decision-summary-impact { background: var(--mk-lavender, var(--ds-color-bank-bg, #f3f0fc)); }
     .bank-shell .event-analysis .reading-event-facts {
         padding: 0 16px;
         margin-top: 8px;
@@ -188,7 +192,7 @@
     .bank-shell .assistant-mobile-event-selection .assistant-selection-confirm { margin-top: 12px; }
     .bank-shell .assistant-mobile-event-selection .collection-selection-tools { gap: 8px; }
     .bank-shell .assistant-mobile-event-selection .collection-selection-row { padding-block: 12px; }
-    .bank-shell :is(.assistant-selection, .assistant-no-events, .assistant-mode-requirement, .collection-create-actions, .bank-material-surface, .report-control-actions, .report-collection-action) :is(button, a[class]) {
+    .bank-shell :is(.assistant-selection, .assistant-no-events, .assistant-mode-requirement, .collection-create-actions, .bank-material-surface, .report-control-actions, .report-collection-action) :is(button, a[class]):where(:not(.assistant-inline-citation)) {
         min-height: 44px;
         max-width: 100%;
         height: auto;

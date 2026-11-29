@@ -1,0 +1,28 @@
+.live-collection-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 14px 16px;
+    border-radius: var(--mk-radius-control, var(--ds-radius-control, 16px));
+    background: var(--mk-canvas, #f3f0f6);
+    color: #29292b;
+}
+.live-collection-status > svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: #6a517d;
+}
+.live-collection-status strong {
+    display: block;
+    font-size: 15px;
+    line-height: 22px;
+}
+.live-collection-status p {
+    margin: 3px 0 0;
+    color: #625b69;
+    font-size: 13px;
+    line-height: 19px;
+}

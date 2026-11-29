@@ -1,5 +1,4 @@
 import {canGenerate,modeCacheKey} from '../runtime-mode';
-import {ModeRequirement} from '../components/ModeRequirement';
 import {automaticResearchChoice,researchErrorMessage,researchHeading,researchPending,resolveNewsResearch} from '../news-research';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@alfalab/core-components/button';
@@ -38,7 +37,7 @@ export function AssistantPage({ clarify, storyId, returnTo, generalMode, general
 }
 
 function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, returnTo, generalMode, generalChatId, openHistory }: AssistantRoute & {scope: string; role: string}) {
-    const { feed, reloadFeed, notify,me,openModeSelection } = useSession();
+    const { feed, reloadFeed, notify,me } = useSession();
     const mobile=useMobileLayout();
     const live=canGenerate(me);
     const [newChatKey, setNewChatKey] = useState(0);
@@ -124,7 +123,7 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
         if(lastResearchDraft.current)void findPublications(lastResearchDraft.current,research&&researchPending(research)?research:undefined);
     }
     function openNewsSearch() {
-        if(!live){openModeSelection();return;}
+        if(!live)return;
         researchController.current?.abort();editorSession.current++;setAdding(true);setSearching(false);setChoosing(null);
         setResearch(null);setResearchSelected(undefined);setSubmittedQuery('');setResearchError('');setInitialQuestion(null);
     }
@@ -171,7 +170,6 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
                             </div>
                             {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' disabled={!live} onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}
                             {selected && choosingEvent && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
-                            {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
                         </section>)}
                         {adding ? <div className='assistant-research-dialogue'>
                             <div className='assistant-scroll assistant-research-transcript' role='region' aria-label='Поиск новости'>
@@ -198,7 +196,6 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
 }
 
 function MobileEventSelection({items,currentId,live,onSelect,onSearch,onCancel}:{items:FeedItem[];currentId?:number;live:boolean;onSelect:(id:number)=>void;onSearch:()=>void;onCancel?:()=>void}) {
-    const {me,openModeSelection}=useSession();
     const [value,setValue]=useState<number[]>(()=>currentId?[currentId]:[]);
     const [creating,setCreating]=useState(false);
     const [error,setError]=useState('');
@@ -222,7 +219,6 @@ function MobileEventSelection({items,currentId,live,onSelect,onSearch,onCancel}:
         }
     }
     return <section className='assistant-selection assistant-mobile-event-selection' aria-label='Выбор событий для разбора'>
-        {!live&&<ModeRequirement me={me} onSwitch={openModeSelection} mobileNotice/>}
         <CollectionSelection items={items} value={value} onChange={setValue} disabled={creating} title='Что обсудим?'/>
         {(error||ids.length>100)&&<p className='collection-error' role='alert'>{ids.length>100?'Выберите не больше 100 событий.':error}</p>}
         <Button className='assistant-selection-confirm' view='primary' size={48} block loading={creating} disabled={!ids.length||ids.length>100||creating} onClick={()=>void confirm()}>{ids.length>1?(live?'Обсудить подборку':'Открыть подборку'):'Открыть событие'}</Button>
@@ -263,28 +259,28 @@ function EventContext({item,onChange,compact}:{item:FeedItem;onChange:()=>void;c
     const mobile=useMobileLayout();
     const saved=savedIds.includes(item.story_id);
     const action = {
-        className: 'mk-button mk-button--secondary',
-        labelClassName: 'mk-button-label',
-        size: 48,
+        className: mobile ? 'event-context-action mk-button mk-button--secondary' : 'event-context-action',
+        labelClassName: mobile ? 'mk-button-label' : undefined,
+        size: mobile ? 48 : 32,
         view: 'secondary',
     } as const;
     return <header className={`event-context${compact?' event-context--compact':''}`}>
         <div className='event-context-meta'><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={28}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · <time dateTime={item.published_at}>{fmtDateTime(item.published_at)}</time></span></div>
         <h2>{item.title}</h2>
-        {mobile ? <div className='event-context-actions mk-actions'>
-            <Button {...action} onClick={onChange} aria-label='Сменить событие'>Сменить</Button>
+        <div className={mobile ? 'event-context-actions mk-actions' : 'event-context-actions'} role='group' aria-label='Действия с событием'>
+            <Button {...action} onClick={onChange} aria-label='Сменить событие'>
+                {mobile ? 'Сменить' : 'Сменить событие'}
+            </Button>
             {/^https?:\/\//.test(item.url) && <Button {...action} href={item.url} target='_blank' rel='noopener noreferrer'
-                aria-label='Открыть первоисточник' rightAddons={<OutsideSIcon aria-hidden='true' />}>
-                Оригинал
+                aria-label='Открыть первоисточник'
+                rightAddons={<OutsideSIcon aria-hidden='true' />}>
+                {mobile ? 'Оригинал' : 'Первоисточник'}
             </Button>}
-            <Button {...action} aria-pressed={saved} aria-label={saved?'Убрать новость из сохранённого':'Сохранить новость'}
+            <Button {...action} className={`${action.className} event-save`}
+                aria-pressed={saved} aria-label={saved?'Убрать новость из сохранённого':'Сохранить новость'}
                 leftAddons={<BookOpenCheckMIcon aria-hidden='true' />} onClick={()=>toggleSaved(item.story_id)}>
                 {saved ? 'Сохранено' : 'Сохранить'}
             </Button>
-        </div> : <div className='event-context-actions'>
-            <Button size={32} view='text' onClick={onChange}>Сменить событие</Button>
-            {/^https?:\/\//.test(item.url)&&<a href={item.url} target='_blank' rel='noopener noreferrer'>Первоисточник ↗</a>}
-            <button type='button' className='event-save' aria-pressed={saved} onClick={()=>toggleSaved(item.story_id)}><BookOpenCheckMIcon/>{saved?'Сохранено':'Сохранить'}</button>
-        </div>}
+        </div>
     </header>;
 }

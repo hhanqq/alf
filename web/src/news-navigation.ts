@@ -1,3 +1,14 @@
+import type {BackdropFilter} from './components/NewsBackdrop';
+
+export function newsBackdropHref(filter: BackdropFilter = 'all'): string {
+    return `#/news?backdrop=${filter}`;
+}
+
+export function parseNewsBackdropFilter(query: string): BackdropFilter | undefined {
+    const filter = new URLSearchParams(query).get('backdrop');
+    if (filter === 'all' || filter === 'risk' || filter === 'opportunity' || filter === 'unknown') return filter;
+}
+
 /** Only the bank home and in-app news collections may be used as the return destination. */
 export function newsReturnTo(value?:string|null):string|undefined {
     if (value === "#/") return value;

@@ -1,0 +1,58 @@
+.overview-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+}
+
+.overview-controls .overview-period-field {
+    min-width: 0;
+    max-width: 360px;
+    --u5-select-height: 44px;
+    --u5-select-color: #29272e;
+    --u5-select-bg: #f4f1f7;
+    --u5-select-hover: #eae5ef;
+}
+
+.overview-controls .overview-period-field > .u5-field-select {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.overview-settings-trigger {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.overview-period-status {
+    margin: 6px 0 0;
+    color: #655a73;
+    font-size: 13px;
+}
+
+.overview-settings {
+    box-sizing: border-box;
+    width: min(450px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 22px;
+    border: 1px solid #e5dee8;
+    border-radius: 16px;
+    background: #fff;
+    color: #29272e;
+}
+
+.overview-settings::backdrop { background: #231a30a8; }
+.overview-settings form { display: grid; gap: 14px; }
+.overview-settings h2 { margin: 0; font-size: 20px; line-height: 26px; }
+.overview-settings label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.overview-settings-note { margin: 0; color: #665d70; font-size: 12px; line-height: 18px; }
+.overview-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 760px) {
+    .mobile-overview-controls { min-width: 0; }
+    .mobile-overview-controls .overview-period-field { max-width: none; }
+    .mobile-overview-controls .overview-period-field > .u5-field-select { font-size: 15px; }
+    .mobile-news-lead .mobile-lead-label { justify-content: flex-end; }
+}

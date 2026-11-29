@@ -32,5 +32,7 @@ export function useHomeBriefing(me:Pick<User,'id'|'company_id'|'role'|'mode'>,it
         try{const key=scope+':last-visit';if (!(Number(localStorage.getItem(key))>=visit.startedAt)) localStorage.setItem(key,String(visit.startedAt));}catch{/* Optional local memory. */}
     },[scope,visit]);
     const firstVisitToday=visit.previousAt===undefined||dayKey(new Date(visit.previousAt))!==day;
-    return {now,briefing:getHomeBriefing({items,now,previousVisitAt:visit.previousAt,firstVisitToday})};
+    const briefing = useMemo(() => getHomeBriefing({items, now, previousVisitAt:visit.previousAt, firstVisitToday}),
+        [items, now, visit.previousAt, firstVisitToday]);
+    return {now, briefing, previousVisitAt:visit.previousAt};
 }

@@ -14,7 +14,7 @@ export function CollectionAnswer({turn,panelId,activeSource,onSource,structured=
     const {sources,order}=prepareChatSources(turn.question,turn.sources??{},response.answer,allClaims);
     const shown=new Set(sections.flatMap(([key])=>response[key].map(claim=>claim.text)));
     const conditions=structured?allClaims.filter(claim=>!shown.has(claim.text)):[];
-    const render=(text:string)=><CitedAnswer text={text} claims={allClaims} sources={sources} panelId={panelId} onSource={onSource} sourceOrder={order}/>;
+    const render=(text:string)=><CitedAnswer showHeadings={!structured} text={text} claims={allClaims} sources={sources} panelId={panelId} onSource={onSource} sourceOrder={order}/>;
     return <div className='collection-answer'>
         {structured&&sections.length?sections.map(([key,label])=><section className={`collection-answer-section collection-answer-section--${key}`} key={key}><h3>{label}</h3>{response[key].map((claim,index)=><div key={index}>{render(`${claim.text} ${(claim.sources??[]).map(ref=>`[${ref}]`).join(' ')}`)}</div>)}</section>):render(response.answer)}
         {(conditions.length>0||Boolean(response.limitations?.length))&&<details className='collection-answer-limitations'><summary>Условия и ограничения</summary><ul>{conditions.map((claim,index)=><li key={`claim:${index}`}>{render(`${claim.text} ${(claim.sources??[]).map(ref=>`[${ref}]`).join(' ')}`)}</li>)}{response.limitations.map((text,index)=><li key={index}>{text}</li>)}</ul></details>}

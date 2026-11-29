@@ -6,7 +6,9 @@ import { BankSIcon } from '@alfalab/icons-glyph/BankSIcon';
 import { MagicWandSIcon } from '@alfalab/icons-glyph/MagicWandSIcon';
 
 import { Claim, ClaimKind, Source } from '../api';
+import {ClarifiableText, type ClarifyGap} from './ClarifiableText';
 import { SourceLogo } from './SourceLogo';
+import { eventFactCopy } from './event-fact-copy';
 import { fmtDay, isWebLink, KIND_TITLE } from '../format';
 
 /** Происхождение утверждения — иконка и подпись; цвет задаёт класс kind в CSS. */
@@ -48,7 +50,7 @@ export function EventFacts({ claims, cite, onCite }: CitationProps & { claims: C
                 && sources.every(ref => previous.sources.includes(ref));
             const passage = sameSources ? previous : {sources, sentences: []};
             if (!sameSources) passages.push(passage);
-            let text = fact.text.trim().replace(
+            let text = eventFactCopy(fact).replace(
                 /; полный текст (?:публикации )?недоступен, поэтому факт подтвержд[её]н только на уровне заголовка[.]?$/iu,
                 '. Доступен только заголовок.',
             );
@@ -73,7 +75,12 @@ export function Claims(props: {
     cite: CiteFn;
     onCite?: (n: number) => void;
     emptyText?: string;
+    onClarify?: ClarifyGap;
+    allowCheck?: boolean;
     renderLabel?: (index: number) => ReactNode;
+    outcomeTone?: (index: number) => 'risk' | 'opportunity';
+    originLabel?: (claim: Claim) => string | undefined;
+    renderAfter?: (claim: Claim) => ReactNode;
 }) {
     if (!props.claims.length) {
         return (
@@ -85,18 +92,20 @@ export function Claims(props: {
     return (
         <ul className='claims'>
             {props.claims.map((c, i) => {
+                const originLabel = props.originLabel?.(c);
                 const origin = <span className='claim-kind'>
-                        {KIND_ICON[c.kind] ?? KIND_ICON.model}
-                        {KIND_TITLE[c.kind] ?? c.kind}
+                        {!originLabel && (KIND_ICON[c.kind] ?? KIND_ICON.model)}
+                        {originLabel ?? KIND_TITLE[c.kind] ?? c.kind}
                     </span>;
                 const label = props.renderLabel?.(i);
-                return <li key={i} className={`claim ${c.kind}`}>
+                const followup = props.renderAfter?.(c);
+                return <Fragment key={i}><li className={`claim ${c.kind}`} data-outcome={props.outcomeTone?.(i)}>
                     {label ? <div className='claim-heading'>{label}{origin}</div> : origin}
                     <Text view='primary-medium' tag='p' defaultMargins={false}>
-                        {c.text}
+                        <ClarifiableText text={c.text} onClarify={c.kind === 'alfa_analytics' ? undefined : props.onClarify} allowCheck={props.allowCheck}/>
                         <Citations sources={c.sources} cite={props.cite} onCite={props.onCite}/>
                     </Text>
-                </li>;
+                </li>{followup && <li className='claim-followup'>{followup}</li>}</Fragment>;
             })}
         </ul>
     );

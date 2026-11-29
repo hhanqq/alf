@@ -1,0 +1,42 @@
+.event-analysis .event-metric-impact {
+    background: #f4f5f7;
+}
+.decision-summary-grid > .event-metric-impact > h3 {
+    font-weight: 700;
+}
+.event-metric-rows {
+    display: grid;
+    gap: 12px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.event-metric-rows > li + li {
+    padding-top: 12px;
+    border-top: 1px solid #dce1e7;
+}
+.event-metric-rows h4 {
+    margin: 0 0 4px;
+    color: #27292c;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 22px;
+}
+.event-metric-rows h4 span {
+    color: #505c69;
+    font-size: 13px;
+    font-weight: 400;
+}
+.event-metric-rows p {
+    overflow-wrap: anywhere;
+    margin: 0;
+    font-size: 14px;
+    line-height: 22px;
+}
+.event-metric-rows .event-metric-condition {
+    margin-block-start: 5px;
+    color: #485767;
+}
+.event-metric-impact .report-benchmark {
+    margin-block-start: 12px;
+}

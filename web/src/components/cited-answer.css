@@ -1,6 +1,10 @@
 .assistant-cited-answer{max-width:74ch;font-size:14px;line-height:24px;overflow-wrap:anywhere}
-.assistant-cited-answer>p{margin:12px 0 0;white-space:pre-wrap}
-.assistant-inline-citation{display:inline;padding:2px 3px;border:0;border-radius:4px;margin:0 1px;background:transparent;color:#67447d;cursor:pointer;font:inherit;font-size:12px;line-height:inherit;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.assistant-answer-block + .assistant-answer-block{margin-top:20px}
+.assistant-answer-block h3{margin:0 0 5px;font:inherit;font-size:16px;line-height:22px;font-weight:650;color:#29242e}
+.assistant-answer-block p,.assistant-cited-answer>p{margin:0;white-space:pre-wrap}
+.assistant-answer-block p + p{margin-top:8px}
+.assistant-answer-references{display:inline-block;max-width:100%;white-space:normal;margin-inline-start:.14em}
+.assistant-inline-citation{display:inline;margin:0;padding:0 1px;border:0;border-radius:3px;background:transparent;color:#67447d;cursor:pointer;font:inherit;font-size:12px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .assistant-inline-citation:hover{background:#eee6f4;text-decoration:underline;text-underline-offset:3px}
-.assistant-inline-citation:focus-visible{outline:2px solid #7555a7;outline-offset:2px}
+.assistant-inline-citation:focus-visible{outline:2px solid #7555a7;outline-offset:1px}
 .assistant-answer-evidence-note{font-size:12px;color:#74616a}

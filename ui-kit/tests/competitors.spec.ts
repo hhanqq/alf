@@ -33,7 +33,7 @@ test('пустой список подписок и мобильная верс�
 
 test('ЛПР сразу видит последствие, может сохранить событие и проверить свой денежный сценарий', async ({page}) => {
     await page.goto('/iframe.html?id=project-feed-analytics--overview&viewMode=story');
-    const brief = page.getByRole('region',{name:'Главное для вашей компании'});
+    const brief = page.getByRole('region',{name:'Главное о конкурентах'});
     await expect(brief.getByText(/расходы на хранение могут вырасти/i)).toBeVisible();
     const save = brief.getByRole('button',{name:'Сохранить событие'});
     await save.click();

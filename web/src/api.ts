@@ -59,7 +59,9 @@ export interface Relevance {
     components: Record<string, number>;
     matched: MatchedFactor[];
     reasons: string[];
+    link?: 'direct' | 'conditional' | 'none';
     link_basis?: string[];
+    unknowns?: string[];
 }
 
 export interface QuickAssessment {
@@ -258,6 +260,7 @@ export interface ConfirmedFact {
 }
 
 export interface InsightView {
+    assessment_outcome_kinds?: ('risk' | 'opportunity')[];
     current_context?: ConfirmedFact[];
     applied_context?: ConfirmedFact[];
     context_topics?: Record<string,string>;
@@ -283,7 +286,7 @@ export interface InsightSectionEvent {
 }
 
 export interface ChatResult {
-    response: { reply_kind?: 'clarification'; answer: string; claims: Claim[]; suggested_questions: string[] };
+    response: { reply_kind?: 'clarification'; answer: string; claims: Claim[]; limitations?: string[]; suggested_questions: string[] };
     sources: Record<string, Source>;
 }
 
@@ -414,7 +417,8 @@ export class UnauthorizedError extends Error {}
 /** A non-2xx response with the server's message and HTTP status. */
 export class ApiError extends Error {
     readonly status: number;
-    constructor(message: string, status: number) { super(message); this.status = status; }
+    readonly code?: string;
+    constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code; }
 }
 export const SESSION_EXPIRED_EVENT = 'alfa:session-expired';
 export const SESSION_CONTEXT_CHANGED_EVENT = 'alfa:session-context-changed';
@@ -424,12 +428,12 @@ function sessionExpired(message: string): UnauthorizedError {
     return new UnauthorizedError(message);
 }
 
-function contextHeaders(init?:HeadersInit):Headers {
-    const headers=new Headers(init);if(expectedSession){headers.set('X-Alfa-User',String(expectedSession.id));headers.set('X-Alfa-Company',expectedSession.company_id);headers.set('X-Alfa-Role',expectedSession.role);if(expectedSession.mode)headers.set('X-Alfa-Mode',expectedSession.mode);if(expectedSession.saved_at)headers.set('X-Alfa-Saved-At',expectedSession.saved_at);}return headers;
+function contextHeaders(init?:HeadersInit,session=expectedSession):Headers {
+    const headers=new Headers(init);if(session){headers.set('X-Alfa-User',String(session.id));headers.set('X-Alfa-Company',session.company_id);headers.set('X-Alfa-Role',session.role);if(session.mode)headers.set('X-Alfa-Mode',session.mode);if(session.saved_at)headers.set('X-Alfa-Saved-At',session.saved_at);}return headers;
 }
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    if(requiresLiveMode(path,init?.method))assertLiveMode(expectedSession);
-    const headers=path==='/api/me'||path==='/api/session'?new Headers(init?.headers):contextHeaders(init?.headers);
+async function request<T>(path: string, init?: RequestInit, session=expectedSession): Promise<T> {
+    if(requiresLiveMode(path,init?.method))assertLiveMode(session);
+    const headers=path==='/api/me'||path==='/api/session'?new Headers(init?.headers):contextHeaders(init?.headers, session);
     if(init?.body)headers.set('Content-Type','application/json');
     const r = await fetch(path, {
         credentials: 'same-origin',
@@ -443,6 +447,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
             const message = body.error ?? 'Нужно войти';
             // Invalid login credentials are a form error, not an expired active session.
             throw path === '/api/session' ? new UnauthorizedError(message) : sessionExpired(message);
+        }
+        if (body.code === 'legacy_unavailable') {
+            throw new ApiError('В прежнем разборе есть неподтверждённые данные. Подготовьте новый разбор по источникам.', r.status, body.code);
         }
         throw new ApiError(body.error ?? `Сервер ответил ${r.status}`, r.status);
     }
@@ -458,6 +465,36 @@ function query(params: Record<string, string | number | undefined>): string {
 
 export interface SubscriptionSettings { email:string; email_available:boolean; names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
 export interface BackgroundWork { enabled: boolean; revision: number }
+
+async function readLiveSession(): Promise<User> {
+    const user = await request<User>('/api/me');
+    if (user.mode !== 'saved') {
+        expectedSession = user;
+        return user;
+    }
+    return sessionMigration ??= migrateSavedSession(user).finally(() => { sessionMigration = undefined; });
+}
+
+async function migrateSavedSession(user: User): Promise<User> {
+    try {
+        const updated = await request<User>('/api/session/mode', {
+            method: 'POST',
+            body: JSON.stringify({mode: 'live'}),
+        }, user);
+        assertLiveMode(updated);
+        expectedSession = updated;
+        return updated;
+    } catch (error) {
+        // Another tab may have restored the same session in the meantime.
+        if (!(error instanceof ApiError) || error.status !== 409) throw error;
+        const current = await request<User>('/api/me');
+        if (current.mode === 'saved') throw error;
+        expectedSession = current;
+        return current;
+    }
+}
+
+let sessionMigration: Promise<User> | undefined;
 export const api = {
     backgroundWork: (signal?: AbortSignal) => request<BackgroundWork>('/api/background-work', { signal }),
     setBackgroundWork: (enabled: boolean) => request<BackgroundWork>('/api/background-work', {
@@ -481,16 +518,15 @@ export const api = {
     sessionRoles: () => request<SessionRoles>('/api/session/roles'),
     selectRole: (role:string) => request<User>('/api/session/role',{method:'POST',body:JSON.stringify({role})}),
     users: () => request<User[]>('/api/users'),
-    login: async (login: string, password: string, mode?:RuntimeMode) => {
-        const user=await request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password, mode }) });expectedSession=user;return user;
+    login: async (login: string, password: string) => {
+        const user=await request<User>('/api/session', { method: 'POST', body: JSON.stringify({ login, password }) });expectedSession=user;return user;
     },
-    sessionMode: async (mode:RuntimeMode) => {const user=await request<User>('/api/session/mode',{method:'POST',body:JSON.stringify({mode})});expectedSession=user;return user;},
     logout: async () => {expectedSession=null;return request<null>('/api/session', { method: 'DELETE' });},
-    me: async () => {const user=await request<User>('/api/me');expectedSession=user;return user;},
+    me: readLiveSession,
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30, period: 'week' | 'all' = 'week', signal?: AbortSignal) => request<FeedItem[]>(`/api/feed?limit=${limit}&period=${period}`, {signal}),
-    reportFeed: async (limit: number) => {
-        const items = await request<FeedItem[]>(`/api/feed?view=report&period=all&limit=${limit}`);
+    reportFeed: async (limit: number, period: 'all' | 'week' = 'all', signal?: AbortSignal) => {
+        const items = await request<FeedItem[]>(`/api/feed?view=report&period=${period}&limit=${limit}`, {signal});
         // An absent field in an older report means the selection was never evaluated.
         return items.map(item => ({...item, company_signal: item.company_signal ?? null}));
     },
@@ -542,8 +578,8 @@ export const api = {
             method: 'POST',
             body: JSON.stringify({ rating, reason, comment }),
         }),
-    market: (indicator: string, days = 90) =>
-        request<MarketData>(`/api/market?indicator=${indicator}&days=${days}`),
+    market: (indicator: string, days = 90, signal?: AbortSignal) =>
+        request<MarketData>(`/api/market?indicator=${indicator}&days=${days}`, {signal}),
     metrics: () => request<Metrics>('/api/metrics'),
 };
 

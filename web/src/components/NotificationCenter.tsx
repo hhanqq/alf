@@ -1,3 +1,4 @@
+import {Button} from '@alfalab/core-components/button';
 import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {IconButton} from '@alfalab/core-components/icon-button';
@@ -13,8 +14,10 @@ import {api} from '../api';
 import {CALENDAR_EVENTS} from '../calendar-data';
 import {isReminderDue,reminderTime} from '../calendar-utils';
 import {useCalendarReminders} from '../use-calendar-reminders';
-import {REPORT_NOTIFICATIONS_CHANGED_EVENT,preparedReportNotifications,reportNotificationScope} from '../report-notifications';
+import {REPORT_NOTIFICATIONS_CHANGED_EVENT,preparedReportNotifications,readPreparedReport,reportNotificationScope} from '../report-notifications';
 import {importantNewsNotifications,isUnreadNotification,mergeCenterNotifications,notificationReadKey,notificationScope,notificationVersion,parseReadNotifications,type CenterNotification} from '../notification-center-model';
+import type {ReportSnapshot} from '../report-snapshot';
+import {buildReportBrief,hasReportContent} from '../report-brief';
 import './notification-center.css';
 
 const dateLabel=(at:string)=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(at));
@@ -46,7 +49,7 @@ export function NotificationCenter({aggregate=false}:{aggregate?:boolean}) {
             setRemote(previous=>({scope,loaded:true,error:jobs===null||news===null,
                 items:mergeCenterNotifications(jobs??(previous.scope===scope?previous.items.filter(item=>item.kind!=='news'):[]),news??(previous.scope===scope?previous.items.filter(item=>item.kind==='news'):[]))}));
             inFlight=false;
-            if(me.mode==='live')timer=window.setTimeout(()=>void refresh(),jobs?.some(item=>item.status==='preparing')?5_000:30_000);
+            timer=window.setTimeout(()=>void refresh(),jobs?.some(item=>item.status==='preparing')?5_000:30_000);
         };
         const onVisible=()=>{if(document.visibilityState==='visible'){window.clearTimeout(timer);void refresh();}};
         const onNavigate=()=>{close();window.clearTimeout(timer);void refresh();};
@@ -69,12 +72,68 @@ export function NotificationCenter({aggregate=false}:{aggregate?:boolean}) {
         return()=>{window.removeEventListener('resize',locate);window.removeEventListener('scroll',locate,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);document.removeEventListener('keydown',escape);};
     },[open,close]);
 
-    const reports=useMemo(()=>preparedReportNotifications(reportNotificationScope(me)).map(item=>({...item,id:`report:${item.id}`,kind:'report' as const,status:'ready' as const})),[scope,localRevision,me]);
+    const downloadRequest = useRef<AbortController>();
+    const [downloadingId, setDownloadingId] = useState<string|null>(null);
+    const [downloadError, setDownloadError] = useState('');
+    useEffect(() => () => downloadRequest.current?.abort(), [scope]);
+    const reportScope = reportNotificationScope(me);
+    const reports=useMemo(()=>preparedReportNotifications<ReportSnapshot>(reportScope, snapshot =>
+        hasReportContent(buildReportBrief(snapshot.items, snapshot.insights, snapshot.synthesis, snapshot.failed, snapshot.profile))).map(item=>({...item,id:`report:${item.id}`,kind:'report' as const,status:'ready' as const})),[reportScope,localRevision]);
     const calendar:CenterNotification[]=CALENDAR_EVENTS.filter(event=>reminders[event.id]&&isReminderDue(event,reminders[event.id],now)).map(event=>({id:`calendar:${event.id}:${reminders[event.id].signature}`,kind:'calendar',status:'ready',title:'Напоминание о событии',description:event.title,occurred_at:new Date(reminderTime(event,reminders[event.id].offset)).toISOString(),href:`#/calendar/${event.id}`}));
     const items=aggregate?[]:mergeCenterNotifications(remote.scope===scope?remote.items:[],reports,calendar);
     const unread=items.filter(item=>isUnreadNotification(item,read)).length;
     const visible=filter==='unread'?items.filter(item=>isUnreadNotification(item,read)):items;
     const markRead=(entries:CenterNotification[])=>{const next=new Set(read);entries.filter(item=>item.status!=='preparing').forEach(item=>next.add(notificationVersion(item)));setRead(next);try{localStorage.setItem(readKey,JSON.stringify([...next].slice(-200)));}catch{/* In-memory marks still work for this session. */}};
+    async function downloadReport(item: CenterNotification) {
+        if (downloadRequest.current) return;
+        const controller = new AbortController();
+        downloadRequest.current = controller;
+        setDownloadingId(item.id);
+        setDownloadError('');
+        try {
+            const id = new URLSearchParams(item.href.split('?')[1]).get('prepared') ?? '';
+            const snapshot = readPreparedReport<ReportSnapshot>(reportScope, id);
+            if (!snapshot) {
+                setDownloadError('Отчёт больше недоступен в этой вкладке. Подготовьте его заново.');
+                return;
+            }
+            const brief = buildReportBrief(snapshot.items, snapshot.insights, snapshot.synthesis, snapshot.failed, snapshot.profile);
+            const {downloadReportPdf} = await import('../report-pdf');
+            await downloadReportPdf(snapshot, brief, controller.signal);
+            if (!controller.signal.aborted) {
+                markRead([item]);
+                close(true);
+            }
+        } catch {
+            if (!controller.signal.aborted) setDownloadError('Не удалось скачать PDF. Обновите страницу и нажмите на отчёт ещё раз.');
+        } finally {
+            downloadRequest.current = undefined;
+            if (!controller.signal.aborted) setDownloadingId(null);
+        }
+    }
+
+    function notificationRow(item: CenterNotification) {
+        const Icon = item.kind === 'calendar' ? CalendarLineMIcon : item.kind === 'news' ? NewspaperMIcon : item.kind === 'answer' ? ChatMIcon : DocumentMIcon;
+        const unreadItem = isUnreadNotification(item, read);
+        const isReport = item.kind === 'report' && item.status === 'ready';
+        const content = <>
+            <span className={`notification-center-icon kind-${item.kind}`}><Icon aria-hidden='true'/></span>
+            <span className='notification-center-copy'>
+                <span className='notification-center-item-title'>{item.title}{unreadItem && <span className='notification-center-unread-dot' aria-label='Не прочитано'/>}</span>
+                <span className='notification-center-description'>{item.description}</span>
+                <span className='notification-center-meta'>
+                    {item.status === 'preparing' ? <span className='notification-center-pending'>Готовится</span>
+                        : item.status === 'error' ? <span>Нужна повторная попытка</span>
+                        : item.context && <span>{downloadingId === item.id ? 'Готовим PDF…' : item.context}</span>}
+                    <time dateTime={item.occurred_at}>{dateLabel(item.occurred_at)}</time>
+                </span>
+            </span>
+        </>;
+        return <li key={item.id} className={`${unreadItem ? 'is-unread ' : ''}is-${item.status}`}>
+            {isReport ? <button className='notification-report-download' type='button' aria-disabled={downloadingId !== null} onClick={() => void downloadReport(item)}>{content}</button>
+                : <a href={item.href} onClick={() => {markRead([item]); close();}}>{content}</a>}
+        </li>;
+    }
     const loading=!aggregate&&(remote.scope!==scope||!remote.loaded);
     const failed=!aggregate&&remote.scope===scope&&remote.error;
     return <div className='notification-center'>
@@ -83,8 +142,9 @@ export function NotificationCenter({aggregate=false}:{aggregate?:boolean}) {
             <header className='notification-center-header'><div><h2 ref={heading} tabIndex={-1} id={titleId}>Уведомления</h2><p>{aggregate?'Мои компании':me.company}</p></div><IconButton icon={CrossMIcon} size={32} aria-label='Закрыть уведомления' onClick={()=>close(true)}/></header>
             {!aggregate&&<div className='notification-center-toolbar'><div role='group' aria-label='Показать уведомления'><button type='button' aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>Все</button><button type='button' aria-pressed={filter==='unread'} onClick={()=>setFilter('unread')}>Непрочитанные{unread>0&&<span>{unread}</span>}</button></div><button type='button' className='notification-center-read-all' disabled={!unread} onClick={()=>markRead(items)} aria-label='Прочитать все уведомления'><CheckmarkMIcon aria-hidden='true'/></button></div>}
             <div className='notification-center-content'>
-                {failed&&<div className='notification-center-error' role='status'><span>{items.length?'Не удалось обновить список':'Не удалось загрузить уведомления'}</span><button type='button' onClick={()=>setRevision(value=>value+1)}>Повторить</button></div>}
-                {aggregate?<div className='notification-center-empty'><BellMIcon aria-hidden='true'/><h3>Уведомления для компании</h3><p>Выберите компанию в шапке, чтобы увидеть готовые разборы и её события.</p></div>:loading&&!items.length?<div className='notification-center-loading' role='status'>Загружаем уведомления…</div>:visible.length?<ul className='notification-center-list'>{visible.map(item=>{const Icon=item.kind==='calendar'?CalendarLineMIcon:item.kind==='news'?NewspaperMIcon:item.kind==='answer'?ChatMIcon:DocumentMIcon;const unreadItem=isUnreadNotification(item,read);return <li key={item.id} className={`${unreadItem?'is-unread ':''}is-${item.status}`}><a href={item.href} onClick={()=>{markRead([item]);close();}}><span className={`notification-center-icon kind-${item.kind}`}><Icon aria-hidden='true'/></span><span className='notification-center-copy'><span className='notification-center-item-title'>{item.title}{unreadItem&&<span className='notification-center-unread-dot' aria-label='Не прочитано'/>}</span><span className='notification-center-description'>{item.description}</span><span className='notification-center-meta'>{item.status==='preparing'?<span className='notification-center-pending'>Готовится</span>:item.status==='error'?<span>Нужна повторная попытка</span>:item.context?<span>{item.context}</span>:null}<time dateTime={item.occurred_at}>{dateLabel(item.occurred_at)}</time></span></span></a></li>;})}</ul>:!failed?<div className='notification-center-empty'><BellMIcon aria-hidden='true'/><h3>{filter==='unread'?'Всё прочитано':'Пока нет уведомлений'}</h3><p>{filter==='unread'?'Новые результаты и важные события появятся здесь.':'Сообщим здесь, когда разбор или отчёт будет готов. Здесь же появятся важные новости и напоминания.'}</p></div>:null}
+                {downloadError && <div className='notification-center-error' role='alert'>{downloadError}</div>}
+                {failed&&<div className='notification-center-error' role='status'><span>{items.length?'Не удалось обновить список':'Не удалось загрузить уведомления'}</span><Button type='button' view='secondary' size={40} onClick={()=>setRevision(value=>value+1)}>Повторить</Button></div>}
+                {aggregate?<div className='notification-center-empty'><BellMIcon aria-hidden='true'/><h3>Уведомления для компании</h3><p>Выберите компанию в шапке, чтобы увидеть готовые разборы и её события.</p></div>:loading&&!items.length?<div className='notification-center-loading' role='status'>Загружаем уведомления…</div>:visible.length?<ul className='notification-center-list'>{visible.map(notificationRow)}</ul>:!failed?<div className='notification-center-empty'><BellMIcon aria-hidden='true'/><h3>{filter==='unread'?'Всё прочитано':'Пока нет уведомлений'}</h3><p>{filter==='unread'?'Новые результаты и важные события появятся здесь.':'Сообщим здесь, когда разбор или отчёт будет готов. Здесь же появятся важные новости и напоминания.'}</p></div>:null}
             </div>
             <a className='notification-center-footer' href='#/subscriptions' onClick={()=>close()}>Настроить подписки на новости</a>
             {!aggregate&&<footer className='notification-center-footer'>Только для выбранной компании и роли</footer>}

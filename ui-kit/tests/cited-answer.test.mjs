@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getCitedAnswerSegments,getCitedAnswerBlocks,getAnswerSourceOrder} from '../src/components/cited-answer-model.ts';
+import {getAnswerSections,getCitedAnswerSegments,getCitedAnswerBlocks,getAnswerSourceOrder} from '../src/components/cited-answer-model.ts';
 import {getResponseSourceDocuments} from '../src/components/source-documents.ts';
 const words=segments=>segments.filter(part=>'text' in part).map(part=>part.text).join('');
 const source=(ref,title,date='2026-10-23')=>({ref,kind:'news',title,date,url:'https://example.org/'+title});
@@ -74,4 +74,36 @@ test('legacy exact text is preserved and duplicate audit claims retain all refs'
 test('empty answers and ordinary numeric brackets do not manufacture sources',()=>{
     assert.deepEqual(getCitedAnswerSegments(''),[{text:''}]);
     assert.equal(words(getCitedAnswerSegments('Число [2026], а не ссылка.')),'Число [2026], а не ссылка.');
+});
+
+test('saved verified chat keeps each claim and its references under the corresponding heading', () => {
+    const claims = [
+        {kind: 'fact', text: 'Опубликован новый срок.', sources: ['news:event']},
+        {kind: 'model', text: 'Уточните дату поставки.', sources: ['news:event', 'feature:contract']},
+        {kind: 'model', text: 'Проверьте график платежей.', sources: ['feature:contract']},
+    ];
+    const limitations = ['Доступен только анонс.'];
+    const text = claims.map(claim => claim.text).join(' ') + '\n\n' + limitations[0];
+    const sections = getAnswerSections(text, claims, limitations);
+    assert.deepEqual(sections.map(s => s.heading), ['Что известно', 'Вывод помощника', 'Ограничения источников']);
+    const paragraphs = sections.flatMap(s => s.paragraphs);
+    assert.deepEqual(paragraphs.map(words), [...claims.map(c => c.text), ...limitations]);
+    assert.deepEqual(paragraphs.flatMap(p => p.filter(s => s.refs).map(s => s.refs)), claims.map(c => c.sources));
+});
+
+test('free-form legacy prose retains its own wording, paragraphs and inline source order', () => {
+    const claims = [{kind: 'alfa_analytics', text: 'Другое утверждение.', sources: ['chunk:bank']}];
+    const text = 'Первый вывод [news:1].\n\nВторой вывод [news:1] [news:2].';
+    const sections = getAnswerSections(text, claims, ['Отсутствующая в ответе оговорка.']);
+    assert.deepEqual(sections.map(section => section.heading), ['Главное', 'Подробности']);
+    const segments = sections.flatMap(s => s.paragraphs).flat();
+    assert.equal(words(segments), words(getCitedAnswerSegments(text)));
+    assert.deepEqual(segments.filter(s => s.refs).map(s => s.refs), [['news:1'], ['news:1', 'news:2']]);
+    assert.equal(getAnswerSections('Какой период вас интересует?')[0].heading, undefined);
+});
+
+test('a period added to a checked statement stays ahead of its citation', () => {
+    const claims = [{kind: 'fact', text: 'Срок опубликован', sources: ['news:1']}];
+    assert.deepEqual(getAnswerSections('Срок опубликован.', claims)[0].paragraphs[0],
+        [{text: 'Срок опубликован.'}, {refs: ['news:1']}]);
 });

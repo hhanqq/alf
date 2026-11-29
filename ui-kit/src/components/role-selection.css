@@ -21,7 +21,7 @@
 .role-portrait-fallback{display:grid;place-items:center;height:100%;font-size:48px;font-weight:500;color:#776d7f;background:#e9e3f0}
 .role-selection-error{margin:28px auto 0;max-width:560px;padding:16px 20px;border-radius:12px;background:#fff;text-align:center;font-size:14px;line-height:22px}
 .role-selection-error p{margin:0}
-.role-selection-error button{border:0;border-radius:8px;background:#efedf2;padding:10px 16px;margin-top:12px;font:inherit;color:#403a48;cursor:pointer}
+.role-selection-error button{margin-top:12px}
 .role-loading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:120px;padding:24px;color:#29292c;font-size:22px;line-height:30px;text-align:center}
 .role-loading-dots{display:flex;gap:5px;align-items:center;flex:none}
 .role-loading-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.2;animation:role-loading-pulse 1.2s ease-in-out infinite}

@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {parseNewsBackdropFilter} from './news-navigation';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {useFeedVisibility, visibleFeedItems} from './feed-visibility';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Notification } from '@alfalab/core-components/notification';
 import { Button } from '@alfalab/core-components/button';
@@ -22,20 +24,20 @@ import {CollectionAssistantPage} from './pages/CollectionAssistant';
 import { ReportPage } from './pages/Report';
 import { CalendarPage } from './pages/Calendar';
 import {NotificationCenter} from './components/NotificationCenter';
-import {AnalyticsNavigation,BankServicePage,BankHome,BankSidebar,CompanySwitcher,bankMenuSettingsHref} from './components/BankShell';
+import {AnalyticsNavigation,BankServicePage,BankHome,BankSidebar,CompanySwitcher} from './components/BankShell';
 import {Portfolio} from './pages/Portfolio';
 import {routeAfterContextChange} from './context-routes';
 import { Welcome } from './components/Welcome';
 import {RoleSelection,RoleSwitcher,OnboardingProgress,type RoleChoice} from './components/RoleSelection';
 import {personalGreetingName} from './components/HomeGreeting';
-import {ModeSelection,ModeSettings,type WorkspaceMode} from './components/ModeSelection';
+import {LiveCollectionStatus} from './components/LiveCollectionStatus';
 
 export interface Session {
     me: User; profile: Profile; feed: FeedItem[]; feedUpdatedAt:number|null;
-    feedIsArchive: boolean;
+    visibleFeed: FeedItem[];
+    feedVisibility: ReturnType<typeof useFeedVisibility>;
     reloadFeed: () => Promise<void>;
     notify: (title: string, text?: string) => void;
-    openModeSelection: () => void;
     backgroundEnabled?: boolean;
     savedIds: number[]; toggleSaved: (id: number) => void;
 }
@@ -64,21 +66,14 @@ function readSaved(user: User): number[] {
     try { const value = JSON.parse(localStorage.getItem(savedKey(user)) ?? '[]'); return Array.isArray(value) ? value.filter(item => Number.isSafeInteger(item)) : []; } catch { return []; }
 }
 
-async function loadCompanyFeed(mode: User['mode']) {
-    const items = await api.feed(100);
-    if (items.length || mode !== 'saved') return { items, isArchive: false };
-
-    const archivedItems = await api.feed(100, 'all');
-    return { items: archivedItems, isArchive: archivedItems.length > 0 };
-}
-
 export function App() {
     const mobile = useMobileLayout();
-    const [state, setState] = useState<'loading'|'login'|'roles'|'ready'|'mode'>('loading');
+    const [state, setState] = useState<'loading'|'login'|'roles'|'ready'>('loading');
     const [me, setMe] = useState<User|null>(null);
     const [profile, setProfile] = useState<Profile|null>(null);
     const [feed, setFeed] = useState<FeedItem[]>([]);
-    const [feedIsArchive, setFeedIsArchive] = useState(false);
+    const feedVisibility = useFeedVisibility(me);
+    const visibleFeed = useMemo(() => visibleFeedItems(feed, feedVisibility.excluded), [feed, feedVisibility.excluded]);
     const [feedUpdatedAt,setFeedUpdatedAt]=useState<number|null>(null);
     const [savedIds, setSavedIds] = useState<number[]>([]);
     const [error, setError] = useState<string|null>(null);
@@ -117,8 +112,6 @@ export function App() {
     const [rolePending,setRolePending]=useState<string|null>(null);
     const [roleError,setRoleError]=useState<string|null>(null);
     const [loadingLabel,setLoadingLabel]=useState('Проверяем вход');
-    const [modePending,setModePending]=useState(false),[modeError,setModeError]=useState<string|null>(null);
-    const openModeSelection=useCallback(()=>{setModeError(null);setMenu(false);window.location.hash=bankMenuSettingsHref;},[]);
     const loadSequence=useRef(0);
     const returnAfterLogin=useRef<string|null>(null);
     const returnRole=useRef<string|null>(null);
@@ -148,7 +141,6 @@ export function App() {
         try {
             const user = await api.me();
             if(sequence!==loadSequence.current)return;
-            if(user.mode!=='saved'&&user.mode!=='live'){setMe(user);setState('mode');return;}
             setLoadingLabel('Загружаем роли');
             const [available,permitted]=await Promise.all([api.sessionRoles(),api.sessionCompanies()]);
             if(sequence!==loadSequence.current)return;
@@ -157,34 +149,33 @@ export function App() {
             setAllCompanies(permitted.length>1&&(all||window.location.hash.startsWith('#/companies')));
             if(user.role_selected===false||!available.roles.some(role=>role.id===user.role)){setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setState('roles');return}
             setLoadingLabel('Готовим вашу подборку');
-            const [p, f] = await Promise.all([api.profile(), loadCompanyFeed(user.mode)]);
+            const [p, f] = await Promise.all([api.profile(), api.feed(100)]);
             if(sequence!==loadSequence.current)return;
-            setMe(user); setProfile(p); setFeed(f.items); setFeedIsArchive(f.isArchive); setFeedUpdatedAt(Date.now()); setSavedIds(readSaved(user)); setState('ready');
+            setMe(user); setProfile(p); setFeed(f); setFeedUpdatedAt(Date.now()); setSavedIds(readSaved(user)); setState('ready');
         } catch (e) { if(sequence!==loadSequence.current)return;if (e instanceof UnauthorizedError) setState('login'); else setError((e as Error).message); }
     }, []);
     useEffect(() => { void load(); }, [load]);
     useEffect(()=>{
         if(state!=='ready'||companyPending||rolePending)return;
         let checking=false,active=true,reloading=false;
-        const changed=()=>{if(!active||reloading)return;reloading=true;loadSequence.current+=1;setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(false);setMenu(false);setLoadingLabel('Обновляем контекст кабинета');setState('loading');window.location.hash=routeAfterContextChange(window.location.hash);setNote({title:'Контекст кабинета обновлён',text:'Компания, роль или режим изменились в другой вкладке.'});void load();};
-        const check=async()=>{if(modePending||checking||document.visibilityState==='hidden')return;checking=true;try{const current=await api.me();if(active&&(current.id!==me?.id||current.company_id!==me?.company_id||current.role!==me?.role||current.mode!==me?.mode||current.saved_at!==me?.saved_at||current.role_selected!==me?.role_selected))changed();}catch{}finally{checking=false;}};
+        const changed=()=>{if(!active||reloading)return;reloading=true;loadSequence.current+=1;setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(false);setMenu(false);setLoadingLabel('Обновляем контекст кабинета');setState('loading');window.location.hash=routeAfterContextChange(window.location.hash);setNote({title:'Контекст кабинета обновлён',text:'Компания или роль изменились в другой вкладке.'});void load();};
+        const check=async()=>{if(checking||document.visibilityState==='hidden')return;checking=true;try{const current=await api.me();if(active&&(current.id!==me?.id||current.company_id!==me?.company_id||current.role!==me?.role||current.role_selected!==me?.role_selected))changed();}catch{}finally{checking=false;}};
         const visible=()=>{if(document.visibilityState==='visible')void check();};
         window.addEventListener(SESSION_CONTEXT_CHANGED_EVENT,changed);window.addEventListener('focus',check);document.addEventListener('visibilitychange',visible);
         return()=>{active=false;window.removeEventListener(SESSION_CONTEXT_CHANGED_EVENT,changed);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',visible);};
-    },[state,me?.id,me?.company_id,me?.role,me?.role_selected,companyPending,rolePending,modePending,me?.mode,me?.saved_at,load]);
-    useEffect(() => { setMenu(false); setModeError(null); }, [page, arg]);
+    },[state,me?.id,me?.company_id,me?.role,me?.role_selected,companyPending,rolePending,load]);
+    useEffect(() => { setMenu(false); }, [page, arg]);
     useEffect(()=>{if(page==='companies'){setAllCompanies(companies.length>1);return;}if(['','bank'].includes(page))return;setAllCompanies(false);if(me)try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}},[page,me?.id,companies.length]);
     useEffect(()=>{if(!mobile)setMenu(false);},[mobile]);
     const feedRead = useRef(0);
     const reloadFeed = useCallback(async () => {
         const request = ++feedRead.current;
         const sequence = loadSequence.current;
-        const next = await loadCompanyFeed(me?.mode);
+        const next = await api.feed(100);
         if (sequence !== loadSequence.current || request !== feedRead.current) return;
-        setFeed(next.items);
-        setFeedIsArchive(next.isArchive);
+        setFeed(next);
         setFeedUpdatedAt(Date.now());
-    }, [me?.mode]);
+    }, []);
     const notify = useCallback((title:string,text?:string) => setNote({title,text}), []);
     const logout = async () => { loadSequence.current+=1;await api.logout().catch(() => undefined);setRoles([]);setRolePending(null);setRoleError(null);setWelcome(false);returnAfterLogin.current=null;returnRole.current=null;destinationAfterRole.current=null;setMe(null); setProfile(null); setFeed([]);setFeedUpdatedAt(null); setSavedIds([]); setNote(null); setState('login'); };
     const selectRole=async(role:string)=>{
@@ -214,12 +205,6 @@ export function App() {
         }catch(e){notify('Не удалось сменить компанию',(e as Error).message);await load();}
         finally{setCompanyPending(false);}
     };
-    const selectMode=async(mode:WorkspaceMode)=>{
-        if(modePending||companyPending||rolePending||mode===me?.mode)return;setModePending(true);setModeError(null);
-        try{await api.sessionMode(mode);loadSequence.current+=1;setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setWelcome(false);setNote(null);setLoadingLabel('Открываем кабинет');setState('loading');await load();}
-        catch(error){setModeError(error instanceof Error?error.message:'Не удалось сменить режим. Попробуйте ещё раз.');}
-        finally{setModePending(false);}
-    };
     const toggleSaved = (id:number) => {
         if (!me) return;
         setSavedIds(previous => {
@@ -229,11 +214,10 @@ export function App() {
         });
     };
     const accessScreen = (content: ReactNode) => mobile ? <div className="mk-frame mobile-access">{content}</div> : content;
-    if(state==='mode')return accessScreen(<ModeSelection brand={<Brand/>} value={me?.mode} pending={modePending} error={modeError} onSelect={mode=>{void selectMode(mode)}}/>);
     if (error) return accessScreen(<div className='u5-start-state'><Brand/><h1>{loadingLabel==='Загружаем роли'?'Не удалось загрузить роли':'Не удалось загрузить кабинет'}</h1><p>{error}</p><Button view='primary' size={40} onClick={load}>Повторить</Button></div>);
     if (state === 'loading') return accessScreen(<div className='u5-start-state'><Brand/><OnboardingProgress label={loadingLabel}/></div>);
     if(state==='roles'&&me)return accessScreen(<RoleSelection brand={<Brand/>} company={roleCompany||me.company} roles={roles} onSelect={role=>{void selectRole(role)}} pending={rolePending} error={roleError} onRetry={()=>{void load()}} onLogout={()=>{void logout()}}/>);
-    if (state === 'login' || !me || !profile) return accessScreen(<Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>);
+    if (state === 'login' || !me || !profile) return accessScreen(<Login notice={sessionNotice} onLogin={async (login,password) => { await api.login(login,password);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>);
     if (welcome) return accessScreen(<Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>);
     const isAssistant = page === 'assistant';
     const isAnalytics=['subscriptions','analytics','companies','news','saved','assistant','bank-material','report','profile','metrics','calendar'].includes(page);
@@ -248,7 +232,7 @@ export function App() {
     const collectionMode=Boolean(collectionId)||routeParams.get('select')==='collection';
     const historyPage = page === 'assistant' && !collectionMode && routeParams.get('history') === '1';
     const overviewPage=page==='analytics'||page==='companies';
-    const contextPending=companyPending||Boolean(rolePending)||modePending;
+    const contextPending=companyPending||Boolean(rolePending);
     const analyticsNavigation=mobile ? null : <AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
     const toggleBackgroundWork = async () => {
         if (!backgroundWork || backgroundPending) return;
@@ -267,7 +251,7 @@ export function App() {
     const companyPicker=<CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={mobile?me.role_title:me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>;
     const rolePicker=<RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>;
     const notifications=<span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>;
-    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,feedIsArchive,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled}}>
+    return <SessionContext.Provider value={{me,profile,feed,visibleFeed,feedVisibility,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved,backgroundEnabled: backgroundWork?.enabled}}>
         <div ref={shell} className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
             <header className='topbar'>
                 {!mobile&&<Brand/>}
@@ -282,16 +266,16 @@ export function App() {
             </header>
             {!mobile&&!isAssistant&&<BankSidebar analytics={isAnalytics} bankPage={page==='bank'?arg:undefined} analyticsHref={analyticsHref} onNavigate={()=>setMenu(false)}/>}
             <div className='main'>
-            {isAnalytics&&!overviewPage&&!isAssistant&&analyticsNavigation}
+            {isAnalytics&&!overviewPage&&analyticsNavigation}
             <main className={`page ${isAnalytics?'page--analytics':'page--bank'} ${overviewPage?'page--overview':''}`} key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}`}>
                 {!isAnalytics&&page!=='bank'&&<BankHome company={companyName} companyCount={allCompanies?companies.length:1} analyticsHref={analyticsHref} signalLayout={signalLayout} rateExample={rateExample}/>}
                 {signalExample&&<BankSignalExample layout={signalLayout} detail/>}
                 {page==='bank'&&!signalExample&&<BankServicePage id={arg} analyticsHref={analyticsHref}>
-                    {arg==='settings'&&me.mode?<ModeSettings value={me.mode} pending={modePending} disabled={contextPending} error={modeError} onSelect={mode=>{void selectMode(mode)}}/>:null}
+                    {arg==='settings'&&<LiveCollectionStatus/>}
                 </BankServicePage>}
                 {page==='companies'&&<Portfolio navigation={analyticsNavigation} onOpenCompany={(id,storyId)=>{void selectCompany(id,storyId?`#/assistant/${storyId}`:'#/analytics');}}/>}
                 {page==='subscriptions' && <Subscriptions/>}
-                {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
+                {page==='news' && <News key={parseNewsBackdropFilter(query)?'news:backdrop':`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
                 {page==='saved' && <SavedNews/>}
                 {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage clarify={routeParams.get('view') === 'chat' && Boolean(arg)} storyId={arg?Number(arg):undefined} generalMode={!arg&&routeParams.get('select')!=='story'} generalChatId={generalChatId} returnTo={routeParams.get('returnTo')??undefined} openHistory={historyPage}/>)}
                 {page==='bank-material'&&<BankMaterialPage id={arg??''}/>}
@@ -301,7 +285,7 @@ export function App() {
                 {page==='metrics' && <Metrics/>}
                 {page==='analytics' && <Home navigation={analyticsNavigation}/>}
             </main></div>
-            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} historyPage={historyPage} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
+            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
         </div>
         {note && <Notification visible title={note.title} onClose={()=>setNote(null)} onCloseTimeout={()=>setNote(null)} autoCloseDelay={4500}>{note.text}</Notification>}
     </SessionContext.Provider>;

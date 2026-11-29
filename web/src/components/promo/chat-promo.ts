@@ -212,3 +212,33 @@ export function selectChatPromo(question: string, previousQuestion = ''): ChatPr
     const specific = candidates.filter(id => id !== 'international-transfer' || candidates.length === 1);
     return specific.length === 1 ? specific[0] : undefined;
 }
+
+const credit = /кредит|кредитован/;
+const marketLinkedRate = /ставк[а-я]*.{0,35}(?:привязан|ключев|плавающ)|привязан[а-я]*.{0,35}(?:ключев|ставк|рыночн[а-я]* индикатор)/;
+const interestPressure = /(?:рост|увелич|вырос|выраст|дороже|удорож|повыс|сдерж|огранич|бюджет)[^.!?]{0,70}(?:платеж|расход|стоимост|обслуживан|ставк)|(?:платеж|расход|стоимост[а-я]* обслуживан)[^.!?]{0,70}(?:рост|вырос|выраст|дороже|удорож|повыс|бюджет)/;
+const plannedForeignDeal = /предсто|планир|будущ|незакрыт|обязательств|по (?:внешнеторгов[а-я]*|импортн[а-я]*) контракт|номинирован|оплат[а-я]* к /;
+const fxPressure = /(?:ослаблен|укреплен|волатильност|колебан|рост|изменен)[^.!?]{0,50}(?:рубл|курс|валют)|курсов[а-я]* риск/;
+const adverseFx = /(?:увелич|удорож|повыс|выраст)[^.!?]{0,52}(?:затрат|расход|стоимост|платеж)|(?:сниз|сократ|уменьш|сжать)[^.!?]{0,52}(?:выручк|доход|марж)|(?:затрат|расход|стоимост|платеж)[^.!?]{0,52}(?:увелич|выраст|дорож)|зафиксир|хеджир/;
+const companyCounterparty = /(?:ваш[а-я]*|у компании|компани[яию])[^.!?]{0,75}(?:контрагент|поставщик|подрядчик)|у (?:ваших|своих) (?:контрагент|поставщик|подрядчик)/;
+const counterpartyCheck = /надежност|риски? (?:сделки|контрагент)|провер(?:ьте|ить)[^,.!?]{0,65}(?:связ[ьи]|связан|благонадежност|статус[а-я]* [^,.!?]{0,8}(?:контрагент|поставщик|подрядчик))|санкцион|согласовани[а-я]* ofac|членств[а-я]* (?:в (?:проектн[а-я]* )?)?сро/;
+const supplierDueLater = /(?:до|ожида[а-я]*|задерж[а-я]*|перенос[а-я]*)[^.!?]{0,35}(?:оплат[а-я]*|поступлен[а-я]*|выручк[а-я]*)|между.{0,45}платеж.{0,70}поступлен/;
+const noNeedForService = /нет (?:нужды|необходимости|потребности)|(?:услуг[аи]|финансировани[ея]|кредит|гаранти[яи]) не требу|не связан[а-я]* с (?:вашей |этой )?компани/;
+
+export function selectEventPromo(claim: string): PromoOfferId | undefined {
+    const text = words(claim);
+    if (declinesOffers(text) || historyOrNews.test(text) || noNeedForService.test(text)) return;
+    const candidates = ids.filter(id => {
+        const rule = rules[id];
+        if (rule.eligible && !rule.eligible(text)) return false;
+        if (id === 'overdraft') return shortage.test(text) && supplierDueLater.test(text);
+        if (id === 'rate-option') return credit.test(text) && (floating.test(text) || marketLinkedRate.test(text)) &&
+            (cap.test(text) || interestPressure.test(text)) && (!fixedRate.test(text) || /при фиксированн/.test(text));
+        if (id === 'payroll') return rule.job(text) && /организ|настро|подключ|реестр|способ[а-я]* (?:выплат|перечислен)/.test(text);
+        if (id === 'alfa-security') return rule.job(text) || (companyCounterparty.test(text) && counterpartyCheck.test(text)) ||
+            (/членств[а-я]*.{0,35}сро/.test(text) && /договор|контракт|подряд/.test(text));
+        return rule.job(text);
+    });
+    const specific = candidates.length > 1 ? candidates.filter(id => id !== 'international-transfer') : candidates;
+    if (specific.length !== 0) return specific.length === 1 ? specific[0] : undefined;
+    if (plannedForeignDeal.test(text) && foreignPayment.test(text) && fxPressure.test(text) && adverseFx.test(text) && !freeChoice.test(text)) return 'currency-forward';
+}

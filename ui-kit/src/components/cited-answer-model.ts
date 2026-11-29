@@ -30,7 +30,9 @@ export function getCitedAnswerSegments(text: string, claims: CitedClaim[] = []):
         if(!exact||!claim.sources.length)continue;
         const start=text.indexOf(exact);
         if(start>=0){
-            const end=start+exact.length;
+            let end=start+exact.length;
+            // Keep a sentence-final period inserted by the chat service before its citation.
+            if (!/[.!?…]$/u.test(exact) && text[end] === '.' && (end + 1 === text.length || /\s/u.test(text[end + 1]))) end++;
             const same=matches.find(match=>match.start===start&&match.end===end);
             if(same)same.refs=[...new Set([...same.refs,...claim.sources])];
             else matches.push({start,end,refs:claim.sources});
@@ -70,4 +72,46 @@ export function getCitedAnswerBlocks(text:string,claims:CitedClaim[]=[]):AnswerS
     }
     flush();
     return blocks;
+}
+
+export type AnswerSection = {heading?: string; paragraphs: AnswerSegment[][]};
+
+const claimHeadings: Record<CitedClaim['kind'], string> = {
+    fact: 'Что известно',
+    alfa_analytics: 'Оценка Альфа-Банка',
+    model: 'Вывод помощника',
+};
+
+/** Apply a claim's label only when the saved answer contains that exact claim in sequence. */
+export function getAnswerSections(text: string, claims: CitedClaim[] = [], limitations: string[] = []): AnswerSection[] {
+    let body = text.trim();
+    const notes = Array.isArray(limitations) ? limitations.map(note => note.trim()).filter(Boolean) : [];
+    const suffix = notes.length ? [notes.join(' '), notes.join('\n\n')].find(value => body.endsWith('\n\n' + value)) : undefined;
+    if (suffix) body = body.slice(0, -suffix.length).trimEnd();
+    const sections: AnswerSection[] = [];
+    let remaining = body;
+    for (const claim of Array.isArray(claims) ? claims : []) {
+        const exact = claim.text.trim();
+        if (!exact || !remaining.startsWith(exact) || !claimHeadings[claim.kind]) break;
+        // The chat service may append a period to a claim before joining the answer.
+        const end = exact.length + Number(remaining[exact.length] === '.');
+        if (end < remaining.length && !/^\s/u.test(remaining.slice(end))) break;
+        const paragraph = getCitedAnswerSegments(remaining.slice(0, end), claims);
+        const heading = claimHeadings[claim.kind];
+        const previous = sections.at(-1);
+        if (previous && previous.heading === heading) previous.paragraphs.push(paragraph);
+        else sections.push({heading, paragraphs: [paragraph]});
+        remaining = remaining.slice(end).trimStart();
+    }
+    if (remaining || !sections.length) {
+        // Older free-form answers may only contain inline references. Preserve their wording and order.
+        const blocks = getCitedAnswerBlocks(body, claims);
+        sections.length = 0;
+        if (blocks.length) sections.push({heading: 'Главное', paragraphs: blocks.slice(0, 1)});
+        if (blocks.length > 1) sections.push({heading: 'Подробности', paragraphs: blocks.slice(1)});
+    }
+    if (sections.length > 1 && sections[0].heading === claimHeadings.model) sections[0].heading = 'Главное';
+    if (suffix) sections.push({heading: 'Ограничения источников', paragraphs: notes.map(note => getCitedAnswerSegments(note))});
+    if (sections.length === 1 && sections[0].paragraphs.length === 1) sections[0].heading = undefined;
+    return sections;
 }

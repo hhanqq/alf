@@ -1,7 +1,7 @@
 @media screen and (min-width: 761px) {
     :is(.bank-shell, .login) :is(
         .bank-account-overview, .bank-story, .bank-unavailable, .bank-services, .bank-requests-summary,
-        .workspace-mode-settings, .company-login-form, .company-login-hero,
+        .workspace-mode-settings, .company-login-form,
         .home-lead-row > .home-priority, .home-overview-panel > .overview-widget, .home-latest-feed,
         .home-assistant-entry, .home-market, .news-backdrop, .news-backdrop-details,
         .company-signal, .news-explorer-panel, .u5-news-filter-panel, .portfolio-story,

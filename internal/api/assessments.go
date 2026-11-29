@@ -47,6 +47,32 @@ func assessmentRefs(a mlapi.QuickAssessment) []string {
 
 func normalizedQuote(s string) string { return strings.Join(strings.Fields(s), " ") }
 
+// Supplement only missing categories in the read model. A story's current feed
+// representative can differ from the article used for an archived insight.
+func (v *insightView) addAssessmentOutcomes(q *assessmentView) {
+	if q == nil || q.RelationStatus != "confirmed" || q.Uncertainty != "" || q.Tone == "unknown" {
+		return
+	}
+	add := func(kind string, target *[]mlapi.Claim, claims []mlapi.QuickClaim) {
+		if len(*target) != 0 || len(claims) != 1 {
+			return
+		}
+		c := claims[0]
+		if validateQuickClaim(c, v.News, q.Sources) != nil {
+			return
+		}
+		for _, ref := range c.Sources {
+			if _, exists := v.Sources[ref]; !exists {
+				v.Sources[ref] = q.Sources[ref]
+			}
+		}
+		*target = []mlapi.Claim{{Text: c.Text, Kind: c.Kind, Sources: c.Sources}}
+		v.AssessmentOutcomeKinds = append(v.AssessmentOutcomeKinds, kind)
+	}
+	add("risk", &v.Insight.Risks, q.Risks)
+	add("opportunity", &v.Insight.Opportunities, q.Opportunities)
+}
+
 // Check every claim, including its news excerpt and actual company feature. A partially
 // grounded answer is rejected as a whole, so it cannot become a falsely confident colour.
 func validateQuickClaim(claim mlapi.QuickClaim, news mlapi.ToolNews, known map[string]Source) error {

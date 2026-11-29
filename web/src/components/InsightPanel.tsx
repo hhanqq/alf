@@ -19,34 +19,51 @@ import { InformationCircleLineSIcon } from '@alfalab/icons-glyph/InformationCirc
 
 import { useSession } from '../App';
 import { useMobileLayout } from '../use-mobile-layout';
-import { api, type ConfirmedFact, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
+import { api, type Claim, type ConfirmedFact, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
 import { FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, STEP_KIND } from '../format';
 import { Claims, Legend, SourceChips } from './Claims';
 import {interleaveOutcomes} from './outcome-order';
 import { displaySourceName } from './SourceLogo';
 import '../decision-scanability.css';
-import {AnalysisOffer,confirmedInsightOffer} from './promo/AnalysisOffer';
-import { InsightClarifications } from './InsightClarifications';
+import {EventServiceOffer} from './promo/AnalysisOffer';
+import {eventOffers} from './promo/event-offer';
+import type {ClarifyGap} from './ClarifiableText';
+import { InsightClarifications, type InsightClarificationsHandle } from './InsightClarifications';
+import {eventMetricImpacts} from '../report-brief';
+import {EventMetricImpact} from './EventMetricImpact';
 import { Market } from './Market';
-import { DatedBankAssessment, InsightChecks, InsightDecision, SourceMaterialMeta } from './InsightDecision';
+import { DatedBankAssessment, getInsightChecks, InsightChecks, InsightDecision, SourceMaterialMeta } from './InsightDecision';
 import './analysis-progress.css';
 
 type Panel = 'sources' | 'trace' | null;
 
 export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
     const mobile = useMobileLayout();
+    const {me, profile} = useSession();
     const [savedContext, setSavedContext] = useState<{id: number; facts: ConfirmedFact[]}>();
     const [feedback, setFeedback] = useState<{id: number; rating: number | null; reason: string}>();
     const currentFeedback = feedback?.id === view.id ? feedback : {rating: view.feedback, reason: view.feedback_reason};
-    const clarifications = <InsightClarifications key={view.id} view={view} busy={busy} onRegenerate={onRegenerate}
+    const clarificationForm = useRef<InsightClarificationsHandle>(null);
+    const clarifyGap: ClarifyGap | undefined = partial || pending ? undefined : (gap, trigger) =>
+        clarificationForm.current?.openGap(gap, trigger);
+    const checks = partial ? [] : getInsightChecks(view, item);
+    const clarifications = <InsightClarifications ref={clarificationForm} key={view.id} view={view} checks={checks} busy={busy} onRegenerate={onRegenerate}
         facts={savedContext?.id === view.id ? savedContext.facts : view.current_context ?? []}
         onSave={facts => setSavedContext({id:view.id,facts})} marked={currentFeedback.reason === 'not_relevant'}
         onMark={()=>setFeedback({id:view.id,rating:-1,reason:'not_relevant'})}/>;
     const ins = view.insight;
     const localContext = savedContext?.id === view.id ? savedContext.facts : view.current_context ?? [];
     const quick = view.applied_context?.length ? undefined : item.assessment;
-    const eligibleOffer = !partial && !pending && currentFeedback.reason !== 'not_relevant'
-        ? confirmedInsightOffer({...view,current_context:localContext},quick) : undefined;
+    const offers = !partial && !pending && currentFeedback.reason !== 'not_relevant'
+        ? eventOffers({...view,current_context:localContext},quick) : undefined;
+    const metricImpacts = useMemo(() => !partial && currentFeedback.reason !== 'not_relevant' && profile.company_id === me.company_id
+        ? eventMetricImpacts(item, view, profile) : [], [partial, currentFeedback.reason, profile, me.company_id, item, view]);
+    const sources = useMemo(() => {
+        const merged = {...view.sources};
+        for (const row of metricImpacts) for (const source of row.evidence) merged[source.ref] ??= source;
+        return merged;
+    }, [view.sources, metricImpacts]);
+    const viewWithMetricSources = useMemo(() => ({...view, sources}), [view, sources]);
     const analysisOrigin = partial ? 'Факты из публикации'
         : ins.model?.includes('rules-stub') ? 'Разбор по шаблону · требует проверки' : 'Оценка сервиса';
     const [panel, setPanel] = useState<Panel>(null);
@@ -70,14 +87,19 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
     const order = useMemo(() => {
         const refs: string[] = [];
         const outcomes = interleaveOutcomes(ins.risks, ins.opportunities).map(item => item.claim);
-        for (const block of [ins.what_happened, outcomes, ins.why_it_matters, ins.actions, ins.bank_view]) {
-            for (const c of block) for (const r of c.sources) if (view.sources[r] && !refs.includes(r)) refs.push(r);
+        const add = (ref: string) => {
+            if (sources[ref] && !refs.includes(ref)) refs.push(ref);
+        };
+        ins.what_happened.forEach(claim => claim.sources.forEach(add));
+        metricImpacts.forEach(row => row.evidence.forEach(source => add(source.ref)));
+        for (const block of [outcomes, ins.why_it_matters, ins.actions, ins.bank_view]) {
+            block.forEach(claim => claim.sources.forEach(add));
         }
         for (const factor of item.relevance.matched) {
             if (view.sources[factor.ref] && !refs.includes(factor.ref)) refs.push(factor.ref);
         }
         return refs;
-    }, [ins, view.sources, item.relevance.matched]);
+    }, [ins, sources, metricImpacts, item.relevance.matched]);
     const cite = (ref: string) => {
         const i = order.indexOf(ref);
         return i < 0 ? null : i + 1;
@@ -97,6 +119,13 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
         if (p === 'sources' && panel !== 'sources') rememberSourceTrigger();
         setPanel((cur) => (cur === p ? null : p));
     };
+    const renderOffer = (claim: Claim) => {
+        const match = offers?.get(claim);
+        return match && <EventServiceOffer match={match} onSource={ref => {
+            const n = cite(ref);
+            if (n !== null) onCite(n);
+        }}/>;
+    };
 
     return (
         <>
@@ -108,28 +137,25 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     <h2 tabIndex={-1}>Разбор события</h2>
                     {mobile && !partial ? <AnalysisLegend origin={analysisOrigin} /> : <span>{analysisOrigin}</span>}
                 </div>
-                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} compact={mobile} />
-                {mobile && !partial && <><InsightChecks view={view} item={item} compact />
+                <InsightDecision view={view} item={item} cite={cite} onCite={onCite} onClarify={clarifyGap} renderAfter={renderOffer} visibleSections={partial?1:3} compact={mobile}
+                    metricImpact={metricImpacts.length > 0 && <EventMetricImpact rows={metricImpacts}
+                        publishedAt={view.news.published_at} cite={cite} onCite={onCite} onClarify={clarifyGap} />} />
+                {mobile && !partial && <><InsightChecks checks={checks} onClarify={clarifyGap} compact />
                     {clarifications}</>}
                 {!partial&&<div className='decision-action-block'>
                     <AnswerSection title='Что стоит проверить'>
-                        <Claims claims={ins.actions} cite={cite} onCite={onCite} emptyText={quick?.relation_status==='confirmed' && quick.uncertainty==='conditions_unknown' && quick.missing_conditions?.length
+                        <Claims claims={ins.actions} cite={cite} onCite={onCite} onClarify={clarifyGap} renderAfter={renderOffer} emptyText={quick?.relation_status==='confirmed' && quick.uncertainty==='conditions_unknown' && quick.missing_conditions?.length
                                 ? 'Уточните: '+quick.missing_conditions.join(' · ') : 'Действия пока не предложены.'} />
                     </AnswerSection>
                 </div>}
-                {eligibleOffer && <AnalysisOffer claim={eligibleOffer} onSource={ref=>{
-                    const n=cite(ref);
-                    if(n!==null)onCite(n);
-                }}/>}
                 {pending&&partial&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
-                {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash} onClose={closeSources}/>}
-                {!partial&&<><section className='event-analysis-outcomes' aria-label='Оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
+                {partial&&panel==='sources'&&<SourceList order={order} view={viewWithMetricSources} flash={flash} onClose={closeSources}/>}
+                {!partial&&<>{ins.headline && <p className='event-analysis-headline'>{ins.headline}</p>}
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} compact={mobile} />
-                </section>
-                {!mobile && <><InsightChecks view={view} item={item} />
+                {!mobile && <><InsightChecks checks={checks} onClarify={clarifyGap} />
                     {clarifications}</>}
-                <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
-                {panel === 'sources' && <SourceList order={order} view={view} flash={flash} onClose={closeSources} />}
+                <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={sources} onOpen={onCite} /></div>
+                {panel === 'sources' && <SourceList order={order} view={viewWithMetricSources} flash={flash} onClose={closeSources} />}
                 <details className='event-analysis-details'><summary>Материалы и ход работы</summary>
                     <NewsLinks news={view.news} item={item} storyId={view.story_id} />
                     <details className='u5-disclosure'><summary>Рыночный контекст</summary><Market relevance={item.relevance} currencies={[]} /></details>

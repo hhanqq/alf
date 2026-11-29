@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState,type CSSProperties,type PointerEvent} from 'react';
 import './home-market.css';
+import {marketCoordinates} from './market-coordinates';
 export type MarketPoint={date:string;value:number};
 export type Indicator='key_rate'|'cny_rub'|'eur_rub'|'usd_rub';
 export type Series={id:Indicator;points:MarketPoint[];failed?:boolean};
@@ -49,7 +50,7 @@ function IndicatorCard({series}:{series:Series}) {
         </>:<div className='home-market-unavailable'><strong>Нет данных</strong><span>{series.failed?'Не удалось загрузить':'Нет значений за 90 дней'}</span></div>}
     </article>;
 }
-function MarketChart({points,title,unit}:{points:MarketPoint[];title:string;unit:string}) {
+export function MarketChart({points,title,unit}:{points:MarketPoint[];title:string;unit:string}) {
     const plot=useRef<HTMLDivElement>(null),lastIndex=useRef(points.length-1),helpId=useId(),tooltipId=useId();
     const [selection,setSelection]=useState<{index:number;x:number;y:number;width:number;height:number;mode:'pointer'|'keyboard'|'touch'}|null>(null);
     useEffect(()=>{
@@ -66,8 +67,7 @@ function MarketChart({points,title,unit}:{points:MarketPoint[];title:string;unit
     useEffect(()=>{if(!showing)return;const dismiss=(event:KeyboardEvent)=>{if(event.key==='Escape')setSelection(null);};document.addEventListener('keydown',dismiss);return()=>document.removeEventListener('keydown',dismiss);},[showing]);
     const first=points[0],last=points[points.length-1];
     const min=Math.min(...points.map(point=>point.value)),max=Math.max(...points.map(point=>point.value));
-    const start=Date.parse(first.date),duration=Date.parse(last.date)-start||1;
-    const coordinates=points.map(point=>[8+((Date.parse(point.date)-start)/duration)*584,max===min?54:94-((point.value-min)/(max-min))*80]);
+    const coordinates=marketCoordinates(points,600,104,8);
     const d=coordinates.map(([x,y],index)=>`${index?'L':'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
     const label=`${title}: ${fullDay(first.date)} — ${fullDay(last.date)}, от ${number(first.value)} до ${number(last.value)} ${unit}. Минимум ${number(min)}, максимум ${number(max)} ${unit}.`;
     const selectedIndex=Math.min(selection?.index??lastIndex.current,points.length-1),point=points[selectedIndex],position=coordinates[selectedIndex];

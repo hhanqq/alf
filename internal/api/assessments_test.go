@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -79,6 +82,66 @@ func quickAssessmentFixture(t *testing.T) (fixture, User, preparationKey, []prep
 		t.Fatal(err)
 	}
 	return f, u, preparationKey{company: "C1", role: "cfo", hash: "h1"}, []preparationCandidate{{storyID: 501, newsID: 501}, {storyID: 502, newsID: 502}}
+}
+
+func TestSavedInsightMayShowVerifiedMissingOutcome(t *testing.T) {
+	f, u, _, _ := quickAssessmentFixture(t)
+	seedQuickFixture(t, f, "cfo", 501, "opportunity")
+	ctx := t.Context()
+	const risk = "Если условия действующих контрактов сохранятся, поставки могут подорожать."
+	const opportunity = "Если вы можете пересматривать цены по новым заказам, известное изменение закупочных цен позволит обновить сметы до подписания договора."
+	if _, err := f.pool.Exec(ctx, `UPDATE impact_assessments SET payload=jsonb_set(payload, '{opportunities,0,text}',to_jsonb($1::text)) WHERE story_id=501`, opportunity); err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	err := f.pool.QueryRow(ctx, `INSERT INTO insights(company_id,user_role,story_id,profile_hash,model,prompt_version,payload)
+		VALUES('C1','cfo',501,'h1','analyst','v1',jsonb_build_object('risks',jsonb_build_array(jsonb_build_object(
+		'text',$1::text,'kind','model','sources',jsonb_build_array('news:501','feature:okved'))),'opportunities','[]'::jsonb))
+		RETURNING id`, risk).Scan(&id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(expect bool) {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/", nil)
+		r.SetPathValue("id", strconv.FormatInt(id, 10))
+		w := httptest.NewRecorder()
+		f.srv.getInsight(w, r, u)
+		var v insightView
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &v) != nil {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		if len(v.Insight.Risks) != 1 || v.Insight.Risks[0].Text != risk || (len(v.Insight.Opportunities) == 1) != expect {
+			t.Fatalf("unexpected outcome categories: %+v", v.Insight)
+		}
+		if expect {
+			if !slices.Equal(v.AssessmentOutcomeKinds, []string{"opportunity"}) || v.Insight.Opportunities[0].Text != opportunity {
+				t.Fatal("missing provenance", v.AssessmentOutcomeKinds)
+			}
+			for _, ref := range v.Insight.Opportunities[0].Sources {
+				if v.Sources[ref].Ref != ref {
+					t.Fatal("missing source", ref)
+				}
+			}
+		} else if len(v.AssessmentOutcomeKinds) != 0 {
+			t.Fatal("unexpected preliminary category", v.AssessmentOutcomeKinds)
+		}
+	}
+	read(true)
+	var savedCount int
+	if err := f.pool.QueryRow(ctx, `SELECT jsonb_array_length(payload->'opportunities') FROM insights WHERE id=$1`, id).Scan(&savedCount); err != nil || savedCount != 0 {
+		t.Fatal("saved snapshot changed", savedCount, err)
+	}
+	for _, update := range []string{
+		`UPDATE insights SET base_profile_hash='earlier-profile' WHERE story_id=501`,
+		`UPDATE insights SET base_profile_hash='h1', applied_context='[{"ref":"feature:clarification.42","text":"Договор изменился"}]' WHERE story_id=501`,
+		`UPDATE insights SET applied_context='[]' WHERE story_id=501; UPDATE news SET title='Поставщики уточнили условия' WHERE id=501`,
+	} {
+		if _, err := f.pool.Exec(ctx, update); err != nil {
+			t.Fatal(err)
+		}
+		read(false)
+	}
 }
 
 func assessmentFake(t *testing.T, f fixture, respond func(mlapi.AssessmentRequest) mlapi.AssessmentResponse) *atomic.Int32 {

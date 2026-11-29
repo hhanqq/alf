@@ -1,71 +1,92 @@
 .promo-card {
-    position: relative;
-    isolation: isolate;
+    --promo-padding-x: 24px;
+    --promo-padding-bottom: 12px;
+    --promo-art-right-bleed: .085;
+    --promo-art-copy-reserve: .87;
+    container: product-offer / inline-size;
     overflow: hidden;
     border-radius: var(--ds-radius-panel, 24px);
     color: var(--ds-color-text, #27292c);
     background: #ffc8c3;
 }
 
-.promo-card__art {
-    position: absolute;
-    z-index: -1;
-    right: -11%;
-    top: -16px;
-    width: 51%;
-    aspect-ratio: 1;
-    pointer-events: none;
+.promo-card[data-offer="alfa-security"] {
+    /* The shield has more transparent space at the right of the asset. */
+    --promo-art-right-bleed: .16;
+    --promo-art-copy-reserve: .74;
 }
 
 .promo-card__content {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 234px;
-    padding: 24px 26px 15px;
+    display: grid;
+    gap: 6px;
+    padding: 16px var(--promo-padding-x) var(--promo-padding-bottom);
+}
+
+.promo-card__body {
+    --promo-art-size: clamp(128px, 46cqi, 164px);
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    gap: 4px;
+    min-block-size: calc(var(--promo-art-size) * .79);
 }
 
 .promo-card h2 {
     margin: 0;
     font-size: clamp(21px, 4.7vw, 29px);
-    line-height: 1.12;
+    line-height: 1.15;
     letter-spacing: -0.028em;
-    text-wrap: balance;
-}
-
-.promo-card__body {
-    position: relative;
-    display: flex;
-    flex: 1;
-    min-height: 145px;
+    overflow-wrap: anywhere;
 }
 
 .promo-card__details {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 60%;
-    min-width: 0;
+    padding-inline-end: calc(var(--promo-art-size) * var(--promo-art-copy-reserve) - var(--promo-padding-x));
 }
 
 .promo-card__details p {
-    max-width: 33ch;
-    margin: 0 0 7px;
+    max-width: 48ch;
+    margin: 0;
     font-size: 15px;
-    line-height: 1.37;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.promo-card__art {
+    position: absolute;
+    inset-inline-end: calc(5px - var(--promo-padding-x) - var(--promo-art-size) * var(--promo-art-right-bleed));
+    inset-block-end: calc(3px - var(--promo-padding-bottom) - var(--promo-art-size) * .085);
+    width: var(--promo-art-size);
+    aspect-ratio: 1;
+    object-fit: contain;
+    pointer-events: none;
 }
 
 .promo-card .promo-card__action {
-    align-self: flex-start;
+    z-index: 1;
+    justify-self: start;
     justify-content: flex-start;
-    min-height: 44px;
+    min-width: 0;
+    min-height: 32px;
     max-width: 100%;
+    height: auto;
     margin-inline-start: -4px;
+    padding-block: 4px;
     padding-inline: 4px;
     font-family: inherit;
     font-weight: 700;
     color: inherit;
     background: transparent;
+    text-align: start;
+    white-space: nowrap;
+}
+
+.promo-card__action-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.35;
+    white-space: nowrap;
 }
 
 .promo-card .promo-card__action:hover {
@@ -78,97 +99,48 @@
     outline-offset: 2px;
 }
 
-@media (max-width: 460px) {
-    .promo-card__content {
-        min-height: 202px;
-        padding: 19px 19px 11px;
-    }
-
-    .promo-card__body {
-        min-height: 118px;
-    }
-
-    .promo-card__details {
-        width: 61%;
-    }
-
-    .promo-card__details p {
-        font-size: 14px;
-        margin-bottom: 3px;
-    }
-
-    .promo-card__art {
-        right: -12%;
-        top: -9px;
-        width: 55%;
-    }
+@media (max-width: 760px), (any-pointer: coarse) {
+    .promo-card .promo-card__action { min-height: 44px; }
 }
 
-.promo-card--compact .promo-card__content {
-    min-height: 172px;
-    padding: 18px 20px 11px;
-}
+.promo-card--compact { --promo-padding-x: 16px; }
 
 .promo-card--compact h2 {
-    max-width: 23ch;
     font-size: 18px;
     line-height: 24px;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-}
-
-.promo-card--compact .promo-card__body {
-    min-height: 90px;
-}
-
-.promo-card--compact .promo-card__details {
-    width: 100%;
 }
 
 .promo-card--compact .promo-card__details p {
-    width: 69%;
-    margin-bottom: 3px;
     font-size: 13px;
-    line-height: 1.38;
+    line-height: 18px;
 }
 
-.promo-card--compact .promo-card__art {
-    right: -17%;
-    top: auto;
-    bottom: -31px;
-    width: min(52%, 156px);
+@container product-offer (max-width: 460px) {
+    .promo-card__content { padding-inline: 16px; --promo-padding-x: 16px; }
+    .promo-card__details p { font-size: 13px; line-height: 18px; }
 }
 
-.promo-card--compact .promo-card__action {
-    max-width: 80%;
-    text-align: start;
+@container product-offer (max-width: 275px) {
+    .promo-card__body { --promo-art-size: clamp(100px, 46cqi, 126px); }
 }
 
-.analysis-offer-payment { margin: 0; font-size: 14px; }
-.analysis-offer-basis { padding-top: 8px; border-top: 1px solid currentColor; overflow-wrap: anywhere; }
+.analysis-offer-basis {
+    padding-top: 8px;
+    border-top: 1px solid currentColor;
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+}
 .analysis-offer-basis summary { cursor: pointer; font-weight: 600; }
 .analysis-offer-basis p { margin: 8px 0; }
-.event-analysis > .promo-card, .collection-answer .promo-card { margin-block: 16px; }
-
-.promo-card:has(.analysis-offer-basis) .promo-card__art {
-    top: 0;
-    right: 0;
-    width: 36%;
-    height: 100%;
-    max-height: 160px;
-    object-fit: contain;
-}
-.promo-card:has(.analysis-offer-basis) .promo-card__details { gap: 6px; }
-.analysis-offer-condition { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.collection-answer .promo-card { margin-block: 16px; }
+.claim-followup { min-width: 0; }
+.event-service-offer { margin: 8px 0 12px; }
+.event-service-offer > h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
 
 .assistant-bank-offer {
     width: min(100%, 420px);
     margin-block-start: 16px;
-}
-
-.assistant-bank-offer .promo-card__art {
-    right: -8%;
-    bottom: -32px;
 }
 
 .assistant-followups .assistant-action-question {

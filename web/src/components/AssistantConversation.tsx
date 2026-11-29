@@ -1,10 +1,7 @@
-import {NewsCardPreview} from './NewsCardPreview';
 import {AssistantStart} from './AssistantStart';
 import {assistantChatHref} from '../news-navigation';
 import {collectionHref} from '../collection';
-import {usefulRssDescription} from './rss-description';
 import {canGenerate} from '../runtime-mode';
-import {ModeRequirement} from './ModeRequirement';
 import {AssistantQuestionForm} from './AssistantQuestionForm';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
@@ -26,7 +23,7 @@ import { CitedAnswer } from './CitedAnswer';
 import { prepareChatSources } from './chat-answer-sources';
 import { PromoCard } from './promo/PromoCard';
 import { selectChatPromo, type ChatPromo } from './promo/chat-promo';
-import { getChatOffer } from './promo/chat-offers';
+import { promoOffers } from './promo/offers';
 import { getChatActions } from './promo/chat-actions';
 import '../assistant.css';
 import '../decision-scanability.css';
@@ -114,7 +111,7 @@ type ConversationProps = Pick<EventConversationProps, 'clarify' | 'scope' | 'onC
 };
 
 function Conversation({scope, clarify, event, context, onChanged = () => {}, initialRequest, onInitialRequestUsed, requestedId, onAccepted, returnTo}: ConversationProps) {
-    const { me, profile, openModeSelection } = useSession();
+    const { me, profile } = useSession();
     const mobile=useMobileLayout();
     const live=canGenerate(me);
     const story = event?.story;
@@ -327,11 +324,6 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     const suggested = answered ? followupQuestions(lastAnswer.answer?.response.suggested_questions ?? [], !story) : [];
     const model = analysis?.view?.insight.model;
     const panelScope = story?.story_id ?? conversation?.id ?? 0;
-    const savedAnalysisMissing=Boolean(analysis&&!analysis.preparing&&!analysisView&&!analysis.error);
-    const rssDescription=story?usefulRssDescription(story.title,story.summary):null;
-
-    const notice = !live && <ModeRequirement me={me} onSwitch={openModeSelection} mobileNotice={mobile}
-        message={!clarify&&savedAnalysisMissing?'Для этой новости есть публикация. Чтобы подготовить разбор, включите живой сбор.':undefined}/>;
     const showStart = !story && load.status === 'ready' && outgoing === null && !conversation?.messages && !messages.length;
     const offerStorySelection = !story && lastAnswer?.answer?.response.reply_kind === 'clarification' && suggested.length > 0;
     const materials = {storyHref: assistantChatHref({select:'story', returnTo}), collectionHref: mobile?undefined:collectionHref()};
@@ -341,7 +333,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     if (showStart) {
         return <div className='assistant-start-scroll assistant-start-backdrop'>
             <AssistantStart composer={composer} disabled={!live || busy} showPrompts={live||!mobile} onPrompt={fillQuestion}
-                notice={<>{notice}{sendError && <p role='alert' className='assistant-storage-note'>Вопрос не отправлен. {sendError}</p>}</>}
+                notice={sendError && <p role='alert' className='assistant-storage-note'>Вопрос не отправлен. {sendError}</p>}
                 {...materials}/>
         </div>;
     }
@@ -351,9 +343,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
         {clarify && context}
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
         {!clarify && context}
-        {mobile&&notice}
         {!clarify && story && analysis && <>
-        {!live&&savedAnalysisMissing&&(!mobile||rssDescription)&&<section className='assistant-saved-empty'><h2>{mobile?'О публикации':'Разбор ещё не сохранён'}</h2>{rssDescription&&<NewsCardPreview status='ready' origin='rss' summary={rssDescription} sourceUrl={story.url}/>}</section>}
         {analysis.error && <div className='assistant-response-error' role='alert'><h2>{analysis.partial?'Не удалось завершить разбор':'Не удалось открыть разбор'}</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
         {analysis.preparing && !analysisView && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
         {analysisView && <EventAnalysis key={story.story_id} view={analysisView} item={story} partial={!analysis.view} pending={analysis.preparing} stage={analysis.stage} busy={!live || busy || analysis.preparing} onRegenerate={()=>{if(live&&!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
@@ -366,7 +356,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
             {earlierError && <p className='assistant-storage-note' role='alert'>{earlierError}</p>}
             {turns.map((turn, index) => <article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question}</p></div><div className='assistant-answer'>
                 {turn.answer?.status === 'error' ? <div className='assistant-response-error' role='alert'><p>{turn.answer.text || 'Не удалось подготовить ответ.'}</p><Button view='secondary' size={40} disabled={!live || busy} onClick={() => void ask(turn.question)}>Повторить вопрос</Button></div>
-                : turn.answer?.status !== 'done'&&!live ? <p role='status'>Ответ ещё не был готов при входе в сохранённые материалы.</p> : turn.answer?.status !== 'done' ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>Готовим ответ. Он сохранится в истории, даже если уйти со страницы.</span></div>
+                : turn.answer?.status !== 'done' ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>Готовим ответ. Он сохранится в истории, даже если уйти со страницы.</span></div>
                 : <AnswerView question={turn.question} answer={turn.answer} promoId={turn.id === lastTurn?.id ? promoId : undefined} model={model} general={!story} panelId={sourcePanelId(panelScope, index)} activeRef={openSources[turn.id] ?? null} onSource={ref => {
                     setOpenSources(current => ({...current, [turn.id]: ref}));
                 }} onCite={() => {
@@ -396,7 +386,6 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
         {story && (live||!mobile) && load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={!live || busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
-        {!mobile&&notice}
         {composer}
     </div>;
 }
@@ -407,8 +396,8 @@ function AnswerView({ question, answer, promoId, model, general, panelId, active
     const {sources, order} = prepareChatSources(question, answer.answer?.sources ?? {}, text, claims);
     return <>
         <span className='assistant-answer-label'>Помощник{general ? '' : model?.includes('rules-stub') ? ' · ответ по шаблону · требует проверки' : ' · ответ по материалам разбора'}</span>
-        <CitedAnswer sourceOrder={order} text={text} claims={claims} sources={sources} panelId={panelId} onSource={ref => { onSource(ref); onCite(); }} />
-        {promoId && <div className='assistant-bank-offer'><PromoCard id={promoId} offer={getChatOffer(promoId)} compact /></div>}
+        <CitedAnswer sourceOrder={order} text={text} claims={claims} limitations={answer.answer?.response.limitations} sources={sources} panelId={panelId} onSource={ref => { onSource(ref); onCite(); }} />
+        {promoId && <div className='assistant-bank-offer'><PromoCard id={promoId} offer={promoOffers[promoId]} compact /></div>}
         {!!Object.keys(sources).length && <ResponseSources sources={sources} order={order} activeRef={activeRef} panelId={panelId} onSelect={onSource} />}
     </>;
 }

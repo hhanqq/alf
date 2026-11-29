@@ -1,76 +1,64 @@
-import {useState} from 'react';
-import {createPortal} from 'react-dom';
-import {Button} from '@alfalab/core-components/button';
-import {AnalysisOffer,confirmedInsightOffer} from './promo/AnalysisOffer';
-import type {Claim, Source} from '../api';
-import type {PeriodClaim, ReportBriefData, ReportBriefItem} from '../report-brief';
+import {useRef} from 'react';
+import type {ReportBriefData} from '../report-brief';
+import {MetricBenchmark, MetricComparison} from './CompanyMetricFigures';
+import {benchmarksForEvent, comparisonsForEvent, groupMetricImpacts, visibleBenchmarks} from '../report-metric-display';
 import type {ReportSnapshot} from '../report-snapshot';
-import {reportDate,reportWebUrl} from '../report-utils';
+import {reportDate, reportDay, reportPeriodLabel} from '../report-utils';
 
-function ClaimLine({claim, sources}: {claim: PeriodClaim; sources: Record<string,Source>}) {
-    return <p><strong>{claim.label}</strong> · {claim.text}
-        {claim.refs.length>0 && <small className="period-claim-sources">{claim.refs.map(ref=>{
-            const source=sources[ref];
-            if (!source) return null;
-            const url=reportWebUrl(source.url);
-            const title=[source.title,source.date].filter(Boolean).join(' · ');
-            return url ? <a key={ref} href={url} target="_blank" rel="noreferrer">{title}</a>
-                : <span key={ref}>{title}{source.kind==='feature' && source.text ? ' · '+source.text : ''}</span>;
-        })}</small>}
-    </p>;
-}
-
-function PeriodEvent({entry,full,offer}: {entry: ReportBriefItem; full: boolean; offer?: Claim}) {
-    const {item,conclusions,conditions,checks,details,sources,links,status}=entry;
-    return <section className="report-brief-event" data-story-id={item.story_id}>
-        <h3>{item.title}</h3>
-        <p className="report-brief-meta">{reportDate(item.published_at)} · {item.source}</p>
-        {conclusions.map((claim,i)=><ClaimLine key={i} claim={claim} sources={sources}/>)}
-        {conditions.map((text,i)=><p key={i}><strong>Условия</strong> · {text}</p>)}
-        {checks.map((text,i)=><p key={i}><strong>Что проверить</strong> · {text}</p>)}
-        {status && <p className="report-brief-meta">{status}</p>}
-        {full && details.filter(claim=>!conclusions.some(c=>c.text===claim.text) && !checks.includes(claim.text)).map((claim,i)=><ClaimLine key={i} claim={claim} sources={sources}/>)}
-        {full && offer && <AnalysisOffer claim={offer} compact/>}
-        {links.length>0 && <p className="report-brief-sources">{links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.title}</a>)}</p>}
-    </section>;
-}
-
-export function ReportBrief({snapshot,brief,printable}: {snapshot: ReportSnapshot; brief: ReportBriefData; printable: boolean}) {
-    const [full,setFull]=useState(false);
-    const period=snapshot.window
-        ? reportDate(new Date(snapshot.window.startAt+1).toISOString(),true)+' — '+reportDate(new Date(snapshot.window.endAt).toISOString(),true)
-        : reportDate(snapshot.from)+' — '+reportDate(snapshot.to)+' · UTC';
-    const lead=brief.entries.find(entry=>entry.conclusions.length || entry.checks.length);
-    const metrics = [...new Set(brief.entries.flatMap(entry=>entry.metrics))];
-    const heading=<header className="report-brief-heading">
-        <h2>Сводка за период</h2>
-        <p>{snapshot.company} · {snapshot.role}</p><p>{period} · Событий: {brief.entries.length}</p>
-        {metrics.length>0 && <p><strong>Затронутые показатели</strong> · {metrics.join(', ')}</p>}
-        {brief.summary.length ? brief.summary.map((claim,i)=><ClaimLine key={i} claim={claim} sources={brief.summarySources}/>)
-            : lead ? <><p><strong>Главное</strong> · {lead.conclusions[0]?.text ?? lead.checks[0]}</p>
-                {lead.conditions.length>0 && <p>{lead.conditions.join(' ')}</p>}
-                {lead.links.length>0 && <p className="report-brief-sources">{lead.links.map(link=><a key={link.url} href={link.url}>{link.title}</a>)}</p>}</>
-            : <p>По выбранным событиям влияние на компанию пока не подтверждено.</p>}
-        {brief.summaryConditions.map((note,i)=><p key={i}><strong>Ограничение</strong> · {note}</p>)}
-    </header>;
-    function event(entry: ReportBriefItem, expanded: boolean) {
-        const view=snapshot.insights[entry.item.story_id];
-        const claim=expanded && view && confirmedInsightOffer(view,entry.item.assessment);
-        const linked=claim && [...entry.conclusions,...entry.details].some(line=>line.text===claim.text);
-        return <PeriodEvent key={entry.item.story_id} entry={entry} full={expanded} offer={claim && (linked || entry.checks.includes(claim.text)) ? claim : undefined}/>;
+export function ReportBrief({snapshot, brief}: {snapshot: ReportSnapshot; brief: ReportBriefData}) {
+    const sourceList = useRef<HTMLDetailsElement>(null);
+    function revealSource(number: number) {
+        const list = sourceList.current;
+        if (!list) return;
+        list.open = true;
+        const row = list.querySelector<HTMLElement>(`[data-source-number="${number}"]`);
+        row?.focus({preventScroll: true});
+        row?.scrollIntoView({block: 'center'});
     }
-    return <>
-        <section className="report-brief report-brief-preview">
-            {heading}
-            <div className="period-report-views" role="group" aria-label="Глубина разбора">
-                <Button size={32} view={full?'secondary':'primary'} aria-pressed={!full} onClick={()=>setFull(false)}>Кратко</Button>
-                <Button size={32} view={full?'primary':'secondary'} aria-pressed={full} onClick={()=>setFull(true)}>Полный разбор</Button>
-            </div>
-            {brief.entries.map(entry=>event(entry,full))}
+
+    function citations(numbers: number[]) {
+        return <span className='report-citations'>{numbers.map(number =>
+            <button type='button' key={number} aria-label={`Показать источник ${number}`} onClick={() => revealSource(number)}>{number}</button>
+        )}</span>;
+    }
+    const groups = groupMetricImpacts(brief.metricImpacts);
+    const benchmarks = visibleBenchmarks(brief.metricImpacts, snapshot);
+    return <article className='report-analysis'>
+        <header>
+            <h2>Аналитический отчёт</h2>
+            <p className='report-analysis-company'>{snapshot.company}</p>
+            <p className='report-analysis-meta'>{reportPeriodLabel(snapshot)} · {snapshot.role}</p>
+        </header>
+        <section className='report-analysis-section report-metrics'>
+            <h3>Влияние на показатели компании</h3>
+            {groups.length === 0 && <p className='report-analysis-condition'>В выбранных материалах недостаточно данных, чтобы связать событие с конкретным показателем компании.</p>}
+            {groups.map(([event, rows]) => <div className='report-metric-event' key={event}>
+                <h4>{event}</h4>
+                <div className='report-metric-grid'>{rows.map((row, index) => <div key={index} className='home-market-indicator report-metric-card'>
+                    <p className='report-metric-status'>{row.status === 'conditional' ? 'Сценарий для проверки' : 'Возможное влияние'}</p>
+                    <h5>{row.metric} <span>· {row.unit}</span></h5>
+                    <p>{row.mechanism}{citations(row.sourceNumbers)}</p>
+                    {row.condition && <p className='report-metric-condition'><strong>Что проверить</strong> {row.condition}</p>}
+                </div>)}</div>
+                {comparisonsForEvent(rows).map(comparison => <MetricComparison key={comparison.title} comparison={comparison}/>)}
+                {benchmarksForEvent(event, brief.metricImpacts, benchmarks).map(series => <MetricBenchmark key={series.id} series={series}/>)}
+            </div>)}
         </section>
-        {printable && createPortal(<div id="analytics-report-print"><article className="report-brief report-brief-pages">
-            {heading}
-            {brief.entries.map(entry=>event(entry,true))}
-        </article></div>,document.body)}
-    </>;
+        {brief.sections.map(section => <section className='report-analysis-section' key={section.title}>
+            <h3>{section.title}</h3>
+            {section.lines.map(line => <div className='report-analysis-line' key={JSON.stringify([line.text, line.conditions])}>
+                {line.label && <span className='report-analysis-label'>{line.label}</span>}
+                <p>{line.text}{citations(line.sourceNumbers)}</p>
+                {line.conditions.map(condition => <p key={condition} className='report-analysis-condition'>{condition}</p>)}
+            </div>)}
+        </section>)}
+        {brief.sources.length > 0 && <details className='report-evidence' ref={sourceList}>
+            <summary>Источники · {brief.sources.length}</summary>
+            <ol>{brief.sources.map((source, i) => <li key={i} data-source-number={i + 1} tabIndex={-1}>
+                {source.url ? <a href={source.url} target='_blank' rel='noreferrer'>{source.title}</a> : <strong>{source.title}</strong>}
+                {source.date && <span> · {reportDay(source.date) ? reportDate(source.date) : source.date}</span>}
+                {source.detail && <p>{source.detail}</p>}
+            </li>)}</ol>
+        </details>}
+    </article>;
 }

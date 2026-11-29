@@ -1,3 +1,4 @@
+import {Button} from '@alfalab/core-components/button';
 import {useId,useState} from 'react';
 import {rssDescriptionDisplay} from './rss-description';
 import './news-card-preview.css';
@@ -11,7 +12,7 @@ export function validCardPreview(text:unknown):text is string {
 export function NewsCardPreview({status,summary,origin,onRetry,reason,sourceUrl}:{status:CardPreviewStatus;summary?:string;origin?:'rss'|'ai';onRetry?:()=>void;reason?:string;sourceUrl?:string}) {
     const id=useId(),[expanded,setExpanded]=useState<string>();
     let link:string|undefined;try{const url=new URL(sourceUrl??'');if(['https:','http:'].includes(url.protocol))link=url.href;}catch{}
-    const actions=<span className='news-card-preview-actions'>{link&&<a href={link} target='_blank' rel='noopener noreferrer'>Открыть источник</a>}{onRetry&&<button type='button' onClick={onRetry}>Повторить</button>}</span>;
+    const actions=<span className='news-card-preview-actions'>{link&&<a href={link} target='_blank' rel='noopener noreferrer'>Открыть источник</a>}{onRetry&&<Button type='button' view='secondary' size={40} onClick={onRetry}>Повторить</Button>}</span>;
     if(status==='ready'&&origin==='rss'&&summary?.trim()){
         const {lead,expandable}=rssDescriptionDisplay(summary),open=expanded===summary;
         return <div className='home-priority-preview news-card-preview news-card-preview--rss'>

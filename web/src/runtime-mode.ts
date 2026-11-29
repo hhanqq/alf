@@ -1,19 +1,15 @@
 export type RuntimeMode = 'saved' | 'live';
-export type ModeContext = {mode?: RuntimeMode; saved_at?: string} | null | undefined;
+export type ModeContext = {id?: number; mode?: RuntimeMode; saved_at?: string} | null | undefined;
 
-/** Missing mode is a closed gate until /api/me and explicit mode selection finish. */
-export const canGenerate = (me: ModeContext): boolean => me?.mode === 'live';
+/** Newer servers omit the mode because live collection is the only option. */
+export const canGenerate = (me: ModeContext): boolean => me?.mode === 'live' || (me?.mode === undefined && typeof me?.id === 'number');
 export const modeCacheKey = (me: ModeContext): string => `${me?.mode ?? 'unknown'}:${me?.saved_at ?? ''}`;
-export const modeRequirementText = (me: ModeContext): string => me?.mode === 'saved'
-    ? 'Сохранённые материалы доступны для чтения. Новые разборы и вопросы — в режиме «Живой сбор».'
-    : 'Выберите режим работы, чтобы включить поиск и новые разборы.';
-
 export class ModeUnavailableError extends Error {
     readonly code = 'mode_unavailable';
-    constructor(me: ModeContext) { super(modeRequirementText(me)); this.name = 'ModeUnavailableError'; }
+    constructor() { super('Не удалось подтвердить доступ к живому сбору. Обновите страницу.'); this.name = 'ModeUnavailableError'; }
 }
 export function assertLiveMode(me: ModeContext): void {
-    if (!canGenerate(me)) throw new ModeUnavailableError(me);
+    if (!canGenerate(me)) throw new ModeUnavailableError();
 }
 /** Metadata snapshots and feedback stay local; these paths invoke models or external sources. */
 export function requiresLiveMode(path: string, method = 'GET'): boolean {

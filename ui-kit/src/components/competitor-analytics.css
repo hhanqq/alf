@@ -20,6 +20,20 @@
 .competitor-overview p, .competitor-overview small { color: var(--ds-color-muted, #646b73); line-height: 1.45; }
 .competitor-overview p { font-size: 14px; }
 .competitor-overview a { color: inherit; text-underline-offset: 3px; }
+.competitor-heading .competitor-settings {
+    --button-primary-base-bg-color: color-mix(in srgb, var(--ds-color-brand, #ef3124) 90%, black);
+    --button-primary-hover-bg-color: #c9261b;
+    --button-primary-active-bg-color: #b82319;
+    --button-primary-color: white;
+    --button-primary-mobile-base-bg-color: var(--button-primary-base-bg-color);
+    --button-primary-mobile-hover-bg-color: var(--button-primary-hover-bg-color);
+    --button-primary-mobile-active-bg-color: var(--button-primary-active-bg-color);
+    --button-primary-mobile-color: var(--button-primary-color);
+    color: var(--button-primary-color);
+    border-radius: var(--ds-radius-action, 20px);
+    text-decoration: none;
+}
+.competitor-settings:focus-visible { outline: 2px solid var(--ds-color-bank, #66529a); outline-offset: 3px; }
 .competitor-grid { display: grid; align-items: start; gap: 16px; }
 @container (min-width: 620px) { .competitor-grid { grid-template-columns: minmax(0,4fr) minmax(0,6fr); } }
 .competitor-card { padding: 22px; min-width: 0; overflow-wrap: anywhere; background: var(--ds-color-surface,#fff); border-radius: 16px; }

@@ -34,11 +34,21 @@ function validSignal(value: unknown): boolean {
 }
 const validItem = (value: unknown): boolean => object(value) && positiveId(value.story_id) && typeof value.title === 'string'
     && typeof value.source === 'string' && typeof value.published_at === 'string'
-    && validSignal(value.company_signal)
+    && validSignal(value.company_signal) && validAssessment(value.assessment)
     && (value.summary == null || typeof value.summary === 'string')
     && (value.relevance == null || (object(value.relevance) && (value.relevance.reasons == null || strings(value.relevance.reasons))));
 const validClaims = (value: unknown): boolean => Array.isArray(value) && value.every(claim => object(claim)
     && typeof claim.text === 'string' && (claim.sources == null || strings(claim.sources)));
+function validSources(value: unknown): boolean {
+    return object(value) && Object.values(value).every(source => object(source)
+        && ['title','kind','ref','text','date','url'].every(field => source[field] == null || typeof source[field] === 'string'));
+}
+function validAssessment(value: unknown): boolean {
+    return value == null || object(value)
+        && (value.sources == null || validSources(value.sources))
+        && ['relation_basis','risks','opportunities'].every(key => value[key] == null || validClaims(value[key]))
+        && (value.missing_conditions == null || strings(value.missing_conditions));
+}
 function validInsight(value: unknown): boolean {
     return object(value) && ['what_happened', 'why_it_matters', 'actions', 'risks', 'opportunities', 'bank_view'].every(key => value[key] == null || validClaims(value[key]))
         && (value.limitations == null || strings(value.limitations));
@@ -46,7 +56,7 @@ function validInsight(value: unknown): boolean {
 function validSynthesis(value: unknown): boolean {
     if (!object(value) || !positiveId(value.id) || value.status !== 'done' || typeof value.created_at !== 'string' || !object(value.response)) return false;
     const response = value.response;
-    return strings(response.limitations) && ['claims', 'summary', 'connections', 'risks', 'opportunities', 'actions'].every(key => validClaims(response[key]));
+    return (value.sources == null || validSources(value.sources)) && strings(response.limitations) && ['claims', 'summary', 'connections', 'risks', 'opportunities', 'actions'].every(key => validClaims(response[key]));
 }
 function validSnapshot(value: unknown, scope: string): value is PreparedReportSnapshot {
     if (!object(value) || value.key !== scope || value.companyId !== scope.split(':')[1]
@@ -73,7 +83,7 @@ function validSnapshot(value: unknown, scope: string): value is PreparedReportSn
     if (value.profile.features.okved_name != null && typeof value.profile.features.okved_name !== 'string') return false;
     if (value.profile.features.region != null && typeof value.profile.features.region !== 'string') return false;
     if (!Object.entries(value.insights).every(([id, view]) => object(view) && positiveId(view.id)
-        && view.story_id === Number(id) && selected.has(Number(id)) && validInsight(view.insight) && object(view.sources))) return false;
+        && view.story_id === Number(id) && selected.has(Number(id)) && validInsight(view.insight) && validSources(view.sources))) return false;
     if (value.profileWarning != null && typeof value.profileWarning !== 'string') return false;
     if (value.datasetItems !== undefined && (!Array.isArray(value.datasetItems) || value.datasetItems.length > 100 || !value.datasetItems.every(validItem))) return false;
     if (value.excludedIds !== undefined && (!Array.isArray(value.excludedIds) || !value.excludedIds.every(positiveId))) return false;
@@ -116,15 +126,16 @@ export function readPreparedReport<T extends PreparedReportSnapshot>(scope: stri
     return entry && validSnapshot(entry.snapshot, scope) ? JSON.parse(JSON.stringify(entry.snapshot)) as T : null;
 }
 
-export function preparedReportNotifications(scope: string) {
-    return reports(scope).filter(entry => validSnapshot(entry.snapshot, scope)).map(({ id, snapshot }) => {
+export function preparedReportNotifications<T extends PreparedReportSnapshot>(scope: string, include: (snapshot: T) => boolean = () => true) {
+    return reports(scope).filter(entry => validSnapshot(entry.snapshot, scope) && include(entry.snapshot as T)).map(({ id, snapshot }) => {
         const params = new URLSearchParams({ prepared: id });
         if (snapshot.collectionContext) params.set('collection', String(snapshot.collectionContext.id));
         const period = `${snapshot.from.split('-').reverse().join('.')} — ${snapshot.to.split('-').reverse().join('.')}`;
         return {
             id,
             title: snapshot.failed.length ? 'Отчёт подготовлен с пропусками' : 'Отчёт готов',
-            description: `${period} · событий: ${snapshot.items.length}${snapshot.failed.length ? ` · недоступно разборов: ${snapshot.failed.length}` : ''}`,
+            description: `${period}${snapshot.failed.length ? ` · недоступно разборов: ${snapshot.failed.length}` : ''}`,
+            context: 'Скачать PDF',
             occurred_at: snapshot.preparedAt,
             href: `#/report?${params}`,
         };

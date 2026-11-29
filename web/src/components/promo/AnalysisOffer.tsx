@@ -1,17 +1,8 @@
-import type {ReactNode} from 'react';
-import type {Claim, InsightView, QuickAssessment} from '../../api';
+import {useId, type ReactNode} from 'react';
+import type {Claim} from '../../api';
 import {promoOffers, type PromoOfferId} from './offers';
 import {PromoCard} from './PromoCard';
-
-export function confirmedInsightOffer(view: InsightView, assessment?: QuickAssessment) {
-    const applied = view.applied_context ?? [];
-    const current = view.current_context ?? [];
-    if (!applied.length && assessment && (assessment.relation_status !== 'confirmed' || assessment.uncertainty)) return;
-    if (view.feedback_reason === 'not_relevant' || applied.length !== current.length ||
-        applied.some((fact,i) => current[i].ref !== fact.ref)) return;
-    const ins = view.insight;
-    return [ins.why_it_matters,ins.risks,ins.opportunities,ins.actions].flatMap(block=>block ?? []).find(c=>c.paid_solution);
-}
+import type {EventOffer} from './event-offer';
 
 export function AnalysisOffer({claim, onSource, compact = false, fallback = null}: {claim?: Claim; onSource?: (ref:string)=>void; compact?: boolean; fallback?: ReactNode}) {
     const match = claim?.paid_solution;
@@ -20,15 +11,30 @@ export function AnalysisOffer({claim, onSource, compact = false, fallback = null
     const id = match.product_id as PromoOfferId;
     const offer = promoOffers[id];
     if (!offer.payment || !offer.condition) return fallback;
-    return <PromoCard id={id} offer={offer} compact={compact} label="Платный продукт Альфа-Банка">
-        <p className="analysis-offer-condition"><strong>Факт о компании</strong> · {match.company[0].quote}</p>
-        <details className="analysis-offer-basis"><summary>Почему предложен этот продукт</summary>
+    return <PromoCard id={id} offer={offer} compact={compact}>
+        <details className="analysis-offer-basis"><summary>Почему предлагаем</summary>
             <p>{claim.text}</p>
-            {onSource && <button type="button" className="u5-text-button" onClick={()=>onSource(match.company[0].ref)}>Основание</button>}
-            {[...match.company.slice(1),match.event].map((proof,i)=><p key={i}>
-                <strong>{i===match.company.length-1?'Публикация':'Факт о компании'}</strong> · {proof.quote}
+            {[...match.company,match.event].map((proof,i)=><p key={i}>
+                <strong>{i===match.company.length?'Публикация':'Факт о компании'}</strong> · {proof.quote}
                 {onSource && <> <button type="button" className="u5-text-button" onClick={()=>onSource(proof.ref)}>Основание</button></>}
             </p>)}
         </details>
     </PromoCard>;
+}
+
+export function EventServiceOffer({match, onSource}: {match: EventOffer; onSource: (ref: string) => void}) {
+    const heading = useId();
+    const {claim, section, product, newsRef, description} = match;
+    return <section className="event-service-offer" aria-labelledby={heading}>
+        <h3 id={heading}>Решения Альфа-Банка</h3>
+        {description
+            ? <PromoCard id={product} offer={{...promoOffers[product], description}} compact>
+                <details className="analysis-offer-basis">
+                    <summary>Почему предлагаем</summary>
+                    <p><strong>{section} · </strong>{claim.text}</p>
+                    <button type="button" className="u5-text-button" onClick={() => onSource(newsRef)}>Основание</button>
+                </details>
+            </PromoCard>
+            : <AnalysisOffer claim={claim} onSource={onSource} compact/>}
+    </section>;
 }

@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type Ref } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Input } from '@alfalab/core-components/input';
 import { FilterMIcon } from '@alfalab/icons-glyph/FilterMIcon';
 import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
+import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { useSession } from '../App';
 import { SelectField } from '../components/SelectField';
@@ -14,7 +15,9 @@ import {parseBriefingRange,inBriefingRange} from '../components/HomeGreeting';
 import {NewsSectionNav} from '../components/NewsSectionNav';
 import {CountBadge} from '../components/CountBadge';
 import {useNewsNavigation} from '../components/useNewsNavigation';
-import {assistantHref} from '../news-navigation';
+import {assistantHref,newsBackdropHref,parseNewsBackdropFilter} from '../news-navigation';
+import {NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
+import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {useMobileLayout} from '../use-mobile-layout';
 import {savedDialogEvent} from '../components/useAssistantEvent';
 
@@ -62,12 +65,41 @@ export function SavedNews() {
     return <><News savedFeed={archive}/>{status}</>;
 }
 
-export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string}) {
-    const {me,feed:companyFeed,feedIsArchive,savedIds,toggleSaved}=useSession();
+function NewsPageHeading({title,subtitle,mobile,headingRef}:{title:string;subtitle:string;mobile:boolean;headingRef?:Ref<HTMLHeadingElement>}) {
+    return <header className='u5-page-heading'><div><h1 ref={headingRef} tabIndex={headingRef?-1:undefined}>{title}</h1><p>{subtitle}</p></div>{mobile ? <details className="mobile-news-more"><summary>Действия<ChevronRightMIcon aria-hidden="true"/></summary><div><a href="#/subscriptions">Подписки</a><a href="#/report">Отчёт за период</a></div></details> : <div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div>}</header>;
+}
+
+function BackdropNews({filter}:{filter:BackdropFilter}) {
+    const {me}=useSession();
+    const mobile=useMobileLayout();
+    const heading=useRef<HTMLHeadingElement>(null);
+    const scope=`news-backdrop:${me.id}:${me.company_id}:${me.role}`;
+    const {value,refresh}=useNewsBackdrop(scope,'news');
+    useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
+    return <div className='u5-news-page'>
+        <NewsPageHeading title='События для бизнеса' subtitle='За 24 часа' mobile={mobile} headingRef={heading}/>
+        <div className='u5-news-controls' aria-label='Активные фильтры' role='group'>
+            <Button view='secondary' size={40} href='#/news' rightAddons={<CrossMIcon aria-hidden='true'/>}
+                aria-label='Сбросить фильтр «Новостной фон»'>Новостной фон</Button>
+        </div>
+        <NewsBackdropDetails value={value} filter={filter}
+            onFilter={next=>{window.location.hash=newsBackdropHref(next);}}
+            onRetry={refresh} returnTo={newsBackdropHref(filter)}/>
+    </div>;
+}
+
+type NewsProps = {initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string};
+
+export function News(props:NewsProps) {
+    const filter=props.savedFeed===undefined?parseNewsBackdropFilter(props.briefingQuery??''):undefined;
+    return filter?<BackdropNews filter={filter}/>:<NewsFeed {...props}/>;
+}
+
+function NewsFeed({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:NewsProps) {
+    const {me,visibleFeed,savedIds,toggleSaved}=useSession();
     const mobile = useMobileLayout();
-    const savedOnly=savedFeed!==undefined, feed=savedFeed??companyFeed;
-    const periodCaption = feedIsArchive ? 'Готовые материалы из архива'
-        : me.mode === 'saved' && mobile ? 'Публикации из сохранённой подборки' : 'Публикации за последние 7 дней';
+    const savedOnly=savedFeed!==undefined, feed=savedFeed??visibleFeed;
+    const periodCaption = 'Публикации за последние 7 дней';
     const searchId=useId(),resultsTitleId=useId();
     const resultsTitle=useRef<HTMLHeadingElement>(null),resultsList=useRef<HTMLDivElement>(null);
     const [filtersOpen,setFiltersOpen]=useState(false);
@@ -113,7 +145,8 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
     };
     const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':mobile?'События':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве' : mobile || feedIsArchive ? periodCaption : 'Новости для вашей компании за последние 7 дней'}</p></div>{mobile ? <details className="mobile-news-more"><summary>Действия<ChevronRightMIcon aria-hidden="true"/></summary><div><a href="#/subscriptions">Подписки</a><a href="#/report">Отчёт за период</a></div></details> : <div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div>}</header>
+        <NewsPageHeading mobile={mobile} title={savedOnly?'Сохранённые события':mobile?'События':'События для бизнеса'}
+            subtitle={savedOnly?'События сохранены на этом устройстве':mobile?periodCaption:'Новости за последние 7 дней'}/>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>
@@ -123,7 +156,10 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
                 <div className='u5-news-search'><label className='sr-only' htmlFor={searchId}>Поиск по событиям</label><Input id={searchId} size={40} block placeholder='Событие, тема или источник' value={query} onChange={(_,payload)=>{setQuery(payload.value);change({section:'all',limit:8});}} leftAddons={<MagnifierMIcon/>}/></div>
             </div>
             <div id={filtersId} className='u5-news-filter-panel' hidden={!filtersOpen}>
-                {!savedOnly&&<label><span>Подборка</span><SelectField surface='white' aria-label='Подборка событий' value={personalOnly?'personal':'all'} onChange={event=>{setPersonalOnly(event.target.value==='personal');setPeriod('all');change({section:'all',limit:8});}}><option value='all'>Вся подборка</option><option value='personal'>Новости для вас</option></SelectField></label>}
+                {!savedOnly&&<label><span>Подборка</span><SelectField surface='white' aria-label='Подборка событий' value={personalOnly?'personal':'all'} onChange={event=>{
+                    if(event.target.value==='backdrop'){window.location.hash=newsBackdropHref();return;}
+                    setPersonalOnly(event.target.value==='personal');setPeriod('all');change({section:'all',limit:8});
+                }}><option value='all'>Вся подборка</option><option value='personal'>Новости для вас</option><option value='backdrop'>Новостной фон</option></SelectField></label>}
                 <label><span>Статус разбора</span><SelectField surface='white' aria-label='Статус разбора' value={filter} onChange={event=>setFilter(event.target.value)}><option value='all'>Все</option><option value='new'>Без разбора</option><option value='ready'>Готовые разборы</option></SelectField></label>
                 {briefingRange?<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value='briefing' disabled><option value='briefing'>{briefingTitle}</option></SelectField></label>:savedOnly&&<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Весь доступный период</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>}
                 <label><span>Тема события</span><SelectField surface='white' aria-label='Тема события' value={topic} onChange={event=>{setTopic(event.target.value);change({section:'all',limit:8});}}><option value='all'>Все темы</option>{topics.map(type=><option key={type} value={type}>{EVENT_TYPES[type]??type}</option>)}</SelectField></label>
@@ -144,7 +180,7 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
                 {!selectedItems.length&&<div className='news-section-empty'><h3>{savedOnly?'В этом разделе нет сохранённых событий':'В этом разделе нет подходящих событий'}</h3><p>{visible.length?'В других разделах есть результаты с выбранными фильтрами.':savedOnly?'Других сохранённых событий с этими условиями нет.':'Других событий с этими условиями нет.'}</p><Button size={40} view='secondary' onClick={()=>chooseSection('all')}>Показать все разделы</Button></div>}
                 {selectedItems.length>limit&&<div className='news-explorer-more'><Button view='secondary' size={40} onClick={showMore}>Показать ещё {Math.min(8,selectedItems.length-limit)}</Button></div>}
             </section>}
-        {!visible.length&&!active&&<section className='u5-empty'><img src='/assets/ui5/compass-object.png' alt='' width='125' height='125'/><h2>{savedEmpty?'Здесь будет важное для вас':'Событий с такими условиями нет'}</h2><p>{savedEmpty?'Сохраняйте события, чтобы вернуться к ним позже.':'Попробуйте другой период, тему или поисковый запрос.'}</p>{savedEmpty?<Button view='secondary' size={40} href='#/news'>Перейти к событиям</Button>:<Button view='secondary' size={40} onClick={resetFilters}>Сбросить фильтры</Button>}</section>}
+        {!visible.length&&!active&&<section className='u5-empty'>{savedOnly && <img src='/assets/ui5/compass-object.png' alt='' width='125' height='125'/>}<h2>{savedEmpty?'Здесь будет важное для вас':'Событий с такими условиями нет'}</h2><p>{savedEmpty?'Сохраняйте события, чтобы вернуться к ним позже.':'Попробуйте другой период, тему или поисковый запрос.'}</p>{savedEmpty?<Button view='secondary' size={40} href='#/news'>Перейти к событиям</Button>:<Button view='secondary' size={40} onClick={resetFilters}>Сбросить фильтры</Button>}</section>}
         </div>
     </div>;
 }

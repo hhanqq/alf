@@ -3,16 +3,12 @@
 .assistant-page .assistant-scroll>.assistant-conversation{padding:24px 0 0;background:none;border-top:1px solid #eae5ef;margin-top:24px;border-radius:0}
 .assistant-page .assistant-scroll>.assistant-quick-prompts{margin-top:20px}
 .assistant-page .assistant-no-events{margin-left:0}
-.event-context{padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid #eae5ef}
+.event-context{padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #eae5ef}
 .event-context-meta{display:flex;align-items:center;gap:9px;font-size:12px;line-height:18px;color:#77717f}
 .event-context-meta>span:last-child{min-width:0;overflow-wrap:anywhere}
-.event-context h2{font-size:22px;line-height:29px;margin:12px 0;color:#29272e;font-weight:700;letter-spacing:-.3px}
-.event-context-actions{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;font-size:12px;color:#766580}
-.event-context-actions>a{text-decoration:none}
-.event-context-actions>a:hover{text-decoration:underline}
-.event-context-actions > .event-save{margin-inline-start:auto}
+.event-context h2{font-size:22px;line-height:29px;margin:12px 0;color:#29272e;font-weight:700;letter-spacing:-.3px;overflow-wrap:anywhere}
+.event-context-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .event-save svg{width:17px;height:17px}
-.event-save[aria-pressed=true]{color:#76549e}
 .event-analysis.u5-detail-page{max-width:none;margin:0;font-size:14px;line-height:22px}
 .event-analysis-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:16px}
 .event-analysis-heading h2{font-size:18px;line-height:25px;margin:0}
@@ -24,7 +20,7 @@
 .event-analysis .decision-relevance-details{margin:14px 0}
 .event-analysis .decision-relevance-details .decision-factor-tags{display:none}
 .event-analysis .decision-source-entry{margin-top:16px}
-.event-analysis-details,.event-analysis-outcomes{margin-top:16px;padding-top:14px;border-top:1px solid #eeebf2}
+.event-analysis-details{margin-top:16px;padding-top:14px;border-top:1px solid #eeebf2}
 .event-analysis-details>summary,.event-claims-more>summary{cursor:pointer;font-size:13px;line-height:21px;color:#766580}
 .event-analysis-details[open]>summary{margin-bottom:14px}
 .event-analysis .decision-outcomes{margin:16px 0}
@@ -39,15 +35,13 @@
 .assistant-main .assistant-event-select{flex:1}
 .assistant-page .assistant-quick-prompts>button{background:#f7f6f8;color:#6c6772;padding:12px 14px;font-size:13px}
 @media(min-width:761px){
- .bank-shell .event-context .event-context-actions > :is(a,button){min-height:32px;padding-inline:12px}
+ .bank-shell .event-context-actions > .event-context-action{min-height:32px;padding-inline:10px;border-radius:var(--ds-radius-action,20px)}
+ .bank-shell .event-context-actions > .event-save[aria-pressed=true]{background:var(--ds-color-bank-bg,#f3f0fc);color:var(--ds-color-bank,#66529a)}
 }
 @media(max-width:760px){
  .assistant-page .assistant-scroll{padding:16px}
- .event-context{margin-bottom:16px;padding-bottom:14px}
  .event-context h2{font-size:18px;line-height:24px;margin:10px 0}
  .event-context-meta{font-size:11px;line-height:17px}
- .event-context-actions{gap:6px 12px;font-size:11px}
- .event-context-actions button{font-size:12px}
  .event-analysis-heading h2{font-size:16px;line-height:23px}
  .event-analysis .decision-summary-grid>section,.event-analysis .decision-action-block{padding:14px}
 }

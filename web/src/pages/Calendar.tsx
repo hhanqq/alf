@@ -53,12 +53,12 @@ export function CalendarPage({ eventId, initialFilter }: { eventId?: string; ini
     const noSavedReminders=filter==='reminders'&&!Object.keys(reminders).length;
     const filteredReminders=filter==='reminders'&&!noSavedReminders;
     const defaultRange=(scope:Filter)=>scope==='reminders'||mobile&&scope==='all'?'all':'upcoming';
-    const scopeTitle=filter==='reminders'?'События с напоминаниями':filter==='all'?'Расписание Банка России':'Ближайшие для вашей компании';
+    const scopeTitle=filter==='reminders'?'События с напоминаниями':filter==='all'?'Расписание Банка России':'Ближайшие события';
     const showUpcoming=()=>{setRange('upcoming');setDay(null);setMonth(today.slice(0,7));};
     const chooseMonth=(value:string)=>{setMonth(value);setDay(null);setRange('month');};
     const open=(id:string)=>{setSelected(id);setFilter('all');setTopic('all');setDay(null);setRange('all');requestAnimationFrame(()=>document.getElementById(`calendar-event-${id}`)?.scrollIntoView({block:'nearest',behavior:'smooth'}));};
     return <div className='u5-calendar-page utility-page'>
-        <header className='u5-calendar-heading'><div><h1 tabIndex={-1}>Календарь событий</h1><p>Что впереди и к чему подготовиться</p></div><span>Время — московское</span></header>
+        <header className='u5-calendar-heading'><h1 tabIndex={-1}>Календарь событий</h1></header>
         {due.length>0&&<section className='u5-calendar-due' aria-label='Напоминания'><BellMIcon/><div><strong>Вы просили напомнить</strong>{due.map(event=><div key={event.id}><button onClick={()=>open(event.id)}>{event.title} · {formatCalendarDay(event.date)}</button><button aria-label={`Отметить напоминание просмотренным: ${event.title}`} onClick={()=>save(event.id,{...reminders[event.id],acknowledged:true})}><CrossMIcon/></button></div>)}</div></section>}
         <div className='u5-calendar-toolbar'>
             <div className='u5-calendar-filters' role='group' aria-label='Подборка событий'>{([['company','Для компании'],['all','Все события'],['reminders','Мои напоминания']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);setDay(null);setRange(defaultRange(value));}}>{label}{value==='reminders'&&Object.keys(reminders).length>0&&<span>{Object.keys(reminders).length}</span>}</button>)}</div>

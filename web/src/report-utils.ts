@@ -42,6 +42,17 @@ export function reportDate(value?: string, includeTime = false): string {
     }).format(new Date(value)) + (includeTime ? ' UTC' : '');
 }
 
+export function reportPeriodLabel(snapshot: {from: string; to: string; window?: {startAt: number; endAt: number}}): string {
+    const {from, to, window} = snapshot;
+    const formatter = new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+        ...(window ? {hour: '2-digit', minute: '2-digit'} : {}),
+    });
+    const start = new Date(window ? window.startAt + 1 : from);
+    const end = new Date(window ? window.endAt : to);
+    return formatter.formatRange(start, end) + ' · UTC';
+}
+
 export function reportWebUrl(value?: string): string | undefined {
     if (!value) return undefined;
     try {

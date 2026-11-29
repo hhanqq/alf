@@ -16,6 +16,8 @@ import {DownloadMIcon} from '@alfalab/icons-glyph/DownloadMIcon';
 import {PlusMIcon} from '@alfalab/icons-glyph/PlusMIcon';
 import {WalletMIcon} from '@alfalab/icons-glyph/WalletMIcon';
 import {ReceiptMIcon} from '@alfalab/icons-glyph/ReceiptMIcon';
+import {CoinCoinArrowRightLineExtMIcon} from '@alfalab/icons-glyph/CoinCoinArrowRightLineExtMIcon';
+import {DotsHorizontalMIcon} from '@alfalab/icons-glyph/DotsHorizontalMIcon';
 import {ChevronRightMIcon} from '@alfalab/icons-glyph/ChevronRightMIcon';
 import {ChevronDownMIcon} from '@alfalab/icons-glyph/ChevronDownMIcon';
 import {CheckmarkMIcon} from '@alfalab/icons-glyph/CheckmarkMIcon';
@@ -23,7 +25,9 @@ import type {SessionCompany} from '../api';
 import {useMobileLayout} from '../use-mobile-layout';
 import {CountBadge} from './CountBadge';
 import './analytics-more.css';
-import { BankNewsSignal, BankSignalExample } from './BankNewsSignal';
+import {useSession} from '../App';
+import {BossHomeBrief} from './BossHomeBrief';
+import { BankAnalyticsPromo, BankSignalExample } from './BankNewsSignal';
 import type { SignalLayout } from './CompanyNewsSignal';
 
 export const bankItems=[
@@ -149,21 +153,49 @@ function AnalyticsMoreMenu({page,all,onRequireCompany}:{page:string;all:boolean;
 export function BankHome({company,companyCount,analyticsHref,signalLayout='signal',rateExample=false}:{company:string;companyCount:number;analyticsHref:string;signalLayout?:SignalLayout;rateExample?:boolean}) {
     const demo=(id:string)=>`#/bank/${id}`;
     const mobile=useMobileLayout();
-    const signal=!rateExample && <BankNewsSignal group={companyCount > 1} analyticsHref={analyticsHref}/>;
+    const boss=mobile&&!rateExample;
+    const session=useSession();
+    const feed='visibleFeed' in session && Array.isArray(session.visibleFeed) ? session.visibleFeed : session.feed;
+    const promo=!rateExample&&!mobile && <BankAnalyticsPromo analyticsHref={analyticsHref}/>;
     const workLinks=['Подписать и отправить','В работе у банка','Отклонённые','Черновики','Оплатить','Доработать','Принять предложение'].map((title,i)=><a key={title} href={demo('pending')}><span>{title}</span><b>{[1,7,4,1,1,0,3][i]}</b></a>);
     const quickActions=<nav className='bank-quick-actions' aria-label='Быстрые действия банка'><Button view='secondary' size={48} href={demo('statement')} leftAddons={<DownloadMIcon/>}>Скачать выписку</Button><Button view='secondary' size={48} href={demo('import')} leftAddons={<DocumentArrowRightMIcon/>}>Импорт платежей</Button><Button view='secondary' size={48} href={demo('payment')} leftAddons={<PlusMIcon/>}>Создать платёж</Button><Button view='secondary' size={48} href={demo('services')}>Ещё</Button></nav>;
-    return <div className='bank-home'>
-        <h1 className={mobile?'mobile-bank-title':'visually-hidden'}>{mobile?'Альфа-Бизнес':'Главная Альфа-Бизнеса'}</h1>
+    const bankShortcuts=[
+        {id:'payment', title:'Платежи', icon:CoinCoinArrowRightLineExtMIcon},
+        {id:'accounts', title:'Счета', icon:WalletMIcon},
+        {id:'statement', title:'Выписка', icon:DownloadMIcon},
+        {id:'services', title:'Все действия', icon:DotsHorizontalMIcon},
+    ];
+    const accountLinks=<><div className='bank-account-services'>
+        <a href={demo('accounts')}><WalletMIcon/><span>Счета</span><ChevronRightMIcon/></a>
+        <a href={demo('cards')}><PlusMIcon/><span>Бизнес-карты<small>Реквизиты и операции</small></span></a>
+    </div><footer className='bank-balance-links'><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></>;
+    return <div className={boss?'bank-home bank-home--boss':'bank-home'}>
+        <h1 className={mobile?'mobile-bank-title':'visually-hidden'}>{boss?'Альфа-Босс':mobile?'Альфа-Бизнес':'Главная Альфа-Бизнеса'}</h1>
+        {boss && <BossHomeBrief feed={feed} group={companyCount > 1} analyticsHref={analyticsHref}/>}
         {!mobile && quickActions}
         {rateExample && <BankSignalExample layout={signalLayout} detail={false}/>}
         <section className='bank-account-overview' aria-label='Банковская сводка'><div className='bank-account-panels' data-example={rateExample || undefined}>
-            {mobile && signal}
-            <div className='bank-balance'><span>{companyCount>1?`В ${companyCount} компаниях`:company}</span><strong>2 524 550 000,00 <span>RUB</span></strong><small>10 800 570 344,95 RUB с овердрафтом</small><p>4 000,00 CNY <span>·</span> 40 000,00 KZT</p><div className='bank-account-services'><a href={demo('accounts')}><WalletMIcon/><span>Счета</span><ChevronRightMIcon/></a><a href={demo('cards')}><PlusMIcon/><span>Бизнес-карты<small>Реквизиты и операции</small></span></a></div><footer><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></div>
-            {mobile && quickActions}
+            <div className='bank-balance'>
+                <span>{boss?'Демоостаток · ':''}{companyCount>1?`В ${companyCount} компаниях`:company}</span>
+                <strong>2 524 550 000,00 <span>{boss?'₽':'RUB'}</span></strong>
+                <small>10 800 570 344,95 RUB с овердрафтом</small>
+                <p>4 000,00 CNY <span>·</span> 40 000,00 KZT</p>
+                {!boss && accountLinks}
+            </div>
+            {boss ? <>
+                <nav className='boss-bank-actions' aria-label='Быстрые действия банка'>
+                    {bankShortcuts.map(({id,title,icon:Icon})=><a href={demo(id)} key={id}>
+                        <span className='boss-bank-action-icon'><Icon aria-hidden='true'/></span><span>{title}</span>
+                    </a>)}
+                </nav>
+                <details className='boss-bank-links'>
+                    <summary>Счета и реквизиты</summary>{accountLinks}
+                </details>
+            </> : mobile && quickActions}
             {mobile
                 ? <details className='bank-work mobile-bank-work'><summary>Дела в работе</summary>{workLinks}</details>
                 : <div className='bank-work'><h2>Дела в работе</h2>{workLinks}</div>}
-            {!mobile && signal}
+            {promo}
         </div></section>
         <nav className='bank-summary-tabs' aria-label='Сводка банка'><a href='#/' aria-current='page'>Сводка</a><a href={demo('accounts')}>{companyCount>1?'Остатки по компаниям':'Счета на главной'}</a><a href={demo('multibank')}>Мультибанк</a><a href={demo('metals')}>Металлы</a></nav>
         <section className="bank-requests-summary">
@@ -173,8 +205,23 @@ export function BankHome({company,companyCount,analyticsHref,signalLayout='signa
     </div>;
 }
 export function BankServicePage({id,analyticsHref,children}:{id?:string;analyticsHref:string;children?:ReactNode}) {
+    const mobile=useMobileLayout();
     const heading=useRef<HTMLHeadingElement>(null);
     useEffect(()=>{if(id==='settings') heading.current?.focus();},[id]);
-    const title=bankItems.find(item=>item.id===id)?.title??({settings:'Настройки меню',multibank:'Мультибанк',metals:'Металлы'}[id??'']??'Все сервисы');
-    return <div className='bank-service-page'><a href='#/'>← На главную Альфа-Бизнеса</a><h1 ref={heading} tabIndex={id==='settings'?-1:undefined}>{title}</h1>{children??(id==='services'?<div className='bank-services'><a href={analyticsHref}><NavigationNewsMIcon/><span><strong>Новостная аналитика</strong><small>Новости, готовые разборы, помощник, календарь и отчёты</small></span><ChevronRightMIcon/></a></div>:<section className='bank-unavailable'><OfficeMIcon/><h2>Раздел не подключён</h2><p>Для этого раздела нужны данные банковских систем. Сейчас доступна новостная аналитика.</p><Button view='primary' size={48} href={analyticsHref}>Открыть новостную аналитику</Button></section>)}</div>;
+    const operations=id==='operations';
+    const title=operations&&mobile ? 'История операций'
+        : bankItems.find(item=>item.id===id)?.title??({settings:'Настройки меню',multibank:'Мультибанк',metals:'Металлы'}[id??'']??'Все сервисы');
+    return <div className='bank-service-page'>
+        <a href='#/'>← На главную Альфа-Бизнеса</a>
+        <h1 ref={heading} tabIndex={id==='settings'?-1:undefined}>{title}</h1>
+        {children??(id==='services'
+            ? <div className='bank-services'><a href={analyticsHref}><NavigationNewsMIcon/><span><strong>Новостная аналитика</strong><small>Новости, готовые разборы, помощник, календарь и отчёты</small></span><ChevronRightMIcon/></a></div>
+            : <section className='bank-unavailable'>
+                {operations?<ReceiptMIcon aria-hidden='true'/>:<OfficeMIcon aria-hidden='true'/>}
+                <h2>Раздел не подключён</h2>
+                <p>{operations?'История банковских операций недоступна в этой демоверсии.'
+                    :'Для этого раздела нужны данные банковских систем. Сейчас доступна новостная аналитика.'}</p>
+                <Button view='primary' size={48} href={analyticsHref}>Открыть новостную аналитику</Button>
+            </section>)}
+    </div>;
 }

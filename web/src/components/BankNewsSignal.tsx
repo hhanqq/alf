@@ -1,32 +1,20 @@
-import {assistantHref} from '../news-navigation';
-import { useSession } from '../App';
-import {useMobileLayout} from '../use-mobile-layout';
-import { fmtDateTime } from '../format';
-import { BankNewsTile, CompanyNewsSignal, type SignalLayout } from './CompanyNewsSignal';
-import { displaySourceName, SourceLogo } from './SourceLogo';
-import { signalEvidence } from './signal-evidence';
-import { rateSignalExample as example } from './company-signal-example';
+import {useId} from 'react';
+import {Button} from '@alfalab/core-components/button';
+import {CompanyNewsSignal, type SignalLayout} from './CompanyNewsSignal';
+import {rateSignalExample as example} from './company-signal-example';
+import artwork from './bank-analytics-signal.webp';
+import './bank-analytics-promo.css';
 
-export function BankNewsSignal({ group, analyticsHref }: { group: boolean; analyticsHref: string }) {
-    const { feed } = useSession();
-    const mobile = useMobileLayout();
-    const item = group ? undefined : feed.find(candidate => candidate.company_signal);
-    if (!item) return <BankNewsTile href={analyticsHref} sectionLabel={mobile ? 'Новостная аналитика' : undefined}
-        title={group ? 'Новости ваших компаний' : 'Новости вашей компании'}
-        action={group ? 'Открыть общую подборку' : 'Перейти к аналитике'} />;
-
-    const evidence = signalEvidence(item);
-    const publisher = displaySourceName({ source: item.source, sourceId: item.source_id, url: item.url });
-    const context = [evidence.conclusion, evidence.risk, evidence.opportunity, evidence.condition,
-        evidence.review && `Что проверить: ${evidence.review}`].filter(Boolean).join(' ');
-    return <BankNewsTile key={item.story_id} sectionLabel={mobile ? 'Новостная аналитика' : undefined} title={item.title} context={context}
-        href={assistantHref(item.story_id)} clarifyHref={assistantHref(item.story_id,'#/','chat')}
-        action={item.insight_id ? 'Открыть разбор' : 'Открыть событие'}
-        source={<>
-            <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={22} />
-            <span>{publisher}</span>
-            <time dateTime={item.published_at}>· {fmtDateTime(item.published_at)}</time>
-        </>} />;
+export function BankAnalyticsPromo({analyticsHref}: {analyticsHref: string}) {
+    const heading = useId();
+    return <article className='bank-story bank-analytics-promo' aria-labelledby={heading}>
+        <h2 id={heading}>Какие новости важны для вашего бизнеса?</h2>
+        <p>Узнайте, что может повлиять на вашу компанию и что стоит проверить.</p>
+        <div className='bank-analytics-promo-footer'>
+            <Button className='bank-analytics-promo-cta' view='secondary' size={40} href={analyticsHref}>Открыть сводку</Button>
+        </div>
+        <img className='bank-analytics-promo-art' src={artwork} width={520} height={472} alt=''/>
+    </article>;
 }
 
 // Explicit example routes keep the fixture out of real portfolios and feeds.

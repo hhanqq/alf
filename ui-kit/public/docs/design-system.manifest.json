@@ -1095,6 +1095,7 @@
       "Числовые ссылки по первому упоминанию; единый номер документа во всём ответе",
       "Неизвестные ссылки не подтверждаются; наследуемые ответы аннотируются только при точном совпадении",
       "Текст и естественные абзацы не обрезаются; полный источник открывается по номеру",
+      "Подзаголовки фактов, позиции банка и выводов используются при точном совпадении с исходной репликой. Короткая реплика показывается без подзаголовка.",
       "Готовый текст API показывается сразу; таймеров, индикатора искусственного вывода и кнопки показать целиком нет"
     ]
   },
@@ -1187,19 +1188,9 @@
     "story": "project-news-card-preview"
   },
   "runtimeModes": {
-    "components": [
-      "ModeSelection",
-      "ModeOptions",
-      "ModeSettings"
-    ],
-    "modes": [
-      "saved",
-      "live"
-    ],
-    "saved": "Real prepared sources and existing analyses only; no inference or external retrieval",
-    "live": "Connected parser/search/model work; explicit errors, no fabricated fallback",
-    "cache": "signed session mode + saved_at; context and cache isolation",
-    "startup": "preloaded portable dataset for a clean installation without a model key",
+    "components": ["LiveCollectionStatus"],
+    "modes": ["live"],
+    "live": "Connected sources, search and model work",
     "settingsRoute": "#/bank/settings",
     "settingsStory": "project-runtime-modes--choices"
   },

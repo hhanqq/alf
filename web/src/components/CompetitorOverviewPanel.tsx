@@ -1,3 +1,4 @@
+import {Button} from '@alfalab/core-components/button';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useSession } from '../App';
@@ -22,7 +23,10 @@ export function CompetitorOverviewPanel({refreshKey}: {refreshKey:number}) {
     }, [refreshKey,retry]);
     const brief = overview && selectCompetitorBrief(overview,feed);
     return <>
-        {failed && <p role="alert">Не удалось обновить аналитику конкурентов. <button onClick={() => setRetry(n => n + 1)}>Повторить</button></p>}
+        {failed && <div className="competitor-overview-error" role="alert">
+            <span>Не удалось обновить аналитику конкурентов.</span>
+            <Button type="button" view="secondary" size={40} onClick={() => setRetry(n => n + 1)}>Повторить</Button>
+        </div>}
         {overview ? <CompetitorAnalytics overview={overview} brief={brief} context={[me.company,me.role_title].filter(Boolean).join(' · ')} role={me.role}
             saved={!!brief?.storyId && savedIds.includes(brief.storyId)} onSave={toggleSaved} detailHref={assistantHref} settingsHref="#/subscriptions"/> :
             !failed && <p role="status">Загружаем публикации о конкурентах…</p>}

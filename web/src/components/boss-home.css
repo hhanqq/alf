@@ -1,0 +1,194 @@
+@media screen and (max-width: 760px) {
+    .bank-shell.mk-frame:has(.bank-home--boss) {
+        --mk-canvas: #0c0b0d;
+        --mk-surface: #21191c;
+        --mk-control: #3b2225;
+        --mk-ink: #fff5f7;
+        --mk-muted: #dbc1bf;
+        --mk-line: #4b3842;
+        --mk-glass: #49282a;
+        --mk-glass-line: #644754;
+        --mk-focus: #ffd2de;
+        color: var(--mk-ink);
+        background: radial-gradient(ellipse 94% 440px at 65% 64px, #6c1015 0%, #361016 46%, transparent), var(--mk-canvas);
+    }
+    .bank-shell.mk-frame:has(.bank-home--boss) .topbar {
+        background: linear-gradient(112deg, #1a1016, #3b1218 72%, #2c1116);
+        box-shadow: 0 1px 0 #ffffff10;
+    }
+    .bank-shell.mk-frame:has(.bank-home--boss) .company-switch-text strong {
+        color: var(--mk-ink);
+    }
+    .bank-shell.mk-frame:has(.bank-home--boss) .company-switch svg,
+    .bank-shell.mk-frame:has(.bank-home--boss) .notification-center-trigger > button {
+        color: var(--mk-ink);
+    }
+    .bank-shell.mk-frame:has(.bank-home--boss) .mk-dock .mk-dock-accent {
+        color: #ff8e9c;
+    }
+    .bank-shell.mk-frame .bank-home--boss .mobile-bank-title {
+        margin: 0 0 12px;
+        font-size: 19px;
+        line-height: 24px;
+        letter-spacing: -.015em;
+    }
+    .boss-story-rail {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-columns: clamp(166px, 46vw, 228px);
+        grid-auto-columns: minmax(106px, 28%);
+        gap: 8px;
+        margin-inline-end: calc(-1 * var(--mk-gutter));
+        padding: 2px var(--mk-gutter) 10px 2px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-padding-inline: 2px var(--mk-gutter);
+        scroll-snap-type: x proximity;
+    }
+    .boss-story {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-height: 144px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid #704047;
+        border-radius: 16px;
+        color: var(--mk-ink);
+        background: linear-gradient(157deg, #372127, #190f15 70%);
+        text-decoration: none;
+        scroll-snap-align: start;
+    }
+    .boss-story--lead {
+        border-color: #e95048;
+        background: radial-gradient(ellipse at 100% 105%, #781921, transparent 73%), #251117;
+    }
+    .boss-story:is(:hover, :focus-visible) { border-color: #ff8675; }
+    .boss-story:focus-visible { outline-offset: -4px; }
+    .boss-story-kicker {
+        margin-bottom: 5px;
+        color: #ffbcb4;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 15px;
+    }
+    .boss-story-title {
+        display: -webkit-box;
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 15px;
+        line-height: 19px;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+    .boss-story--lead .boss-story-title {
+        font-size: 19px;
+        line-height: 22px;
+        letter-spacing: -.02em;
+    }
+    .boss-story-description {
+        margin-block-start: 6px;
+        color: var(--mk-muted);
+        font-size: 11px;
+        line-height: 15px;
+    }
+    .boss-story-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: auto;
+        padding-top: 10px;
+        color: #ffd7d2;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 17px;
+    }
+    .boss-story-action svg, .boss-story-next { width: 16px; height: 16px; }
+    .boss-story-next { margin-top: auto; color: #efaca6; }
+    .boss-story-context {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        margin-block-start: 8px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        color: #fff1ee;
+        background: #270e14a8;
+    }
+    .boss-story-context-main { flex: 1; min-width: 0; }
+    .boss-story-context strong { color: #ffd3ca; font-size: 12px; font-weight: 600; }
+    .boss-story-context p { margin: 3px 0; color: #ffefed; font-size: 13px; line-height: 18px; }
+    .boss-brief-source {
+        display: block;
+        color: var(--mk-muted);
+        font-size: 11px;
+        line-height: 16px;
+    }
+    .boss-brief-clarify {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: #ffd5cf;
+        font-size: 12px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .bank-shell.mk-frame .bank-home--boss .bank-balance {
+        align-items: center;
+        justify-content: center;
+        padding: 18px 0 6px;
+        background: transparent;
+        text-align: center;
+    }
+    .bank-shell.mk-frame .bank-home--boss .bank-balance > strong {
+        margin-top: 6px;
+        color: var(--mk-ink);
+        font-size: clamp(27px, 8vw, 42px);
+        line-height: 1.12;
+        letter-spacing: -.025em;
+    }
+    .bank-shell.mk-frame .bank-home--boss .bank-balance > strong > span { color: inherit; }
+    .bank-home--boss .bank-balance > p { margin: 5px 0 0; }
+    .boss-bank-actions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 4px 0 12px;
+    }
+    .boss-bank-actions > a {
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 8px;
+        min-width: 0;
+        color: var(--mk-ink);
+        font-size: 12px;
+        line-height: 16px;
+        text-align: center;
+        text-decoration: none;
+    }
+    .boss-bank-action-icon {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border: 1px solid #785055;
+        border-radius: 50%;
+        background: #3c2028;
+    }
+    .boss-bank-actions a:hover .boss-bank-action-icon { background: #532931; }
+    .boss-bank-action-icon svg { width: 22px; height: 22px; }
+    .boss-bank-links { padding: 0 16px; border-radius: 16px; color: var(--mk-ink); background: var(--mk-surface); }
+    .boss-bank-links summary { min-height: 48px; align-content: center; cursor: pointer; }
+    .boss-bank-links .bank-balance-links { display: flex; gap: 18px; padding-block: 12px; font-size: 13px; }
+    .bank-home--boss :is(.bank-summary-tabs a,.bank-requests-summary p) {
+        color: var(--mk-muted);
+    }
+    .bank-home--boss .bank-summary-tabs a[aria-current='page'] {
+        color: var(--mk-ink);
+    }
+    .bank-home--boss .bank-work b {
+        background: var(--mk-control);
+    }
+}

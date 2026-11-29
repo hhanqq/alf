@@ -1,3 +1,4 @@
+import { Button } from '@alfalab/core-components/button';
 import { useState } from 'react';
 import './competitor-analytics.css';
 
@@ -60,8 +61,8 @@ function DecisionBrief({brief,role,context,saved,onSave,detailHref}: BriefAction
     const hasDirection = Boolean(brief.risk || brief.opportunity);
     const safeUrl = /^https?:\/\//i.test(brief.url) ? brief.url : undefined;
     const article = safeUrl ? <a href={safeUrl} target="_blank" rel="noreferrer">{brief.title}</a> : brief.title;
-    return <section className="competitor-card competitor-brief" aria-label="Главное для вашей компании">
-        <div className="competitor-brief-context"><b>{hasDirection ? 'Главное для вашей компании' : 'Что проверить'}</b>{context && <span>{context}</span>}</div>
+    return <section className="competitor-card competitor-brief" aria-label="Главное о конкурентах">
+        <div className="competitor-brief-context"><b>{hasDirection ? 'Главное о конкурентах' : 'Что проверить'}</b>{context && <span>{context}</span>}</div>
         {brief.risk && <div className="competitor-consequence" data-kind="risk"><small>Возможный риск</small><h3>{brief.risk}</h3></div>}
         {brief.opportunity && <div className="competitor-consequence" data-kind="opportunity"><small>Возможность</small><h3>{brief.opportunity}</h3></div>}
         {!hasDirection && <><h3>{brief.title}</h3><p>{brief.condition ?? roleChecks[role] ?? 'Сверьте условия из новости с вашими договорами и планами продаж.'}</p></>}
@@ -100,7 +101,9 @@ export function CompetitorAnalytics({overview, settingsHref, brief, role = '', c
         <header className="competitor-heading">
             <div><h2>Аналитика по конкурентам</h2>
                 <p>Последние 7 суток · {date.formatRange(new Date(overview.from), new Date(overview.to))}</p></div>
-            {settingsHref && <a href={settingsHref}>Настроить подписки</a>}
+            {settingsHref && <Button className="competitor-settings" view="primary" size={48} href={settingsHref}>
+                Настроить подписки
+            </Button>}
         </header>
         {lead && <DecisionBrief key={lead.storyId ?? lead.url + lead.title} brief={lead} context={context} role={role} {...actions}/>}
         {!lead && active && companies.some(company => company.publications > 0) &&

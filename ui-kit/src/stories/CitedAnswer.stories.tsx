@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {Meta,StoryObj} from '@storybook/react-vite';
-import {CitedAnswer,getAnswerSourceOrder} from '../components/CitedAnswer';
+import {CitedAnswer,getAnswerSourceOrder,type CitedClaim} from '../components/CitedAnswer';
 import {ResponseSources,type ResponseSource} from '../components/ResponseSources';
 const meta={id:'project-cited-answer',title:'Проектные компоненты/Связный ответ с источниками',parameters:{layout:'padded',docs:{description:{component:'Показываем готовое поле answer модели; claims не склеиваются в текст. Здесь иллюстративный ответ и источники для проверки интерфейса.'}}}} satisfies Meta;
 export default meta;type Story=StoryObj<typeof meta>;
@@ -11,9 +11,9 @@ const sources:Record<string,ResponseSource>={
     'feature:company':{ref:'feature:company',kind:'feature',title:'Демонстрационный профиль компании',text:'Для примера используются поставки материалов.'},
 };
 const answer='В сообщении описано изменение условий поставок [news:event]. В материале Альфа-Банка от 2 сентября 2026 года отмечены отраслевые ограничения; актуальность этого материала требует проверки [chunk:bank]. Для компании это повод уточнить сроки закупок — это вывод сервиса, а не подтверждённая задержка [news:excerpt][feature:company].';
-function Example({text=answer,refs=sources}:{text?:string;refs?:Record<string,ResponseSource>}){
+function Example({text=answer,refs=sources,claims,limitations}:{text?:string;refs?:Record<string,ResponseSource>;claims?:CitedClaim[];limitations?:string[]}){
     const [active,setActive]=useState<string|null>(null);
-    return <article style={{maxWidth:780,fontFamily:'Alfa Interface Sans,Arial,sans-serif'}}><CitedAnswer text={text} sources={refs} panelId='cited-answer-doc' onSource={setActive}/>{!!Object.keys(refs).length&&<ResponseSources sources={refs} order={getAnswerSourceOrder(text)} activeRef={active} onSelect={setActive} panelId='cited-answer-doc'/>}</article>;
+    return <article style={{maxWidth:780,fontFamily:'Alfa Interface Sans,Arial,sans-serif'}}><CitedAnswer text={text} claims={claims} limitations={limitations} sources={refs} panelId='cited-answer-doc' onSource={setActive}/>{!!Object.keys(refs).length&&<ResponseSources sources={refs} order={getAnswerSourceOrder(text,claims)} activeRef={active} onSelect={setActive} panelId='cited-answer-doc'/>}</article>;
 }
 export const Connected:Story={name:'Связный ответ',render:()=> <Example/>};
 export const LongAnswer:Story={name:'Длинный ответ без потери текста',render:()=> <Example text={Array.from({length:12},(_,i)=>`Абзац ${i+1}: сохраняем исходный текст модели, условия и оговорки без нарезки на карточки [news:event].`).join('\n\n')}/>};
@@ -31,3 +31,11 @@ function SourceContentExample({content_scope='full',content_status='available'}:
 export const FullPublication:Story={name:'Источник · полный текст с прокруткой',render:()=> <SourceContentExample/>};
 export const SnippetPublication:Story={name:'Источник · только краткий фрагмент',render:()=> <SourceContentExample content_scope='snippet'/>};
 export const RestrictedPublication:Story={name:'Источник · доступ к оригиналу ограничен',render:()=> <SourceContentExample content_scope='partial' content_status='restricted'/>};
+
+const savedClaims: CitedClaim[] = [
+    {kind: 'fact', text: 'В публикации описано изменение условий поставки материалов.', sources: ['news:event']},
+    {kind: 'model', text: 'Для компании это повод уточнить сроки у поставщика до согласования графика работ.', sources: ['news:event', 'feature:company']},
+];
+const savedNotes = ['Доступен только фрагмент публикации.'];
+export const CheckedSections: Story = {name: 'Ответ по событию с подзаголовками', render: () =>
+    <Example text={savedClaims.map(claim => claim.text).join(' ') + '\n\n' + savedNotes[0]} claims={savedClaims} limitations={savedNotes}/>};

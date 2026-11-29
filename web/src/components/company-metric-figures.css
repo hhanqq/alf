@@ -1,0 +1,12 @@
+.report-benchmark{margin:16px 0 0;padding:14px 16px;background:#f3f5f0;border-radius:12px;--market-line:#477105}
+.report-benchmark figcaption,.report-benchmark p{font-size:13px}
+.report-benchmark p{margin-top:7px;color:#475348}
+.report-benchmark a{color:inherit;text-underline-offset:2px}
+
+.report-comparison-values{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.report-comparison-values li{font-size:13px;line-height:1.4}
+.report-comparison-values li>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.report-comparison-values strong{font-variant-numeric:tabular-nums;flex-shrink:0}
+.report-comparison-track{display:block;margin-top:3px;height:5px;border-radius:3px;background:#dce4d3}
+.report-comparison-track>span{display:block;height:100%;border-radius:inherit;background:var(--market-line)}
+.report-comparison-sources{display:flex;flex-wrap:wrap;gap:4px 12px}

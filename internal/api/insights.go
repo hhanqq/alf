@@ -412,6 +412,8 @@ func truncate(s string, n int) string {
 }
 
 type insightView struct {
+	AssessmentOutcomeKinds []string `json:"assessment_outcome_kinds,omitempty"`
+
 	ContextTopics  map[string]string     `json:"context_topics"`
 	FeedbackReason string                `json:"feedback_reason,omitempty"`
 	AppliedContext []mlapi.ConfirmedFact `json:"applied_context,omitempty"`
@@ -448,11 +450,13 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 	var (
 		v                   insightView
 		payload, validation []byte
+		currentProfile      bool
 		runID               *int64
 		newsID              int64
 	)
 	err := s.db.QueryRow(ctx, `
 		SELECT i.id, i.story_id, i.created_at, i.payload,i.applied_context,
+			EXISTS(SELECT 1 FROM company_profiles p WHERE p.company_id=i.company_id AND p.profile_hash=coalesce(i.base_profile_hash,i.profile_hash)),
 			(SELECT coalesce(prev.payload->'risks','[]') || coalesce(prev.payload->'opportunities','[]') FROM insights prev
 			 WHERE prev.company_id=i.company_id AND prev.user_role=i.user_role AND coalesce(prev.base_profile_hash,prev.profile_hash)=coalesce(i.base_profile_hash,i.profile_hash) AND prev.story_id=i.story_id
 			 AND prev.id<i.id AND prev.context_key<>i.context_key ORDER BY prev.id DESC LIMIT 1), i.validation, i.agent_run_id, coalesce(ar.news_id, f.news_id),
@@ -463,7 +467,7 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		LEFT JOIN feed_items f ON f.company_id = i.company_id AND f.user_role = i.user_role AND f.story_id = i.story_id
 		LEFT JOIN manual_events m ON m.story_id=i.story_id
 		WHERE i.id = $1 AND i.company_id = $2 AND i.user_role = $4 `+savedCreatedSQL("i", u)+` AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
-		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &v.AppliedContext, &v.PreviousImpact, &validation, &runID, &newsID, &v.Feedback, &v.FeedbackReason)
+		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &v.AppliedContext, &currentProfile, &v.PreviousImpact, &validation, &runID, &newsID, &v.Feedback, &v.FeedbackReason)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -510,6 +514,16 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		return
 	}
 	v.CurrentContext = current.Facts
+	if currentProfile && !v.News.IsManual && len(v.AppliedContext) == 0 && len(v.CurrentContext) == 0 &&
+		(v.Feedback == nil || *v.Feedback >= 0) && (len(v.Insight.Risks) == 0 || len(v.Insight.Opportunities) == 0) {
+		// The quick assessment has its own version, publication hash, company, role and snapshot checks.
+		assessments, err := s.assessmentViews(ctx, u, []int64{v.StoryID})
+		if err != nil {
+			s.log.Warn("could not load supplementary assessment", "insight", v.ID, "err", err)
+		} else {
+			v.addAssessmentOutcomes(assessments[v.StoryID])
+		}
+	}
 	if src, ok := v.Sources["feature:profile"]; ok {
 		src.Text = profileText
 		v.Sources[src.Ref] = src

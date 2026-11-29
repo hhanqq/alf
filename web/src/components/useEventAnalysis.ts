@@ -1,6 +1,6 @@
 import {canGenerate,modeCacheKey,ModeUnavailableError} from '../runtime-mode';
 import { useEffect, useRef, useState } from 'react';
-import { api, runInsight, type FeedItem, type InsightView } from '../api';
+import { api, ApiError, runInsight, type FeedItem, type InsightView } from '../api';
 import { useSession } from '../App';
 import {partialInsight} from './analysis-progress-model';
 
@@ -25,7 +25,7 @@ export function useEventAnalysis(story: FeedItem, prepareOnOpen = true) {
         const regenerate = refresh || retryRefresh.current;
         if(!live&&(!insightId.current||regenerate)){
             setPreparing(false);setStage('');
-            return Promise.reject(new ModeUnavailableError(me));
+            return Promise.reject(new ModeUnavailableError());
         }
         if (cached.current && !regenerate) return Promise.resolve(cached.current);
         // Retain the visible old report while retrying the failed refresh stage.
@@ -55,7 +55,10 @@ export function useEventAnalysis(story: FeedItem, prepareOnOpen = true) {
                 if (generate) void reloadFeed().catch(() => undefined);
                 return result;
             } catch (reason) {
-                if (current()) setError(reason instanceof Error ? reason.message : 'Не удалось открыть разбор.');
+                if (current()) {
+                    if (reason instanceof ApiError && reason.code === 'legacy_unavailable') retryRefresh.current = true;
+                    setError(reason instanceof Error ? reason.message : 'Не удалось открыть разбор.');
+                }
                 throw reason;
             } finally {
                 if (current()) { setPreparing(false); setStage(''); }

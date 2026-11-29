@@ -1,3 +1,4 @@
+import {Button} from '@alfalab/core-components/button';
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {Spinner} from '@alfalab/core-components/spinner';
 import './role-selection.css';
@@ -21,8 +22,8 @@ export function RoleSelection({company,roles,onSelect,pending,error,loading=fals
                         <span className='role-option-title'>{role.title}</span><span className='role-option-description'>{role.description}</span>
                     </button>)}
                 </div>}
-                {error&&<div className='role-selection-error' role='alert'><p>{error}</p>{onRetry&&<button type='button' onClick={onRetry}>Повторить</button>}</div>}
-                {!roles.length&&!error&&<div className='role-selection-error' role='status'><p>Для этой компании пока нет доступных ролей.</p>{onRetry&&<button type='button' onClick={onRetry}>Обновить</button>}</div>}
+                {error&&<div className='role-selection-error' role='alert'><p>{error}</p>{onRetry&&<Button type='button' view='secondary' size={40} onClick={onRetry}>Повторить</Button>}</div>}
+                {!roles.length&&!error&&<div className='role-selection-error' role='status'><p>Для этой компании пока нет доступных ролей.</p>{onRetry&&<Button type='button' view='secondary' size={40} onClick={onRetry}>Обновить</Button>}</div>}
             </>}
         </main>
     </div>;

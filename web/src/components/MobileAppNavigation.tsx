@@ -17,7 +17,6 @@ const moreItems = [
 interface Props {
     page: string;
     bankPage?: string;
-    historyPage: boolean;
     all: boolean;
     overviewHref: string;
     open: boolean;
@@ -26,7 +25,7 @@ interface Props {
     backgroundControl: ReactNode;
 }
 
-export function MobileAppNavigation({page, bankPage, historyPage, all, overviewHref, open, onToggle, onRequireCompany, backgroundControl}: Props) {
+export function MobileAppNavigation({page, bankPage, all, overviewHref, open, onToggle, onRequireCompany, backgroundControl}: Props) {
     const panel = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     useEffect(() => {
@@ -58,12 +57,11 @@ export function MobileAppNavigation({page, bankPage, historyPage, all, overviewH
             <a href="#/" aria-current={page === '' ? 'page' : undefined}><NavigationHomeMIcon aria-hidden="true"/>Главная</a>
             <a href="#/bank/payment" aria-current={payments ? 'page' : undefined}><CoinCoinArrowRightLineExtMIcon className="mk-dock-payment-icon" aria-hidden="true"/>Платежи</a>
             <a href="#/assistant" className="mk-dock-accent" onClick={event=>follow(event,'assistant','Помощник')}
-                aria-current={page === 'assistant' && !historyPage ? 'page' : undefined}>
+                aria-current={page === 'assistant' ? 'page' : undefined}>
                 <span className="mk-dock-accent-icon" aria-hidden="true"><img src="/assets/ui5/assistant-dock-orb.webp" width="48" height="48" alt="" /></span>
                 Помощник
             </a>
-            <a href="#/assistant?history=1" onClick={event=>follow(event,'assistant?history=1','История диалогов')}
-                aria-current={historyPage ? 'page' : undefined}><ClockLineMIcon aria-hidden="true"/>История</a>
+            <a href="#/bank/operations" aria-current={operations ? 'page' : undefined}><ClockLineMIcon aria-hidden="true"/>История</a>
             <button type="button" ref={trigger} aria-haspopup="dialog" aria-expanded={open} aria-current={moreCurrent ? 'true' : undefined} onClick={()=>onToggle(true)}><DotsHorizontalMIcon className="mk-dock-more-icon" aria-hidden="true"/>Ещё</button>
         </nav>
         {open && <dialog className="mobile-app-more" ref={panel} aria-labelledby="mobile-more-title"

@@ -1,5 +1,7 @@
 import {api, UnauthorizedError, type FeedItem, type Profile, type InsightView, type CollectionTurn} from './api';
 
+import type {Series} from './components/MarketIndicators';
+
 export type ReportSnapshot = {
     key: string;
     company: string;
@@ -12,6 +14,7 @@ export type ReportSnapshot = {
     loadedAt: string;
     preparedAt: string;
     profile: Profile;
+    benchmarks?: Series[];
     profileWarning: string | null;
     received: number;
     invalidDates: number;

@@ -14,7 +14,7 @@ export function backdropValue(snapshot:BackdropView|undefined,loading:boolean,er
         const impact:NewsImpactValue={
             tone:entry.tone,
             label:labels[entry.tone],
-            explanation:entry.reason?.trim()||(entry.tone==='unknown'?(entry.relation_status==='confirmed'?'Связь с компанией подтверждена, но для вывода о последствиях недостаточно данных.':'Связь с компанией и влияние пока не определены.'):'По готовому разбору для вашей компании. Это возможные последствия, а не гарантия результата.'),
+            explanation:entry.reason?.trim()||(entry.tone==='unknown'?(entry.relation_status==='confirmed'?'Связь с компанией подтверждена, но для вывода о последствиях недостаточно данных.':'Связь с компанией и влияние пока не определены.'):'По готовому разбору. Это возможные последствия, а не гарантия результата.'),
             risks:entry.tone==='unknown'?[]:entry.risks,
             opportunities:entry.tone==='unknown'?[]:entry.opportunities,
         };

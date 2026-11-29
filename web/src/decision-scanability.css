@@ -3,7 +3,7 @@
 .decision-summary-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .decision-summary-grid>section{min-width:0;padding:16px 18px;border-radius:12px}
 .decision-summary-fact{background:#f4f5f7}
-.decision-summary-impact{background:#e4f4ee}
+.decision-summary-impact{background:var(--ds-color-bank-bg,#f3f0fc)}
 .decision-summary-grid h3,.decision-source-entry h3{margin:0 0 10px;font-size:15px;line-height:22px;font-weight:500}
 .u5-detail-page .decision-summary-grid .claims,.u5-detail-page .decision-action-block .claims{margin:0}
 .u5-detail-page .decision-summary-grid .claim,.u5-detail-page .decision-action-block .claim{background:none;padding:0;border-radius:0;margin:0}
@@ -28,13 +28,15 @@
 .u5-detail-page .decision-action-block .answer-section h3{font-size:17px;line-height:24px;margin:0}
 .u5-detail-page .decision-action-block .claim p{font-size:14px;line-height:22px}
 .u5-detail-page .decision-action-block .claim-kind{background:none;padding:0;color:#695779}
-.decision-summary-grid .decision-outcomes{margin:0}
-.decision-outcomes-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
-.decision-outcomes-heading h3{font-size:16px;line-height:23px;margin:0;font-weight:600}
+.decision-summary-grid > section.decision-outcomes{--decision-outcome-inset:18px;margin:0;padding-inline:0}
+.decision-outcomes-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;padding-inline:var(--decision-outcome-inset,18px)}
+.decision-outcomes-heading h3{margin:0}
 .decision-outcomes-counts{display:flex;flex-wrap:wrap;gap:6px 14px;color:#6e6578;font-size:11px;line-height:18px}
+.decision-outcomes > .decision-muted{padding-inline:var(--decision-outcome-inset,18px)}
 .u5-detail-page .decision-outcomes .claims{display:grid;gap:12px;margin:0}
-.u5-detail-page .decision-outcomes .claim{background:#f7f7f9;border-radius:10px;padding:14px 16px;margin:0;min-width:0}
-.u5-detail-page .decision-outcomes .claim p{font-size:13px;line-height:21px;max-width:75ch}
+.u5-detail-page .decision-outcomes .claim{border-radius:var(--ds-radius-control,16px);padding:14px var(--decision-outcome-inset,18px);margin:0;min-width:0}
+.u5-detail-page .decision-outcomes .claim[data-outcome=risk]{background:#fff0ed}
+.u5-detail-page .decision-outcomes .claim[data-outcome=opportunity]{background:#e6f4eb}
 .decision-outcomes .claim-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px}
 .u5-detail-page .decision-outcomes .claim-kind{font-size:10px;background:transparent;padding:0;margin:0}
 .decision-outcome-label{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;line-height:18px;font-weight:500}
