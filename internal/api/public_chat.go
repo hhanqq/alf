@@ -28,6 +28,9 @@ type publicChatExcerpt struct {
 	Text  string    `json:"text"`
 	URL   string    `json:"url"`
 	Date  time.Time `json:"date"`
+	Kind  string    `json:"kind"`
+
+	matched bool
 }
 
 func (s *Server) publicChat(w http.ResponseWriter, r *http.Request, u User) {
@@ -72,54 +75,89 @@ func (s *Server) publicChat(w http.ResponseWriter, r *http.Request, u User) {
 		s.serverError(w, r, err)
 	default:
 		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, map[string]any{"excerpts": items, "captured_at": cutoff})
+		writeJSON(w, map[string]any{
+			"excerpts": items, "captured_at": cutoff, "matched": len(items) > 0 && items[0].matched,
+		})
 	}
 }
 
-// Search only the dated, prepared reports. Limit the candidate set before doing
-// text search so a question cannot start model work or scan the whole corpus.
+// All candidates are stored materials. Search a bounded set for the selected
+// company and role, falling back to public weekly publications if it is empty.
 func (s *Server) publicChatSearch(ctx context.Context, u User, windowStart, cutoff time.Time, question string) ([]publicChatExcerpt, error) {
 	rows, err := s.db.Query(ctx, `
 		WITH query AS (
 			SELECT string_agg(quote_literal(word), ' | ')::tsquery AS terms
 			FROM (SELECT unnest(tsvector_to_array(to_tsvector('russian',$5))) AS word LIMIT 24) words
-		), prepared AS MATERIALIZED (
-			SELECT i.id, i.story_id, i.payload, n.title, n.summary, n.url, coalesce(n.published_at,n.fetched_at) AS date
+		), weekly_news AS NOT MATERIALIZED (
+			SELECT n.*, coalesce(n.published_at,n.fetched_at) AS date, `+publicationURLSQL+` AS source_url
+			FROM news n
+			WHERE n.fetched_at<=$4 AND coalesce(n.published_at,n.fetched_at) BETWEEN $3 AND $4
+			  AND `+production.NewsSQL("n")+` AND n.content_origin<>'user' AND n.source_id<>'manual'
+			  AND `+publicationURLSQL+` ~* '^https?://'
+			  AND NOT EXISTS (SELECT 1 FROM manual_events m WHERE m.story_id=n.story_id)
+		), reports AS MATERIALIZED (
+			SELECT i.story_id, n.id AS news_id, i.payload, n.title, n.summary, n.source_url, n.date,
+				'insight'::text AS kind, 3 AS detail, 0::real AS score
 			FROM insights i
 			LEFT JOIN agent_runs ar ON ar.id=i.agent_run_id
 			LEFT JOIN feed_items f ON f.company_id=i.company_id AND f.user_role=i.user_role AND f.story_id=i.story_id
-			JOIN news n ON n.id=coalesce(ar.news_id,f.news_id)
+			JOIN weekly_news n ON n.id=coalesce(ar.news_id,f.news_id)
 			WHERE i.company_id=$1 AND i.user_role=$2 AND i.created_at BETWEEN $3 AND $4 AND i.context_key=''
-			  AND n.fetched_at<=$4 AND coalesce(n.published_at,n.fetched_at) BETWEEN $3 AND $4
-			  AND `+production.NewsSQL("n")+` AND `+production.ModelSQL("i.model")+`
-			  AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=i.story_id)
+			  AND `+production.ModelSQL("i.model")+`
 			ORDER BY i.created_at DESC,i.id DESC LIMIT 200
+		), company_feed AS MATERIALIZED (
+			SELECT f.story_id, n.id, q.payload, n.title, n.summary, n.source_url, n.date,
+				CASE WHEN q.payload IS NULL THEN 'publication' ELSE 'assessment' END,
+				CASE WHEN q.payload IS NULL THEN 1 ELSE 2 END, f.score::real
+			FROM feed_items f
+			JOIN weekly_news n ON n.id=f.news_id
+			LEFT JOIN company_profiles p ON p.company_id=f.company_id
+			LEFT JOIN impact_assessments q ON q.company_id=f.company_id AND q.user_role=f.user_role
+				AND q.story_id=f.story_id AND q.news_id=n.id AND q.profile_hash=p.profile_hash
+				AND q.prompt_version=$6 AND q.created_at BETWEEN $3 AND $4
+				AND q.payload->>'relation_status'='confirmed' AND `+production.ModelSQL("q.model")+`
+				AND q.news_hash=`+assessmentNewsHashSQL+`
+			WHERE f.company_id=$1 AND f.user_role=$2 AND f.created_at<=$4
+			ORDER BY f.score DESC,n.date DESC,n.id DESC LIMIT 200
+		), general_feed AS (
+			SELECT n.story_id, n.id, NULL::jsonb, n.title, n.summary, n.source_url, n.date,
+				'general_publication', 0, 0::real
+			FROM weekly_news n
+			WHERE NOT EXISTS (SELECT 1 FROM reports) AND NOT EXISTS (SELECT 1 FROM company_feed)
+			ORDER BY n.date DESC,n.id DESC LIMIT 200
+		), materials AS (
+			SELECT * FROM reports UNION ALL SELECT * FROM company_feed UNION ALL SELECT * FROM general_feed
+		), scored AS (
+			SELECT p.*, excerpt.text AS claim,
+				excerpt.text IS NOT NULL OR coalesce(vector.ts @@ q.terms,false) AS matched,
+				ts_rank(vector.ts,q.terms) AS relevance
+			FROM materials p CROSS JOIN query q
+			LEFT JOIN LATERAL (
+				SELECT item #>> '{}' AS text
+				FROM jsonb_path_query(p.payload,'$.keyvalue() ? (@.key == "what_happened" || @.key == "risks" || @.key == "opportunities").value[*].text') item
+				WHERE to_tsvector('russian',item #>> '{}') @@ q.terms
+				LIMIT 1
+			) excerpt ON true
+			CROSS JOIN LATERAL (
+				SELECT to_tsvector('russian',concat_ws(' ',p.title,p.summary,p.payload->>'headline',p.payload->>'reason',excerpt.text)) AS ts
+			) vector
+		), unique_materials AS MATERIALIZED (
+			SELECT DISTINCT ON (story_id,CASE WHEN story_id IS NULL THEN news_id END) *
+			FROM scored
+			ORDER BY story_id,CASE WHEN story_id IS NULL THEN news_id END,matched DESC,detail DESC,date DESC,news_id DESC
 		)
-		SELECT p.title,left(coalesce(excerpt.text,nullif(p.summary,''),p.payload->>'headline',p.title),500),p.url,p.date
-		FROM (SELECT DISTINCT ON (story_id) * FROM prepared ORDER BY story_id,id DESC) p CROSS JOIN query q
-		LEFT JOIN LATERAL (
-			SELECT item #>> '{}' AS text
-			FROM jsonb_path_query(p.payload,'$.what_happened[*].text') item
-			WHERE to_tsvector('russian', item #>> '{}') @@ q.terms
-			UNION ALL
-			SELECT item #>> '{}' AS text
-			FROM jsonb_path_query(p.payload,'$.risks[*].text') item
-			WHERE to_tsvector('russian', item #>> '{}') @@ q.terms
-			UNION ALL
-			SELECT item #>> '{}' AS text
-			FROM jsonb_path_query(p.payload,'$.opportunities[*].text') item
-			WHERE to_tsvector('russian', item #>> '{}') @@ q.terms
-			LIMIT 1
-		) excerpt ON true
-		WHERE excerpt.text IS NOT NULL OR to_tsvector('russian',concat_ws(' ',p.title,p.summary,p.payload->>'headline')) @@ q.terms
-		ORDER BY ts_rank(to_tsvector('russian',concat_ws(' ',p.title,p.summary,excerpt.text)),q.terms) DESC,
-			p.date DESC,p.id DESC LIMIT 3`, u.CompanyID, u.Role, windowStart, cutoff, question)
+		SELECT title,left(coalesce(nullif(claim,''),nullif(payload->>'reason',''),nullif(summary,''),payload->>'headline',title),500),
+			source_url,date,kind,matched
+		FROM unique_materials
+		WHERE matched OR NOT EXISTS (SELECT 1 FROM unique_materials WHERE matched)
+		ORDER BY detail DESC,relevance DESC NULLS LAST,score DESC,date DESC,news_id DESC LIMIT 3`,
+		u.CompanyID, u.Role, windowStart, cutoff, question, assessmentVersion)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (publicChatExcerpt, error) {
 		var item publicChatExcerpt
-		err := row.Scan(&item.Title, &item.Text, &item.URL, &item.Date)
+		err := row.Scan(&item.Title, &item.Text, &item.URL, &item.Date, &item.Kind, &item.matched)
 		return item, err
 	})
 }

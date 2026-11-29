@@ -97,19 +97,61 @@ func TestPublicChatUsesOnlyPreparedReports(t *testing.T) {
 	code, raw := call(t, h, "POST", chat, "", question, viewer)
 	var result struct {
 		Excerpts []publicChatExcerpt
+		Matched  bool
 	}
-	if code != 200 || json.Unmarshal([]byte(raw), &result) != nil || len(result.Excerpts) != 1 ||
+	if code != 200 || json.Unmarshal([]byte(raw), &result) != nil || !result.Matched || len(result.Excerpts) != 1 ||
+		result.Excerpts[0].Kind != "insight" ||
 		result.Excerpts[0].Title != "Готовый разбор" || result.Excerpts[0].Text != "Объём закупок вырос" ||
 		result.Excerpts[0].URL == "" {
 		t.Fatalf("viewer chat: %d %s", code, raw)
 	}
 	if code, raw := call(t, h, "POST", chat, "", `{"question":"космонавтика"}`, viewer); code != 200 ||
-		json.Unmarshal([]byte(raw), &result) != nil || len(result.Excerpts) != 0 {
+		json.Unmarshal([]byte(raw), &result) != nil || result.Matched || len(result.Excerpts) != 1 ||
+		result.Excerpts[0].Title != "Готовый разбор" {
 		t.Fatalf("viewer chat without a match: %d %s", code, raw)
 	}
 
 	jury := login(demo.BankLogin, modeSaved, modeLive)
 	if code, raw := call(t, h, "PUT", "/api/background-work", "", `{"enabled":true}`, jury); code != 200 {
 		t.Fatalf("jury background toggle: %d %s", code, raw)
+	}
+}
+
+func TestPublicChatReadsWeeklyFeedWithoutGeneratingReports(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	cutoff := time.Now().UTC().Truncate(time.Second)
+	windowStart := cutoff.Add(-7 * 24 * time.Hour)
+	recent := cutoff.Add(-time.Hour)
+	p := addResearchPublication(t, f, "rbc", "Обновление тарифов на железной дороге")
+	if _, err := f.pool.Exec(ctx, `UPDATE news SET published_at=$2,fetched_at=$2 WHERE id=$1`, p.news, recent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown,created_at)
+		VALUES('C1','cfo',$1,$2,0.7,'{}',$3)`, p.story, p.news, recent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO impact_assessments(company_id,user_role,profile_hash,story_id,news_id,news_hash,prompt_version,model,payload,created_at)
+		SELECT 'C1','cfo','h1',$1,n.id,`+assessmentNewsHashSQL+`,$3,'deepseek/production',
+			'{"reason":"Рост тарифов увеличит расходы","relation_status":"confirmed"}',$4 FROM news n WHERE n.id=$2`,
+		p.story, p.news, assessmentVersion, recent); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		company, role, question, kind string
+		matched                       bool
+	}{
+		{"C1", "cfo", "тарифы", "assessment", true},
+		{"C1", "cfo", "космонавтика", "assessment", false},
+		{"C2", "cfo", "тарифы", "general_publication", true},
+		{"C1", "ceo", "космонавтика", "general_publication", false},
+	} {
+		items, err := f.srv.publicChatSearch(ctx, User{CompanyID: tc.company, Role: tc.role}, windowStart, cutoff, tc.question)
+		if err != nil || len(items) != 1 || items[0].Kind != tc.kind || items[0].matched != tc.matched {
+			t.Fatalf("%+v: items=%+v err=%v", tc, items, err)
+		}
+		if tc.kind == "general_publication" && items[0].Text == "Рост тарифов увеличит расходы" {
+			t.Fatal("general publication exposed another company or role's assessment")
+		}
 	}
 }

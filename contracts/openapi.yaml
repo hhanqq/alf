@@ -72,8 +72,8 @@ paths:
   /api/public/chat:
     post:
       tags: [insights]
-      summary: Найти выдержки в готовых разборах для участников показа
-      description: Поиск ограничен текущей компанией, ролью и периодом в семь суток до даты подготовленного набора. История хранится в открытой вкладке браузера.
+      summary: Найти материалы недели для участников показа
+      description: Чат ищет по готовым разборам, оценкам и ленте текущей компании и роли за семь суток до даты среза. Если лента роли пуста, доступны общие публикации. История хранится в открытой вкладке браузера.
       requestBody:
         required: true
         content:
@@ -85,21 +85,23 @@ paths:
                 question: {type: string, minLength: 1, maxLength: 500}
       responses:
         "200":
-          description: Выдержки с датой и ссылкой, до трёх совпадений
+          description: До трёх материалов с датой и ссылкой. При отсутствии совпадений возвращается подборка недели.
           content:
             application/json:
               schema:
                 type: object
-                required: [excerpts, captured_at]
+                required: [excerpts, captured_at, matched]
                 properties:
+                  matched: {type: boolean, description: Материалы совпали с поисковыми словами вопроса}
                   captured_at: {type: string, format: date-time}
                   excerpts:
                     type: array
                     maxItems: 3
                     items:
                       type: object
-                      required: [title, text, url, date]
+                      required: [title, text, url, date, kind]
                       properties:
+                        kind: {type: string, enum: [insight, assessment, publication, general_publication]}
                         title: {type: string}
                         text: {type: string}
                         url: {type: string}

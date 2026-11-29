@@ -20,7 +20,15 @@ interface Turn {
     id: number;
     question: string;
     excerpts: PublicChatExcerpt[];
+    matched: boolean;
 }
+
+const materialLabels: Record<PublicChatExcerpt['kind'], string> = {
+    insight: 'Готовый разбор',
+    assessment: 'Предварительная оценка',
+    publication: 'Публикация из ленты роли',
+    general_publication: 'Общая публикация',
+};
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {dateStyle: 'medium', timeZone: 'Europe/Moscow'});
 
@@ -52,9 +60,9 @@ export function PublicChat({me, companies, roles, pending, error, onCompanyChang
         setBusy(true);
         setRequestError('');
         try {
-            const {excerpts} = await api.publicChat(text, controller.signal);
+            const {excerpts, matched} = await api.publicChat(text, controller.signal);
             if (controller.signal.aborted) return;
-            const turn = {id: nextID.current++, question: text, excerpts};
+            const turn = {id: nextID.current++, question: text, excerpts, matched};
             setTurns(previous => [...previous.slice(-19), turn]);
             setQuestion('');
         } catch (reason) {
@@ -94,20 +102,23 @@ export function PublicChat({me, companies, roles, pending, error, onCompanyChang
             </label>
         </div>
         <section className="public-chat-thread" aria-label="Ответы на вопросы" aria-live="polite">
-            {turns.length === 0 && <p>Введите тему или вопрос. Чат покажет выдержки из готовых разборов и ссылки на источники.</p>}
+            {turns.length === 0 && <p>Введите тему или вопрос. Чат подберёт готовые материалы за неделю и покажет ссылки на источники.</p>}
             {turns.map(turn => <article key={turn.id} className="public-chat-turn">
                 <p className="public-chat-question">{turn.question}</p>
-                {turn.excerpts.length === 0 ? <p>В готовых разборах по этой компании и роли совпадений нет. Попробуйте назвать конкретную тему.</p>
-                    : <ul>{turn.excerpts.map(({title, text, url, date}, index) => {
+                {turn.excerpts.length === 0 ? <p>За выбранную неделю материалов пока нет.</p> : <>
+                    {!turn.matched && <p>По вопросу совпадений нет. Ниже подборка за неделю.</p>}
+                    {turn.excerpts[0].kind === 'general_publication' && <p>Для этой роли показываем общие публикации недели.</p>}
+                    <ul>{turn.excerpts.map(({title, text, url, date, kind}, index) => {
                         const source = reportWebUrl(url);
                         return <li key={index}>
                             <strong>{title}</strong>
-                            <p>{text}</p>
-                            <small><time dateTime={date}>{dateFormat.format(new Date(date))}</time>
-                                {source && <> · <a href={source} target="_blank" rel="noopener noreferrer">Публикация</a></>}
+                            {text && text !== title && <p>{text}</p>}
+                            <small>{materialLabels[kind]} · <time dateTime={date}>{dateFormat.format(new Date(date))}</time>
+                                {source && <> · <a href={source} target="_blank" rel="noopener noreferrer">Источник</a></>}
                             </small>
                         </li>;
-                    })}</ul>}
+                    })}</ul>
+                </>}
             </article>)}
             <div ref={latest}/>
         </section>

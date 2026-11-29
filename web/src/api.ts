@@ -464,10 +464,11 @@ export interface PublicChatExcerpt {
     text: string;
     url: string;
     date: string;
+    kind: 'insight' | 'assessment' | 'publication' | 'general_publication';
 }
 
 export const api = {
-    publicChat: (question: string, signal?: AbortSignal) => request<{excerpts: PublicChatExcerpt[]; captured_at: string}>(
+    publicChat: (question: string, signal?: AbortSignal) => request<{excerpts: PublicChatExcerpt[]; captured_at: string; matched: boolean}>(
         '/api/public/chat', {method: 'POST', body: JSON.stringify({question}), signal},
     ),
     backgroundWork: (signal?: AbortSignal) => request<BackgroundWork>('/api/background-work', { signal }),
