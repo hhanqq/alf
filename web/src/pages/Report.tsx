@@ -45,7 +45,9 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
     const [error, setError] = useState<string | null>(null);
     const [snapshotNotice, setSnapshotNotice] = useState('');
     const [snapshot, setSnapshot] = useState<ReportSnapshot | null>(null);
-    const [printing, setPrinting] = useState(false);
+    const [downloading, setDownloading] = useState(false);
+    const [downloadError, setDownloadError] = useState('');
+    const downloadRequest = useRef<AbortController>();
     const [collection,setCollection]=useState<CollectionView|null>(null),[excluded,setExcluded]=useState<number[]>([]),[discussing,setDiscussing]=useState(false),[includeSynthesis,setIncludeSynthesis]=useState(true),[discussionError,setDiscussionError]=useState('');
     const createAttempt=useRef<{signature:string;id:string}|null>(null);
     const revision = useRef(0);
@@ -58,6 +60,9 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
     const load = useCallback(async () => {
         const request = ++revision.current;
         preparation.current?.abort();
+        downloadRequest.current?.abort();
+        setDownloading(false);
+        setDownloadError('');
         setLoading(true);
         setBuilding(false);
         setDataset(null);
@@ -74,7 +79,6 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
                     setIncludeSynthesis(Boolean(restored.synthesis));
                     if (restored.collectionContext) setCollection({ ...restored.collectionContext, items: restored.items, turns: restored.synthesis ? [restored.synthesis] : [] });
                     setSnapshot(restored);
-                    setSnapshotNotice('Открыт подготовленный снимок. Состав и материалы сохранены на момент подготовки в этой вкладке.');
                     return;
                 }
                 setSnapshotNotice('Этот снимок недоступен в текущей вкладке или контексте компании.');
@@ -109,7 +113,7 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
 
     useEffect(() => {
         void load();
-        return () => { revision.current += 1; preparation.current?.abort(); };
+        return () => { revision.current += 1; preparation.current?.abort(); downloadRequest.current?.abort(); };
     }, [load]);
 
     const currentDataset = dataset?.key === sessionKey ? dataset : null;
@@ -123,7 +127,7 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
     const brief = useMemo(() => currentSnapshot
         ? buildReportBrief(currentSnapshot.items, currentSnapshot.insights, currentSnapshot.synthesis, currentSnapshot.failed)
         : null, [currentSnapshot]);
-    const hasAnalysis = Boolean(brief?.entries.length);
+    const hasAnalysis = Boolean(brief?.sections.length);
     const frozen = Boolean(preparedId && currentSnapshot?.window);
     const changed = !frozen && currentSnapshot !== null && (currentSnapshot.from !== from || currentSnapshot.to !== to || currentSnapshot.readyOnly !== readyOnly || currentSnapshot.items.map(item=>item.story_id).join(',')!==selectedKey || currentSnapshot.synthesis?.id!==synthesis?.id);
     const preparedCount = selected.filter(item => item.insight_id != null).length;
@@ -136,6 +140,9 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
         const reportItems = [...selected];
         const existing = reportItems.filter(item => item.insight_id != null);
         setBuilding(true);
+        setSnapshotNotice('');
+        setDownloadError('');
+        downloadRequest.current?.abort();
         setSnapshot(null);
         setError(null);
         setProgress({ done: 0, total: existing.length });
@@ -156,8 +163,10 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
             };
             setSnapshot(prepared);
             try {
-                rememberPreparedReport(sessionKey, prepared);
-                setSnapshotNotice('Снимок доступен в центре уведомлений этой вкладки.');
+                if (buildReportBrief(prepared.items, insights, synthesis, failed).sections.length) {
+                    rememberPreparedReport(sessionKey, prepared);
+                    setSnapshotNotice('PDF также доступен в уведомлениях этой вкладки.');
+                }
             } catch {
                 setSnapshotNotice('Отчёт готов на этой странице, но сохранить снимок для центра уведомлений не удалось.');
             }
@@ -183,28 +192,35 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
         finally{if(activeKey.current===sessionKey&&request===revision.current)setDiscussing(false);}
     }
 
-    async function printReport() {
-        if (!hasAnalysis || changed || building || printing) return;
-        setPrinting(true);
+    async function download() {
+        if (!currentSnapshot || !brief || !hasAnalysis || changed || building || downloading) return;
+        const controller = new AbortController();
+        downloadRequest.current = controller;
+        setDownloading(true);
+        setDownloadError('');
         try {
-            await document.fonts.ready;
-            window.print();
-        } finally { setPrinting(false); }
+            const {downloadReportPdf} = await import('../report-pdf');
+            await downloadReportPdf(currentSnapshot, brief, controller.signal);
+        } catch {
+            if (!controller.signal.aborted) setDownloadError('Не удалось скачать PDF. Обновите страницу и скачайте отчёт из уведомлений.');
+        } finally {
+            if (downloadRequest.current === controller) setDownloading(false);
+        }
     }
 
-    return <div className='report-page' data-print-ready={Boolean(hasAnalysis && !changed && !building)}>
+    return <div className='report-page'>
         <header className='report-page-heading'>
             <div>
                 <a className='report-back' href='#/analytics'>← К сводке</a>
                 <h1>Отчёт за период</h1>
-                <p>Выберите события, получите общий вывод и сохраните отчёт.</p>
+                <p>{frozen ? 'Выводы по материалам выбранного периода.' : 'Выберите период, чтобы увидеть выводы для компании и скачать их в PDF.'}</p>
                 <span className='report-company-label'>{me.company}</span>
             </div>
             <img className='report-object' src='/assets/ui5/report-object.png' alt='' aria-hidden='true' onError={event => { event.currentTarget.hidden = true; }} />
         </header>
 
         {frozen ? <section className='report-controls' aria-label='Действия со сводкой'><div className='report-control-actions'>
-            <Button size={40} view='primary' onClick={()=>void printReport()}>Печать / PDF</Button>
+            <Button size={40} view='primary' disabled={!hasAnalysis || downloading} loading={downloading} onClick={()=>void download()}>Скачать PDF</Button>
             <Button size={40} view='secondary' href='#/report'>Выбрать другой период</Button>
         </div></section> : <section className='report-controls' aria-label='Параметры отчёта'>
             <div className='report-date-controls'>
@@ -216,18 +232,19 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
             <div className='report-control-actions'>
                 <Button size={48} view='primary' loading={building} disabled={loading || building || discussing || !validPeriod || !selected.length} onClick={() => void prepare()}>Подготовить отчёт</Button>
                 {(!mobile || live || collectionMatches) && <Button size={48} view='secondary' loading={discussing} disabled={(!live&&!collectionMatches)||loading||building||discussing||!validPeriod||!selected.length} onClick={()=>void discuss()}>{live?'Обсудить подборку':'Открыть готовую подборку'}</Button>}
-                {(!mobile || currentSnapshot) && <Button size={48} view='secondary' disabled={!hasAnalysis || changed || building || loading || printing} onClick={() => void printReport()}>Печать / PDF</Button>}
+                {(!mobile || currentSnapshot) && <Button size={48} view='secondary' disabled={!hasAnalysis || changed || building || loading || downloading} loading={downloading} onClick={() => void download()}>Скачать PDF</Button>}
                 <Button size={40} view='text' disabled={loading || building || discussing} onClick={() => { if (preparedId) window.location.hash = collectionId ? `#/report?collection=${collectionId}` : '#/report'; else void load(); }}>Обновить</Button>
             </div>
             {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
             {discussionError&&<p className='report-warning' role='alert'>{discussionError}</p>}
             <details className='u5-data-details report-help'><summary>О составе отчёта и PDF</summary><dl className='u5-reference-facts'>
-                <div><dt>Материалы</dt><dd>Сводка, полный разбор и PDF используют все выбранные события. У событий без оценки указан статус. «Обсудить подборку» запускает общий анализ выбранных материалов.</dd></div>
+                <div><dt>Материалы</dt><dd>В отчёт входят выводы по выбранным материалам со ссылками на источники. В обсуждении подборки можно запросить общий анализ.</dd></div>
                 <div><dt>Период</dt><dd>Обе даты включены, время — UTC. У некоторых материалов передана дата получения вместо публикации.</dd></div>
-                <div><dt>Скачать PDF</dt><dd>В PDF войдут показатели и возможное влияние, существенные условия и ссылки. Нажмите «Печать / PDF» и выберите «Сохранить в PDF».</dd></div>
+                <div><dt>Скачать PDF</dt><dd>Готовый файл можно скачать здесь или нажатием на уведомление «Отчёт готов».</dd></div>
             </dl></details>
         </section>}
 
+        {downloadError && <p className='report-warning' role='alert'>{downloadError}</p>}
         {loading && <section className='report-status' role='status'><h2>Загружаем материалы…</h2></section>}
         {snapshotNotice && <p className='report-warning' role='status'>{snapshotNotice}</p>}
         {error && <section className='report-status report-status--error' role='alert'><h2>Не удалось получить все данные</h2><p>{error}</p><Button size={40} view='secondary' onClick={() => void (currentDataset ? prepare() : load())} disabled={building || loading}>Повторить</Button></section>}
@@ -241,10 +258,11 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
         </>}
         {!loading && currentDataset && validPeriod && !candidates.length && <section className='report-status' role='status'><h2>Нет событий за этот период</h2><p>Измените даты{readyOnly ? ' или снимите фильтр готовых разборов' : ''}. Поиск выполняется в текущей подборке.</p></section>}
         {building && <section className='report-status' role='status' aria-live='polite'><h2>Собираем отчёт</h2><p>Получено разборов: {progress.done} из {progress.total}.</p></section>}
-        {changed && <p className='report-warning' role='status'>Период или состав изменены. Подготовьте отчёт заново перед печатью.</p>}
-        {!frozen&&currentDataset&&!loading&&validPeriod&&candidates.length>0&&<section className='report-selection'>
-            <CollectionSelection title='Состав отчёта' items={candidates} value={selected.map(item=>item.story_id)} disabled={building||discussing} onChange={ids=>setExcluded(candidates.filter(item=>!ids.includes(item.story_id)).map(item=>item.story_id))}/>
-        </section>}
+        {changed && <p className='report-warning' role='status'>Период или состав изменены. Подготовьте новый отчёт для скачивания.</p>}
+        {!frozen&&currentDataset&&!loading&&validPeriod&&candidates.length>0&&<details className='report-selection'>
+            <summary>Выбранные материалы · {selected.length}</summary>
+            <CollectionSelection title='Материалы для анализа' items={candidates} value={selected.map(item=>item.story_id)} disabled={building||discussing} onChange={ids=>setExcluded(candidates.filter(item=>!ids.includes(item.story_id)).map(item=>item.story_id))}/>
+        </details>}
         {collection&&collection.turns?.some(turn=>turn.status==='done')&&<section className='report-collection-summary'>
             <header><h2>Общий вывод по подборке</h2><Button view='secondary' size={40} href={collectionHref(collection.id)}>Продолжить обсуждение</Button></header>
             {collectionMatches?<><Checkbox label='Включить общий вывод в отчёт' checked={includeSynthesis} onChange={(_,payload)=>setIncludeSynthesis(payload.checked)}/><p className='report-muted'>Основания зафиксированы при создании обсуждения. Материалы не обновляются автоматически.</p></>:<p className='report-warning'>Состав изменён. Общий вывод относится к прежнему набору событий и не войдёт в этот отчёт. Для выбранных событий начните новое обсуждение.</p>}
@@ -252,10 +270,10 @@ export function ReportPage({collectionId}:{collectionId?:number}) {
         {currentSnapshot && brief ? <>
             {currentSnapshot.failed.length > 0 && <p className='report-warning' role='status'>Не загрузилось разборов: {currentSnapshot.failed.length}. Повторите подготовку, чтобы попробовать снова.</p>}
             {hasAnalysis ? <>
-                <div className='report-preview-details'><ReportBrief snapshot={currentSnapshot} brief={brief} printable={!changed&&!building}/></div>
+                <div className='report-preview-details'><ReportBrief snapshot={currentSnapshot} brief={brief}/></div>
             </> : <section className='report-status' role='status'>
-                <h2>Пока нет оценки влияния</h2>
-                <p>Выберите даты или события с готовыми разборами, чтобы собрать отчёт.</p>
+                <h2>В подборке нет подтверждённых выводов</h2>
+                <p>Выберите другой период или материалы с готовым разбором.</p>
             </section>}
         </> : null}
     </div>;
