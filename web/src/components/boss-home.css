@@ -35,8 +35,8 @@
     .boss-story-rail {
         display: grid;
         grid-auto-flow: column;
-        grid-template-columns: clamp(166px, 46vw, 228px);
-        grid-auto-columns: minmax(106px, 28%);
+        grid-auto-columns: minmax(106px, calc((100% - 16px) / 3));
+        margin-block-start: 8px;
         gap: 8px;
         margin-inline-end: calc(-1 * var(--mk-gutter));
         padding: 2px var(--mk-gutter) 10px 2px;
@@ -59,19 +59,8 @@
         text-decoration: none;
         scroll-snap-align: start;
     }
-    .boss-story--lead {
-        border-color: #e95048;
-        background: radial-gradient(ellipse at 100% 105%, #781921, transparent 73%), #251117;
-    }
     .boss-story:is(:hover, :focus-visible) { border-color: #ff8675; }
     .boss-story:focus-visible { outline-offset: -4px; }
-    .boss-story-kicker {
-        margin-bottom: 5px;
-        color: #ffbcb4;
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 15px;
-    }
     .boss-story-title {
         display: -webkit-box;
         max-width: 100%;
@@ -81,59 +70,14 @@
         -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
     }
-    .boss-story--lead .boss-story-title {
-        font-size: 19px;
-        line-height: 22px;
-        letter-spacing: -.02em;
-    }
     .boss-story-description {
         margin-block-start: 6px;
         color: var(--mk-muted);
         font-size: 11px;
         line-height: 15px;
     }
-    .boss-story-action {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        margin-top: auto;
-        padding-top: 10px;
-        color: #ffd7d2;
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 17px;
-    }
-    .boss-story-action svg, .boss-story-next { width: 16px; height: 16px; }
+    .boss-story-next { width: 16px; height: 16px; }
     .boss-story-next { margin-top: auto; color: #efaca6; }
-    .boss-story-context {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-width: 0;
-        margin-block-start: 8px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        color: #fff1ee;
-        background: #270e14a8;
-    }
-    .boss-story-context-main { flex: 1; min-width: 0; }
-    .boss-story-context strong { color: #ffd3ca; font-size: 12px; font-weight: 600; }
-    .boss-story-context p { margin: 3px 0; color: #ffefed; font-size: 13px; line-height: 18px; }
-    .boss-brief-source {
-        display: block;
-        color: var(--mk-muted);
-        font-size: 11px;
-        line-height: 16px;
-    }
-    .boss-brief-clarify {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        color: #ffd5cf;
-        font-size: 12px;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-    }
     .bank-shell.mk-frame .bank-home--boss .bank-balance {
         align-items: center;
         justify-content: center;

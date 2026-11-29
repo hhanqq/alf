@@ -5,15 +5,15 @@ import {rateSignalExample as example} from './company-signal-example';
 import artwork from './bank-analytics-signal.webp';
 import './bank-analytics-promo.css';
 
-export function BankAnalyticsPromo({analyticsHref}: {analyticsHref: string}) {
+export function BankAnalyticsPromo({analyticsHref, mobile = false}: {analyticsHref: string; mobile?: boolean}) {
     const heading = useId();
-    return <article className='bank-story bank-analytics-promo' aria-labelledby={heading}>
+    return <article className={`bank-story bank-analytics-promo${mobile ? ' bank-analytics-promo--mobile' : ''}`} aria-labelledby={heading}>
         <h2 id={heading}>Какие новости важны для вашего бизнеса?</h2>
         <p>Узнайте, что может повлиять на вашу компанию и что стоит проверить.</p>
         <div className='bank-analytics-promo-footer'>
-            <Button className='bank-analytics-promo-cta' view='secondary' size={40} href={analyticsHref}>Открыть сводку</Button>
+            <Button className='bank-analytics-promo-cta' view='secondary' size={40} href={analyticsHref}>{mobile ? 'Перейти в новостную аналитику' : 'Открыть сводку'}</Button>
         </div>
-        <img className='bank-analytics-promo-art' src={artwork} width={520} height={472} alt=''/>
+        {!mobile && <img className='bank-analytics-promo-art' src={artwork} width={520} height={472} alt=''/>}
     </article>;
 }
 

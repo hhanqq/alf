@@ -46,3 +46,20 @@
     height: auto;
     pointer-events: none;
 }
+
+.bank-analytics-promo--mobile.bank-story {
+    min-block-size: 0;
+    padding: 16px;
+}
+.bank-analytics-promo--mobile.bank-story h2 {
+    max-width: none;
+    font-size: 20px;
+    line-height: 25px;
+}
+.bank-analytics-promo--mobile .bank-analytics-promo-footer {
+    min-block-size: 0;
+    padding-block-start: 12px;
+}
+.bank-analytics-promo--mobile .bank-analytics-promo-cta {
+    width: 100%;
+}

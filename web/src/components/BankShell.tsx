@@ -154,8 +154,6 @@ export function BankHome({company,companyCount,analyticsHref,signalLayout='signa
     const demo=(id:string)=>`#/bank/${id}`;
     const mobile=useMobileLayout();
     const boss=mobile&&!rateExample;
-    const session=useSession();
-    const feed='visibleFeed' in session && Array.isArray(session.visibleFeed) ? session.visibleFeed : session.feed;
     const promo=!rateExample&&!mobile && <BankAnalyticsPromo analyticsHref={analyticsHref}/>;
     const workLinks=['Подписать и отправить','В работе у банка','Отклонённые','Черновики','Оплатить','Доработать','Принять предложение'].map((title,i)=><a key={title} href={demo('pending')}><span>{title}</span><b>{[1,7,4,1,1,0,3][i]}</b></a>);
     const quickActions=<nav className='bank-quick-actions' aria-label='Быстрые действия банка'><Button view='secondary' size={48} href={demo('statement')} leftAddons={<DownloadMIcon/>}>Скачать выписку</Button><Button view='secondary' size={48} href={demo('import')} leftAddons={<DocumentArrowRightMIcon/>}>Импорт платежей</Button><Button view='secondary' size={48} href={demo('payment')} leftAddons={<PlusMIcon/>}>Создать платёж</Button><Button view='secondary' size={48} href={demo('services')}>Ещё</Button></nav>;
@@ -171,7 +169,7 @@ export function BankHome({company,companyCount,analyticsHref,signalLayout='signa
     </div><footer className='bank-balance-links'><a href={demo('accounts')}>Реквизиты</a><a href={demo('services')}>Тариф</a></footer></>;
     return <div className={boss?'bank-home bank-home--boss':'bank-home'}>
         <h1 className={mobile?'mobile-bank-title':'visually-hidden'}>{boss?'Альфа-Босс':mobile?'Альфа-Бизнес':'Главная Альфа-Бизнеса'}</h1>
-        {boss && <BossHomeBrief feed={feed} group={companyCount > 1} analyticsHref={analyticsHref}/>}
+        {boss && <BossHomeBrief group={companyCount > 1} analyticsHref={analyticsHref}/>}
         {!mobile && quickActions}
         {rateExample && <BankSignalExample layout={signalLayout} detail={false}/>}
         <section className='bank-account-overview' aria-label='Банковская сводка'><div className='bank-account-panels' data-example={rateExample || undefined}>
