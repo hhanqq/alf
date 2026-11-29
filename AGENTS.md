@@ -270,10 +270,15 @@
 - Frozen: `bench --only rank` → `frozen/rank-20261129-011851.json` (1.68 ₽),
   relevance долит `holdout_build.py --frozen`.
 - **Результаты rank-оценок (feed_sim, 111 размеченных пар):**
-  formula admitted nDCG@5 0.717 (P=0.18/R=0.79); admit-all порядок 0.793;
-  learned@0.3 0.700 / learned@0.5 **0.763** / learned admit-all (порядок по p) **0.848**;
-  pair AUC 0.794. Learned-ранкер подтверждён и на adjudicated-метках; порог 0.5
-  лучше продового 0.3 — кандидат на тюнинг min_p.
+  formula admitted nDCG@5 0.615 (P=0.16/R=0.68); admit-all порядок 0.793;
+  learned admit-all (порядок по p) **0.848**; pair AUC 0.794.
+  **ВАЖНО — фикс метрики 29.11:** feed_sim молча выбрасывал кейсы без допущенных
+  пар, поэтому ранние числа learned были завышены: learned@0.3 = **0.450**
+  (не 0.70), @0.5 = **0.436** (не 0.76), @0.1 = **0.746** (R=0.89, P=0.26).
+  Вывод пересмотрен: порядок по p — лучший (0.848), но admission-порог
+  min_p=0.3 на holdout голодает (p-дистрибуция на snippet-новостях смещена
+  вниз); @0.1–0.15 даёт recall 0.86–0.89 выше формулы. Точное значение порога
+  подогнано на 14 кейсах — для прода снимать p-гистограмму на живых данных.
   Скрипт: `scripts/learned_eval.py --file benchmark-holdout.json --frozen rank-20261129-011851.json`.
 - **Link-check v1** (`link_check_lab --file benchmark-holdout.json --frozen rank-20261129-011851.json --tag holdout`):
   36 проверок, base 0.569 → sort_only/drop_none/rerank **0.591** (+0.022), потерь
@@ -291,6 +296,11 @@
   защита работает. Отчёты: report-20261129-0133 (base) / -0137 (flag).
   Вывод: BANK_TITLE_CHECK **не включать** в прод на этих данных; офлайн-реплей
   завысил эффект (режет только полностью выдуманные названия).
+- **Дешёвые гипотезы H1/H5/H6 (`scripts/hyp_lab.py`, holdout + v4-dev frozen):**
+  role-macro ярус для link=none — нулевой эффект (порог слишком строгий, релевантных
+  кандидатов нет); штраф «только фактор» (sector=geo=0) — вредит на обоих срезах;
+  markets-guard len(markets)>N — no-op. Шум ленты сидит в link-детекции (H2),
+  не в этих ручках. План экспериментов: `HOLDOUT_EXPERIMENTS_PLAN.md` (корень).
 - Не сделано: chat/research пусты, company_wide не измеряется (все false),
   must_any/bank_docs_any не настроены.
 
