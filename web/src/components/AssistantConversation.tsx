@@ -22,7 +22,12 @@ import { mergeMessages, toTurns } from './conversation-model';
 import { EventAnalysis } from './InsightPanel';
 import { useEventAnalysis } from './useEventAnalysis';
 import { ResponseSources, sourcePanelId } from './ResponseSources';
-import { CitedAnswer, getAnswerSourceOrder } from './CitedAnswer';
+import { CitedAnswer } from './CitedAnswer';
+import { prepareChatSources } from './chat-answer-sources';
+import { PromoCard } from './promo/PromoCard';
+import { selectChatPromo, type ChatPromo } from './promo/chat-promo';
+import { getChatOffer } from './promo/chat-offers';
+import { getChatActions } from './promo/chat-actions';
 import '../assistant.css';
 import '../decision-scanability.css';
 
@@ -109,7 +114,7 @@ type ConversationProps = Pick<EventConversationProps, 'clarify' | 'scope' | 'onC
 };
 
 function Conversation({scope, clarify, event, context, onChanged = () => {}, initialRequest, onInitialRequestUsed, requestedId, onAccepted, returnTo}: ConversationProps) {
-    const { me,openModeSelection } = useSession();
+    const { me, profile, openModeSelection } = useSession();
     const mobile=useMobileLayout();
     const live=canGenerate(me);
     const story = event?.story;
@@ -240,9 +245,13 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
         controller.current = ctl;
         const current = () => active.current && !ctl.signal.aborted;
         // Kept until the server accepts the question: a resend after a lost response reuses the same clientId.
-        writeDraft(draftKey.current, { text, clientId });
+        const typedText = draftRef.current.text.trim();
+        if (!typedText || typedText === text) {
+            writeDraft(draftKey.current, { text, clientId });
+            setDraft({ text: '' }, false);
+        }
         followLatest.current = true;
-        setDraft({ text: '' }, false); setOutgoing(text); setSendError(''); setSending(true);
+        setOutgoing(text); setSendError(''); setSending(true);
         try {
             let target = conversationRef.current;
             let insightId = target?.insight_id ?? undefined;
@@ -308,7 +317,13 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     const busy = sending || pending || load.status !== 'ready';
     const fillQuestion = (value: string) => { setDraft({ text: value }); input.current?.focus(); };
     const submit = (event: FormEvent) => { event.preventDefault(); void ask(draft.text, draft.clientId); };
-    const lastAnswer = turns.at(-1)?.answer;
+    const lastTurn = turns.at(-1);
+    const lastAnswer = lastTurn?.answer;
+    const answered = !outgoing && lastAnswer?.status === 'done';
+    const candidate = lastTurn && answered ? selectChatPromo(lastTurn.question, turns.at(-2)?.question) : undefined;
+    const alreadyHasPayroll = profile.company_id === me.company_id && profile.features?.products?.includes('salary_project');
+    const promoId = candidate === 'payroll' && alreadyHasPayroll ? undefined : candidate;
+    const actions = live && lastTurn && answered ? getChatActions(lastTurn.question, promoId) : undefined;
     const suggested = !outgoing && lastAnswer?.status === 'done' ? lastAnswer.answer?.response.suggested_questions?.slice(0, 3) ?? [] : [];
     const model = analysis?.view?.insight.model;
     const panelScope = story?.story_id ?? conversation?.id ?? 0;
@@ -352,7 +367,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
             {turns.map((turn, index) => <article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question}</p></div><div className='assistant-answer'>
                 {turn.answer?.status === 'error' ? <div className='assistant-response-error' role='alert'><p>{turn.answer.text || 'Не удалось подготовить ответ.'}</p><Button view='secondary' size={40} disabled={!live || busy} onClick={() => void ask(turn.question)}>Повторить вопрос</Button></div>
                 : turn.answer?.status !== 'done'&&!live ? <p role='status'>Ответ ещё не был готов при входе в сохранённые материалы.</p> : turn.answer?.status !== 'done' ? <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>Готовим ответ. Он сохранится в истории, даже если уйти со страницы.</span></div>
-                : <AnswerView answer={turn.answer} model={model} general={!story} panelId={sourcePanelId(panelScope, index)} activeRef={openSources[turn.id] ?? null} onSource={ref => {
+                : <AnswerView question={turn.question} answer={turn.answer} promoId={turn.id === lastTurn?.id ? promoId : undefined} model={model} general={!story} panelId={sourcePanelId(panelScope, index)} activeRef={openSources[turn.id] ?? null} onSource={ref => {
                     setOpenSources(current => ({...current, [turn.id]: ref}));
                 }} onCite={() => {
                     followLatest.current=false;
@@ -367,7 +382,14 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
                 <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Отправляем вопрос…'}</span></div>
             </div></article>}
             {pollError && <div className='assistant-response-error' role='alert'><p>Не удалось обновить ответ: {pollError}</p><Button view='secondary' size={40} onClick={() => setPollAttempt(value => value + 1)}>Обновить</Button></div>}
-            {!!suggested.length && (live||!mobile) && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}
+            {actions && <div className='assistant-followups' aria-label={actions.title ?? 'Действия по валютному платежу'}>
+                {actions.title && <p className='assistant-action-question'>{actions.title}</p>}
+                {actions.choices.map(action => <button type='button' key={action.label} disabled={busy} onClick={() => void ask(action.question)}>{action.label}<ChevronRightMIcon /></button>)}
+            </div>}
+            {!actions && !!suggested.length && (live||!mobile) && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => {
+                    if (selectChatPromo(text, lastTurn?.question)) void ask(text);
+                    else fillQuestion(text);
+                }}>{text}<ChevronRightMIcon /></button>)}
                 {offerStorySelection && <button type='button' disabled={!live || busy} onClick={() => { window.location.hash = materials.storyHref; }}>Выбрать новость<ChevronRightMIcon /></button>}
             </div>}
         </div>}
@@ -379,13 +401,14 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     </div>;
 }
 
-function AnswerView({ answer, model, general, panelId, activeRef, onSource, onCite }: { answer: ConversationMessage; model?: string; general: boolean; panelId: string; activeRef: string | null; onSource: (ref: string | null) => void; onCite: () => void }) {
+function AnswerView({ question, answer, promoId, model, general, panelId, activeRef, onSource, onCite }: { question: string; answer: ConversationMessage; promoId?: ChatPromo; model?: string; general: boolean; panelId: string; activeRef: string | null; onSource: (ref: string | null) => void; onCite: () => void }) {
     const text = answer.answer?.response.answer ?? answer.text;
     const claims = answer.answer?.response.claims;
-    const sources = answer.answer?.sources ?? {};
+    const {sources, order} = prepareChatSources(question, answer.answer?.sources ?? {}, text, claims);
     return <>
         <span className='assistant-answer-label'>Помощник{general ? '' : model?.includes('rules-stub') ? ' · ответ по шаблону · требует проверки' : ' · ответ по материалам разбора'}</span>
-        <CitedAnswer text={text} claims={claims} sources={sources} panelId={panelId} onSource={ref => { onSource(ref); onCite(); }} />
-        {!!Object.keys(sources).length && <ResponseSources sources={sources} order={getAnswerSourceOrder(text, claims)} activeRef={activeRef} panelId={panelId} onSelect={onSource} />}
+        <CitedAnswer sourceOrder={order} text={text} claims={claims} sources={sources} panelId={panelId} onSource={ref => { onSource(ref); onCite(); }} />
+        {promoId && <div className='assistant-bank-offer'><PromoCard id={promoId} offer={getChatOffer(promoId)} compact /></div>}
+        {!!Object.keys(sources).length && <ResponseSources sources={sources} order={order} activeRef={activeRef} panelId={panelId} onSelect={onSource} />}
     </>;
 }

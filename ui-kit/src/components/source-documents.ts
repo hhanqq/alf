@@ -22,5 +22,9 @@ export function getResponseSourceDocuments(sources: Record<string, ResponseSourc
         if (group) {group.excerpts.push(source); group.refs.push(ref);}
         else groups.set(key, {ref, source, excerpts:[source], refs:[ref]});
     }
-    return [...groups.values()];
+    // A title alone gives the reader nothing to inspect. Keep aliases when another excerpt adds detail.
+    return [...groups.values()].filter(({source, excerpts}) =>
+        Boolean(source.date?.trim()) || /^https?:\/\//i.test(source.url ?? '') ||
+        excerpts.some(item => Boolean(item.page) || Boolean(item.text?.trim() && item.text.trim() !== source.title.trim()))
+    );
 }

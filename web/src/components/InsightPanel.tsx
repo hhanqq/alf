@@ -15,8 +15,6 @@ import { OutsideSIcon } from '@alfalab/icons-glyph/OutsideSIcon';
 import { ChevronDownSIcon } from '@alfalab/icons-glyph/ChevronDownSIcon';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
-import { ChartLineAscMIcon } from '@alfalab/icons-glyph/ChartLineAscMIcon';
-import { ExclamationCircleSIcon } from '@alfalab/icons-glyph/ExclamationCircleSIcon';
 import { InformationCircleLineSIcon } from '@alfalab/icons-glyph/InformationCircleLineSIcon';
 
 import { useSession } from '../App';
@@ -49,7 +47,6 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
     const quick = view.applied_context?.length ? undefined : item.assessment;
     const eligibleOffer = !partial && !pending && currentFeedback.reason !== 'not_relevant'
         ? confirmedInsightOffer({...view,current_context:localContext},quick) : undefined;
-    const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
     const analysisOrigin = partial ? 'Факты из публикации'
         : ins.model?.includes('rules-stub') ? 'Разбор по шаблону · требует проверки' : 'Оценка сервиса';
     const [panel, setPanel] = useState<Panel>(null);
@@ -72,7 +69,8 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
     // Сноски нумеруются в порядке первого упоминания; неподтверждённые источники не показываются.
     const order = useMemo(() => {
         const refs: string[] = [];
-        for (const block of [ins.what_happened, ins.why_it_matters, ins.risks, ins.opportunities, ins.actions, ins.bank_view]) {
+        const outcomes = interleaveOutcomes(ins.risks, ins.opportunities).map(item => item.claim);
+        for (const block of [ins.what_happened, outcomes, ins.why_it_matters, ins.actions, ins.bank_view]) {
             for (const c of block) for (const r of c.sources) if (view.sources[r] && !refs.includes(r)) refs.push(r);
         }
         for (const factor of item.relevance.matched) {
@@ -125,23 +123,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 }}/>}
                 {pending&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
                 {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash} onClose={closeSources}/>}
-                {!partial&&<><section className='event-analysis-outcomes' aria-label='Риски, возможности и оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
-                {outcomes.length > 0 && <section className='decision-outcomes' aria-label='Риски и возможности'>
-                    <header className='decision-outcomes-heading'>
-                        <h3>Риски и возможности</h3>
-                        <div className='decision-outcomes-counts'>
-                            {mobile ? <>
-                                <span className='decision-outcome-label' data-tone='risk'>
-                                    <ExclamationCircleSIcon aria-hidden='true' /><span className='sr-only'>Риски: </span>{ins.risks.length}
-                                </span>
-                                <span className='decision-outcome-label' data-tone='opportunity'>
-                                    <ChartLineAscMIcon aria-hidden='true' /><span className='sr-only'>Возможности: </span>{ins.opportunities.length}
-                                </span>
-                            </> : <><span>Риски: {ins.risks.length}</span><span>Возможности: {ins.opportunities.length}</span></>}
-                        </div>
-                    </header>
-                    <Claims claims={outcomes.map(item=>item.claim)} cite={cite} onCite={onCite} renderLabel={index=><span className='decision-outcome-label' data-tone={outcomes[index].kind}>{outcomes[index].kind==='risk'?'Риск':'Возможность'}</span>}/>
-                </section>}
+                {!partial&&<><section className='event-analysis-outcomes' aria-label='Оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} compact={mobile} />
                 </section>
                 {!mobile && <><InsightChecks view={view} item={item} />

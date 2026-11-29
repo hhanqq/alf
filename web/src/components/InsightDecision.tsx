@@ -1,10 +1,13 @@
+import {interleaveOutcomes} from './outcome-order';
+import { ExclamationCircleSIcon } from '@alfalab/icons-glyph/ExclamationCircleSIcon';
+import { ChartLineAscMIcon } from '@alfalab/icons-glyph/ChartLineAscMIcon';
 import {sourceContentLabel} from "./source-content";
 import { Text } from '@alfalab/core-components/typography';
 import { InformationCircleSIcon } from '@alfalab/icons-glyph/InformationCircleSIcon';
 import { BankMIcon } from '@alfalab/icons-glyph/BankMIcon';
 import { Claim, FeedItem, InsightView, Source } from '../api';
 import { fmtDay, isWebLink } from '../format';
-import { Claims, CompactClaims, CiteFn } from './Claims';
+import { Claims, CompactClaims, EventFacts, CiteFn } from './Claims';
 import '../insight-decision.css';
 
 export const SOURCE_MATERIAL_TYPES: Record<Source['kind'], string> = {
@@ -22,16 +25,32 @@ type DecisionProps = { view: InsightView; item: FeedItem; cite: CiteFn; onCite: 
 export function InsightDecision({ view, item, cite, onCite, visibleSections=3, compact=false }: DecisionProps & {visibleSections?:number;compact?:boolean}) {
     const ins = view.insight;
     const factors = item.relevance.matched;
-
+    const outcomes = interleaveOutcomes(ins.risks, ins.opportunities);
 
     return <div className='insight-decision decision-scan'>
         <div className='decision-summary-grid'>
-            {compact && visibleSections >= 2 && ins.why_it_matters.length > 0 ? <details className='reading-event-facts'>
+            {compact && visibleSections >= 2 && ins.why_it_matters.length > 0 ? <details className='reading-event-facts' open>
                 <summary>Факты публикации</summary>
-                <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
+                <EventFacts claims={ins.what_happened} cite={cite} onCite={onCite} />
             </details> : <section className='decision-summary-fact' aria-labelledby='decision-event-title'>
                 <h3 id='decision-event-title'>Что произошло</h3>
-                <Claims claims={ins.what_happened} cite={cite} onCite={onCite} />
+                <EventFacts claims={ins.what_happened} cite={cite} onCite={onCite} />
+            </section>}
+            {visibleSections >= 2 && outcomes.length > 0 && <section className='decision-outcomes' aria-label='Риски и возможности'>
+                <header className='decision-outcomes-heading'>
+                    <h3>Риски и возможности</h3>
+                    <div className='decision-outcomes-counts'>
+                        {compact ? <>
+                            <span className='decision-outcome-label' data-tone='risk'>
+                                <ExclamationCircleSIcon aria-hidden='true' /><span className='sr-only'>Риски: </span>{ins.risks.length}
+                            </span>
+                            <span className='decision-outcome-label' data-tone='opportunity'>
+                                <ChartLineAscMIcon aria-hidden='true' /><span className='sr-only'>Возможности: </span>{ins.opportunities.length}
+                            </span>
+                        </> : <><span>Риски: {ins.risks.length}</span><span>Возможности: {ins.opportunities.length}</span></>}
+                    </div>
+                </header>
+                <Claims claims={outcomes.map(item=>item.claim)} cite={cite} onCite={onCite} renderLabel={index=><span className='decision-outcome-label' data-tone={outcomes[index].kind}>{outcomes[index].kind==='risk'?'Риск':'Возможность'}</span>}/>
             </section>}
             {visibleSections>=2&&<section className='decision-summary-impact' aria-labelledby='decision-impact-title'>
                 <h3 id='decision-impact-title'>Значение для компании</h3>

@@ -1,4 +1,4 @@
-/* Reading order: event and impact, actions, outcomes, unknowns, supporting material. */
+/* Reading order: event, outcomes, impact, actions, unknowns, supporting material. */
 .u5-detail-page .decision-scan{margin-top:22px;font-size:13px;line-height:21px}
 .decision-summary-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .decision-summary-grid>section{min-width:0;padding:16px 18px;border-radius:12px}
@@ -7,7 +7,7 @@
 .decision-summary-grid h3,.decision-source-entry h3{margin:0 0 10px;font-size:15px;line-height:22px;font-weight:500}
 .u5-detail-page .decision-summary-grid .claims,.u5-detail-page .decision-action-block .claims{margin:0}
 .u5-detail-page .decision-summary-grid .claim,.u5-detail-page .decision-action-block .claim{background:none;padding:0;border-radius:0;margin:0}
-.u5-detail-page .decision-summary-grid .claim+.claim,.u5-detail-page .decision-action-block .claim+.claim{margin-top:12px;padding-top:12px;border-top:1px solid #d7e2dd}
+.u5-detail-page .decision-summary-grid > :not(.decision-outcomes) .claim+.claim,.u5-detail-page .decision-action-block .claim+.claim{margin-top:12px;padding-top:12px;border-top:1px solid #d7e2dd}
 .u5-detail-page .decision-summary-grid .claim p{font-size:14px;line-height:22px;max-width:72ch}
 .u5-detail-page .decision-summary-grid .claim-kind{margin-bottom:4px;background:none;padding:0;color:#5d6863}
 .decision-relevance-details{margin:16px 0 20px;border-bottom:1px solid #eeedf1;padding-bottom:14px}
@@ -28,7 +28,7 @@
 .u5-detail-page .decision-action-block .answer-section h3{font-size:17px;line-height:24px;margin:0}
 .u5-detail-page .decision-action-block .claim p{font-size:14px;line-height:22px}
 .u5-detail-page .decision-action-block .claim-kind{background:none;padding:0;color:#695779}
-.decision-outcomes{margin:24px 0}
+.decision-summary-grid .decision-outcomes{margin:0}
 .decision-outcomes-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
 .decision-outcomes-heading h3{font-size:16px;line-height:23px;margin:0;font-weight:600}
 .decision-outcomes-counts{display:flex;flex-wrap:wrap;gap:6px 14px;color:#6e6578;font-size:11px;line-height:18px}

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { Fragment, ReactNode } from 'react';
 
 import { Text } from '@alfalab/core-components/typography';
 import { CheckmarkCircleSIcon } from '@alfalab/icons-glyph/CheckmarkCircleSIcon';
@@ -18,6 +18,55 @@ const KIND_ICON: Record<ClaimKind, ReactNode> = {
 
 /** Номер сноски для ссылки на источник; null — источник не подтверждён и не показывается. */
 export type CiteFn = (ref: string) => number | null;
+
+type CitationProps = { cite: CiteFn; onCite?: (n: number) => void };
+
+function Citations({ sources, cite, onCite }: CitationProps & { sources: string[] }) {
+    return <>{sources.map(ref => {
+        const n = cite(ref);
+        return n === null ? null : <button type='button' className='cite' key={ref}
+            aria-label={`Источник ${n}`} onClick={() => onCite?.(n)}>{n}</button>;
+    })}</>;
+}
+
+/** Keep evidence beside its sentences. A change of origin starts a separate labelled passage. */
+export function EventFacts({ claims, cite, onCite }: CitationProps & { claims: Claim[] }) {
+    const groups: Claim[][] = [];
+    for (const claim of claims) {
+        const last = groups.at(-1);
+        if (last && claim.kind === 'fact' && last[0].kind === 'fact') last.push(claim);
+        else groups.push([claim]);
+    }
+    if (!groups.length) return <Claims claims={[]} cite={cite}/>;
+    return <>{groups.map((group, index) => {
+        if (group[0].kind !== 'fact') return <Claims key={index} claims={group} cite={cite} onCite={onCite}/>;
+        const passages: {sources: string[]; sentences: string[]}[] = [];
+        for (const fact of group) {
+            const sources = [...new Set(fact.sources)];
+            const previous = passages.at(-1);
+            const sameSources = previous && sources.length === previous.sources.length
+                && sources.every(ref => previous.sources.includes(ref));
+            const passage = sameSources ? previous : {sources, sentences: []};
+            if (!sameSources) passages.push(passage);
+            let text = fact.text.trim().replace(
+                /; полный текст (?:публикации )?недоступен, поэтому факт подтвержд[её]н только на уровне заголовка[.]?$/iu,
+                '. Доступен только заголовок.',
+            );
+            // Older analyses sometimes repeat this same source limitation before giving new details.
+            if (passage.sentences.some(sentence => /только (?:на уровне заголовка|заголовок)(?=[\s.,;:]|$)/iu.test(sentence))) {
+                text = text.replace(/^Доступен только заголовок(?: публикации)?[.;]\s*(?:полный текст (?:не подтвержд[её]н|недоступен), поэтому\s+)?(\p{L})/iu,
+                    (_, firstLetter: string) => firstLetter.toUpperCase());
+            }
+            if (text && !passage.sentences.includes(text)) passage.sentences.push(text);
+        }
+        return <ul className='claims' key={index}><li className='claim fact'>
+            <span className='claim-kind'>{KIND_ICON.fact}{KIND_TITLE.fact}</span>
+            <Text view='primary-medium' tag='p' defaultMargins={false}>{passages.map((passage, i) =>
+                <Fragment key={i}>{i > 0 && ' '}{passage.sentences.join(' ')}<Citations sources={passage.sources} cite={cite} onCite={onCite}/></Fragment>
+            )}</Text>
+        </li></ul>;
+    })}</>;
+}
 
 export function Claims(props: {
     claims: Claim[];
@@ -45,20 +94,7 @@ export function Claims(props: {
                     {label ? <div className='claim-heading'>{label}{origin}</div> : origin}
                     <Text view='primary-medium' tag='p' defaultMargins={false}>
                         {c.text}
-                        {c.sources.map((ref) => {
-                            const n = props.cite(ref);
-                            return n === null ? null : (
-                                <button
-                                    type='button'
-                                    className='cite'
-                                    key={ref}
-                                    aria-label={`Источник ${n}`}
-                                    onClick={() => props.onCite?.(n)}
-                                >
-                                    {n}
-                                </button>
-                            );
-                        })}
+                        <Citations sources={c.sources} cite={props.cite} onCite={props.onCite}/>
                     </Text>
                 </li>;
             })}

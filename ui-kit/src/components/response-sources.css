@@ -24,3 +24,7 @@
 
 .assistant-source-excerpt .assistant-source-article{max-height:320px;overflow:auto;scrollbar-gutter:stable;padding-right:8px}
 .assistant-source-article:focus-visible{outline:2px solid #7753b4;outline-offset:3px}
+
+.assistant-source-more{min-height:36px;padding:6px 12px;border:0;border-radius:10px;background:transparent;color:#594966;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.assistant-source-more:hover{background:#f0edf5}
+.assistant-source-more:focus-visible{outline:2px solid #7555a7;outline-offset:3px}

@@ -160,3 +160,18 @@
 }
 .promo-card:has(.analysis-offer-basis) .promo-card__details { gap: 6px; }
 .analysis-offer-condition { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+
+.assistant-bank-offer {
+    width: min(100%, 420px);
+    margin-block-start: 16px;
+}
+
+.assistant-bank-offer .promo-card__art {
+    right: -8%;
+    bottom: -32px;
+}
+
+.assistant-followups .assistant-action-question {
+    margin: 0 0 4px;
+    font-weight: 600;
+}

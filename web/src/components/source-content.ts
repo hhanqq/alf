@@ -15,5 +15,5 @@ export function sourceContentLabel(source: NewsContentMetadata & {kind: string})
     if (source.content_scope === 'full' && source.content_status === 'available') return 'Доступен полный текст публикации';
     if (source.content_scope === 'snippet') return 'Доступны заголовок и краткий фрагмент';
     if (source.content_scope === 'partial') return 'Доступна часть текста публикации';
-    return 'Полнота текста публикации не подтверждена';
+    return null;
 }

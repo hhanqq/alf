@@ -22,6 +22,7 @@ export function CitedAnswer({text, claims=[], sources, panelId, onSource, source
         const shown=new Set<number>();
         return <span className='assistant-answer-references' key={index}>{segment.refs.map(ref=>{
             const number=numbers.get(ref);
+            if(number===undefined && sources[ref])return null;
             if(number===undefined)return <span className='assistant-answer-evidence-note' key={ref}> (источник не приложен)</span>;
             if(shown.has(number))return null;
             shown.add(number);
