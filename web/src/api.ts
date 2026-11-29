@@ -29,6 +29,7 @@ export interface Insight {
 }
 
 export interface User {
+    viewer?: boolean;
     mode?: RuntimeMode;
     saved_at?: string;
     id: number;
@@ -458,7 +459,17 @@ function query(params: Record<string, string | number | undefined>): string {
 
 export interface SubscriptionSettings { email:string; email_available:boolean; names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
 export interface BackgroundWork { enabled: boolean; revision: number }
+export interface PublicChatExcerpt {
+    title: string;
+    text: string;
+    url: string;
+    date: string;
+}
+
 export const api = {
+    publicChat: (question: string, signal?: AbortSignal) => request<{excerpts: PublicChatExcerpt[]; captured_at: string}>(
+        '/api/public/chat', {method: 'POST', body: JSON.stringify({question}), signal},
+    ),
     backgroundWork: (signal?: AbortSignal) => request<BackgroundWork>('/api/background-work', { signal }),
     setBackgroundWork: (enabled: boolean) => request<BackgroundWork>('/api/background-work', {
         method: 'PUT', body: JSON.stringify({ enabled }),

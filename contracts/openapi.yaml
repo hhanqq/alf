@@ -69,6 +69,47 @@ paths:
                               named_company: {type: boolean, description: Обогащение распознало компанию с названием из подписки}
         "401": {description: Нужна сессия}
         "409": {description: Изменился контекст сессии}
+  /api/public/chat:
+    post:
+      tags: [insights]
+      summary: Найти выдержки в готовых разборах для участников показа
+      description: Поиск ограничен текущей компанией, ролью и периодом в семь суток до даты подготовленного набора. История хранится в открытой вкладке браузера.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        "200":
+          description: Выдержки с датой и ссылкой, до трёх совпадений
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [excerpts, captured_at]
+                properties:
+                  captured_at: {type: string, format: date-time}
+                  excerpts:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [title, text, url, date]
+                      properties:
+                        title: {type: string}
+                        text: {type: string}
+                        url: {type: string}
+                        date: {type: string, format: date-time}
+        "400": {description: Пустой или слишком длинный вопрос}
+        "401": {description: Нет сессии}
+        "403": {description: Маршрут доступен участникам показа}
+        "409": {description: Нужно выбрать роль или обновить контекст сессии}
+        "429": {description: Все слоты поиска заняты}
+        "503": {description: Набор не опубликован или истекло время поиска}
   /api/session/mode:
     post:
       tags: [session]
@@ -388,7 +429,7 @@ paths:
     put:
       tags: [session]
       summary: Включить или остановить автоматические запросы к моделям на стенде
-      description: Настройка общая для стенда. Явные запросы на разбор, поиск и чат по-прежнему зависят от режима сессии.
+      description: Настройка общая для стенда. Зрители могут просматривать материалы без запуска обработки или управления фоном.
       requestBody:
         required: true
         content:
@@ -398,6 +439,7 @@ paths:
         "200": {description: "Сохранённое состояние {enabled, revision}"}
         "400": {description: Некорректная настройка}
         "401": {description: Нет сессии}
+        "403": {description: Управление фоном недоступно зрителям}
   /api/session/feed:
     get:
       tags: [feed]
@@ -730,6 +772,7 @@ paths:
         - {name: refresh, in: query, schema: {type: string, enum: ["1"]}}
       responses:
         "200": {description: text/event-stream}
+        "403": {description: Участникам доступен чат по готовым материалам}
         "404": {description: Сюжета нет в ленте пользователя}
   /api/insights/{id}:
     get:
@@ -1224,6 +1267,7 @@ components:
       properties:
         id: {type: integer}
         login: {type: string}
+        viewer: {type: boolean, description: Зрительский кабинет без запуска обработки и управления фоном}
         display_name: {type: string}
         role: {$ref: "#/components/schemas/Role"}
         role_selected: {type: boolean, description: Выбрана роль в текущей подписанной сессии}

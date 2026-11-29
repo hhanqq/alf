@@ -11,6 +11,7 @@ import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_
 import { BackgroundWorkButton } from './components/BackgroundWorkButton';
 import { BankSignalExample } from './components/BankNewsSignal';
 import { Login } from './pages/Login';
+import { PublicChat } from './pages/PublicChat';
 import {Subscriptions} from './pages/Subscriptions';
 import { Home } from './pages/Home';
 import { News, SavedNews } from './pages/News';
@@ -90,7 +91,7 @@ export function App() {
         setBackgroundWork(previous => previous && previous.revision > next.revision ? previous : next);
     }, []);
     useEffect(() => {
-        if (state !== 'ready') {
+        if (state !== 'ready' || me?.viewer) {
             setBackgroundWork(undefined);
             return;
         }
@@ -104,7 +105,7 @@ export function App() {
             controller.abort();
             window.clearInterval(timer);
         };
-    }, [state, me?.id, acceptBackgroundWork]);
+    }, [state, me?.id, me?.viewer, acceptBackgroundWork]);
     const [companies,setCompanies]=useState<SessionCompany[]>([]);
     const [allCompanies,setAllCompanies]=useState(false);
     const [companyPending,setCompanyPending]=useState(false);
@@ -156,6 +157,7 @@ export function App() {
             let all=false;try{all=localStorage.getItem(`alfa-ui5:company-scope:${user.id}`)==='all';}catch{}
             setAllCompanies(permitted.length>1&&(all||window.location.hash.startsWith('#/companies')));
             if(user.role_selected===false||!available.roles.some(role=>role.id===user.role)){setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setState('roles');return}
+            if (user.viewer) { setState('ready'); return; }
             setLoadingLabel('Готовим вашу подборку');
             const [p, f] = await Promise.all([api.profile(), loadCompanyFeed(user.mode)]);
             if(sequence!==loadSequence.current)return;
@@ -233,6 +235,11 @@ export function App() {
     if (error) return accessScreen(<div className='u5-start-state'><Brand/><h1>{loadingLabel==='Загружаем роли'?'Не удалось загрузить роли':'Не удалось загрузить кабинет'}</h1><p>{error}</p><Button view='primary' size={40} onClick={load}>Повторить</Button></div>);
     if (state === 'loading') return accessScreen(<div className='u5-start-state'><Brand/><OnboardingProgress label={loadingLabel}/></div>);
     if(state==='roles'&&me)return accessScreen(<RoleSelection brand={<Brand/>} company={roleCompany||me.company} roles={roles} onSelect={role=>{void selectRole(role)}} pending={rolePending} error={roleError} onRetry={()=>{void load()}} onLogout={()=>{void logout()}}/>);
+    if (state === 'ready' && me?.viewer) {
+        return <PublicChat key={me.company_id + ':' + me.role} me={me} companies={companies} roles={roles}
+            onCompanyChange={id => { void selectCompany(id); }} onRoleChange={role => { void selectRole(role); }}
+            onLogout={() => { void logout(); }} pending={companyPending || Boolean(rolePending)} error={note?.title}/>;
+    }
     if (state === 'login' || !me || !profile) return accessScreen(<Login notice={sessionNotice} onLogin={async (login,password,mode) => { await api.login(login,password,mode);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>);
     if (welcome) return accessScreen(<Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>);
     const isAssistant = page === 'assistant';

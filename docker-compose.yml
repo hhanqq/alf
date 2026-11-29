@@ -215,6 +215,7 @@ services:
       TELEGRAM_MINI_APP_URL: ${TELEGRAM_MINI_APP_URL:-}
       # Пустой APP_SECRET — случайный секрет при старте: сессии сбрасываются при перезапуске.
       APP_SECRET: ${APP_SECRET:-}
+      PUBLIC_DEMO_SNAPSHOT_AT: "${PUBLIC_DEMO_SNAPSHOT_AT:-2026-11-29T11:13:00+03:00}"
       # Tool API слушается на внутреннем порту, который наружу не публикуется: к нему обращается только ML.
       INTERNAL_PORT: "8079"
       TOOLS_BASE_URL: http://api:8079/internal/tools

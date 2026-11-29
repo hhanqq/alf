@@ -50,7 +50,8 @@ func main() {
 	defer pool.Close()
 
 	srv := api.New(api.Config{
-		Email: api.EmailConfig{Host: os.Getenv("SMTP_HOST"), Port: os.Getenv("SMTP_PORT"), From: os.Getenv("SMTP_FROM"), Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD")},
+		PublicDemoSnapshotAt: os.Getenv("PUBLIC_DEMO_SNAPSHOT_AT"),
+		Email:                api.EmailConfig{Host: os.Getenv("SMTP_HOST"), Port: os.Getenv("SMTP_PORT"), From: os.Getenv("SMTP_FROM"), Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD")},
 		Telegram: api.TelegramConfig{
 			Token:         os.Getenv("TELEGRAM_BOT_TOKEN"),
 			Username:      os.Getenv("TELEGRAM_BOT_USERNAME"),
