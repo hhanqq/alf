@@ -98,7 +98,9 @@ def test_paraphrase_is_confirmed(make):
     out = asyncio.run(service.search(req("Слышал, что ЦБ в пятницу оставил ставку 14%, как это отразится на нас?")))
     assert out["outcome"] == "confirmed" and out["ambiguous"] is False
     assert [m["story_id"] for m in out["matches"]] == [10] and out["model"] == "d"
-    assert "plan" not in llm.users  # без веб-поиска — один вызов модели
+    # План события вызывается всегда — event-описание идёт в промпт судьи.
+    assert "plan" in llm.users
+    assert "Описание события" in llm.users["judge"]
     assert "<user>" in llm.users["judge"] and "[C1] Банк России сохранил ключевую ставку 14%" in llm.users["judge"]
 
 
