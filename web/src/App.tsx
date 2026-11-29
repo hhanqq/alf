@@ -36,7 +36,7 @@ export interface Session {
     reloadFeed: () => Promise<void>;
     notify: (title: string, text?: string) => void;
     openModeSelection: () => void;
-    backgroundEnabled: boolean;
+    backgroundEnabled?: boolean;
     savedIds: number[]; toggleSaved: (id: number) => void;
 }
 const SessionContext = createContext<Session | null>(null);
@@ -175,10 +175,12 @@ export function App() {
     useEffect(() => { setMenu(false); setModeError(null); }, [page, arg]);
     useEffect(()=>{if(page==='companies'){setAllCompanies(companies.length>1);return;}if(['','bank'].includes(page))return;setAllCompanies(false);if(me)try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}},[page,me?.id,companies.length]);
     useEffect(()=>{if(!mobile)setMenu(false);},[mobile]);
+    const feedRead = useRef(0);
     const reloadFeed = useCallback(async () => {
+        const request = ++feedRead.current;
         const sequence = loadSequence.current;
         const next = await loadCompanyFeed(me?.mode);
-        if (sequence !== loadSequence.current) return;
+        if (sequence !== loadSequence.current || request !== feedRead.current) return;
         setFeed(next.items);
         setFeedIsArchive(next.isArchive);
         setFeedUpdatedAt(Date.now());
@@ -265,7 +267,7 @@ export function App() {
     const companyPicker=<CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={mobile?me.role_title:me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>;
     const rolePicker=<RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>;
     const notifications=<span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>;
-    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,feedIsArchive,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled === true}}>
+    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,feedIsArchive,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled}}>
         <div ref={shell} className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
             <header className='topbar'>
                 {!mobile&&<Brand/>}

@@ -231,9 +231,10 @@ type feedCandidate struct {
 
 func (s *Server) feedItems(ctx context.Context, u User, limit int, selection feedSelection) ([]feedItem, error) {
 	var versions []string
-	if u.Mode == modeSaved {
-		versions, _ = s.versions.snapshot()
-	} else {
+	// The live prompt version controls regeneration, not visibility of an
+	// already saved report. Saved readers cannot regenerate a report and
+	// should see the same snapshot before and after any live ML request.
+	if u.Mode != modeSaved {
 		versions = s.insightVersions(ctx)
 	}
 	explicit := selection.report || len(selection.storyIDs) > 0

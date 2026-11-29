@@ -1,4 +1,4 @@
-import {inBriefingRange} from '../components/HomeGreeting';
+import {overviewPeriod} from '../components/overview-period';
 import {loadReportInsights, type ReportSnapshot} from '../report-snapshot';
 import {rememberPreparedReport, reportNotificationScope} from '../report-notifications';
 import {assistantHref} from '../news-navigation';
@@ -46,18 +46,21 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
     });
 }
 export function Home({navigation}:{navigation?:ReactNode}) {
-    const {me,profile,feed,feedUpdatedAt,feedIsArchive,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+    const {me,profile,feed,feedUpdatedAt,feedIsArchive,backgroundEnabled,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
     const [bankAttempt,setBankAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
     const backdropOpener=useRef<HTMLElement|null>(null);
     const mobile = useMobileLayout();
-    const {briefing: recentBriefing}=useHomeBriefing(me.id,me.company_id,feed);
-    const range = feedIsArchive ? undefined : recentBriefing.range;
-    const periodItems = useMemo(() => [...new Map(feed.map(item => [item.story_id,item])).values()].filter(item =>
-        !item.is_manual && Number.isFinite(Date.parse(item.published_at)) && (range ? inBriefingRange(item,range) : feedIsArchive)
-    ), [feed,range,feedIsArchive]);
+    const {briefing, now}=useHomeBriefing(me,feed);
+    const saved = me.mode === 'saved';
+    const snapshotTime = saved && me.saved_at ? Date.parse(me.saved_at) : NaN;
+    const endAt = Number.isFinite(snapshotTime) ? snapshotTime : feedUpdatedAt ?? now.getTime();
+    const period = overviewPeriod(feed, briefing, endAt, saved, feedIsArchive);
+    const periodItems = period.items;
     const top = periodItems.find(item => item.company_signal);
+    const latest = !top && periodItems.reduce<FeedItem | undefined>((last, item) =>
+        !last || Date.parse(item.published_at) > Date.parse(last.published_at) ? item : last, undefined);
     const promo = selectOverviewPromo(me, profile, top);
     const [opening,setOpening] = useState(false);
     const periodRequest = useRef<AbortController>();
@@ -73,8 +76,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
         setOpening(true);
         try {
             const items = periodItems.map(item=>({...item, company_signal:item.company_signal ?? null}));
-            const times=items.map(item=>Date.parse(item.published_at));
-            const windowRange=range ?? {startAt:Math.min(...times)-1,endAt:Math.max(...times)};
+            const windowRange=period.range;
             const loaded=await loadReportInsights(items,controller.signal);
             controller.signal.throwIfAborted();
             const preparedAt=new Date().toISOString();
@@ -90,9 +92,26 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             if (!controller.signal.aborted) setOpening(false);
         }
     }
-    const periodAction=periodItems.length>0 && <Button size={40} view="secondary" loading={opening} onClick={()=>void openPeriod()}>Разбор за период</Button>;
-    const briefingText=feedIsArchive?'Готовые материалы из архива':recentBriefing.text;
-    const briefingTitle=busy?'Обновляем подборку событий…':briefingText;
+    const periodAction=periodItems.length>0 && <Button size={40} view="secondary" loading={opening} onClick={()=>void openPeriod()}>{period.action}</Button>;
+    const briefingTitle=busy?'Обновляем подборку событий…':period.title;
+    // While the overview stays open, read newly ranked stories even after preparation has finished.
+    useEffect(()=>{
+        if (me.mode !== 'live') return;
+        let reading = false;
+        const refreshIfStale = () => {
+            if (reading || document.visibilityState !== 'visible' || Date.now() - (feedUpdatedAt ?? 0) < 60_000) return;
+            reading = true;
+            void reloadFeed().catch(() => undefined).finally(() => { reading = false; });
+        };
+        const timer = window.setInterval(refreshIfStale, 60_000);
+        document.addEventListener('visibilitychange',refreshIfStale);
+        window.addEventListener('focus',refreshIfStale);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange',refreshIfStale);
+            window.removeEventListener('focus',refreshIfStale);
+        };
+    },[me.mode,reloadFeed,feedUpdatedAt]);
     const BriefingHeading=mobile?'h2':'h1';
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
     const scope=`${me.id}:${me.company_id}:${me.role}:${JSON.stringify(profile)}`;
@@ -107,6 +126,9 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const preparationError=preparation.error
         ?'Не удалось проверить подготовку оценок.'
         :preparation.value?.status==='failed'||preparation.value?.failed?'Часть оценок пока недоступна.':undefined;
+    const updateNote = saved ? 'Открыты готовые данные. Новые оценки доступны в режиме «Живой сбор».'
+        : backgroundEnabled === false ? 'Фоновая обработка на паузе. Её можно включить в шапке.'
+        : preparationError ?? (preparation.preparing ? 'Готовим оценки влияния на компанию.' : '');
     const backdrop={...backdropSnapshot,
         ...(preparation.preparing?{preparing:true,...(!backdropSnapshot.related&&!backdropSnapshot.error?{tone:'unknown' as const,label:'Проверяем новости'}:{})}:{}),
         failed:Math.max(backdropSnapshot.failed,preparation.value?.failed??0),
@@ -169,7 +191,15 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                         <a className='news-clarify-link' href={assistantHref(top.story_id,undefined,'chat')}>Уточнить</a>
                         <button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено' : 'Сохранить'}</button>
                     </div>
-                </>:<div className='home-widget-empty'><p>Пока нет событий с подтверждённым выводом для компании.</p></div>}
+                </>:<div className='home-widget-empty'>
+                    {latest ? <>
+                        <time dateTime={latest.published_at}>{fmtDateTime(latest.published_at)}</time>
+                        <h2 className='home-priority-title'><a href={assistantHref(latest.story_id)}>{latest.title}</a></h2>
+                        <p>Влияние на компанию пока не подтверждено.</p>
+                    </> : <p>В подборке за этот период пока нет публикаций.</p>}
+                    {updateNote && <p>{updateNote}</p>}
+                    <a href='#/news'>Открыть ленту событий</a>
+                </div>}
                 {!top && periodAction}
             </section>}
             <div className='home-support-column'>

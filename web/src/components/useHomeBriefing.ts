@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
+import type {User} from '../api';
 import {getHomeBriefing,type BriefingItem} from './HomeGreeting';
 
 type Visit={scope:string;day:string;startedAt:number;previousAt?:number};
@@ -14,10 +15,10 @@ function readVisit(scope:string,now:Date):Visit {
     return {scope,day,startedAt,previousAt};
 }
 
-/** One baseline per tab/day; only timestamps, scoped by user and selected company. */
-export function useHomeBriefing(userId:number,companyId:string,items:BriefingItem[]) {
+/** One baseline per tab/day; only timestamps, scoped by user, company, role and mode. */
+export function useHomeBriefing(me:Pick<User,'id'|'company_id'|'role'|'mode'>,items:BriefingItem[]) {
     const [now,setNow]=useState(()=>new Date());
-    const scope=`alfa-ui5:home-briefing:v1:${userId}:${companyId}`,day=dayKey(now);
+    const scope=`alfa-ui5:home-briefing:v2:${me.id}:${me.company_id}:${me.role}:${me.mode ?? ''}`,day=dayKey(now);
     const visit=useMemo(()=>readVisit(scope,now),[scope,day]);
     useEffect(()=>{
         const tick=()=>setNow(new Date());const timer=window.setInterval(tick,60_000);
@@ -28,8 +29,8 @@ export function useHomeBriefing(userId:number,companyId:string,items:BriefingIte
     useEffect(()=>{
         setNow(new Date());
         try{sessionStorage.setItem(scope+':session',JSON.stringify(visit));}catch{/* Optional local memory. */}
-        try{localStorage.setItem(scope+':last-visit',String(Date.now()));}catch{/* Optional local memory. */}
-    },[scope,visit,items]);
+        try{const key=scope+':last-visit';if (!(Number(localStorage.getItem(key))>=visit.startedAt)) localStorage.setItem(key,String(visit.startedAt));}catch{/* Optional local memory. */}
+    },[scope,visit]);
     const firstVisitToday=visit.previousAt===undefined||dayKey(new Date(visit.previousAt))!==day;
     return {now,briefing:getHomeBriefing({items,now,previousVisitAt:visit.previousAt,firstVisitToday})};
 }

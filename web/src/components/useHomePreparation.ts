@@ -9,7 +9,7 @@ type State={key:string;value?:PreparationView;error?:string;starting:boolean};
 /** Starts a bounded server job. Polling and cached insight updates never retry generation. */
 export function useHomePreparation(scope:string,feed:FeedItem[],attempt:number,onProgress:()=>Promise<void>|void) {
     const {me,backgroundEnabled}=useSession();
-    const live=canGenerate(me)&&backgroundEnabled;
+    const live=canGenerate(me)&&backgroundEnabled===true;
     // Cache IDs change as preparation finishes; only a changed event set starts new work.
     const storyKey=[...new Set(feed.map(item=>item.story_id))].sort((a,b)=>a-b).join(',');
     const key=`${scope}:${modeCacheKey(me)}:${live}:${storyKey}:${attempt}`;

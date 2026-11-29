@@ -93,6 +93,15 @@ func TestSessionModeSavedReadsWithoutMLAndPreservesContext(t *testing.T) {
 	if len(feed) != 2 || feed[0].StoryID != p.story || feed[0].InsightID == nil {
 		t.Fatalf("ready cache not first: %s", raw)
 	}
+	// A live session learns the next ML release. It must not change an already
+	// opened saved snapshot, which cannot regenerate an older grounded report.
+	f.srv.versions.insight = []string{"new-live-prompt"}
+	code, raw, _ = modeRequest(t, f, "GET", "/api/feed", "", cookie, headers)
+	var warmedFeed []feedItem
+	if code != 200 || json.Unmarshal([]byte(raw), &warmedFeed) != nil || len(warmedFeed) != len(feed) ||
+		warmedFeed[0].InsightID == nil || *warmedFeed[0].InsightID != id || warmedFeed[0].Signal == nil {
+		t.Fatalf("live prompt version hid saved company signal: status %d %s", code, raw)
+	}
 	// News arriving after the signed cutoff cannot enter this saved reading session.
 	late, _ := realSavedPublication(t, f, "Поздняя публикация", 1, false)
 	code, raw, _ = modeRequest(t, f, "GET", "/api/feed", "", cookie, headers)
