@@ -81,44 +81,92 @@ func (s *Server) publicChat(w http.ResponseWriter, r *http.Request, u User) {
 	}
 }
 
-// All candidates are stored materials. Search a bounded set for the selected
-// company and role, falling back to public weekly publications if it is empty.
+// Both public selections use only the connected sources. In particular, a
+// web result saved by an individual workspace may not enter the public corpus.
+var publicChatCandidatesSQL = `
+	WITH weekly_news AS NOT MATERIALIZED (
+		SELECT n.*, coalesce(n.published_at,n.fetched_at) AS date, ` + publicationURLSQL + ` AS source_url
+		FROM subscription_news n
+		WHERE n.fetched_at<=$4 AND coalesce(n.published_at,n.fetched_at) BETWEEN $3 AND $4
+		  AND n.content_origin<>'user'
+		  AND ` + publicationURLSQL + ` ~* '^https?://'
+		  AND NOT EXISTS (SELECT 1 FROM manual_events m WHERE m.story_id=n.story_id)
+	), report_candidates AS MATERIALIZED (
+		SELECT i.id AS report_id, i.story_id, n.id AS news_id, i.payload, n.title, n.summary, n.source_url, n.date
+		FROM insights i
+		LEFT JOIN agent_runs ar ON ar.id=i.agent_run_id
+		LEFT JOIN feed_items f ON f.company_id=i.company_id AND f.user_role=i.user_role AND f.story_id=i.story_id
+		JOIN weekly_news n ON n.id=coalesce(ar.news_id,f.news_id)
+		WHERE i.company_id=$1 AND i.user_role=$2 AND i.created_at BETWEEN $3 AND $4 AND i.context_key=''
+		  AND ` + production.ModelSQL("i.model") + `
+		ORDER BY i.created_at DESC,i.id DESC LIMIT 200
+	), feed_candidates AS MATERIALIZED (
+		SELECT f.story_id, n.id AS news_id, q.payload, n.title, n.summary, n.source_url, n.date, f.score::real
+		FROM feed_items f
+		JOIN weekly_news n ON n.id=f.news_id
+		LEFT JOIN company_profiles p ON p.company_id=f.company_id
+		LEFT JOIN impact_assessments q ON q.company_id=f.company_id AND q.user_role=f.user_role
+			AND q.story_id=f.story_id AND q.news_id=n.id AND q.profile_hash=p.profile_hash
+			AND q.prompt_version=$5 AND q.created_at BETWEEN $3 AND $4
+			AND q.payload->>'relation_status'='confirmed' AND ` + production.ModelSQL("q.model") + `
+			AND q.news_hash=` + assessmentNewsHashSQL + `
+		WHERE f.company_id=$1 AND f.user_role=$2 AND f.created_at<=$4
+		ORDER BY f.score DESC,n.date DESC,n.id DESC LIMIT 200
+	)
+`
+
+func publicChatSafePayloadIDs(ctx context.Context, tx pgx.Tx, u User, windowStart, cutoff time.Time) (reportIDs, assessmentStoryIDs []int64, err error) {
+	rows, err := tx.Query(ctx, publicChatCandidatesSQL+`
+		SELECT report_id,true,payload FROM report_candidates
+		UNION ALL
+		SELECT story_id,false,payload FROM feed_candidates WHERE payload IS NOT NULL`,
+		u.CompanyID, u.Role, windowStart, cutoff, assessmentVersion)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var id int64
+	var report bool
+	var raw []byte
+	_, err = pgx.ForEachRow(rows, []any{&id, &report, &raw}, func() error {
+		if unsafeStoredPayload(raw) {
+			return nil
+		}
+		if report {
+			reportIDs = append(reportIDs, id)
+		} else {
+			assessmentStoryIDs = append(assessmentStoryIDs, id)
+		}
+		return nil
+	})
+	return reportIDs, assessmentStoryIDs, err
+}
+
+// Validate the payloads before ranking and choosing the fallback. The
+// read-only snapshot keeps the ranked payload identical to the one checked.
 func (s *Server) publicChatSearch(ctx context.Context, u User, windowStart, cutoff time.Time, question string) ([]publicChatExcerpt, error) {
-	rows, err := s.db.Query(ctx, `
-		WITH query AS (
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	reportIDs, assessmentStoryIDs, err := publicChatSafePayloadIDs(ctx, tx, u, windowStart, cutoff)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := tx.Query(ctx, publicChatCandidatesSQL+`, query AS (
 			SELECT string_agg(quote_literal(word), ' | ')::tsquery AS terms
-			FROM (SELECT unnest(tsvector_to_array(to_tsvector('russian',$5))) AS word LIMIT 24) words
-		), weekly_news AS NOT MATERIALIZED (
-			SELECT n.*, coalesce(n.published_at,n.fetched_at) AS date, `+publicationURLSQL+` AS source_url
-			FROM news n
-			WHERE n.fetched_at<=$4 AND coalesce(n.published_at,n.fetched_at) BETWEEN $3 AND $4
-			  AND `+production.NewsSQL("n")+` AND n.content_origin<>'user' AND n.source_id<>'manual'
-			  AND `+publicationURLSQL+` ~* '^https?://'
-			  AND NOT EXISTS (SELECT 1 FROM manual_events m WHERE m.story_id=n.story_id)
+			FROM (SELECT unnest(tsvector_to_array(to_tsvector('russian',$6))) AS word LIMIT 24) words
 		), reports AS MATERIALIZED (
-			SELECT i.story_id, n.id AS news_id, i.payload, n.title, n.summary, n.source_url, n.date,
-				'insight'::text AS kind, 3 AS detail, 0::real AS score
-			FROM insights i
-			LEFT JOIN agent_runs ar ON ar.id=i.agent_run_id
-			LEFT JOIN feed_items f ON f.company_id=i.company_id AND f.user_role=i.user_role AND f.story_id=i.story_id
-			JOIN weekly_news n ON n.id=coalesce(ar.news_id,f.news_id)
-			WHERE i.company_id=$1 AND i.user_role=$2 AND i.created_at BETWEEN $3 AND $4 AND i.context_key=''
-			  AND `+production.ModelSQL("i.model")+`
-			ORDER BY i.created_at DESC,i.id DESC LIMIT 200
+			SELECT story_id,news_id,payload,title,summary,source_url,date,'insight'::text AS kind,3 AS detail,0::real AS score
+			FROM report_candidates WHERE report_id=ANY($7::bigint[])
 		), company_feed AS MATERIALIZED (
-			SELECT f.story_id, n.id, q.payload, n.title, n.summary, n.source_url, n.date,
-				CASE WHEN q.payload IS NULL THEN 'publication' ELSE 'assessment' END,
-				CASE WHEN q.payload IS NULL THEN 1 ELSE 2 END, f.score::real
-			FROM feed_items f
-			JOIN weekly_news n ON n.id=f.news_id
-			LEFT JOIN company_profiles p ON p.company_id=f.company_id
-			LEFT JOIN impact_assessments q ON q.company_id=f.company_id AND q.user_role=f.user_role
-				AND q.story_id=f.story_id AND q.news_id=n.id AND q.profile_hash=p.profile_hash
-				AND q.prompt_version=$6 AND q.created_at BETWEEN $3 AND $4
-				AND q.payload->>'relation_status'='confirmed' AND `+production.ModelSQL("q.model")+`
-				AND q.news_hash=`+assessmentNewsHashSQL+`
-			WHERE f.company_id=$1 AND f.user_role=$2 AND f.created_at<=$4
-			ORDER BY f.score DESC,n.date DESC,n.id DESC LIMIT 200
+			SELECT f.story_id,f.news_id,CASE WHEN a.allowed THEN f.payload END AS payload,f.title,f.summary,f.source_url,f.date,
+				CASE WHEN a.allowed THEN 'assessment' ELSE 'publication' END,
+				CASE WHEN a.allowed THEN 2 ELSE 1 END,f.score
+			FROM feed_candidates f
+			CROSS JOIN LATERAL (SELECT f.story_id=ANY($8::bigint[]) AS allowed) a
 		), general_feed AS (
 			SELECT n.story_id, n.id, NULL::jsonb, n.title, n.summary, n.source_url, n.date,
 				'general_publication', 0, 0::real
@@ -151,7 +199,7 @@ func (s *Server) publicChatSearch(ctx context.Context, u User, windowStart, cuto
 		FROM unique_materials
 		WHERE matched OR NOT EXISTS (SELECT 1 FROM unique_materials WHERE matched)
 		ORDER BY detail DESC,relevance DESC NULLS LAST,score DESC,date DESC,news_id DESC LIMIT 3`,
-		u.CompanyID, u.Role, windowStart, cutoff, question, assessmentVersion)
+		u.CompanyID, u.Role, windowStart, cutoff, assessmentVersion, question, reportIDs, assessmentStoryIDs)
 	if err != nil {
 		return nil, err
 	}

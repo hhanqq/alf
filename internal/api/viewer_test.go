@@ -65,17 +65,21 @@ func TestPublicChatUsesOnlyPreparedReports(t *testing.T) {
 	f.srv.cfg.PublicDemoSnapshotAt = cutoff.Format(time.RFC3339)
 	included := cutoff.Add(-7 * 24 * time.Hour)
 	october := time.Date(2026, time.October, 31, 23, 59, 0, 0, cutoff.Location())
+	const readyPayload = `{"what_happened":[{"text":"Объём закупок вырос"}]}`
+	const legacyPayload = `{"what_happened":[{"text":"Космонавтика","evidence":{"source_id":"demo"}}]}`
 	reports := []struct {
 		company, role, model, title string
 		published, created          time.Time
+		payload                     string
 	}{
-		{"C1", "cfo", "deepseek/test", "Готовый разбор", included, included},
-		{"C1", "cfo", "deepseek/test", "Новый разбор жюри", included, cutoff.Add(time.Minute)},
-		{"C1", "cfo", "deepseek/test", "Ноябрьская публикация за пределами недели", included.Add(-time.Second), included},
-		{"C1", "cfo", "deepseek/test", "Октябрьский набор", october, october},
-		{"C2", "cfo", "deepseek/test", "Чужая компания", included, included},
-		{"C1", "ceo", "deepseek/test", "Другая роль", included, included},
-		{"C1", "cfo", "rules-stub", "Заглушка", included, included},
+		{"C1", "cfo", "deepseek/test", "Готовый разбор", included, included, readyPayload},
+		{"C1", "cfo", "deepseek/test", "Архивный разбор с тестовой меткой", included, included, legacyPayload},
+		{"C1", "cfo", "deepseek/test", "Новый разбор жюри", included, cutoff.Add(time.Minute), readyPayload},
+		{"C1", "cfo", "deepseek/test", "Ноябрьская публикация за пределами недели", included.Add(-time.Second), included, readyPayload},
+		{"C1", "cfo", "deepseek/test", "Октябрьский набор", october, october, readyPayload},
+		{"C2", "cfo", "deepseek/test", "Чужая компания", included, included, readyPayload},
+		{"C1", "ceo", "deepseek/test", "Другая роль", included, included, readyPayload},
+		{"C1", "cfo", "rules-stub", "Заглушка", included, included, readyPayload},
 	}
 	for _, report := range reports {
 		p := addResearchPublication(t, f, "rbc", report.title)
@@ -88,8 +92,8 @@ func TestPublicChatUsesOnlyPreparedReports(t *testing.T) {
 				VALUES($1,$2,$3,$4,'insight') RETURNING id
 			)
 			INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version,created_at,agent_run_id)
-			SELECT $1,$2,$3,'h1','{"what_happened":[{"text":"Объём закупок вырос"}]}',$5,'test-prompt',$6,id FROM run`,
-			report.company, report.role, p.story, p.news, report.model, report.created); err != nil {
+			SELECT $1,$2,$3,'h1',$7::jsonb,$5,'test-prompt',$6,id FROM run`,
+			report.company, report.role, p.story, p.news, report.model, report.created, report.payload); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -137,6 +141,18 @@ func TestPublicChatReadsWeeklyFeedWithoutGeneratingReports(t *testing.T) {
 		p.story, p.news, assessmentVersion, recent); err != nil {
 		t.Fatal(err)
 	}
+
+	// A publication selected in a private research workspace must not be
+	// exposed in either the scoped or general public selection.
+	private := addResearchPublication(t, f, "web", "Космонавтика")
+	if _, err := f.pool.Exec(ctx, `UPDATE news SET published_at=$2,fetched_at=$2,content_origin='web' WHERE id=$1`, private.news, recent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO feed_items(company_id,user_role,story_id,news_id,score,score_breakdown,created_at,selected)
+		VALUES('C1','cfo',$1,$2,0.8,'{}',$3,true)`, private.story, private.news, recent); err != nil {
+		t.Fatal(err)
+	}
+
 	for _, tc := range []struct {
 		company, role, question, kind string
 		matched                       bool
@@ -147,11 +163,22 @@ func TestPublicChatReadsWeeklyFeedWithoutGeneratingReports(t *testing.T) {
 		{"C1", "ceo", "космонавтика", "general_publication", false},
 	} {
 		items, err := f.srv.publicChatSearch(ctx, User{CompanyID: tc.company, Role: tc.role}, windowStart, cutoff, tc.question)
-		if err != nil || len(items) != 1 || items[0].Kind != tc.kind || items[0].matched != tc.matched {
+		if err != nil || len(items) != 1 ||
+			items[0].Title != "Обновление тарифов на железной дороге" || items[0].Kind != tc.kind || items[0].matched != tc.matched {
 			t.Fatalf("%+v: items=%+v err=%v", tc, items, err)
 		}
 		if tc.kind == "general_publication" && items[0].Text == "Рост тарифов увеличит расходы" {
 			t.Fatal("general publication exposed another company or role's assessment")
 		}
+	}
+
+	// Keep the original source useful if a stored assessment fails validation.
+	if _, err := f.pool.Exec(ctx, `UPDATE impact_assessments
+		SET payload=payload || '{"metadata":{"prompt_version":"rules-stub"}}'::jsonb WHERE story_id=$1`, p.story); err != nil {
+		t.Fatal(err)
+	}
+	items, err := f.srv.publicChatSearch(ctx, User{CompanyID: "C1", Role: "cfo"}, windowStart, cutoff, "тарифы")
+	if err != nil || len(items) != 1 || items[0].Kind != "publication" || items[0].Text == "Рост тарифов увеличит расходы" {
+		t.Fatalf("public source fallback: items=%+v err=%v", items, err)
 	}
 }
