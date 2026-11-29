@@ -14,7 +14,6 @@ import numpy as np
 
 from . import scoring as S
 from .scoring import ScoreInput, SemanticRange
-from .taxonomy import EVENT_TYPES
 
 LINKS = ["direct", "conditional", "none"]
 
@@ -42,11 +41,6 @@ def extract(e: dict, cosine: float, trust: float, published_at: datetime,
          float((geo.get("scope") or "") == "federal")]
     x += [1.0 if b["link"] == l else 0.0 for l in LINKS]
     x += [1.0 if role == r else 0.0 for r in roles]
-    # v4: n_currencies + event_type one-hot (сигнал на prod-holdout: AUC 0.907->0.921,
-    # nDCG@5 0.765->0.817). Порядок должен совпадать с scripts/feat_aug_v4.py.
-    x += [float(len(e.get("currencies") or []))]
-    et = e.get("event_type") or ""
-    x += [1.0 if et == t else 0.0 for t in EVENT_TYPES]
     return x, b, admitted
 
 
