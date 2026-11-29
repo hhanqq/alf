@@ -36,7 +36,7 @@ type Panel = 'sources' | 'trace' | null;
 export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
     const mobile = useMobileLayout();
     const [savedContext, setSavedContext] = useState<{id: number; facts: ConfirmedFact[]}>();
-    const [feedback, setFeedback] = useState<{id: number; rating: number; reason: string}>();
+    const [feedback, setFeedback] = useState<{id: number; rating: number | null; reason: string}>();
     const currentFeedback = feedback?.id === view.id ? feedback : {rating: view.feedback, reason: view.feedback_reason};
     const clarifications = <InsightClarifications key={view.id} view={view} busy={busy} onRegenerate={onRegenerate}
         facts={savedContext?.id === view.id ? savedContext.facts : view.current_context ?? []}
@@ -121,7 +121,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     const n=cite(ref);
                     if(n!==null)onCite(n);
                 }}/>}
-                {pending&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
+                {pending&&partial&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
                 {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash} onClose={closeSources}/>}
                 {!partial&&<><section className='event-analysis-outcomes' aria-label='Оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} compact={mobile} />
@@ -139,11 +139,13 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     </>}
                 </details>
                 <AnswerActions
+                    key={view.id}
                     insightId={view.id}
                     initial={currentFeedback.rating}
                     onFeedback={(rating,reason)=>setFeedback({id:view.id,rating,reason})}
                     onRegenerate={onRegenerate}
                     busy={busy}
+                    refreshing={pending}
                     panel={panel}
                     onToggle={toggle}
                     sourcesCount={order.length}
@@ -239,71 +241,80 @@ function NewsLinks({ news, item, storyId }: { news: NewsItem; item: FeedItem; st
 function AnswerActions(props: {
     insightId: number;
     initial: number | null;
-    onFeedback: (rating: number, reason: string) => void;
+    onFeedback: (rating: number | null, reason: string) => void;
     onRegenerate: () => void;
     busy: boolean;
+    refreshing: boolean;
     panel: Panel;
     onToggle: (p: Panel) => void;
     sourcesCount: number;
     stepsCount: number;
 }) {
-    const { notify } = useSession();
+    const actionSize = useMobileLayout() ? 48 : 32;
     const [rating, setRating] = useState<number | null>(props.initial);
     const [askReason, setAskReason] = useState(false);
-    const [saving, setSaving] = useState(false);
     const [feedbackError, setFeedbackError] = useState<string | null>(null);
+    const confirmed = useRef(props.initial);
+    const queued = useRef<{rating: 1 | -1 | 0; reason: string} | null>(null);
+    const sending = useRef(false);
+    const mounted = useRef(false);
 
     useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
+    useEffect(() => {
+        if (sending.current) return;
+        confirmed.current = props.initial;
         setRating(props.initial);
+    }, [props.initial]);
+
+    const send = async (r: 1 | -1 | 0, reason = '') => {
+        queued.current = {rating:r,reason};
+        setRating(r || null);
         setAskReason(false);
         setFeedbackError(null);
-    }, [props.insightId, props.initial]);
-
-    const send = async (r: 1 | -1, reason: string) => {
-        if (saving) return;
-        setSaving(true);
-        setFeedbackError(null);
-        try {
-            await api.feedback(props.insightId, r, reason);
-            setRating(r);
-            props.onFeedback(r, reason);
-            setAskReason(false);
-            notify('Спасибо за оценку', 'Отзыв сохранён');
-        } catch (error) {
-            setFeedbackError(error instanceof Error ? error.message : 'Не удалось сохранить отзыв');
-        } finally {
-            setSaving(false);
+        if (sending.current) return;
+        // Serialize writes so a quick second click cannot be overwritten by the first response.
+        sending.current = true;
+        while (queued.current) {
+            const update = queued.current;
+            queued.current = null;
+            try {
+                await api.feedback(props.insightId, update.rating, update.reason);
+                confirmed.current = update.rating || null;
+                if (mounted.current) props.onFeedback(confirmed.current, update.reason);
+            } catch (error) {
+                if (mounted.current && !queued.current) {
+                    setRating(confirmed.current);
+                    setFeedbackError(error instanceof Error ? error.message : 'Не удалось сохранить отзыв');
+                }
+            }
         }
+        sending.current = false;
     };
 
     return (
         <>
             <div className='answer-actions'>
-                <IconButton
-                    icon={ThumbUpMIcon}
-                    disabled={saving}
-                    size={32}
-                    aria-label='Разбор полезен'
-                    aria-pressed={rating === 1}
-                    className={rating === 1 ? 'is-on' : undefined}
-                    onClick={() => send(1, 'useful')}
-                />
-                <IconButton
-                    icon={ThumbDownMIcon}
-                    disabled={saving}
-                    size={32}
-                    aria-label='Разбор не помог'
-                    aria-pressed={rating === -1}
-                    className={rating === -1 ? 'is-on' : undefined}
-                    onClick={() => setAskReason((v) => !v)}
-                />
-                <IconButton icon={ArrowsCwMIcon} size={32} aria-label='Пересобрать разбор' disabled={props.busy} onClick={props.onRegenerate} />
-                <span className='answer-actions-gap' />
-                <PanelButton label={`Источники: ${props.sourcesCount}`} on={props.panel === 'sources'} onClick={() => props.onToggle('sources')} />
-                <PanelButton label={`Ход работы: ${props.stepsCount}`} on={props.panel === 'trace'} onClick={() => props.onToggle('trace')} />
+                <div className='answer-actions-group' role='group' aria-label='Действия с разбором'>
+                    <IconButton icon={ThumbUpMIcon} size={actionSize} aria-label='Разбор полезен'
+                        aria-pressed={rating === 1} className={rating === 1 ? 'is-on' : undefined}
+                        onClick={() => void (rating === 1 ? send(0) : send(1, 'useful'))}/>
+                    <IconButton icon={ThumbDownMIcon} size={actionSize} aria-label='Разбор не помог'
+                        aria-pressed={rating === -1} className={rating === -1 ? 'is-on' : undefined}
+                        onClick={() => { if (rating === -1) void send(0); else setAskReason(value => !value); }}/>
+                    <IconButton className='answer-regenerate' icon={ArrowsCwMIcon} size={actionSize}
+                        aria-label={props.refreshing ? 'Пересобираем разбор' : 'Пересобрать разбор'}
+                        aria-busy={props.refreshing} disabled={props.busy} onClick={props.onRegenerate}/>
+                </div>
+                <div className='answer-actions-group' role='group' aria-label='Детали разбора'>
+                    <PanelButton label={`Источники: ${props.sourcesCount}`} on={props.panel === 'sources'} onClick={() => props.onToggle('sources')} />
+                    <PanelButton label={`Ход работы: ${props.stepsCount}`} on={props.panel === 'trace'} onClick={() => props.onToggle('trace')} />
+                </div>
             </div>
+            {props.refreshing && <span className='sr-only' role='status'>Пересобираем разбор…</span>}
             {feedbackError && <p className='decision-feedback-error' role='alert'>Отзыв не сохранён: {feedbackError}. Попробуйте отправить его ещё раз.</p>}
-            {saving && <p className='decision-muted' role='status'>Сохраняем отзыв…</p>}
             {askReason && (
                 <div className='answer-panel'>
                     <Text view='primary-small' color='secondary' tag='p' defaultMargins={false}>
@@ -312,13 +323,13 @@ function AnswerActions(props: {
                     <Gap size={8} />
                     <div className='chips'>
                         {FEEDBACK_REASONS.map((r) => (
-                            <Tag key={r.value} disabled={saving} size={32} view='outlined' shape='rounded' onClick={() => send(-1, r.value)}>
+                            <Tag key={r.value} size={32} view='outlined' shape='rounded' onClick={() => void send(-1, r.value)}>
                                 {r.title}
                             </Tag>
                         ))}
                     </div>
                     <Gap size={12} />
-                    <Button view='secondary' size={32} disabled={saving} onClick={() => send(-1, '')}>Отправить без причины</Button>
+                    <Button view='secondary' size={32} onClick={() => void send(-1)}>Отправить без причины</Button>
                 </div>
             )}
         </>

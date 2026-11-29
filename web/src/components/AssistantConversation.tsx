@@ -346,7 +346,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
         </div>;
     }
 
-    return <div className='assistant-dialogue'>
+    return <div className={story ? 'assistant-dialogue assistant-dialogue--event' : 'assistant-dialogue'}>
         {!story && <h1 className='sr-only'>Общий чат</h1>}
         {clarify && context}
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>

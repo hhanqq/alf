@@ -29,6 +29,19 @@
 .assistant-page .assistant-answer { margin-block: 26px; }
 .assistant-page .assistant-question .u5-composer-field { background: transparent; }
 .assistant-page .assistant-dialogue > .assistant-question { padding: 4px 2px 8px; }
+.assistant-dialogue--event { --event-content-inset: 24px; }
+.bank-shell .assistant-page .assistant-dialogue--event > :is(.assistant-scroll, .assistant-question) {
+    padding-inline: var(--event-content-inset);
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+}
+.assistant-dialogue--event > .assistant-question { overflow: hidden; }
+.assistant-dialogue--event > :is(.clarify-context, .event-context--compact) { margin-inline: var(--event-content-inset); }
+.assistant-dialogue--event > .assistant-question .u5-composer-surface {
+    --composer-visible-height: clamp(40px, var(--composer-text-height, 24px), var(--composer-text-limit));
+    height: calc(var(--composer-visible-height) + 8px);
+    padding-block: 4px;
+}
 @media (min-width: 761px) {
     .bank-shell.shell--assistant .assistant-page { height: calc(var(--chat-viewport-height, 100dvh) - var(--bank-header)); }
 }
@@ -57,6 +70,13 @@
     .assistant-page .assistant-main:has(> .assistant-start-scroll) { padding: 0; }
     .assistant-start-scroll { padding: 32px 16px; }
     .assistant-page .assistant-page-top { padding-inline: 16px; min-height: 44px; }
+    .assistant-dialogue--event { --event-content-inset: 2px; }
+    .assistant-dialogue--event > .assistant-question .u5-composer-surface {
+        --composer-gap: 12px;
+        height: max(48px, calc(min(var(--composer-text-height, 24px), var(--composer-text-limit)) + 12px));
+        padding: 2px 12px 2px 16px;
+    }
+    .assistant-dialogue--event .u5-composer-surface > button[type='submit'] { min-width: 44px; min-height: 44px; }
 }
 .bank-shell .home-assistant-entry {
     position: relative; isolation: isolate; overflow: hidden;

@@ -537,7 +537,7 @@ export const api = {
     askCollection: (id:number,question:string,requestId:string) => request<CollectionTurn>(`/api/collections/${id}/messages`,{method:'POST',body:JSON.stringify({question,request_id:requestId})}),
     saveClarification: (id: number, fact: {subject: string; statement: string; topic: string; valid_until: string; request_id: string; replaces?: string}) =>
         request<ConfirmedFact[]>(`/api/insights/${id}/clarifications`, {method: 'POST', body: JSON.stringify(fact)}),
-    feedback: (id: number, rating: 1 | -1, reason: string, comment?: string) =>
+    feedback: (id: number, rating: 1 | -1 | 0, reason: string, comment?: string) =>
         request<null>(`/api/insights/${id}/feedback`, {
             method: 'POST',
             body: JSON.stringify({ rating, reason, comment }),

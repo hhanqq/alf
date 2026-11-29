@@ -763,24 +763,35 @@ func (s *Server) feedback(w http.ResponseWriter, r *http.Request, u User) {
 		return
 	}
 	var req struct {
-		Rating  int    `json:"rating"`
+		Rating  *int   `json:"rating"`
 		Reason  string `json:"reason"`
 		Comment string `json:"comment"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil ||
-		(req.Rating != 1 && req.Rating != -1) || (req.Reason != "" && !feedbackReasons[req.Reason]) {
-		httpError(w, http.StatusBadRequest, "rating: 1 или -1; reason: useful, not_relevant, wrong_facts, too_generic, no_bank_view, other")
+		req.Rating == nil || *req.Rating < -1 || *req.Rating > 1 || (req.Reason != "" && !feedbackReasons[req.Reason]) {
+		httpError(w, http.StatusBadRequest, "rating: -1, 0 или 1; reason: useful, not_relevant, wrong_facts, too_generic, no_bank_view, other")
 		return
 	}
-	tag, err := s.db.Exec(r.Context(), `
-		INSERT INTO feedback (user_id, insight_id, rating, reason, comment)
-		SELECT $1, i.id, $3, nullif($4, ''), nullif($5, '') FROM insights i WHERE i.id = $2 AND i.company_id = $6 AND i.user_role=$7 `+savedCreatedSQL("i", u),
-		u.ID, id, req.Rating, req.Reason, truncate(req.Comment, 2000), u.CompanyID, u.Role)
+	// Clearing all of this user's rows prevents an older rating from becoming active again.
+	var permitted bool
+	err := s.db.QueryRow(r.Context(), `
+		WITH visible_insight AS (
+			SELECT i.id FROM insights i WHERE i.id = $2 AND i.company_id = $6 AND i.user_role = $7 `+savedCreatedSQL("i", u)+`
+		), cleared AS (
+			DELETE FROM feedback fb USING visible_insight i
+			WHERE $3::smallint = 0 AND fb.user_id = $1 AND fb.insight_id = i.id
+		), recorded AS (
+			INSERT INTO feedback (user_id, insight_id, rating, reason, comment)
+			SELECT $1, i.id, $3::smallint, nullif($4, ''), nullif($5, '') FROM visible_insight i
+			WHERE $3::smallint <> 0
+		)
+		SELECT EXISTS (SELECT 1 FROM visible_insight)`,
+		u.ID, id, *req.Rating, req.Reason, truncate(req.Comment, 2000), u.CompanyID, u.Role).Scan(&permitted)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	if tag.RowsAffected() == 0 {
+	if !permitted {
 		httpError(w, http.StatusNotFound, "разбор не найден")
 		return
 	}

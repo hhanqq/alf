@@ -789,19 +789,23 @@ paths:
     post:
       tags: [insights]
       summary: Оценка разбора
+      description: Оценка 0 снимает оценку текущего пользователя. Повторное снятие допустимо.
       parameters: [{$ref: "#/components/parameters/id"}]
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
               required: [rating]
               properties:
-                rating: {type: integer, enum: [1, -1]}
-                reason: {type: string, enum: [useful, not_relevant, wrong_facts, too_generic, no_bank_view, other]}
+                rating: {type: integer, enum: [-1, 0, 1]}
+                reason: {type: string, enum: ["", useful, not_relevant, wrong_facts, too_generic, no_bank_view, other]}
                 comment: {type: string}
       responses:
         "204": {description: Принято}
+        "400": {description: Неверная оценка}
+        "404": {description: Разбор недоступен этой компании и роли}
   /api/market:
     get:
       tags: [data]
