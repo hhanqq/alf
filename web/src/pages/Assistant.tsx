@@ -4,6 +4,7 @@ import {automaticResearchChoice,researchErrorMessage,researchHeading,researchPen
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Select } from '@alfalab/core-components/select';
+import { BaseCheckmark } from '@alfalab/core-components/select/esm/components/base-checkmark';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
@@ -165,7 +166,7 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
                             <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
                             {initialChoice&&<header><h1>Что обсудим?</h1><p>Выберите одну новость или несколько событий для общего вывода.</p></header>}
                             <div className='assistant-selection-controls'>
-                            <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
+                            <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора', Checkmark: BaseCheckmark}} labelView='outer' size={48} block placeholder='Выберите событие' selected={selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
                             <div className='assistant-selection-multiple'><span>Общий разбор</span><Button className='assistant-collection-choice' size={48} view='secondary' block href={collectionHref()} leftAddons={<DocumentsLinesMIcon/>} aria-label='Выбрать несколько событий'>Выбрать несколько</Button></div>
                             </div>
                             {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' disabled={!live} onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}

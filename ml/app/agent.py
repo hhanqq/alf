@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
+from .chat_intent import INTENT_SCHEMA, INTENT_SYSTEM, MARKET_INDICATORS, clarification, obvious_intent
 from .claims import (BLOCKS, MONTHS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
                      check_insight, num, refs_with_numbers, unsupported_numbers, unverified_news, MANUAL_NEWS_NOTE,
                      RELATED_NEWS_NOTE,
@@ -35,7 +36,7 @@ from .verification import (VERIFY_SCHEMA, VERIFY_SCHEMA_AC, VERIFY_SYSTEM, VERIF
 log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "insight-v7"
-CHAT_PROMPT_VERSION = "chat-v4"  # условия пользователя сохраняются в общем бюджете запроса
+CHAT_PROMPT_VERSION = "chat-v5"
 # Явные пределы вместо молчаливой обрезки конца статьи или источника: превышение — ContextExceeded.
 MAX_NEWS_CONTEXT_BYTES = 120_000
 MAX_LLM_CONTEXT_BYTES = 240_000
@@ -49,7 +50,6 @@ TEMPLATE_CONFIDENCE = 0.5  # шаблон не учитывает специфи
 FORECAST_INDICATORS = ["key_rate_eop", "key_rate_avg", "cpi_dec_dec", "usd_rub_eop", "cny_rub_eop", "gdp_yoy",
                        "investment_yoy", "consumption_yoy", "imports_yoy", "unemployment_eop", "nominal_wages_yoy",
                        "retail_yoy"]
-MARKET_INDICATORS = ["key_rate", "usd_rub", "eur_rub", "cny_rub"]
 
 # Запасной план без LLM: показатели по факторам события.
 FACTOR_FORECASTS = {
@@ -245,7 +245,13 @@ def chat_history(messages: list[dict], budget: int) -> tuple[str, list[str]]:
         start = 0 if role == "user" else recent_start
         for index in range(len(messages) - 1, start - 1, -1):
             message = messages[index]
-            text = message["content"].strip()[:limit]
+            text = message["content"].strip()
+            if role == "assistant" and len(text) > limit:
+                # A short confirmation often refers to the offer at the end of a long answer.
+                tail = limit // 2
+                text = text[:limit - tail - 1] + "…" + text[-tail:]
+            else:
+                text = text[:limit]
             if message.get("role") != role or not text:
                 continue
             group = int(index >= recent_start)
@@ -1337,6 +1343,29 @@ class Agent:
                     "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
         question = req.get("question", "")
+        market_indicator = None
+        market_fact = None
+        messages = [m for m in req.get("history") or [] if isinstance(m, dict)
+                    and m.get("role") in ("assistant", "user") and isinstance(m.get("content"), str)]
+        if general:
+            intent = obvious_intent(question, messages)
+            topic = question.strip(" .?!…")
+            if intent is None:
+                # Роль, профиль и лента не должны подсказывать тему классификатору.
+                dialogue = json.dumps({"history": messages, "question": question}, ensure_ascii=False)
+                try:
+                    decision, _ = await self._llm(run, self.models.chat, INTENT_SYSTEM, dialogue, 180,
+                                                  "Определение задачи в диалоге", schema=INTENT_SCHEMA)
+                except LLMOff as e:
+                    return await self._no_llm_answer(run, e, general)
+                intent = decision.get("intent")
+                topic = decision.get("topic_text", "")
+            if intent in MARKET_INDICATORS:
+                market_indicator = intent
+            elif intent != "analyze":
+                reply = clarification(intent, topic, question, messages, canonical_role(req["user_role"]))
+                return {**reply, "prompt_version": CHAT_PROMPT_VERSION}
+
         profile = await run.tools.get("company_profile")
         news = None
         if general:
@@ -1344,15 +1373,28 @@ class Agent:
                     or not str(profile.get("text") or "").strip()):
                 raise AgentError("Профиль выбранной компании недоступен")
             run.sources.profile(profile)
-            publications = await run.tools.get("general_news")
-            if not isinstance(publications, list):
-                raise ToolError("Не удалось получить публикации из ленты компании")
-            for item in publications:
-                run.sources.news(item)
             role, focus = ROLE_FOCUS[canonical_role(req["user_role"])]
             today = datetime.now(timezone.utc).date().isoformat()
-            brief = (f"Сегодня {today} (UTC). Роль: {role}; задачи: {focus}.\n"
-                     f"Публикаций из ленты компании за последние 30 дней: {len(publications)}.")
+            brief = f"Сегодня {today} (UTC). Роль: {role}; задачи: {focus}.\n"
+            if market_indicator:
+                market = await run.tools.get("market_data", indicator=market_indicator, days=30)
+                ref = f"market:{market_indicator}"
+                brief += f"Вопрос о показателе «{MARKET_TITLES[market_indicator]}». Данные ЦБ запрошены за 30 дней."
+                if market and market.get("indicator") == market_indicator and market.get("ref") == ref and market.get("points"):
+                    run.sources.market(market)
+                    point = market["points"][-1]
+                    unit = "%" if market_indicator == "key_rate" else " ₽"
+                    market_fact = {"text": f"{MARKET_TITLES[market_indicator]} на {point['date']} — {num(point['value'])}{unit}.",
+                                   "kind": "fact", "sources": [ref]}
+                else:
+                    brief += " Значения показателя за период не получены."
+            else:
+                publications = await run.tools.get("general_news")
+                if not isinstance(publications, list):
+                    raise ToolError("Не удалось получить публикации из ленты компании")
+                for item in publications:
+                    run.sources.news(item)
+                brief += f"Публикаций из ленты компании за последние 30 дней: {len(publications)}."
             system = GENERAL_CHAT_SYSTEM
         else:
             insight = req.get("insight") or {}
@@ -1369,7 +1411,6 @@ class Agent:
             system = CHAT_SYSTEM
         await run.log("plan", "Вопрос пользователя", question)
 
-        messages = [m for m in req.get("history") or [] if isinstance(m, dict) and isinstance(m.get("content"), str)]
         prefix = f"{brief}\n\nИстория:\n"
         current = f"\nВопрос: {question}\n\n"
 
@@ -1387,7 +1428,7 @@ class Agent:
             user, conditions = await prompt()
             raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                          "Ответ на вопрос", schema=CHAT_SCHEMA)
-            fetched: set[str] = set()
+            fetched: set[str] = {f"market:{market_indicator}"} if market_indicator else set()
             rounds = 0
             while rounds < 2:
                 need = raw.get("need") if isinstance(raw.get("need"), dict) else {}
@@ -1402,9 +1443,10 @@ class Agent:
                 raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                              "Ответ на вопрос с новыми данными", schema=CHAT_SCHEMA)
             if rounds == 0:
-                await run.log("search", "Данные для ответа",
-                              "профиль и лента компании" if general else
-                              "короткий путь: разбор, его источники и профиль")
+                detail = "короткий путь: разбор, его источники и профиль"
+                if general:
+                    detail = f"профиль и {market_indicator}" if market_indicator else "профиль и лента компании"
+                await run.log("search", "Данные для ответа", detail)
         except LLMOff as e:
             return await self._no_llm_answer(run, e, general)
 
@@ -1436,6 +1478,10 @@ class Agent:
             sub = {b: [] for b in BLOCKS} | {"what_happened": claims}
             sub, removed, _ = await self._verify(run, sub, "утверждения ответа", "Самопроверка ответа по источникам")
             claims, rejected = sub["what_happened"], rejected + removed
+        # Сохраняем последнюю котировку из ответа ЦБ, если вместе с выводом модели
+        # проверка отбросила число. Гипотезы о договорах/платежах сюда не попадают.
+        if market_fact and not any(c["kind"] == "fact" and market_fact["sources"][0] in c["sources"] for c in claims):
+            claims.insert(0, market_fact)
         # Ответ — только прошедшие проверку утверждения: свободного текста модели пользователь не видит ни на экране
         # (без утверждений фронт показывает answer), ни в истории следующего вопроса.
         for c in claims:
@@ -1673,6 +1719,10 @@ fact — ссылки news:, market:, counterparty:; alfa_analytics — толь
 
 CHAT_SYSTEM = "Ты — аналитик корпоративного банка. Отвечаешь на уточняющий вопрос руководителя по разбору новости.\n" + CHAT_RULES
 GENERAL_CHAT_SYSTEM = """Ты — бизнес-аналитик компании. Веди свободный диалог с руководителем с учётом его роли и истории.
+Если пользователь принял конкретное предложение из последней реплики помощника, выполни предложенное действие.
+Отвечай на выбранную тему. В вопросе о конкретном показателе сначала дай его доступные значения и даты,
+затем поясни возможное влияние. Новость из ленты включай, только если её текст связывает её с вопросом;
+совпадения отрасли или роли недостаточно. Без связи опусти публикацию целиком.
 Пользователь может написать любой вопрос или попросить обзор. Выбранного события нет. Для ответа используй профиль,
 датированные материалы персональной ленты и доступные инструменты. Лента ограничена и не является полным списком
 событий. Соблюдай запрошенный период по датам источников. Если публикаций о компании, конкуренте или контрагенте

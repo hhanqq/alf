@@ -569,6 +569,16 @@ func (s *Server) runChat(ctx context.Context, u User, storyID *int64, req mlapi.
 	req.RunID, req.CompanyID, req.UserRole = res.RunID, u.CompanyID, u.Role
 	req.Tools = mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(res.RunID)}
 	resp, err := s.ml.Chat(ctx, req)
+	if err == nil && resp.ReplyKind != "" {
+		if req.General && resp.ReplyKind == "clarification" && resp.Model == "" && resp.UnavailableReason == "" &&
+			len(resp.Claims) == 0 && len(resp.Limitations) == 0 && strings.TrimSpace(resp.Answer) != "" {
+			s.finishRun(res.RunID, nil)
+			res.Response = resp
+			res.Sources = map[string]Source{}
+			return res, nil
+		}
+		err = errLegacyOutput
+	}
 	if err == nil && req.General && resp.UnavailableReason != "" {
 		err = errLegacyOutput
 		if resp.Model == "" && len(resp.Claims) == 0 && len(resp.SuggestedQuestions) == 0 {
@@ -837,7 +847,12 @@ func sanitizeHistory(in []mlapi.ChatMessage) []mlapi.ChatMessage {
 		case "user":
 			m.Content = questionText(m.Content)
 		case "assistant":
-			m.Content = truncate(m.Content, maxAssistantLen)
+			// A short confirmation can refer to the final sentence of a long reply.
+			runes := []rune(m.Content)
+			if len(runes) > maxAssistantLen {
+				const tail = maxAssistantLen / 2
+				m.Content = string(runes[:maxAssistantLen-tail-1]) + "…" + string(runes[len(runes)-tail:])
+			}
 		default:
 			continue
 		}

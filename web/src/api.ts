@@ -265,7 +265,7 @@ export interface InsightSectionEvent {
 }
 
 export interface ChatResult {
-    response: { answer: string; claims: Claim[]; suggested_questions: string[] };
+    response: { reply_kind?: 'clarification'; answer: string; claims: Claim[]; suggested_questions: string[] };
     sources: Record<string, Source>;
 }
 

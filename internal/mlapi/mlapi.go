@@ -210,6 +210,7 @@ type ChatRequest struct {
 }
 
 type ChatResponse struct {
+	ReplyKind          string   `json:"reply_kind,omitempty"` // clarification — служебная реплика без утверждений в общем чате
 	UnavailableReason  string   `json:"unavailable_reason,omitempty"`
 	Model              string   `json:"model,omitempty"`
 	Answer             string   `json:"answer"`

@@ -741,6 +741,10 @@ func TestGeneralConversationRejectsUnverifiedAnswerText(t *testing.T) {
 		{`{"unavailable_reason":"budget_exhausted","answer":"Чужой факт","claims":[],"suggested_questions":[]}`, "error", "Дневной лимит модели исчерпан. Попробуйте позже."},
 		{`{"unavailable_reason":"model_not_configured","claims":[],"suggested_questions":[]}`, "error", "Модель для общего чата не настроена."},
 		{`{"model":"stub","unavailable_reason":"budget_exhausted","claims":[]}`, "error", "ML-сервис не ответил. Задайте вопрос ещё раз позже."},
+		{`{"reply_kind":"clarification","answer":"Чужой факт","claims":[{"kind":"fact","text":"Чужой факт","sources":["news:8"]}]}`, "error", "ML-сервис не ответил. Задайте вопрос ещё раз позже."},
+		{`{"reply_kind":"clarification","model":"stub","answer":"Чужой факт"}`, "error", "ML-сервис не ответил. Задайте вопрос ещё раз позже."},
+		{`{"reply_kind":"clarification","answer":"Чужой факт","limitations":["Чужой факт"]}`, "error", "ML-сервис не ответил. Задайте вопрос ещё раз позже."},
+		{`{"answer":"Чужой факт","claims":[]}`, "error", "ML-сервис не ответил. Задайте вопрос ещё раз позже."},
 	} {
 		f.ml.mu.Lock()
 		f.ml.response = tc.raw
@@ -753,5 +757,44 @@ func TestGeneralConversationRejectsUnverifiedAnswerText(t *testing.T) {
 		if a.Status != tc.status || a.Text != tc.want || strings.Contains(string(a.Answer), "Чужой факт") {
 			t.Errorf("response %s: got %+v", tc.raw, a)
 		}
+	}
+}
+
+func TestGeneralConversationClarificationHistory(t *testing.T) {
+	f := newConversationFixture(t)
+	h := f.srv.Handler()
+	conv := newConversation(t, h, f.cfo, `{"general":true}`)
+	const offer = "Показать новости по закупкам?"
+	f.ml.response = `{"reply_kind":"clarification","answer":"Показать новости по закупкам?","claims":[],"suggested_questions":["Что важного для компании?"]}`
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text":"Привет"}`); code != http.StatusAccepted {
+		t.Fatalf("first question: %d", code)
+	}
+	page := f.waitAnswered(t, conv.ID)
+	a := page.Messages[1]
+	var saved chatResult
+	if a.Status != "done" || a.Text != offer || json.Unmarshal(a.Answer, &saved) != nil ||
+		saved.Response.ReplyKind != "clarification" || len(saved.Sources) != 0 || len(saved.Response.SuggestedQuestions) != 1 {
+		t.Fatalf("saved clarification: %+v", a)
+	}
+
+	f.ml.mu.Lock()
+	f.ml.response = ""
+	f.ml.mu.Unlock()
+	if code, _ := postQuestion(t, h, conv.ID, f.cfo, `{"text":"хочу"}`); code != http.StatusAccepted {
+		t.Fatalf("confirmation: %d", code)
+	}
+	page = f.waitAnswered(t, conv.ID)
+	calls := f.ml.calls()
+	if page.Messages[3].Status != "done" || len(calls) != 2 || len(calls[1].History) != 2 ||
+		calls[1].History[1] != (mlapi.ChatMessage{Role: "assistant", Content: offer}) {
+		t.Fatalf("confirmation history: %+v", calls)
+	}
+}
+
+func TestHistoryKeepsOfferAtEndOfLongReply(t *testing.T) {
+	const offer = "Показать новости по закупкам?"
+	history := sanitizeHistory([]mlapi.ChatMessage{{Role: "assistant", Content: strings.Repeat("сводка ", 400) + offer}})
+	if len(history) != 1 || len([]rune(history[0].Content)) > 2000 || !strings.HasSuffix(history[0].Content, offer) {
+		t.Fatal("long assistant reply lost its final offer or exceeded the history limit")
 	}
 }

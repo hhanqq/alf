@@ -318,6 +318,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     const notice = !live && <ModeRequirement me={me} onSwitch={openModeSelection} mobileNotice={mobile}
         message={!clarify&&savedAnalysisMissing?'Для этой новости есть публикация. Чтобы подготовить разбор, включите живой сбор.':undefined}/>;
     const showStart = !story && load.status === 'ready' && outgoing === null && !conversation?.messages && !messages.length;
+    const offerStorySelection = !story && lastAnswer?.answer?.response.reply_kind === 'clarification' && suggested.length > 0;
     const materials = {storyHref: assistantChatHref({select:'story', returnTo}), collectionHref: mobile?undefined:collectionHref()};
     const composer = (live||!mobile) && <AssistantQuestionForm materials={!story && !showStart ? materials : undefined} inputRef={attachInput} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
             onChange={text=>setDraft({text,clientId:text===draft.text?draft.clientId:undefined})}
@@ -366,7 +367,9 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
                 <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Отправляем вопрос…'}</span></div>
             </div></article>}
             {pollError && <div className='assistant-response-error' role='alert'><p>Не удалось обновить ответ: {pollError}</p><Button view='secondary' size={40} onClick={() => setPollAttempt(value => value + 1)}>Обновить</Button></div>}
-            {!!suggested.length && (live||!mobile) && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
+            {!!suggested.length && (live||!mobile) && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}
+                {offerStorySelection && <button type='button' disabled={!live || busy} onClick={() => { window.location.hash = materials.storyHref; }}>Выбрать новость<ChevronRightMIcon /></button>}
+            </div>}
         </div>}
         {story && (live||!mobile) && load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={!live || busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
