@@ -23,6 +23,52 @@ tags:
     description: Инструменты агента ML
 
 paths:
+  /api/subscriptions/competitors/overview:
+    get:
+      tags: [feed]
+      summary: Публикации об отслеживаемых конкурентах за последние 168 часов
+      description: Подписки текущего пользователя. Период заканчивается в момент запроса либо на saved_at. У компании учитываются только публикации, полученные с даты подписки.
+      responses:
+        "200":
+          description: Компании по убыванию числа публикаций, включая компании без совпадений
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, companies]
+                properties:
+                  from: {type: string, format: date-time}
+                  to: {type: string, format: date-time}
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, since, publications, sources, latest]
+                      properties:
+                        name: {type: string}
+                        since: {type: string, format: date-time}
+                        publications: {type: integer, minimum: 0}
+                        sources: {type: integer, minimum: 0}
+                        personal_news_ids:
+                          description: Публикации персональной ленты компании и роли с распознанным названием отслеживаемой компании за период, включая публикации до последних трёх.
+                          type: array
+                          items: {type: integer, format: int64}
+                        latest:
+                          type: array
+                          maxItems: 3
+                          items:
+                            type: object
+                            required: [id, title, summary, source, url, published]
+                            properties:
+                              id: {type: integer, format: int64}
+                              title: {type: string}
+                              summary: {type: string}
+                              source: {type: string}
+                              url: {type: string}
+                              published: {type: string, format: date-time}
+                              named_company: {type: boolean, description: Обогащение распознало компанию с названием из подписки}
+        "401": {description: Нужна сессия}
+        "409": {description: Изменился контекст сессии}
   /api/session/mode:
     post:
       tags: [session]

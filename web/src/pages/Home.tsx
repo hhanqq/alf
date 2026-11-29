@@ -6,6 +6,8 @@ import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { BookOpenCheckMIcon } from '@alfalab/icons-glyph/BookOpenCheckMIcon';
 import { useSession } from '../App';
 import { FeedItem } from '../api';
+import { BusinessOverview } from '../design-system/BusinessOverview';
+import { CompetitorOverviewPanel } from '../components/CompetitorOverviewPanel';
 import { HomeMarket } from '../components/HomeMarket';
 import {BankResearchWidget} from '../components/OverviewWidgets';
 import {bankMaterialWidget} from '../components/bank-material-model';
@@ -45,7 +47,6 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const [bankAttempt,setBankAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
     const backdropOpener=useRef<HTMLElement|null>(null);
-    const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
     const mobile = useMobileLayout();
     const top=feed.find(item => item.company_signal);
     const promo = selectOverviewPromo(me, profile, top);
@@ -148,18 +149,12 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             <a className='u5-all-events' href='#/news'>Вся подборка <ChevronRightMIcon/></a>
         </aside>
         <div className='home-overview-main'>
-            <div className='u5-section-tabs' role='tablist' aria-label='Обзор бизнеса'>
-                {([['summary','Для компании'],['market','Рынок'],['payments','Контрагенты']] as const).map(([id,title])=><button type='button' key={id} id={`overview-tab-${id}`} role='tab' aria-controls='overview-panel' tabIndex={tab===id?0:-1} aria-selected={tab===id} onClick={()=>setTab(id)} onKeyDown={event=>{
-                    const tabs=['summary','market','payments'] as const;const index=tabs.indexOf(tab);
-                    const next=event.key==='ArrowRight'?(index+1)%3:event.key==='ArrowLeft'?(index+2)%3:event.key==='Home'?0:event.key==='End'?2:null;
-                    if(next!==null){event.preventDefault();setTab(tabs[next]);document.getElementById(`overview-tab-${tabs[next]}`)?.focus();}
-                }}>{title}</button>)}
-            </div>
-            <div className='home-overview-panel' role='tabpanel' id='overview-panel' aria-labelledby={`overview-tab-${tab}`} tabIndex={0}>
-                {tab==='market'&&<HomeMarket refreshKey={attempt}/>}
-                {tab==='summary'&&<BankResearchWidget key={material?.id??'empty'} material={material} loading={bank.loading} failed={Boolean(bank.error)&&!material} notice={bank.error&&material?'Не удалось обновить материал. Показан предыдущий результат.':undefined} onRetry={()=>setBankAttempt(x=>x+1)}/>}
-                {tab==='payments'&&<Payments/>}
-            </div>
+            <BusinessOverview panels={{
+                summary: <BankResearchWidget key={material?.id??'empty'} material={material} loading={bank.loading} failed={Boolean(bank.error)&&!material} notice={bank.error&&material?'Не удалось обновить материал. Показан предыдущий результат.':undefined} onRetry={()=>setBankAttempt(x=>x+1)}/>,
+                market: <HomeMarket refreshKey={attempt}/>,
+                payments: <Payments/>,
+                competitors: <CompetitorOverviewPanel refreshKey={attempt}/>,
+            }}/>
         </div>
         </div>
         <details className='home-supporting home-selection'><summary>О подборке</summary><p>События отобраны по профилю компании. Их порядок — оценка значимости сервиса, не вероятность ущерба. Данные компании обезличены. Перед решением проверьте основания и условия применимости.</p></details>

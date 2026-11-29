@@ -445,6 +445,7 @@ export const api = {
     setBackgroundWork: (enabled: boolean) => request<BackgroundWork>('/api/background-work', {
         method: 'PUT', body: JSON.stringify({ enabled }),
     }),
+    competitorOverview:(signal:AbortSignal)=>request<import('./design-system/CompetitorAnalytics').CompetitorOverview>('/api/subscriptions/competitors/overview',{signal}),
     subscriptionSettings:()=>request<SubscriptionSettings>('/api/subscriptions'),
     saveSubscriptionEmail:(email:string)=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'PUT',body:JSON.stringify({email})}),
     removeSubscriptionEmail:()=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'DELETE'}),

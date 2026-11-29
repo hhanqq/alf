@@ -133,6 +133,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/subscriptions/competitor", session(s.changeCompetitor))
 	mux.HandleFunc("POST /api/subscriptions/telegram", session(s.telegramLink))
 	mux.HandleFunc("DELETE /api/subscriptions/telegram", session(s.telegramLink))
+	mux.HandleFunc("GET /api/subscriptions/competitors/overview", session(s.competitorOverview))
 	mux.HandleFunc("GET /api/subscriptions/feed", session(s.subscriptionFeed))
 	mux.HandleFunc("POST /api/telegram/webhook", s.telegramWebhook)
 	mux.HandleFunc("POST /api/telegram/feed", s.telegramFeed)
