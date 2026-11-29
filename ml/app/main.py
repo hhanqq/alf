@@ -68,7 +68,10 @@ def build(s: Settings) -> dict:
             from .learned import LearnedRanker
             if LearnedRanker.available():
                 learned = LearnedRanker()
-                log.info("learned-ranker loaded: %s (%d features)", learned.version, len(learned.roles))
+                if s.learned_min_p > 0:
+                    learned.min_p = s.learned_min_p
+                log.info("learned-ranker loaded: %s (%d features, min_p=%.2f)",
+                         learned.version, len(learned.roles), learned.min_p)
             else:
                 log.warning("LEARNED_SCORE=1 but models/learned_ranker.cbm missing — formula stays")
         except Exception as e:

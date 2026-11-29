@@ -83,6 +83,10 @@ class Settings:
     # Принят 28.11: holdout v3 +0.07 nDCG@5, ноябрьский holdout прода +0.155 (0.575 vs 0.420).
     # В проде: LEARNED_SCORE=1 в /opt/alf/.env (как ACTION_CHECK/LINK_CHECK); откат — убрать переменную.
     learned_score: bool = field(default_factory=lambda: _env("LEARNED_SCORE", "0") == "1")
+    # Переопределение порога admission learned-ранкера (0 = min_p из meta.json).
+    # Holdout 29.11: p-дистрибуция на свежих данных смещена вниз, 0.3 голодает
+    # ленты (nDCG 0.45 vs 0.75 при 0.1); калибровать по p-гистограмме прода.
+    learned_min_p: float = field(default_factory=lambda: _float("LEARNED_MIN_P", 0.0))
     # H-A1: для /v1/assess события, чья оценка отброшена проверкой цитат, получают
     # один повторный вызов с текстом причины отказа (retry вместо unknown).
     assess_retry: bool = field(default_factory=lambda: _env("ASSESS_RETRY", "0") == "1")
