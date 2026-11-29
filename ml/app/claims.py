@@ -293,6 +293,17 @@ def unsupported_numbers(text: str, refs: list[str], sources: Sources, extra: str
     return sorted(n for n in numbers(text) if len(n.replace(".", "")) > 1 and n not in allowed)
 
 
+def refs_with_numbers(nums: list[str], sources: Sources, exclude: list[str]) -> list[str]:
+    """ref загруженных источников, содержащих хотя бы одно из чисел nums — для дозаписи ссылок утверждения,
+    когда число реально есть в контексте, но не в процитированных источниках (траектория прогноза собирается
+    из двух forecast:)."""
+    want, out = set(nums), []
+    for ref, text in sources.text.items():
+        if ref not in exclude and ref not in out and numbers(text) & want:
+            out.append(ref)
+    return out
+
+
 def check_insight(raw: dict, sources: Sources) -> tuple[dict, list[str]]:
     """Приводит черновик к контракту Insight. Возвращает разбор и описания отброшенных утверждений.
     Число утверждения (больше одной цифры) должно быть в одном из его источников."""
