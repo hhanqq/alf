@@ -95,7 +95,11 @@ export function AnalyticsNavigation({page,saved,all,onRequireCompany}:{page:stri
 }
 
 
-export const secondaryAnalyticsItems=[{id:'profile',title:'Профиль компании',icon:OfficeMIcon},{id:'metrics',title:'Качество сервиса',icon:ChartLineAscMIcon}];
+export const secondaryAnalyticsItems=[
+    {id:'news',title:'События для бизнеса',icon:NavigationNewsMIcon},
+    {id:'profile',title:'Профиль компании',icon:OfficeMIcon},
+    {id:'metrics',title:'Качество сервиса',icon:ChartLineAscMIcon},
+];
 function AnalyticsMoreMenu({page,all,onRequireCompany}:{page:string;all:boolean;onRequireCompany:(page:string,title:string)=>void}) {
     const [open,setOpen]=useState(false);
     const [placement,setPlacement]=useState<{left:number;above:boolean;maxHeight?:number}>({left:0,above:false});

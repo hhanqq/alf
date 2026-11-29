@@ -7,7 +7,6 @@ import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 import { MailMIcon } from '@alfalab/icons-glyph/MailMIcon';
 import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon';
 import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
-import { SendMIcon } from '@alfalab/icons-glyph/SendMIcon';
 import { api, type SubscriptionSettings } from '../api';
 import { SubscriptionFeed } from '../components/SubscriptionFeed';
 
@@ -17,7 +16,6 @@ export function Subscriptions() {
     const [settings, setSettings] = useState<SubscriptionSettings | null>(null);
     const [query, setQuery] = useState('');
     const [emailDraft, setEmailDraft] = useState<string | null>(null);
-    const [link, setLink] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [revision, setRevision] = useState(0);
@@ -32,7 +30,6 @@ export function Subscriptions() {
             const next = await api.subscriptionSettings();
             if (id !== sequence.current) return;
             setSettings(next);
-            if (next.linked) setLink('');
             setError('');
         } catch (e) {
             if (id === sequence.current) setError((e as Error).message);
@@ -42,11 +39,6 @@ export function Subscriptions() {
         void refresh();
         return () => { sequence.current++; };
     }, [refresh]);
-    useEffect(() => {
-        if (!link || busy) return;
-        window.addEventListener('focus', refresh);
-        return () => window.removeEventListener('focus', refresh);
-    }, [link, busy, refresh]);
 
     async function change(action: () => Promise<SubscriptionSettings>, message: string, affectsFeed = false) {
         sequence.current++;
@@ -61,18 +53,6 @@ export function Subscriptions() {
         } catch (e) {
             setError((e as Error).message);
             return false;
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function connect() {
-        setBusy(true);
-        setError('');
-        try {
-            setLink((await api.telegramLink()).url);
-        } catch (e) {
-            setError((e as Error).message);
         } finally {
             setBusy(false);
         }
@@ -130,13 +110,10 @@ export function Subscriptions() {
                 </section>
                 <section className='sub-card sub-channels' aria-labelledby='sub-channels'>
                     <h2 id='sub-channels'>Куда доставлять</h2>
-                    <div className='sub-channel'><span className='sub-mark sub-mark-tg'><SendMIcon/></span><div><h3>Telegram</h3><p>{settings.linked ? 'Бот подключён' : 'Уведомления в личном чате с ботом'}</p></div></div>
-                    {settings.linked ? <Button view='secondary' size={40} disabled={busy} onClick={() => void change(api.telegramUnlink, 'Telegram отключён')}>Отключить Telegram</Button>
-                        : !settings.available ? <p className='sub-muted'>Бот ещё не настроен.</p>
-                        : link ? <div className='sub-actions'><Button view='primary' size={40} href={link} target='_blank' rel='noreferrer'>Открыть бота и нажать «Старт»</Button>
-                            <Button view='text' size={32} disabled={busy} onClick={connect}>Новая ссылка</Button></div>
-                        : <Button view='secondary' size={40} disabled={busy} onClick={connect}>Подключить Telegram</Button>}
-                    <div className='sub-channel sub-channel-email'><span className='sub-mark sub-mark-mail'><MailMIcon/></span><div><h3>Электронная почта</h3><p>Письмо при новой публикации по подписке</p></div></div>
+                    <div className='sub-channel'>
+                        <span className='sub-mark sub-mark-mail'><MailMIcon aria-hidden='true'/></span>
+                        <div><h3>Электронная почта</h3><p>Письмо при новой публикации по подписке</p></div>
+                    </div>
                     {settings.email && emailDraft === null ? <div className='sub-email'>
                         <strong>{settings.email}</strong>
                         <div className='sub-actions'><Button view='secondary' size={32} disabled={busy} onClick={() => setEmailDraft(settings.email)}>Изменить</Button>

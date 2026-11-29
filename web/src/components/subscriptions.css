@@ -26,9 +26,7 @@
 .sub-channel p, .sub-muted, .sub-note, .sub-empty { color: var(--ds-color-muted); font-size: 14px; line-height: 20px; }
 .sub-channel p { margin: 2px 0 0; }
 .sub-note, .sub-muted { margin: 8px 0 0; }
-.sub-channel-email { border-top: 1px solid var(--ds-color-border); padding-top: var(--ds-space-lg); margin-top: var(--ds-space-lg); }
 .sub-mark { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--ds-radius-card); }
-.sub-mark-tg { color: var(--ds-color-watch); background: var(--ds-color-watch-bg); }
 .sub-mark-mail { color: var(--ds-color-bank); background: var(--ds-color-bank-bg); }
 .sub-email { display: grid; gap: var(--ds-space-sm); min-width: 0; }
 .sub-email strong { font-weight: 500; }

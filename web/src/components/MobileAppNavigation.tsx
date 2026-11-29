@@ -9,7 +9,7 @@ import { SettingsLineMIcon } from '@alfalab/icons-glyph/SettingsLineMIcon';
 import { bankItems, analyticsItems, secondaryAnalyticsItems, bankMenuSettingsHref } from './BankShell';
 
 const moreItems = [
-    ...analyticsItems.filter(item => ['analytics','news','saved','calendar','report'].includes(item.id)),
+    ...analyticsItems.filter(item => ['analytics','saved','calendar','report'].includes(item.id)),
     ...secondaryAnalyticsItems,
     {id:'subscriptions', title:'Подписки и уведомления', icon:BellMIcon},
 ];
