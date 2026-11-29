@@ -78,6 +78,10 @@ class Settings:
     # Lab-проверка без link-check — связку проверять на holdout перед продом.
     judge_check: bool = field(default_factory=lambda: _env("JUDGE_CHECK", "0") == "1")
     judge_model: str = field(default_factory=lambda: _env("JUDGE_MODEL", "deepseek/deepseek-v4.1-flash"))
+    # Learned-ранкер (catboost, models/learned_ranker.cbm): admission и порядок ленты
+    # по p(релевантно) вместо формулы. Артефакт обязателен; без него флаг = no-op.
+    # OOF train_ltr: v3 P=0.79/R=0.53/nDCG=0.776, v4 P=0.59/R=0.60/nDCG=0.585 @0.5.
+    learned_score: bool = field(default_factory=lambda: _env("LEARNED_SCORE", "0") == "1")
     # H-A1: для /v1/assess события, чья оценка отброшена проверкой цитат, получают
     # один повторный вызов с текстом причины отказа (retry вместо unknown).
     assess_retry: bool = field(default_factory=lambda: _env("ASSESS_RETRY", "0") == "1")

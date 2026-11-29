@@ -2,3 +2,4 @@ fastapi==0.135.3
 uvicorn==0.42.0
 httpx==0.28.1
 numpy==2.4.3
+catboost==1.2.10

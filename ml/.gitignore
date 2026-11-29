@@ -5,3 +5,4 @@ bench/judge-queue-*.jsonl
 bench/judged-*.jsonl
 bench/cache/
 bench/lab/
+catboost_info/

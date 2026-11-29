@@ -62,8 +62,19 @@ def build(s: Settings) -> dict:
                     DedupConfig(low=s.story_sim_low, fallback=s.story_sim))
     linkcheck = LinkChecker(llm, s.link_check_model, rank_budget) if s.link_check else None
     judgecheck = JudgeChecker(llm, s.judge_model, rank_budget) if s.judge_check else None
+    learned = None
+    if s.learned_score:
+        try:
+            from .learned import LearnedRanker
+            if LearnedRanker.available():
+                learned = LearnedRanker()
+                log.info("learned-ranker loaded: %s (%d features)", learned.version, len(learned.roles))
+            else:
+                log.warning("LEARNED_SCORE=1 but models/learned_ranker.cbm missing — formula stays")
+        except Exception as e:
+            log.warning("learned-ranker load failed, formula stays: %s", e)
     ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles,
-                    linkcheck=linkcheck, judgecheck=judgecheck)
+                    linkcheck=linkcheck, judgecheck=judgecheck, learned=learned)
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                               _models(s.chat_models)), chat_verify=s.chat_verify,

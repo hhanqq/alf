@@ -29,7 +29,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 
-from app.scoring import ScoreInput
+from app.learned import extract as learned_extract
 from app import scoring as S
 from app.ranker import parse_time
 from scripts.bench import BENCH, ndcg
@@ -40,7 +40,8 @@ LINKS = ["direct", "conditional", "none"]
 
 
 def collect(lab: Lab, source: str, roles: list[str]):
-    """Все размеченные пары кейсов → (features, grade, meta)."""
+    """Все размеченные пары кейсов → (features, grade, meta).
+    Вектор фичей — app/learned.extract: идентичен продовому пути."""
     rows = []
     for c in lab.cases:
         cid, role = c["company_id"], T_canonical(c["role"])
@@ -54,23 +55,10 @@ def collect(lab: Lab, source: str, roles: list[str]):
                 continue
             n = lab.news[nid]
             cos = lab.frozen["cosine"][cid][str(nid)]
-            e = lab.ranked[nid]["enrichment"]
-            inp = ScoreInput(e, cos, float(n.get("trust") or 1), parse_time(n["published_at"]))
-            b, admitted = S.score(inp, lab.profiles[cid], role, lab.as_of, SEM)
-            comp = b["components"]
-            age_h = max(0.0, (lab.as_of - parse_time(n["published_at"])).total_seconds() / 3600)
-            rec = S.recency_of(age_h)
-            geo = e.get("geography") or {}
-            x = [comp["factor"], comp["sector"], comp["geo"], comp["semantic"], comp["importance"],
-                 comp["trust"], comp["recency"], float(admitted), cos, float(n.get("trust") or 1), rec,
-                 float(e.get("importance") or 0), len(e.get("factors") or []), len(e.get("markets") or []),
-                 len(e.get("countries") or []), len(e.get("key_facts") or []),
-                 float(e.get("effective_date") is not None),
-                 len(geo.get("region_codes") or []),
-                 float((geo.get("scope") or "") == "limited"),
-                 float((geo.get("scope") or "") == "federal")]
-            x += [1.0 if b["link"] == l else 0.0 for l in LINKS]
-            x += [1.0 if role == r else 0.0 for r in roles]
+            x, b, admitted = learned_extract(lab.ranked[nid]["enrichment"], cos,
+                                             float(n.get("trust") or 1),
+                                             parse_time(n["published_at"]),
+                                             lab.profiles[cid], role, lab.as_of, SEM, roles)
             rows.append({"x": x, "grade": int(g), "rel": int(g >= 1),
                          "case": c["id"], "nid": nid, "cid": cid, "role": role,
                          "score": b["score"], "admitted": admitted, "link": b["link"],
@@ -121,6 +109,7 @@ def agg(mets):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--frozen", default="rank-v7.2-geo.json")
+    ap.add_argument("--dump", default="", help="сохранить объединённые пары в JSONL и выйти")
     args = ap.parse_args()
 
     frozen = json.loads((BENCH / "frozen" / args.frozen).read_text(encoding="utf-8"))
@@ -139,6 +128,14 @@ def main():
     merged = {(r["nid"], r["cid"], r["role"]): r for r in datasets["v3"]}
     merged.update({(r["nid"], r["cid"], r["role"]): r for r in datasets["v4"]})
     all_rows = list(merged.values())
+    if args.dump:
+        out = Path(args.dump)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("w", encoding="utf-8") as fh:
+            for r in all_rows:
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+        print(f"dumped {len(all_rows)} rows → {out}")
+        return
     print(f"v3 pairs={len(datasets['v3'])} pos={sum(r['rel'] for r in datasets['v3'])} | "
           f"v4 pairs={len(datasets['v4'])} pos={sum(r['rel'] for r in datasets['v4'])} | "
           f"merged={len(all_rows)} pos={sum(r['rel'] for r in all_rows)} grade_conflicts={conflicts}")

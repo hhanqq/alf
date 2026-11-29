@@ -15,6 +15,7 @@ from .priority import PRIORITY_VERSION, feed_priority, priority_reasons
 from .scoring import ScoreInput, SemanticRange, score
 from .vectors import ProfileVectors
 from .dedup import Deduper
+from .learned import extract as learned_extract
 from .taxonomy import ROLES, ROLE_ALIASES, canonical_role
 
 log = logging.getLogger(__name__)
@@ -53,11 +54,12 @@ def template_enrichment(enrichment: dict) -> bool:
 
 class Ranker:
     def __init__(self, embedder: Embedder, classifier: Classifier, dedup: Deduper, semantic: SemanticRange,
-                 profile_vectors: ProfileVectors | None = None, linkcheck=None, judgecheck=None):
+                 profile_vectors: ProfileVectors | None = None, linkcheck=None, judgecheck=None, learned=None):
         self.embedder, self.classifier, self.dedup, self.semantic = embedder, classifier, dedup, semantic
         self.profile_vectors = profile_vectors or ProfileVectors()
         self.linkcheck = linkcheck  # LinkChecker | None: LLM-проверка связи для топ-кандидатов ленты
         self.judgecheck = judgecheck  # JudgeChecker | None: судья релевантности роли 0/1/2
+        self.learned = learned  # LearnedRanker | None: catboost admission+порядок вместо формулы
         self.profiles: dict[str, tuple[np.ndarray, dict]] = {}  # hash → (вектор, features)
         self.texts: dict[str, str] = {}  # company_id → текст профиля (для link-check)
         self.lock = asyncio.Lock()
@@ -114,6 +116,7 @@ class Ranker:
         now = datetime.now(timezone.utc)
         results = []
         link_cands = []  # кандидаты для link-check: топ-N по (компания, роль) после цикла
+        pending = []  # learned-режим: (res, company_id, role, reasons, breakdown, admitted, x)
         # Дубли — по очереди: новость пачки должна видеть уже обработанных соседей по этой же пачке.
         async with self.lock:  # индекс сюжетов общий: пачки не должны перемешиваться
             for i, n in enumerate(news):
@@ -142,6 +145,13 @@ class Ranker:
                 for company_id, (pvec, features) in profiles.items():
                     inp.semantic = float(np.dot(vecs[i], pvec))
                     for role in roles:
+                        if self.learned is not None:
+                            role_c = canonical_role(role)
+                            x, b, admitted = learned_extract(
+                                e, inp.semantic, inp.trust, published, features, role_c,
+                                now, self.learned.sem, self.learned.roles)
+                            pending.append((res, n, company_id, role, reasons_by_role[role], b, admitted, x))
+                            continue
                         b, ok = score(inp, features, canonical_role(role), now, self.semantic)
                         if ok:
                             reasons = reasons_by_role[role]
@@ -155,6 +165,29 @@ class Ranker:
                                                    "profile": self.texts.get(company_id, ""),
                                                    "role": canonical_role(role)})
                 results.append(res)
+        if self.learned is not None and pending:
+            # Один batch-predict на все пары пачки; при сбое — откат на формулу (admitted из extract).
+            try:
+                ps = self.learned.predict_many([p[6] for p in pending])
+            except Exception as exc:
+                log.warning("learned-ranker predict failed, fallback to formula: %s", exc)
+                ps = None
+            for idx, (res, n, company_id, role, reasons, b, admitted, x) in enumerate(pending):
+                p = ps[idx] if ps is not None else None
+                ok = (p >= self.learned.min_p) if p is not None else admitted
+                if not ok:
+                    continue
+                score_v = p if p is not None else b["score"]
+                match = {"company_id": company_id, "user_role": role,
+                         "score": round(score_v, 4), "learned_score": round(p, 4) if p is not None else None,
+                         "breakdown": b,
+                         "priority": feed_priority(score_v, reasons),
+                         "priority_version": PRIORITY_VERSION, "priority_reasons": reasons}
+                res["matches"].append(match)
+                if self.linkcheck is not None or self.judgecheck is not None:
+                    link_cands.append({"match": match, "news": n,
+                                       "profile": self.texts.get(company_id, ""),
+                                       "role": canonical_role(role)})
         if self.linkcheck is not None and link_cands:
             try:
                 n_checked = await self.linkcheck.apply(link_cands)
