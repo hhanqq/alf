@@ -153,6 +153,8 @@ services:
       CLASSIFY_GEO: ${CLASSIFY_GEO:-0}
       # Learned-ранкер catboost (models/learned_ranker.cbm): 1 — admission+порядок по p вместо формулы.
       LEARNED_SCORE: ${LEARNED_SCORE:-0}
+      # LINK_GATE=1: вердикт link-check none удаляет матч из ленты (гейт допуска).
+      LINK_GATE: ${LINK_GATE:-0}
       ML_BUDGET_DIR: /srv/budgets
       # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль решает LLM; без LLM (ошибка, лимит) — дубль от STORY_SIM.
       STORY_SIM: ${STORY_SIM:-0.82}
