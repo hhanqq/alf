@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { NavigationHomeMIcon } from '@alfalab/icons-glyph/NavigationHomeMIcon';
-import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
-import { NavigationHistoryMIcon } from '@alfalab/icons-glyph/NavigationHistoryMIcon';
-import { BurgerMIcon } from '@alfalab/icons-glyph/BurgerMIcon';
+import { CoinCoinArrowRightLineExtMIcon } from '@alfalab/icons-glyph/CoinCoinArrowRightLineExtMIcon';
+import { ClockLineMIcon } from '@alfalab/icons-glyph/ClockLineMIcon';
+import { DotsHorizontalMIcon } from '@alfalab/icons-glyph/DotsHorizontalMIcon';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { CalendarIcon, DocumentIcon, DocumentsIcon, EyeIcon, HeartIcon, SearchIcon } from '../icons';
 import {
@@ -30,7 +30,8 @@ function Sample({ title, children, dark = false }: { title: string; children: Re
 const measurements = [
     ['Поле экрана', '16 px'], ['Между крупными панелями', '12 px'],
     ['Внутри панели', '20 px'], ['Между кнопками и темами', '8 px'],
-    ['Радиус панели', '22 px'], ['Радиус квадратной подложки', '12 px'],
+    ['Радиус панели', '24 px'], ['Радиус поля и вложенной поверхности', '16 px'],
+    ['Радиус кнопки среднего размера', '20 px'],
     ['Текстовая кнопка', '48 px'], ['Круглая кнопка', '44 px'],
     ['Шапка компании', 'от 52 px'], ['Строка с иконкой', 'от 60 px'],
     ['Плитка темы', 'от 132 px'],
@@ -131,10 +132,11 @@ export const Header: Story = { name: 'Компания и роль', render: () 
 
 const modes = [{ id: 'news', label: 'Публикации', icon: <DocumentsIcon /> }, { id: 'bank', label: 'Исследования', icon: <DocumentIcon /> }];
 const destinations = [
-    { id: 'bank', label: 'Банк', icon: <NavigationHomeMIcon /> },
-    { id: 'overview', label: 'Сводка', icon: <NavigationNewsMIcon /> },
-    { id: 'events', label: 'События', icon: <NavigationHistoryMIcon /> },
-    { id: 'more', label: 'Ещё', icon: <BurgerMIcon /> },
+    { id: 'bank', label: 'Главная', icon: <NavigationHomeMIcon /> },
+    { id: 'payment', label: 'Платежи', icon: <CoinCoinArrowRightLineExtMIcon className="mk-dock-payment-icon" /> },
+    { id: 'assistant', label: 'Помощник', accent: true, icon: <img src="/assets/ui5/assistant-dock-orb.webp" width="48" height="48" alt="" /> },
+    { id: 'history', label: 'История', icon: <ClockLineMIcon /> },
+    { id: 'more', label: 'Ещё', icon: <DotsHorizontalMIcon className="mk-dock-more-icon" /> },
 ];
 function RowsSample() {
     const [tab, setTab] = useState('news');

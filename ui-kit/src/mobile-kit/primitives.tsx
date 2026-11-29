@@ -127,9 +127,11 @@ export function SegmentPicker({ label, items, value, onChange }: PickerProps<Pic
     </div>;
 }
 
-export function MobileDock({ label, items, value, onChange }: PickerProps<PickerItem & {icon: ReactNode}>) {
+export function MobileDock({ label, items, value, onChange }: PickerProps<PickerItem & {icon: ReactNode; accent?: boolean}>) {
     return <nav className="mk-dock" aria-label={label}>
         {items.map(item => <button type="button" key={item.id} aria-current={value === item.id ? 'page' : undefined}
-            onClick={() => onChange(item.id)}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}
+            className={item.accent ? 'mk-dock-accent' : undefined} onClick={() => onChange(item.id)}>
+            <span className={item.accent ? 'mk-dock-accent-icon' : undefined} aria-hidden="true">{item.icon}</span>{item.label}
+        </button>)}
     </nav>;
 }

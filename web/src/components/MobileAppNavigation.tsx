@@ -1,21 +1,22 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { NavigationHomeMIcon } from '@alfalab/icons-glyph/NavigationHomeMIcon';
-import { NavigationNewsMIcon } from '@alfalab/icons-glyph/NavigationNewsMIcon';
-import { NavigationHistoryMIcon } from '@alfalab/icons-glyph/NavigationHistoryMIcon';
-import { BurgerMIcon } from '@alfalab/icons-glyph/BurgerMIcon';
+import { CoinCoinArrowRightLineExtMIcon } from '@alfalab/icons-glyph/CoinCoinArrowRightLineExtMIcon';
+import { ClockLineMIcon } from '@alfalab/icons-glyph/ClockLineMIcon';
+import { DotsHorizontalMIcon } from '@alfalab/icons-glyph/DotsHorizontalMIcon';
 import { BellMIcon } from '@alfalab/icons-glyph/BellMIcon';
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 import { SettingsLineMIcon } from '@alfalab/icons-glyph/SettingsLineMIcon';
 import { bankItems, analyticsItems, secondaryAnalyticsItems, bankMenuSettingsHref } from './BankShell';
 
 const moreItems = [
-    ...analyticsItems.filter(item => ['saved','assistant','calendar','report'].includes(item.id)),
+    ...analyticsItems.filter(item => ['analytics','news','saved','calendar','report'].includes(item.id)),
     ...secondaryAnalyticsItems,
     {id:'subscriptions', title:'Подписки и уведомления', icon:BellMIcon},
 ];
 
 interface Props {
     page: string;
+    bankPage?: string;
     all: boolean;
     overviewHref: string;
     open: boolean;
@@ -24,7 +25,7 @@ interface Props {
     backgroundControl: ReactNode;
 }
 
-export function MobileAppNavigation({page, all, overviewHref, open, onToggle, onRequireCompany, backgroundControl}: Props) {
+export function MobileAppNavigation({page, bankPage, all, overviewHref, open, onToggle, onRequireCompany, backgroundControl}: Props) {
     const panel = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     useEffect(() => {
@@ -47,23 +48,36 @@ export function MobileAppNavigation({page, all, overviewHref, open, onToggle, on
         }
     }
     const overview = page === 'analytics' || page === 'companies';
-    const moreCurrent = moreItems.some(item => item.id === page) || page === 'bank-material';
+    const payments = page === 'bank' && bankPage === 'payment';
+    const operations = page === 'bank' && bankPage === 'operations';
+    const moreCurrent = overview || moreItems.some(item => item.id === page) || page === 'bank-material' ||
+        (page === 'bank' && !payments && !operations);
     return <>
         <nav className="mobile-app-dock mk-dock" aria-label="Основные разделы">
-            <a href="#/" aria-current={page === '' || page === 'bank' ? 'page' : undefined}><NavigationHomeMIcon aria-hidden="true"/>Банк</a>
-            <a href={overviewHref} aria-current={overview ? 'page' : undefined}><NavigationNewsMIcon aria-hidden="true"/>Сводка</a>
-            <a href="#/news" onClick={e=>follow(e,'news','События')} aria-current={page === 'news' ? 'page' : undefined}><NavigationHistoryMIcon aria-hidden="true"/>События</a>
-            <button type="button" ref={trigger} aria-haspopup="dialog" aria-expanded={open} aria-current={moreCurrent ? 'true' : undefined} onClick={()=>onToggle(true)}><BurgerMIcon aria-hidden="true"/>Ещё</button>
+            <a href="#/" aria-current={page === '' ? 'page' : undefined}><NavigationHomeMIcon aria-hidden="true"/>Главная</a>
+            <a href="#/bank/payment" aria-current={payments ? 'page' : undefined}><CoinCoinArrowRightLineExtMIcon className="mk-dock-payment-icon" aria-hidden="true"/>Платежи</a>
+            <a href="#/assistant" className="mk-dock-accent" onClick={event=>follow(event,'assistant','Помощник')}
+                aria-current={page === 'assistant' ? 'page' : undefined}>
+                <span className="mk-dock-accent-icon" aria-hidden="true"><img src="/assets/ui5/assistant-dock-orb.webp" width="48" height="48" alt="" /></span>
+                Помощник
+            </a>
+            <a href="#/bank/operations" aria-current={operations ? 'page' : undefined}><ClockLineMIcon aria-hidden="true"/>История</a>
+            <button type="button" ref={trigger} aria-haspopup="dialog" aria-expanded={open} aria-current={moreCurrent ? 'true' : undefined} onClick={()=>onToggle(true)}><DotsHorizontalMIcon className="mk-dock-more-icon" aria-hidden="true"/>Ещё</button>
         </nav>
         {open && <dialog className="mobile-app-more" ref={panel} aria-labelledby="mobile-more-title"
             onCancel={event=>{event.preventDefault();onToggle(false);}}
             onClick={event=>{if(event.target===panel.current)onToggle(false);}}>
             <div className="mobile-sheet-content">
                 <header><h2 id="mobile-more-title">Все разделы</h2><button autoFocus type="button" aria-label="Закрыть меню" onClick={()=>onToggle(false)}><CrossMIcon/></button></header>
-                <nav aria-label="Инструменты аналитики">{moreItems.map(({id,title,icon:Icon})=>
-                    <a key={id} href={'#/'+id} aria-current={id===page?'page':undefined} onClick={e=>follow(e,id,title)}><Icon/>{title}</a>
-                )}</nav>
-                <details><summary>Разделы банка</summary><nav aria-label="Сервисы банка">{bankItems.map(({id,title,icon:Icon})=>
+                <nav aria-label="Инструменты аналитики">{moreItems.map(({id,title,icon:Icon}) => {
+                    const isOverview = id === 'analytics';
+                    return <a key={id} href={isOverview ? overviewHref : '#/'+id}
+                        aria-current={(isOverview ? overview : id===page) ? 'page' : undefined}
+                        onClick={event=>isOverview ? onToggle(false) : follow(event,id,title)}>
+                        <Icon aria-hidden="true"/>{isOverview ? 'Сводка' : title}
+                    </a>;
+                })}</nav>
+                <details><summary>Разделы банка</summary><nav aria-label="Сервисы банка">{bankItems.filter(item=>item.id!=='payment'&&item.id!=='operations').map(({id,title,icon:Icon})=>
                     <a key={id} href={'#/bank/'+id} onClick={()=>onToggle(false)}><Icon/>{title}</a>
                 )}</nav></details>
                 <div className="mobile-sheet-settings"><a href={bankMenuSettingsHref} onClick={()=>onToggle(false)}><SettingsLineMIcon/>Настройки меню</a>{backgroundControl}</div>

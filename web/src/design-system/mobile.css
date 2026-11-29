@@ -1,9 +1,17 @@
+@import './rounding.css';
+
+.mk-frame,
+:where(body:has(.mk-frame)) {
+    --mk-radius: var(--app-radius-panel);
+    --mk-radius-small: var(--app-radius-field);
+    --mk-radius-control: var(--app-radius-action);
+    --mk-radius-pill: var(--app-radius-pill);
+}
+
 .mk-frame {
     --mk-gutter: 16px;
     --mk-gap: 12px;
     --mk-inset: 20px;
-    --mk-radius: 22px;
-    --mk-radius-small: 12px;
     --mk-action-height: 48px;
     --mk-tap: 44px;
     --mk-canvas: #f4f4f6;
@@ -89,7 +97,7 @@
     align-content: center;
     min-height: 52px;
     padding: 6px 12px;
-    border-radius: 26px;
+    border-radius: var(--mk-radius-pill);
     text-align: center;
 }
 .mk-context-company { font-size: 14px; line-height: 19px; }
@@ -103,7 +111,7 @@
 .mk-panel[data-accent='sky'] { --mk-panel-tint: var(--mk-sky); }
 .mk-panel[data-accent='mint'] { --mk-panel-tint: var(--mk-mint); }
 .mk-panel[data-footer-mode='separate'] { background: transparent; }
-.mk-panel[data-footer-mode='separate'] .mk-panel-footer { background: var(--mk-panel-tint); margin-top: 8px; border-radius: 18px; }
+.mk-panel[data-footer-mode='separate'] .mk-panel-footer { background: var(--mk-panel-tint); margin-top: 8px; border-radius: var(--mk-radius-control); }
 .mk-panel-body { min-width: 0; padding: var(--mk-inset); background: var(--mk-surface); border-radius: var(--mk-radius); }
 .mk-panel-footer { padding: 11px var(--mk-inset) 13px; color: var(--mk-ink); font-size: 14px; line-height: 19px; }
 
@@ -114,7 +122,7 @@
     max-inline-size: 100%;
     padding: 12px 18px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--mk-radius-pill);
     font-family: inherit;
     font-size: 15px;
     font-weight: 500;
@@ -200,7 +208,7 @@
     min-height: 132px;
     padding: 12px;
     border: 0;
-    border-radius: 18px;
+    border-radius: var(--mk-radius-control);
     background: #cceaff;
     color: #222225;
     text-align: left;
@@ -219,8 +227,8 @@
 .mk-topic-art img { width: 82px; height: 60px; object-fit: contain; }
 .mk-topic-art svg { width: 34px; height: 34px; }
 
-.mk-segments { display: flex; background: var(--mk-control); border-radius: 14px; padding: 3px; gap: 2px; }
-.mk-segments button { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; border-radius: 11px; padding: 4px 6px; font-size: 14px; line-height: 18px; }
+.mk-segments { display: flex; background: var(--mk-control); border-radius: var(--mk-radius-control); padding: 3px; gap: 2px; }
+.mk-segments button { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; border-radius: var(--mk-radius-small); padding: 4px 6px; font-size: 14px; line-height: 18px; }
 .mk-segments button[aria-pressed='true'] { background: var(--mk-surface); font-weight: 700; }
 .mk-dock {
     display: grid;
@@ -241,7 +249,7 @@
     min-height: 50px;
     padding: 2px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--mk-radius-small);
     background: transparent;
     color: var(--mk-muted);
     font-size: 12px;
@@ -251,7 +259,37 @@
 }
 .mk-dock :is(a, button)[aria-current] { color: var(--mk-ink); font-weight: 700; }
 .mk-dock svg { display: block; width: 26px; height: 26px; }
+.mk-dock .mk-dock-payment-icon { width: 40px; }
+.mk-dock .mk-dock-more-icon {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    margin: 2px;
+    padding: 2px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
 .mk-dock :is(a, button):not([aria-current]) svg { color: #85858b; }
+.mk-dock .mk-dock-accent {
+    color: var(--color-light-text-accent, #c92321);
+    font-size: 11px;
+    font-weight: 700;
+}
+.mk-dock-accent-icon {
+    position: relative;
+    inline-size: 44px;
+    block-size: 26px;
+}
+.mk-dock-accent-icon img {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -5px;
+    inline-size: 44px;
+    block-size: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 5px rgb(196 35 37 / 18%));
+    pointer-events: none;
+}
 
 .mk-sample { padding-top: 24px; align-content: start; }
 .mk-sample > h1 { font-size: 28px; line-height: 32px; letter-spacing: -.035em; }

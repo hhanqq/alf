@@ -1,0 +1,40 @@
+.mk-frame,
+:where(body:has(.mk-frame)) {
+    --app-radius-panel: 24px;
+    --app-radius-field: 16px;
+    --app-radius-action: 20px;
+    --app-radius-pill: 999px;
+
+    --button-xxs-size-border-radius: var(--app-radius-field);
+    --button-xs-size-border-radius: var(--app-radius-action);
+    --button-s-size-border-radius: var(--app-radius-action);
+    --button-m-size-border-radius: var(--app-radius-action);
+    --button-l-size-border-radius: var(--app-radius-panel);
+    --button-xl-size-border-radius: var(--app-radius-panel);
+    --button-xxs-size-mobile-border-radius: var(--app-radius-field);
+    --button-xs-size-mobile-border-radius: var(--app-radius-action);
+    --button-s-size-mobile-border-radius: var(--app-radius-action);
+    --button-m-size-mobile-border-radius: var(--app-radius-action);
+    --button-l-size-mobile-border-radius: var(--app-radius-panel);
+    --button-xl-size-mobile-border-radius: var(--app-radius-panel);
+
+    --form-control-40-border-radius: var(--app-radius-field);
+    --form-control-s-border-radius: var(--app-radius-field);
+    --form-control-m-border-radius: var(--app-radius-field);
+    --form-control-l-border-radius: var(--app-radius-field);
+    --form-control-xl-border-radius: var(--app-radius-action);
+    --form-control-mobile-40-border-radius: var(--app-radius-field);
+    --form-control-mobile-s-border-radius: var(--app-radius-field);
+    --form-control-mobile-m-border-radius: var(--app-radius-field);
+    --form-control-mobile-l-border-radius: var(--app-radius-field);
+    --form-control-mobile-xl-border-radius: var(--app-radius-action);
+    --input-desktop-border-radius-size-40: var(--app-radius-field);
+    --input-desktop-border-radius-size-48: var(--app-radius-field);
+    --input-desktop-border-radius-size-56: var(--app-radius-field);
+    --input-desktop-border-radius-size-64: var(--app-radius-action);
+    --input-desktop-border-radius-size-72: var(--app-radius-action);
+
+    --select-options-list-border-radius: var(--app-radius-panel);
+    --bottom-sheet-top-radius: var(--app-radius-panel);
+    --modal-border-radius: var(--app-radius-panel);
+}

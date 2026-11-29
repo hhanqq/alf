@@ -2,7 +2,7 @@ import {copyFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const destination=fileURLToPath(new URL('../../web/src/design-system/',import.meta.url));
 await mkdir(destination,{recursive:true});
-await copyFile(new URL('../src/mobile-kit/mobile.css',import.meta.url),destination+'mobile.css');
+for(const name of ['mobile.css','rounding.css']) await copyFile(new URL('../src/mobile-kit/'+name,import.meta.url),destination+name);
 for(const name of ['business-widgets.tsx','business-widgets.css','GaugeArc.tsx']) await copyFile(new URL('../src/components/'+name,import.meta.url),destination+name);
 for(const name of ['tokens.ts','tokens.generated.css']) await copyFile(new URL('../src/theme/'+name,import.meta.url),destination+name);
 const components=new URL('../../web/src/components/',import.meta.url);

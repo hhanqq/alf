@@ -296,7 +296,7 @@ export function App() {
                 {page==='metrics' && <Metrics/>}
                 {page==='analytics' && <Home navigation={analyticsNavigation}/>}
             </main></div>
-            {mobile&&<MobileAppNavigation page={page} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
+            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
         </div>
         {note && <Notification visible title={note.title} onClose={()=>setNote(null)} onCloseTimeout={()=>setNote(null)} autoCloseDelay={4500}>{note.text}</Notification>}
     </SessionContext.Provider>;
