@@ -260,3 +260,26 @@
   по кейсам wins 11 / losses 3 / ties 7. learned-ранкер подтверждён на свежих данных.
 - Оговорки: prod-enrichment без geography/effective_date (часть фичей в 0 — сдвиг vs train),
   один представитель на сюжет, метки — Devin-судьи (не люди), pending→min.
+
+## Holdout-бенчмарк benchmark-holdout.json (2026-11-29, adjudicated A/B разметка)
+
+- Сборка: `scripts/holdout_build.py` → `ml/bench/benchmark-holdout.json` (коммит b086653).
+  60 новостей (48 событий с jury_v4-метками), 115 профилей, 14 rank-кейсов
+  (144 пары, 18 позитивов), 25 insight-кейсов. Метки — два слепых ИИ-прохода A/B
+  + targeted_ai_adjudication (НЕ люди, provisional). 20/60 новостей snippet-only.
+- Frozen: `bench --only rank` → `frozen/rank-20261129-011851.json` (1.68 ₽),
+  relevance долит `holdout_build.py --frozen`.
+- **Результаты rank-оценок (feed_sim, 111 размеченных пар):**
+  formula admitted nDCG@5 0.717 (P=0.18/R=0.79); admit-all порядок 0.793;
+  learned@0.3 0.700 / learned@0.5 **0.763** / learned admit-all (порядок по p) **0.848**;
+  pair AUC 0.794. Learned-ранкер подтверждён и на adjudicated-метках; порог 0.5
+  лучше продового 0.3 — кандидат на тюнинг min_p.
+  Скрипт: `scripts/learned_eval.py --file benchmark-holdout.json --frozen rank-20261129-011851.json`.
+- **Link-check v1** (`link_check_lab --file benchmark-holdout.json --frozen rank-20261129-011851.json --tag holdout`):
+  36 проверок, base 0.569 → sort_only/drop_none/rerank **0.591** (+0.022), потерь
+  полезных топ-5 = 0. Эффект меньше v4-dev (+0.047), но направление то же.
+- **Judge15** (`judge15_lab ... --tag holdout`): 36 проверок, base 0.569 →
+  sort **0.589** (+0.020), bonus_0.5 0.589. Тоже положительно, слабее v4-dev (+0.079).
+- Осторожно: 14 кейсов / 18 позитивов — шум велик, дельты ±0.02 на грани значимости.
+- Не сделано: insight-прогон 25 кейсов (~20 ₽), chat/research пусты, company_wide
+  не измеряется (все false), must_any/bank_docs_any не настроены.
