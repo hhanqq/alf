@@ -142,7 +142,9 @@ func TestSelectedRoleScopesFeedCacheAndTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	var ceoInsight int64
-	err = f.pool.QueryRow(ctx, `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version) VALUES('U_9250','ceo',$1,'infra-hash','{}','test','v1') RETURNING id`, publication.story).Scan(&ceoInsight)
+	err = f.pool.QueryRow(ctx, `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version) VALUES('U_9250','ceo',$1,'infra-hash',jsonb_build_object('risks',jsonb_build_array(jsonb_build_object(
+        'kind','model','text','Рост стоимости материалов может увеличить расходы на строительство.',
+        'sources',jsonb_build_array($2::text,'feature:profile')))),'test','v1') RETURNING id`, publication.story, fmt.Sprintf("news:%d", publication.news)).Scan(&ceoInsight)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +189,9 @@ func TestSelectedRoleScopesFeedCacheAndTools(t *testing.T) {
 		if err != nil || rn.Role != req.UserRole || rn.CompanyID != req.CompanyID {
 			t.Errorf("tool context=%+v err=%v", rn, err)
 		}
-		raw, _ := json.Marshal(mlapi.Insight{Headline: "Условия закупки", Model: "test", PromptVersion: "v1", WhatHappened: []mlapi.Claim{{Text: "Условия поставки изменились", Kind: mlapi.KindFact, Sources: []string{fmt.Sprintf("news:%d", publication.news)}}}})
+		raw, _ := json.Marshal(mlapi.Insight{Headline: "Условия закупки", Model: "test", PromptVersion: "v1",
+			Risks:        []mlapi.Claim{{Kind: mlapi.KindModel, Text: "Новые условия поставки могут увеличить расходы на закупку.", Sources: []string{fmt.Sprintf("news:%d", req.NewsID), "feature:profile"}}},
+			WhatHappened: []mlapi.Claim{{Text: "Условия поставки изменились", Kind: mlapi.KindFact, Sources: []string{fmt.Sprintf("news:%d", publication.news)}}}})
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprintf(w, "event: insight\ndata: %s\n\n", raw)
 	}))

@@ -47,6 +47,8 @@ func TestInsightCacheFollowsMLPromptVersion(t *testing.T) {
 		}
 		payload, _ := json.Marshal(mlapi.Insight{
 			Headline: "Новый разбор", Model: "deepseek/test", PromptVersion: "insight-v4",
+			Risks: []mlapi.Claim{{Text: "Изменение условий расчётов может увеличить затраты компании.", Kind: mlapi.KindModel,
+				Sources: []string{fmt.Sprintf("news:%d", req.NewsID), "feature:profile"}}},
 			WhatHappened: []mlapi.Claim{{Text: "Ставка сохранена.", Kind: mlapi.KindFact,
 				Sources: []string{fmt.Sprintf("news:%d", req.NewsID)}}},
 		})

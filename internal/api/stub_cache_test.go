@@ -51,6 +51,8 @@ func TestIgnoreStubCacheOnOrdinaryOpen(t *testing.T) {
 		}
 		payload, _ := json.Marshal(mlapi.Insight{
 			Headline: "Новый разбор", Model: "deepseek/test", PromptVersion: "test",
+			Risks: []mlapi.Claim{{Text: "Изменение условий расчётов может увеличить затраты компании.", Kind: mlapi.KindModel,
+				Sources: []string{fmt.Sprintf("news:%d", req.NewsID), "feature:profile"}}},
 			WhatHappened: []mlapi.Claim{{Text: "Условия расчётов требуют проверки.", Kind: mlapi.KindModel,
 				Sources: []string{fmt.Sprintf("news:%d", req.NewsID)}}},
 		})
