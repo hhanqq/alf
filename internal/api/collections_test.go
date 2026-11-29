@@ -9,11 +9,14 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"alf/internal/dbtest"
 	"alf/internal/mlapi"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestCollectionClaimsAndAnswerAreSnapshotScoped(t *testing.T) {
@@ -370,7 +373,7 @@ func TestCollectionRejectsInaccessibleAndLargeInputs(t *testing.T) {
 }
 
 func TestCollectionConcurrentQuestionIdempotency(t *testing.T) {
-	f := newCollectionFixture(t)
+	f := newLimitedCollectionFixture(t, 1)
 	f.release = make(chan struct{})
 	defer close(f.release)
 	v := f.create(t)
@@ -392,22 +395,45 @@ func TestCollectionConcurrentQuestionIdempotency(t *testing.T) {
 	}
 }
 
-func TestCollectionConcurrentCreationIdempotency(t *testing.T) {
+func newLimitedCollectionFixture(t *testing.T, limit int32) *collectionFixture {
+	t.Helper()
 	f := newCollectionFixture(t)
-	var wg sync.WaitGroup
-	for i := 0; i < 8; i++ {
-		wg.Go(func() {
-			code, raw := call(t, f.srv.Handler(), "POST", "/api/collections", "", `{"story_ids":[1,2],"request_id":"concurrent-create"}`, f.cookie)
-			if code != 200 && code != 201 {
-				t.Errorf("create %d %s", code, raw)
+	cfg := f.srv.db.Config()
+	cfg.MaxConns = limit
+	pool, err := pgxpool.NewWithConfig(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	f.srv.db = pool
+	return f
+}
+
+func TestCollectionConcurrentCreationIdempotency(t *testing.T) {
+	for _, limit := range []int32{1, 4} {
+		t.Run(fmt.Sprintf("pool_%d", limit), func(t *testing.T) {
+			f := newLimitedCollectionFixture(t, limit)
+			var created atomic.Int32
+			var wg sync.WaitGroup
+			for range 8 {
+				wg.Go(func() {
+					code, raw := call(t, f.srv.Handler(), "POST", "/api/collections", "", `{"story_ids":[1,2],"request_id":"concurrent-create"}`, f.cookie)
+					if code == http.StatusCreated {
+						created.Add(1)
+					} else if code != http.StatusOK {
+						t.Errorf("create %d %s", code, raw)
+					}
+				})
+			}
+			wg.Wait()
+			var count int
+			if err := f.srv.db.QueryRow(t.Context(), `SELECT count(*) FROM news_collections`).Scan(&count); err != nil {
+				t.Fatal(err)
+			}
+			if count != 1 || created.Load() != 1 {
+				t.Fatalf("concurrent creation: %d collections, %d created responses", count, created.Load())
 			}
 		})
-	}
-	wg.Wait()
-	var count int
-	f.srv.db.QueryRow(t.Context(), `SELECT count(*) FROM news_collections`).Scan(&count)
-	if count != 1 {
-		t.Fatalf("concurrent creation produced %d collections", count)
 	}
 }
 
@@ -417,7 +443,7 @@ func TestCollectionReusesOnlyReferencedBankMarketAndOwnPaymentEvidence(t *testin
 	 UPDATE company_profiles SET features=features||'{"payment_recipients":[{"id":"own","amount_rub":42,"share":0.5}]}'::jsonb WHERE company_id='C1';
 	 INSERT INTO analytics_docs(id,title,published_on,topic,file_name,pages) VALUES('bank','Обзор банка','2026-09-11','key_rate','bank.pdf',1);
 	 INSERT INTO analytics_chunks(id,doc_id,page,kind,origin,content) OVERRIDING SYSTEM VALUE VALUES(1,'bank',1,'text','digest','Ключевая ставка 15 процентов.');
-	 INSERT INTO market_data(indicator,date,value,source) VALUES('key_rate','2026-09-11',15,'CBR');
+	 INSERT INTO market_data(indicator,date,value,source) VALUES('key_rate','2026-09-11',15,'cbr'),('key_rate','2026-09-12',99,'other');
 	 UPDATE insights SET payload=payload||'{"bank_view":[{"text":"Ключевая ставка 15 процентов.","kind":"alfa_analytics","sources":["chunk:1"]}],"risks":[{"text":"Ключевая ставка 15 процентов.","kind":"fact","sources":["market:key_rate"]},{"text":"Платежи 42","kind":"fact","sources":["counterparty:own"]},{"text":"Чужие платежи","kind":"fact","sources":["counterparty:foreign"]}]}'::jsonb WHERE company_id='C1'`)
 	if err != nil {
 		t.Fatal(err)
@@ -427,12 +453,16 @@ func TestCollectionReusesOnlyReferencedBankMarketAndOwnPaymentEvidence(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, snap, err := f.srv.collection(t.Context(), u, v.ID)
+	_, snap, err := readCollection(t.Context(), f.srv.db, u, v.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if snap.Sources["chunk:1"].Text != "Ключевая ставка 15 процентов." || snap.Sources["chunk:1"].Kind != "chunk" || snap.Sources["market:key_rate"].Text == "" || !strings.Contains(snap.Sources["counterparty:own"].Text, "42") {
+	if snap.Sources["chunk:1"].Text != "Ключевая ставка 15 процентов." || snap.Sources["chunk:1"].Kind != "chunk" || !strings.Contains(snap.Sources["counterparty:own"].Text, "42") {
 		t.Fatalf("evidence %+v", snap.Sources)
+	}
+	market := snap.Sources["market:key_rate"]
+	if market.Kind != "market" || market.Date != "2026-09-11" || market.Value != 15 || !strings.Contains(market.Text, "15") {
+		t.Fatalf("expected the referenced CBR rate, got %+v", market)
 	}
 	if _, exists := snap.Sources["counterparty:foreign"]; exists {
 		t.Fatal("foreign payment evidence leaked")

@@ -816,6 +816,10 @@ func (s *Server) resolveSources(w http.ResponseWriter, r *http.Request, u User) 
 	writeJSON(w, sources)
 }
 
+type rowQuerier interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
 // resolve расшифровывает ссылки. Несуществующие ссылки и чужие контрагенты в результат не попадают;
 // другие ошибки БД возвращаются, чтобы не отбросить верные утверждения из-за сбоя.
 func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features, roles ...string) (map[string]Source, error) {
@@ -823,6 +827,10 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features,
 	if len(roles) > 0 {
 		role = roles[0]
 	}
+	return resolveSourceRefs(ctx, s.db, refs, f, role)
+}
+
+func resolveSourceRefs(ctx context.Context, db rowQuerier, refs []string, f profile.Features, role string) (map[string]Source, error) {
 	out := map[string]Source{}
 	for _, ref := range refs {
 		if _, done := out[ref]; done {
@@ -845,7 +853,7 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features,
 			}
 			src.Kind = "news"
 			var item mlapi.ToolNews
-			item, err = s.toolNews(ctx, n, run{CompanyID: f.CompanyID, Role: role})
+			item, err = readToolNews(ctx, db, n, run{CompanyID: f.CompanyID, Role: role})
 			src.NewsContent = item.NewsContent
 			src.Title, src.URL, src.Date = item.Title, item.URL, item.PublishedAt.Format(time.DateOnly)
 			src.Text = newsSourceText(item)
@@ -855,7 +863,7 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features,
 				continue
 			}
 			src.Kind = "analytics"
-			err = s.db.QueryRow(ctx, `SELECT d.title, c.content, d.published_on::text, c.page, d.stale
+			err = db.QueryRow(ctx, `SELECT d.title, c.content, d.published_on::text, c.page, d.stale
 				FROM analytics_chunks c JOIN analytics_docs d ON d.id = c.doc_id WHERE c.id = $1`, n).
 				Scan(&src.Title, &src.Text, &src.Date, &src.Page, &src.Stale)
 		case "forecast":
@@ -865,14 +873,14 @@ func (s *Server) resolve(ctx context.Context, refs []string, f profile.Features,
 			}
 			src.Kind = "forecast"
 			var indicator, period, unit string
-			err = s.db.QueryRow(ctx, `SELECT f.indicator, f.period, f.value::float8, f.unit, d.title, d.published_on::text, f.page
+			err = db.QueryRow(ctx, `SELECT f.indicator, f.period, f.value::float8, f.unit, d.title, d.published_on::text, f.page
 				FROM bank_forecasts f JOIN analytics_docs d ON d.id = f.doc_id WHERE f.id = $1`, n).
 				Scan(&indicator, &period, &src.Value, &unit, &src.Title, &src.Date, &src.Page)
 			src.Text = fmt.Sprintf("%s, %s: %s", cmp.Or(taxonomy.IndicatorTitle[indicator], indicator), period, formatUnit(src.Value, unit))
 		case "market":
 			src.Kind = "market"
 			var date string
-			err = s.db.QueryRow(ctx, `SELECT date::text, value::float8 FROM market_data WHERE indicator = $1 AND source='cbr' ORDER BY date DESC LIMIT 1`, id).
+			err = db.QueryRow(ctx, `SELECT date::text, value::float8 FROM market_data WHERE indicator = $1 AND source='cbr' ORDER BY date DESC LIMIT 1`, id).
 				Scan(&date, &src.Value)
 			src.Title = "Банк России: " + marketTitle(id)
 			src.Date = date

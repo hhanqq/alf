@@ -20,11 +20,11 @@ func TestCollectionClientContract(t *testing.T) {
 		if req.RunID != 17 || req.UserRole != "cfo" || len(req.Items) != 2 || req.Sources["news:7"].SourceID != "rbc" || req.Sources["news:7"].Text != "Полный текст" {
 			t.Errorf("request %+v", req)
 		}
-		json.NewEncoder(w).Encode(CollectionResponse{ChatResponse: ChatResponse{Answer: "Итог"}, Summary: []Claim{{Text: "Факт", Kind: KindFact, Sources: []string{"news:7"}}}})
+		json.NewEncoder(w).Encode(CollectionResponse{ChatResponse: ChatResponse{Model: "test", Answer: "Итог"}, Summary: []Claim{{Text: "Факт", Kind: KindFact, Sources: []string{"news:7"}}}})
 	}))
 	defer srv.Close()
 	resp, err := NewClient(srv.URL).Collection(t.Context(), CollectionRequest{RunID: 17, UserRole: "cfo", Items: []CollectionItem{{StoryID: 1}, {StoryID: 2}}, Sources: map[string]CollectionSource{"news:7": {Ref: "news:7", Kind: "news", Text: "Полный текст", SourceID: "rbc"}}})
-	if err != nil || resp.Answer != "Итог" || len(resp.Summary) != 1 {
+	if err != nil || resp.Model != "test" || resp.Answer != "Итог" || len(resp.Summary) != 1 {
 		t.Fatalf("response %+v %v", resp, err)
 	}
 }

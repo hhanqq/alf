@@ -205,6 +205,10 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 	if len(actors) > 0 {
 		actor = actors[0]
 	}
+	return readToolNews(ctx, s.db, id, actor)
+}
+
+func readToolNews(ctx context.Context, db rowQuerier, id int64, actor run) (mlapi.ToolNews, error) {
 	var isManual bool
 	var (
 		n         mlapi.ToolNews
@@ -217,7 +221,7 @@ func (s *Server) toolNews(ctx context.Context, id int64, actors ...run) (mlapi.T
 		model     *string
 		relevant  *bool
 	)
-	err := s.db.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
 		SELECT n.id, n.title, coalesce(n.summary, ''), coalesce(n.body, ''), src.name, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,
 			coalesce(n.published_at, n.fetched_at),
 			e.relevant, e.event_type, e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,

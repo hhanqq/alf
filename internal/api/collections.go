@@ -86,11 +86,16 @@ func (s *Server) listCollections(w http.ResponseWriter, r *http.Request, u User)
 	writeJSON(w, list)
 }
 
-func (s *Server) collection(ctx context.Context, u User, id int64) (collectionView, collectionSnapshot, error) {
+type collectionReader interface {
+	contextReader
+	rowQuerier
+}
+
+func readCollection(ctx context.Context, db collectionReader, u User, id int64) (collectionView, collectionSnapshot, error) {
 	var v collectionView
 	var snap collectionSnapshot
 	var raw []byte
-	err := s.db.QueryRow(ctx, `SELECT `+collectionColumns+`,snapshot FROM news_collections WHERE id=$1 AND user_id=$2 AND company_id=$3 AND user_role=$4`, id, u.ID, u.CompanyID, u.Role).Scan(&v.ID, &v.Title, &v.StoryIDs, &v.CreatedAt, &v.UpdatedAt, &raw)
+	err := db.QueryRow(ctx, `SELECT `+collectionColumns+`,snapshot FROM news_collections WHERE id=$1 AND user_id=$2 AND company_id=$3 AND user_role=$4`, id, u.ID, u.CompanyID, u.Role).Scan(&v.ID, &v.Title, &v.StoryIDs, &v.CreatedAt, &v.UpdatedAt, &raw)
 	if err != nil {
 		return v, snap, err
 	}
@@ -101,7 +106,7 @@ func (s *Server) collection(ctx context.Context, u User, id int64) (collectionVi
 		return v, snap, errLegacyOutput
 	}
 	v.Items = snap.Items
-	rows, err := s.db.Query(ctx, `SELECT id,question,status,created_at,response,sources,coalesce(error,'') FROM collection_turns WHERE collection_id=$1 ORDER BY id`, id)
+	rows, err := db.Query(ctx, `SELECT id,question,status,created_at,response,sources,coalesce(error,'') FROM collection_turns WHERE collection_id=$1 ORDER BY id`, id)
 	if err != nil {
 		return v, snap, err
 	}
@@ -134,7 +139,7 @@ func (s *Server) getCollection(w http.ResponseWriter, r *http.Request, u User) {
 		httpError(w, 400, "неверный id")
 		return
 	}
-	v, _, err := s.collection(r.Context(), u, id)
+	v, _, err := readCollection(r.Context(), s.db, u, id)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -196,7 +201,7 @@ func (s *Server) createCollection(w http.ResponseWriter, r *http.Request, u User
 		return
 	}
 	if created {
-		snap, e := s.snapshotCollection(ctx, u, req.StoryIDs)
+		snap, e := s.snapshotCollection(ctx, tx, u, req.StoryIDs)
 		if errors.Is(e, errCollectionLarge) {
 			httpError(w, 422, "Материалы слишком велики для общего анализа. Уменьшите подборку.")
 			return
@@ -219,7 +224,7 @@ func (s *Server) createCollection(w http.ResponseWriter, r *http.Request, u User
 		s.serverError(w, r, err)
 		return
 	}
-	v, _, err := s.collection(ctx, u, id)
+	v, _, err := readCollection(ctx, s.db, u, id)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -231,9 +236,9 @@ func (s *Server) createCollection(w http.ResponseWriter, r *http.Request, u User
 	json.NewEncoder(w).Encode(v) //nolint:errcheck
 }
 
-func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (collectionSnapshot, error) {
+func (s *Server) snapshotCollection(ctx context.Context, tx pgx.Tx, u User, ids []int64) (collectionSnapshot, error) {
 	snap := collectionSnapshot{Items: []feedItem{}, MLItems: []mlapi.CollectionItem{}, Sources: map[string]mlapi.CollectionSource{}}
-	err := s.db.QueryRow(ctx, `SELECT profile_text,features FROM company_profiles WHERE company_id=$1`, u.CompanyID).Scan(&snap.Profile.Text, &snap.Profile.Features)
+	err := tx.QueryRow(ctx, `SELECT profile_text,features FROM company_profiles WHERE company_id=$1`, u.CompanyID).Scan(&snap.Profile.Text, &snap.Profile.Features)
 	if err != nil {
 		return snap, err
 	}
@@ -249,7 +254,7 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 		var it feedItem
 		var body string
 		var relevance []byte
-		err = s.db.QueryRow(ctx, `SELECT f.story_id,n.id,n.title,coalesce(n.summary,''),src.name,src.id,
+		err = tx.QueryRow(ctx, `SELECT f.story_id,n.id,n.title,coalesce(n.summary,''),src.name,src.id,
 		 CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,coalesce(n.published_at,n.fetched_at),f.score::float8,f.score_breakdown,
 		 e.factors,coalesce(e.event_type,''),(SELECT count(*) FROM news x WHERE x.story_id=f.story_id AND `+production.NewsSQL("x")+`),m.story_id IS NOT NULL,coalesce(n.body,''),
 		 (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id AND p.profile_hash=coalesce(i.base_profile_hash,i.profile_hash)
@@ -271,7 +276,7 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 			text = "Материал добавлен пользователем; внешняя проверка не выполнена.\n" + text
 		}
 		snap.Sources[ref] = mlapi.CollectionSource{Ref: ref, Kind: "news", Title: it.Title, Text: text, URL: it.URL, Date: it.PublishedAt.Format(time.DateOnly), SourceID: it.SourceID, NewsID: it.NewsID, StoryID: it.StoryID}
-		n, contentErr := s.toolNews(ctx, it.NewsID, run{CompanyID: u.CompanyID, Role: u.Role})
+		n, contentErr := readToolNews(ctx, tx, it.NewsID, run{CompanyID: u.CompanyID, Role: u.Role})
 		if contentErr != nil {
 			return snap, contentErr
 		}
@@ -283,7 +288,7 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 			var raw []byte
 			var ins mlapi.Insight
 			var applied []mlapi.ConfirmedFact
-			if err = s.db.QueryRow(ctx, `SELECT payload,created_at,applied_context FROM insights WHERE id=$1 AND company_id=$2 AND user_role=$3`, *it.InsightID, u.CompanyID, u.Role).Scan(&raw, &it.InsightUpdatedAt, &applied); err != nil {
+			if err = tx.QueryRow(ctx, `SELECT payload,created_at,applied_context FROM insights WHERE id=$1 AND company_id=$2 AND user_role=$3`, *it.InsightID, u.CompanyID, u.Role).Scan(&raw, &it.InsightUpdatedAt, &applied); err != nil {
 				return snap, err
 			}
 			if err = json.Unmarshal(raw, &ins); err != nil {
@@ -309,7 +314,7 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 		snap.Items = append(snap.Items, it)
 		snap.MLItems = append(snap.MLItems, mi)
 	}
-	resolved, err := s.resolve(ctx, refs, f, u.Role)
+	resolved, err := resolveSourceRefs(ctx, tx, refs, f, u.Role)
 	if err != nil {
 		return snap, err
 	}
@@ -426,7 +431,7 @@ func (s *Server) postCollectionMessage(w http.ResponseWriter, r *http.Request, u
 		json.NewEncoder(w).Encode(previous[0])
 		return //nolint:errcheck
 	}
-	v, snap, err := s.collection(ctx, u, id)
+	v, snap, err := readCollection(ctx, tx, u, id)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

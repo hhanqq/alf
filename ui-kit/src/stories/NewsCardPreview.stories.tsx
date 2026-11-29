@@ -22,9 +22,7 @@ export const SelectionReason:Story={
     render:()=> <div data-impact='unknown'>
         <div className='home-priority-meta'>
             <div className='home-priority-source'><SourceLogo source='Ведомости' size={28}/><span>Ведомости<time>28 ноября</time></span></div>
-            <NewsSelectionReason relevance={{score:0.4,components:{},matched:[],reasons:[
-                'событие на рынке «дороги, метро, мосты, инженерные сети»: ваш вид деятельности — Строительство инженерных сооружений',
-            ]}}/>
+            <NewsSelectionReason reason="Тема новости совпадает с вашим видом деятельности по ОКВЭД — Строительство инженерных сооружений."/>
         </div>
         <h2 className='home-priority-title'>К строительству ВСМ Москва — Петербург привлекли более 32 000 специалистов</h2>
         <section className='home-priority-impact'>
@@ -44,7 +42,7 @@ export const Impact:Story={
     render:()=> <div data-impact='mixed'>
         <div className='home-priority-meta'>
             <div className='home-priority-source'><SourceLogo source='РБК' size={28}/><span>РБК<time>27 ноября</time></span></div>
-            <NewsSelectionReason relevance={{score:0.4,components:{},matched:[],reasons:['Подборка учитывает внешнеторговые связи компании.']}}/>
+            <NewsSelectionReason reason="Подборка учитывает внешнеторговые связи компании."/>
         </div>
         <h2 className='home-priority-title'>Официальный курс доллара поднялся выше ₽82</h2>
         <section className='home-priority-impact'>
