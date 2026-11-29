@@ -101,5 +101,11 @@
   "rank_cases": 14,
   "links_items": 144,
   "insight_cases": 25
+ },
+ "relevance_fill": {
+  "filled": 18,
+  "skipped": 7,
+  "missing_cosine_or_enrichment": [],
+  "frozen": "bench\\frozen\\rank-20261129-011851.json"
  }
 }
