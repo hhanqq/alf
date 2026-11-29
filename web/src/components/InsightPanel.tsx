@@ -22,11 +22,12 @@ import { InformationCircleLineSIcon } from '@alfalab/icons-glyph/InformationCirc
 import { useSession } from '../App';
 import { useMobileLayout } from '../use-mobile-layout';
 import { api, type ConfirmedFact, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
-import { FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, PRODUCTS, STEP_KIND } from '../format';
+import { FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, STEP_KIND } from '../format';
 import { Claims, Legend, SourceChips } from './Claims';
 import {interleaveOutcomes} from './outcome-order';
 import { displaySourceName } from './SourceLogo';
 import '../decision-scanability.css';
+import {AnalysisOffer,confirmedInsightOffer} from './promo/AnalysisOffer';
 import { InsightClarifications } from './InsightClarifications';
 import { Market } from './Market';
 import { DatedBankAssessment, InsightChecks, InsightDecision, SourceMaterialMeta } from './InsightDecision';
@@ -35,7 +36,6 @@ import './analysis-progress.css';
 type Panel = 'sources' | 'trace' | null;
 
 export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
-    const { notify } = useSession();
     const mobile = useMobileLayout();
     const [savedContext, setSavedContext] = useState<{id: number; facts: ConfirmedFact[]}>();
     const [feedback, setFeedback] = useState<{id: number; rating: number; reason: string}>();
@@ -45,6 +45,10 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
         onSave={facts => setSavedContext({id:view.id,facts})} marked={currentFeedback.reason === 'not_relevant'}
         onMark={()=>setFeedback({id:view.id,rating:-1,reason:'not_relevant'})}/>;
     const ins = view.insight;
+    const localContext = savedContext?.id === view.id ? savedContext.facts : view.current_context ?? [];
+    const quick = view.applied_context?.length ? undefined : item.assessment;
+    const eligibleOffer = !partial && !pending && currentFeedback.reason !== 'not_relevant'
+        ? confirmedInsightOffer({...view,current_context:localContext},quick) : undefined;
     const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
     const analysisOrigin = partial ? 'Факты из публикации'
         : ins.model?.includes('rules-stub') ? 'Разбор по шаблону · требует проверки' : 'Оценка сервиса';
@@ -91,8 +95,6 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
         }, 50);
         window.setTimeout(() => setFlash(null), 1800);
     };
-    const onProduct = (product: string) =>
-        notify('Заявка не отправлена', `${PRODUCTS[product] ?? product}: для обсуждения свяжитесь с менеджером`);
     const toggle = (p: Panel) => {
         if (p === 'sources' && panel !== 'sources') rememberSourceTrigger();
         setPanel((cur) => (cur === p ? null : p));
@@ -113,9 +115,14 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     {clarifications}</>}
                 {!partial&&<div className='decision-action-block'>
                     <AnswerSection title='Что стоит проверить'>
-                        <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} emptyText='Действия пока не предложены.' />
+                        <Claims claims={ins.actions} cite={cite} onCite={onCite} emptyText={quick?.relation_status==='confirmed' && quick.uncertainty==='conditions_unknown' && quick.missing_conditions?.length
+                                ? 'Уточните: '+quick.missing_conditions.join(' · ') : 'Действия пока не предложены.'} />
                     </AnswerSection>
                 </div>}
+                {eligibleOffer && <AnalysisOffer claim={eligibleOffer} onSource={ref=>{
+                    const n=cite(ref);
+                    if(n!==null)onCite(n);
+                }}/>}
                 {pending&&<div className='event-analysis-progress' role='status'><span aria-hidden='true'><Spinner visible preset={24}/></span><span>{stage||'Готовим аналитическую часть…'}</span></div>}
                 {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash} onClose={closeSources}/>}
                 {!partial&&<><section className='event-analysis-outcomes' aria-label='Риски, возможности и оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>

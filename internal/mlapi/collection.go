@@ -35,15 +35,16 @@ type CollectionProfile struct {
 }
 
 type CollectionRequest struct {
-	RunID     int64                       `json:"run_id"`
-	CompanyID string                      `json:"company_id"`
-	UserRole  string                      `json:"user_role"`
-	Question  string                      `json:"question"`
-	History   []ChatMessage               `json:"history"`
-	Items     []CollectionItem            `json:"items"`
-	Sources   map[string]CollectionSource `json:"sources"`
-	Profile   CollectionProfile           `json:"profile"`
-	Tools     ToolsAccess                 `json:"tools"`
+	ProductRules map[string]string           `json:"product_rules,omitempty"`
+	RunID        int64                       `json:"run_id"`
+	CompanyID    string                      `json:"company_id"`
+	UserRole     string                      `json:"user_role"`
+	Question     string                      `json:"question"`
+	History      []ChatMessage               `json:"history"`
+	Items        []CollectionItem            `json:"items"`
+	Sources      map[string]CollectionSource `json:"sources"`
+	Profile      CollectionProfile           `json:"profile"`
+	Tools        ToolsAccess                 `json:"tools"`
 }
 
 type CollectionResponse struct {

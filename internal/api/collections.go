@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/contracts"
 	"alf/internal/production"
 	"context"
 	"crypto/sha256"
@@ -281,14 +282,18 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 		if it.InsightID != nil {
 			var raw []byte
 			var ins mlapi.Insight
-			if err = s.db.QueryRow(ctx, `SELECT payload,created_at FROM insights WHERE id=$1 AND company_id=$2 AND user_role=$3`, *it.InsightID, u.CompanyID, u.Role).Scan(&raw, &it.InsightUpdatedAt); err != nil {
+			var applied []mlapi.ConfirmedFact
+			if err = s.db.QueryRow(ctx, `SELECT payload,created_at,applied_context FROM insights WHERE id=$1 AND company_id=$2 AND user_role=$3`, *it.InsightID, u.CompanyID, u.Role).Scan(&raw, &it.InsightUpdatedAt, &applied); err != nil {
 				return snap, err
 			}
 			if err = json.Unmarshal(raw, &ins); err != nil {
 				return snap, err
 			}
+			for _, fact := range applied {
+				snap.Sources[fact.Ref] = mlapi.CollectionSource{Ref: fact.Ref, Kind: "feature", Text: fact.Statement, Title: "Уточнение пользователя · " + fact.Subject, Date: fact.ConfirmedOn, StoryID: id}
+			}
 			ins.Headline = it.Title
-			ins.Limitations = []string{}
+
 			for _, block := range claimBlocks(&ins) {
 				for _, c := range *block {
 					for _, ref := range c.Sources {
@@ -474,7 +479,7 @@ func (s *Server) replyCollection(u User, id int64, turn collectionTurn, snap col
 		if s.ml == nil {
 			err = errChatML
 		} else {
-			resp, err = s.ml.Collection(ctx, mlapi.CollectionRequest{RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, Question: turn.Question, History: history, Items: snap.MLItems, Sources: snap.Sources, Profile: snap.Profile, Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)}})
+			resp, err = s.ml.Collection(ctx, mlapi.CollectionRequest{ProductRules: contracts.PaidProductRules, RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, Question: turn.Question, History: history, Items: snap.MLItems, Sources: snap.Sources, Profile: snap.Profile, Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)}})
 		}
 	}
 	var sources map[string]mlapi.CollectionSource
@@ -578,12 +583,29 @@ func verifyCollectionResponse(resp mlapi.CollectionResponse, snap collectionSnap
 	if !production.ModelAllowed(resp.Model) {
 		return resp, nil, errLegacyOutput
 	}
+	known := make(map[string]Source, len(snap.Sources))
+	for ref, src := range snap.Sources {
+		known[ref] = Source{Ref: ref, Kind: src.Kind, Title: src.Title, Text: src.Text}
+	}
 	sources := map[string]mlapi.CollectionSource{}
 	blocks := []*[]mlapi.Claim{&resp.Claims, &resp.Summary, &resp.Connections, &resp.Risks, &resp.Opportunities, &resp.Actions}
 	dropped := false
 	for _, b := range blocks {
 		before := len(*b)
 		*b = collectionClaims(*b, snap.Sources)
+		for i := range *b {
+			c := &(*b)[i]
+			if m := c.PaidSolution; m != nil {
+				event := snap.Sources[m.Event.Ref]
+				if event.Kind != "news" || event.SourceID == "manual" || !verifiedProduct(*c, m.Event.Ref, known) ||
+					slices.ContainsFunc(m.Company, func(p mlapi.ProductProof) bool {
+						story := snap.Sources[p.Ref].StoryID
+						return story != 0 && story != event.StoryID
+					}) {
+					c.PaidSolution = nil
+				}
+			}
+		}
 		dropped = dropped || len(*b) != before
 	}
 	all := []mlapi.Claim{}

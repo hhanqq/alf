@@ -30,12 +30,13 @@ from .llm import LLM, Budget, BudgetExceeded, LocalBudgetExceeded, LLMError, LLM
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
 from .templates import FACTOR_CONDITIONS, FACTOR_TEMPLATES
 from .tools import ToolError, Tools
+from .product_match import PRODUCT_REVIEW, attach_match, has_candidate, match_schema
 from .verification import (VERIFY_SCHEMA, VERIFY_SCHEMA_AC, VERIFY_SYSTEM, VERIFY_SYSTEM_AC,
                            Review, apply_review, review_prompt)
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "insight-v7"
+PROMPT_VERSION = "insight-v8"
 CHAT_PROMPT_VERSION = "chat-v5"
 # Явные пределы вместо молчаливой обрезки конца статьи или источника: превышение — ContextExceeded.
 MAX_NEWS_CONTEXT_BYTES = 120_000
@@ -578,9 +579,9 @@ class Agent:
         if facts:
             profile = {**profile, "confirmed_facts": facts}
             for fact in facts:
-                run.sources.add(fact["ref"], "Уточнение пользователя: " + json.dumps(
-                    {k: fact[k] for k in ("subject", "statement", "confirmed_on", "valid_until")},
-                    ensure_ascii=False))
+                run.sources.add(fact["ref"], f"Подтверждено пользователем: {fact['subject']}\n"
+                                f"{fact['statement']}\nДата: {fact['confirmed_on']}. "
+                                f"Срок: {fact['valid_until'] or 'не указан'}.")
         if on_section:
             section = published_news_section(news, run.sources)
             if section:
@@ -696,7 +697,7 @@ class Agent:
                           plural(len(all_claims(ins_c)), "утверждение", "утверждения", "утверждений")
                           + " со ссылками на источники"
                           + (f"; без подтверждённого источника убрал {len(dropped_c)}" if dropped_c else ""))
-            ins_c, removed_c, review_c = await self._verify(run, ins_c)
+            ins_c, removed_c, review_c = await self._verify(run, ins_c, product_rules=req.get("product_rules"), role=role, news_ref=news["ref"])
             # Детерминированный арбитр best-of-2: меньше пустых обязательных блоков,
             # меньше отброшенного кодом (выдуманные ссылки/числа), меньше снятых
             # проверкой утверждений, больше подтверждённых утверждений.
@@ -1106,7 +1107,7 @@ class Agent:
         return block
 
     async def _verify(self, run: Run, ins: dict, what: str = "каждое утверждение",
-                      title: str = "Самопроверка утверждений по источникам") -> tuple[dict, list[str], Review | None]:
+                      title: str = "Самопроверка утверждений по источникам", *, product_rules=None, role="", news_ref="") -> tuple[dict, list[str], Review | None]:
         """LLM-проверка: подтверждает ли источник каждое утверждение. Неподтверждённые переписываются
         по замечанию или удаляются; переписанное ещё раз проходит проверку кодом. Возвращает разбор,
         удалённые утверждения с замечаниями проверяющего и сам Review (вердикты по действиям, A1).
@@ -1117,12 +1118,22 @@ class Agent:
         if not claims:
             return ins, [], None
         user = review_prompt(claims, run.sources, profile=True)
+        business_claims = [(block,claim) for block,_,claim in claims]
+        if news_ref in run.sources.unverified or not has_candidate(business_claims,{news_ref}):
+            product_rules = None
+        schema = VERIFY_SCHEMA_AC if self.action_check else VERIFY_SCHEMA
+        system = VERIFY_SYSTEM_AC if self.action_check else VERIFY_SYSTEM
+        if product_rules:
+            system += PRODUCT_REVIEW
+            user += "\n" + json.dumps({"catalog": product_rules, "role": role,
+                                      "limitations": ins.get("limitations", [])}, ensure_ascii=False)
+            schema = match_schema(schema)
         await run.say("llm", f"Сверяю {what} с источником")
         try:
             raw, _ = await self._llm(run, self.models.verify,
-                                     VERIFY_SYSTEM_AC if self.action_check else VERIFY_SYSTEM, user,
+                                     system, user,
                                      4000 if self.action_check else 3000, title,
-                                     schema=VERIFY_SCHEMA_AC if self.action_check else VERIFY_SCHEMA)
+                                     schema=schema)
         except AgentError as e:
             if isinstance(e, ContextExceeded):
                 raise
@@ -1132,6 +1143,18 @@ class Agent:
                           f"{why_no_llm(e)}, ссылки проверены кодом")
             return ins, [], None
         review = apply_review(ins, claims, run.sources, raw)
+        if product_rules and isinstance(raw.get("issues"), list):
+            accepted = {id(c) for c in review.accepted}
+            eligible = set()
+            for i, (block, _, claim) in enumerate(claims):
+                if id(claim) not in accepted:
+                    continue
+                if block == "actions" and self.action_check:
+                    verdict = review.action_verdicts.get(i, {})
+                    if verdict.get("status") != "confirmed" or verdict.get("verdict") != "keep":
+                        continue
+                eligible.add(i)
+            attach_match(raw, business_claims, eligible, run.sources, product_rules, {news_ref})
         removed = [f"{issue.original['text'][:80]} — {issue.reason}" for issue in review.rejected]
         rewritten = len(review.rewritten)
         detail = f"утверждений: {len(claims)}, исправлено: {rewritten}, удалено: {len(removed)}"
@@ -1666,6 +1689,9 @@ salary_project (зарплатный проект) или "" — если про
    ЦБ и прогноз: расходы выше плана возможны при привязке договора к индикатору, пересмотре
    в нужном периоде и другом значении в бюджете. Фиксированная ставка исключает этот механизм.
    Если применимость неизвестна, первый шаг — сверить конкретную операцию или условие договора.
+   Например, для оценки защиты процентных платежей уточни неизвестные из условий: плавающая ставка
+   и её привязка к ключевой, рубли, российский банк-кредитор. Не предлагай защиту от пересмотра
+   по кредиту с фиксированной ставкой.
    Срок — только если он есть в источнике; дата публикации — не срок.
    actions: 1–3 шага для этой роли, хотя бы один — пустой блок не допускается. Если прямых оснований мало,
    шаг — проверка: «Проверьте, …» — что сверить в своих данных, чтобы понять, касается ли событие компании.

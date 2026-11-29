@@ -5,7 +5,9 @@ import type {CenterNotification} from './notification-center-model';
 
 export type ClaimKind = 'fact' | 'alfa_analytics' | 'model';
 
+export interface ProductProof {ref: string; quote: string}
 export interface Claim {
+    paid_solution?: {product_id: string; company: ProductProof[]; event: ProductProof};
     text: string;
     kind: ClaimKind;
     sources: string[];
@@ -84,6 +86,7 @@ export interface CompanySignal {
 }
 
 export interface FeedItem {
+    product_claim?: Claim;
     insight_updated_at?: string;
     company_signal?: CompanySignal | null;
     story_id: number;

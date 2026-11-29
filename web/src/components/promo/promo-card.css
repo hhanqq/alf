@@ -143,3 +143,20 @@
     max-width: 80%;
     text-align: start;
 }
+
+.analysis-offer-payment { margin: 0; font-size: 14px; }
+.analysis-offer-basis { padding-top: 8px; border-top: 1px solid currentColor; overflow-wrap: anywhere; }
+.analysis-offer-basis summary { cursor: pointer; font-weight: 600; }
+.analysis-offer-basis p { margin: 8px 0; }
+.event-analysis > .promo-card, .collection-answer .promo-card { margin-block: 16px; }
+
+.promo-card:has(.analysis-offer-basis) .promo-card__art {
+    top: 0;
+    right: 0;
+    width: 36%;
+    height: 100%;
+    max-height: 160px;
+    object-fit: contain;
+}
+.promo-card:has(.analysis-offer-basis) .promo-card__details { gap: 6px; }
+.analysis-offer-condition { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }

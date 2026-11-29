@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -108,7 +109,7 @@ func (s *Server) prepareFeedSignals(ctx context.Context, u User, page []feedCand
 		if len(c.confirmedFacts) == 0 {
 			c.Assessment = quick[c.StoryID]
 		}
-		if c.Assessment == nil && c.full != nil {
+		if c.full != nil && (c.Assessment == nil || hasPaidProduct(c.full)) {
 			for _, claims := range [][]mlapi.Claim{c.full.WhyItMatters, c.full.Risks, c.full.Opportunities, c.full.Actions} {
 				for _, claim := range claims {
 					refs = append(refs, claim.Sources...)
@@ -139,7 +140,32 @@ func (s *Server) prepareFeedSignals(ctx context.Context, u User, page []feedCand
 			maps.Copy(sources, known)
 			addClarificationSources(sources, page[i].confirmedFacts)
 		}
-		page[i].Signal = page[i].companySignal(sources)
+		c := &page[i]
+		c.Signal = c.companySignal(sources)
+		if c.Signal == nil || c.IsManual || c.full == nil || !hasPaidProduct(c.full) {
+			continue
+		}
+		if q := c.Assessment; q != nil && (q.RelationStatus != "confirmed" || q.Uncertainty != "") {
+			continue
+		}
+		claim := filterPaidProducts(c.full, fmt.Sprintf("news:%d", c.NewsID), sources)
+		if claim == nil {
+			continue
+		}
+		current, err := currentClarifications(ctx, s.db, u, c.StoryID, c.NewsID)
+		if err != nil {
+			return err
+		}
+		if !slices.Equal(c.confirmedFacts, current.Facts) {
+			continue
+		}
+		var rejected bool
+		if err := s.db.QueryRow(ctx, `SELECT coalesce((SELECT reason='not_relevant' FROM feedback WHERE insight_id=$1 AND user_id=$2 ORDER BY id DESC LIMIT 1),false)`, c.InsightID, u.ID).Scan(&rejected); err != nil {
+			return err
+		}
+		if !rejected {
+			c.ProductClaim = claim
+		}
 	}
 	return nil
 }

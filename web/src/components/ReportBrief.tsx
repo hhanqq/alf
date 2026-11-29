@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Button} from '@alfalab/core-components/button';
-import type {Source} from '../api';
+import {AnalysisOffer,confirmedInsightOffer} from './promo/AnalysisOffer';
+import type {Claim, Source} from '../api';
 import type {PeriodClaim, ReportBriefData, ReportBriefItem} from '../report-brief';
 import type {ReportSnapshot} from '../report-snapshot';
 import {reportDate,reportWebUrl} from '../report-utils';
@@ -19,7 +20,7 @@ function ClaimLine({claim, sources}: {claim: PeriodClaim; sources: Record<string
     </p>;
 }
 
-function PeriodEvent({entry,full}: {entry: ReportBriefItem; full: boolean}) {
+function PeriodEvent({entry,full,offer}: {entry: ReportBriefItem; full: boolean; offer?: Claim}) {
     const {item,conclusions,conditions,checks,details,sources,links,status}=entry;
     return <section className="report-brief-event" data-story-id={item.story_id}>
         <h3>{item.title}</h3>
@@ -29,6 +30,7 @@ function PeriodEvent({entry,full}: {entry: ReportBriefItem; full: boolean}) {
         {checks.map((text,i)=><p key={i}><strong>Что проверить</strong> · {text}</p>)}
         {status && <p className="report-brief-meta">{status}</p>}
         {full && details.filter(claim=>!conclusions.some(c=>c.text===claim.text) && !checks.includes(claim.text)).map((claim,i)=><ClaimLine key={i} claim={claim} sources={sources}/>)}
+        {full && offer && <AnalysisOffer claim={offer} compact/>}
         {links.length>0 && <p className="report-brief-sources">{links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.title}</a>)}</p>}
     </section>;
 }
@@ -51,6 +53,12 @@ export function ReportBrief({snapshot,brief,printable}: {snapshot: ReportSnapsho
             : <p>По выбранным событиям влияние на компанию пока не подтверждено.</p>}
         {brief.summaryConditions.map((note,i)=><p key={i}><strong>Ограничение</strong> · {note}</p>)}
     </header>;
+    function event(entry: ReportBriefItem, expanded: boolean) {
+        const view=snapshot.insights[entry.item.story_id];
+        const claim=expanded && view && confirmedInsightOffer(view,entry.item.assessment);
+        const linked=claim && [...entry.conclusions,...entry.details].some(line=>line.text===claim.text);
+        return <PeriodEvent key={entry.item.story_id} entry={entry} full={expanded} offer={claim && (linked || entry.checks.includes(claim.text)) ? claim : undefined}/>;
+    }
     return <>
         <section className="report-brief report-brief-preview">
             {heading}
@@ -58,11 +66,11 @@ export function ReportBrief({snapshot,brief,printable}: {snapshot: ReportSnapsho
                 <Button size={32} view={full?'secondary':'primary'} aria-pressed={!full} onClick={()=>setFull(false)}>Кратко</Button>
                 <Button size={32} view={full?'primary':'secondary'} aria-pressed={full} onClick={()=>setFull(true)}>Полный разбор</Button>
             </div>
-            {brief.entries.map(entry=><PeriodEvent key={entry.item.story_id} entry={entry} full={full}/>)}
+            {brief.entries.map(entry=>event(entry,full))}
         </section>
         {printable && createPortal(<div id="analytics-report-print"><article className="report-brief report-brief-pages">
             {heading}
-            {brief.entries.map(entry=><PeriodEvent key={entry.item.story_id} entry={entry} full/>)}
+            {brief.entries.map(entry=>event(entry,true))}
         </article></div>,document.body)}
     </>;
 }

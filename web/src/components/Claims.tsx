@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 
-import { Button } from '@alfalab/core-components/button';
 import { Text } from '@alfalab/core-components/typography';
 import { CheckmarkCircleSIcon } from '@alfalab/icons-glyph/CheckmarkCircleSIcon';
 import { BankSIcon } from '@alfalab/icons-glyph/BankSIcon';
@@ -8,7 +7,7 @@ import { MagicWandSIcon } from '@alfalab/icons-glyph/MagicWandSIcon';
 
 import { Claim, ClaimKind, Source } from '../api';
 import { SourceLogo } from './SourceLogo';
-import { fmtDay, isWebLink, KIND_TITLE, PRODUCTS } from '../format';
+import { fmtDay, isWebLink, KIND_TITLE } from '../format';
 
 /** Происхождение утверждения — иконка и подпись; цвет задаёт класс kind в CSS. */
 const KIND_ICON: Record<ClaimKind, ReactNode> = {
@@ -24,7 +23,6 @@ export function Claims(props: {
     claims: Claim[];
     cite: CiteFn;
     onCite?: (n: number) => void;
-    onProduct?: (product: string) => void;
     emptyText?: string;
     renderLabel?: (index: number) => ReactNode;
 }) {
@@ -62,11 +60,6 @@ export function Claims(props: {
                             );
                         })}
                     </Text>
-                    {c.product && PRODUCTS[c.product] && (
-                        <Button view='secondary' size={32} onClick={() => props.onProduct?.(c.product!)} className='claim-action'>
-                            Обсудить с менеджером: {PRODUCTS[c.product]}
-                        </Button>
-                    )}
                 </li>;
             })}
         </ul>

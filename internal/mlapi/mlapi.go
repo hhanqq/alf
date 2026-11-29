@@ -136,13 +136,14 @@ type ConfirmedFact struct {
 }
 
 type InsightRequest struct {
-	ConfirmedFacts []ConfirmedFact `json:"confirmed_facts,omitempty"`
-	RunID          int64           `json:"run_id"`
-	CompanyID      string          `json:"company_id"`
-	UserRole       string          `json:"user_role"`
-	StoryID        int64           `json:"story_id"`
-	NewsID         int64           `json:"news_id"`
-	Tools          ToolsAccess     `json:"tools"`
+	ProductRules   map[string]string `json:"product_rules,omitempty"`
+	ConfirmedFacts []ConfirmedFact   `json:"confirmed_facts,omitempty"`
+	RunID          int64             `json:"run_id"`
+	CompanyID      string            `json:"company_id"`
+	UserRole       string            `json:"user_role"`
+	StoryID        int64             `json:"story_id"`
+	NewsID         int64             `json:"news_id"`
+	Tools          ToolsAccess       `json:"tools"`
 }
 
 // InsightEvent — событие SSE-потока /v1/insight.
@@ -173,11 +174,23 @@ type InsightSection struct {
 //
 // Sources — ссылки из ответов Tool API (поле ref): news:<id>, chunk:<id>, forecast:<id>,
 // feature:<name>, market:<indicator>, counterparty:<id>.
+type ProductProof struct {
+	Ref   string `json:"ref"`
+	Quote string `json:"quote"`
+}
+
+type PaidSolution struct {
+	ProductID string         `json:"product_id"`
+	Company   []ProductProof `json:"company"`
+	Event     ProductProof   `json:"event"`
+}
+
 type Claim struct {
-	Text    string   `json:"text"`
-	Kind    string   `json:"kind"`
-	Sources []string `json:"sources"`
-	Product string   `json:"product,omitzero"` // для actions: продукт банка (loan, deposit, fx_hedge, guarantee ...)
+	PaidSolution *PaidSolution `json:"paid_solution,omitempty"`
+	Text         string        `json:"text"`
+	Kind         string        `json:"kind"`
+	Sources      []string      `json:"sources"`
+	Product      string        `json:"product,omitzero"` // для actions: продукт банка (loan, deposit, fx_hedge, guarantee ...)
 }
 
 const (

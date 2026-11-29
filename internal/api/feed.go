@@ -142,6 +142,7 @@ func (s *Server) companyFeatures(ctx context.Context, companyID string) (profile
 }
 
 type feedItem struct {
+	ProductClaim     *mlapi.Claim        `json:"product_claim,omitempty"`
 	IsManual         bool                `json:"is_manual,omitempty"`
 	StoryID          int64               `json:"story_id"`
 	NewsID           int64               `json:"news_id"`

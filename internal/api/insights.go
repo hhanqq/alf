@@ -1,6 +1,7 @@
 package api
 
 import (
+	"alf/contracts"
 	"alf/internal/production"
 	"cmp"
 	"context"
@@ -116,6 +117,7 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64, fact
 	run.publish("run", map[string]int64{"run_id": runID})
 
 	ins, err := s.ml.Insight(ctx, mlapi.InsightRequest{
+		ProductRules:   contracts.PaidProductRules,
 		ConfirmedFacts: facts, RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: key.storyID, NewsID: newsID,
 		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
 	}, func(st mlapi.Step) { run.publish("step", st) }, func(section mlapi.InsightSection) {
@@ -141,12 +143,12 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64, fact
 	// Разбор уже оплачен: проверку и сохранение доводим до конца, даже если api останавливается.
 	saveCtx, cancelSave := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancelSave()
-	f, _, err := s.companyFeatures(saveCtx, u.CompanyID)
+	f, profileText, err := s.companyFeatures(saveCtx, u.CompanyID)
 	if err != nil {
 		fail(runID, err, "профиль компании недоступен")
 		return
 	}
-	validation, err := s.validate(saveCtx, &ins, f, facts, u.Role)
+	validation, err := s.validate(saveCtx, &ins, f, profileText, newsID, facts, u.Role)
 	if err != nil {
 		s.log.Error("validate insight", "run", runID, "err", err)
 		fail(runID, err, "не удалось проверить источники разбора")
@@ -301,7 +303,7 @@ type Validation struct {
 
 // validate оставляет только существующие источники и проверяет соответствие типа утверждения источнику:
 // позиция банка — только из материалов банка, факт — из новости, рыночных данных или платежей.
-func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features, facts []mlapi.ConfirmedFact, roles ...string) (Validation, error) {
+func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features, profileText string, newsID int64, facts []mlapi.ConfirmedFact, roles ...string) (Validation, error) {
 	var refs []string
 	for _, block := range claimBlocks(ins) {
 		for _, c := range *block {
@@ -313,7 +315,13 @@ func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Fea
 		return Validation{}, err
 	}
 	addClarificationSources(known, facts)
-	return filterClaims(ins, known), nil
+	validation := filterClaims(ins, known)
+	if src, ok := known["feature:profile"]; ok {
+		src.Text = profileText
+		known[src.Ref] = src
+	}
+	filterPaidProducts(ins, fmt.Sprintf("news:%d", newsID), known)
+	return validation, nil
 }
 
 // filterClaims убирает неизвестные источники и утверждения, тип которых не подтверждён источником, — те же
@@ -478,7 +486,7 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		s.serverError(w, r, err)
 		return
 	}
-	f, _, err := s.companyFeatures(r.Context(), u.CompanyID)
+	f, profileText, err := s.companyFeatures(r.Context(), u.CompanyID)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -501,6 +509,15 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		return
 	}
 	v.CurrentContext = current.Facts
+	if src, ok := v.Sources["feature:profile"]; ok {
+		src.Text = profileText
+		v.Sources[src.Ref] = src
+	}
+	eligibleNews := v.News.Ref
+	if v.News.IsManual || v.FeedbackReason == "not_relevant" || !slices.Equal(v.AppliedContext, v.CurrentContext) {
+		eligibleNews = ""
+	}
+	filterPaidProducts(&v.Insight, eligibleNews, v.Sources)
 	for _, ref := range refs {
 		if strings.HasPrefix(ref, "news:") {
 			if _, ok := v.Sources[ref]; !ok {

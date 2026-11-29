@@ -1,3 +1,4 @@
+import {AnalysisOffer} from './promo/AnalysisOffer';
 import type {CollectionTurn} from '../api';
 import {CitedAnswer,getAnswerSourceOrder} from './CitedAnswer';
 import {ResponseSources} from './ResponseSources';
@@ -15,6 +16,7 @@ export function CollectionAnswer({turn,panelId,activeSource,onSource,structured=
     return <div className='collection-answer'>
         {structured&&sections.length?sections.map(([key,label])=><section className={`collection-answer-section collection-answer-section--${key}`} key={key}><h3>{label}</h3>{response[key].map((claim,index)=><div key={index}>{render(`${claim.text} ${(claim.sources??[]).map(ref=>`[${ref}]`).join(' ')}`)}</div>)}</section>):render(response.answer)}
         {(conditions.length>0||Boolean(response.limitations?.length))&&<details className='collection-answer-limitations'><summary>Условия и ограничения</summary><ul>{conditions.map((claim,index)=><li key={`claim:${index}`}>{render(`${claim.text} ${(claim.sources??[]).map(ref=>`[${ref}]`).join(' ')}`)}</li>)}{response.limitations.map((text,index)=><li key={index}>{text}</li>)}</ul></details>}
+        {structured && <AnalysisOffer claim={sections.flatMap(([key])=>response[key]).find(c=>c.paid_solution)} onSource={onSource}/>}
         {!!Object.keys(sources).length&&<ResponseSources sources={sources} order={getAnswerSourceOrder(response.answer,allClaims)} activeRef={activeSource} panelId={panelId} onSelect={onSource}/>}
     </div>;
 }

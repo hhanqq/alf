@@ -3,6 +3,7 @@ FROM node:24-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
+COPY contracts/paid-products.json /contracts/paid-products.json
 COPY web/ ./
 RUN npm run build
 

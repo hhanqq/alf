@@ -5,6 +5,7 @@
   "type": "object",
   "required": ["headline", "what_happened", "why_it_matters", "risks", "opportunities", "actions", "bank_view", "confidence", "limitations", "model", "prompt_version"],
   "$defs": {
+    "productProof": {"type": "object", "required": ["ref", "quote"], "additionalProperties": false, "properties": {"ref": {"type": "string"}, "quote": {"type": "string", "minLength": 8, "maxLength": 600}}},
     "claim": {
       "type": "object",
       "required": ["text", "kind", "sources"],
@@ -20,6 +21,7 @@
           "items": {"type": "string", "pattern": "^(news|chunk|forecast|market|counterparty|feature):.+$"},
           "description": "Значения поля ref из ответов Tool API. Backend проверяет только существование ссылок и соответствие типа: убирает несуществующие ссылки и отбрасывает утверждение, если ссылок не осталось, если alfa_analytics без chunk:/forecast:, fact без news:/market:/counterparty:. Подтверждает ли источник текст по смыслу, backend не проверяет"
         },
+        "paid_solution": {"type": "object", "required": ["product_id", "event", "company"], "additionalProperties": false, "properties": {"product_id": {"type": "string", "description": "Идентификатор платного предложения из каталога."}, "event": {"$ref": "#/$defs/productProof"}, "company": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/$defs/productProof"}}}},
         "product": {"type": "string", "description": "Только для actions: loan, deposit, fx_hedge, guarantee, ved_support, salary_project"}
       }
     },

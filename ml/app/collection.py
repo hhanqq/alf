@@ -10,13 +10,14 @@ import re
 from urllib.parse import urlsplit
 
 from .agent import Agent, AgentError, ROLE_FOCUS, Run, VERIFY_SYSTEM, plain
+from .product_match import PRODUCT_REVIEW, attach_match, has_candidate
 from .assessment import profile_sources
 from .claims import (KINDS, KIND_PREFIXES, MANUAL_NEWS_NOTE, NEWS_CONTENT_RULES, Sources, check_claim,
                      news_content_limitations, unverified_news)
 from .taxonomy import ROLES, canonical_role
 from .tools import Tools
 
-PROMPT_VERSION = "collection-v2-fulltext"
+PROMPT_VERSION = "collection-v3-product"
 MAX_ITEMS = 100
 # Тот же предел проверяет Go до запуска. Все выбранные тексты сохраняются целиком.
 MAX_CONTEXT_BYTES = 120_000
@@ -113,7 +114,9 @@ def validate_request(req: dict) -> str:
         raise ValueError(f"collection context exceeds {MAX_CONTEXT_BYTES} UTF-8 bytes; reduce the selection or history")
     # Не используем готовые/чужие feature тексты вместо собственного профиля.
     own = profile_sources(profile)
-    if any(ref.startswith("feature:") and ref not in own.text for ref in sources):
+    if any(ref.startswith("feature:") and ref not in own.text
+           and not (re.fullmatch(r"feature:clarification\.[1-9][0-9]*", ref)
+                    and sources[ref].get("story_id") in ids and _string(sources[ref].get("text"))) for ref in sources):
         raise ValueError("feature source is absent from the requested company profile")
     return canonical_role(role)
 
@@ -123,6 +126,8 @@ def _sources(req: dict) -> Sources:
     result.text = {ref: text for ref, text in result.text.items() if ref in req["sources"]}
     for ref, source in req["sources"].items():
         if ref.startswith("feature:"):
+            if ref.startswith("feature:clarification."):
+                result.add(ref, source["text"])
             continue
         # JSON сохраняет границы текста и метаданных, даты, страницы и авторство.
         result.add(ref, json.dumps(source, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
@@ -224,7 +229,14 @@ class CollectionAgent:
                 "unverified_sources": sorted(run.sources.unverified), "stale_sources": sorted(run.sources.stale)}
         # В отличие от одиночного старого _verify не обрезаем доказательства на 1500 символах
         # и не публикуем черновик при недоступной или неполной проверке.
-        raw, _ = await self.agent._llm(run, self.agent.models.verify, VERIFY_COLLECTION_SYSTEM,
+        news_refs = {ref for ref in req["sources"] if ref.startswith("news:")} - run.sources.unverified
+        rules = req.get("product_rules") if has_candidate(claims,news_refs) else None
+        system = VERIFY_COLLECTION_SYSTEM
+        if rules:
+            data.update(catalog=rules, role=req["user_role"], limitations=draft["limitations"],
+                        prior_limitations=[it["insight"].get("limitations", []) for it in req["items"] if it.get("insight")])
+            system += PRODUCT_REVIEW
+        raw, _ = await self.agent._llm(run, self.agent.models.verify, system,
                                       json.dumps(data, ensure_ascii=False, separators=(",", ":")),
                                       1800, "Проверка выводов подборки по источникам")
         verdicts = raw.get("verdicts") if isinstance(raw, dict) else None
@@ -242,6 +254,14 @@ class CollectionAgent:
         for n, (section, claim) in enumerate(claims):
             if n in accepted:
                 result[section].append(claim)
+        if rules:
+            attach_match(raw, claims, accepted, run.sources, rules, news_refs)
+            for _, claim in claims:
+                match = claim.get("paid_solution")
+                if match:
+                    story = req["sources"][match["event"]["ref"]].get("story_id")
+                    if any(req["sources"][p["ref"]].get("story_id") not in (None, 0, story) for p in match["company"]):
+                        del claim["paid_solution"]
         removed = len(claims) - len(accepted)
         await run.log("check", "Выводы подборки проверены", f"Подтверждено: {len(accepted)}; исключено: {removed}")
         return result, removed
