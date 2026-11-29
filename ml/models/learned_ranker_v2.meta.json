@@ -1,0 +1,28 @@
+{
+ "version": "learned-ranker-v2",
+ "roles": [
+  "c_level",
+  "ceo",
+  "cfo",
+  "chief_accountant",
+  "commercial_director",
+  "foreign_trade_head",
+  "hr_director",
+  "logistics_head",
+  "owner",
+  "procurement_head",
+  "treasurer"
+ ],
+ "sem": [
+  0.45,
+  0.6
+ ],
+ "min_p": 0.1,
+ "features": 34,
+ "pairs": 7188,
+ "positives": 1694,
+ "oof": {
+  "auc": null,
+  "note": "train_pairs_v3 = v2 gold 2854 + subagent-new 4334 (labels_raw2, rubric_link). NEWCODES split: gold_v2 nDCG@5=0.612 -> +new 0.728 (thr=0.5); при thr=0.1 -> 0.914. Holdout-609: AUC 0.867, nDCG@5=0.69 при thr=0.1 (thr=0.5 даёт 0.29 — калибровочный сдвиг, не деградация ранжирования). min_p снижен 0.3->0.1."
+ }
+}

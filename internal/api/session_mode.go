@@ -62,7 +62,7 @@ func savedModeAllows(r *http.Request) bool {
 		return true
 	}
 	switch r.URL.Path {
-	case "/api/background-work", "/api/subscriptions/email", "/api/subscriptions/key-news", "/api/subscriptions/competitor", "/api/subscriptions/telegram", "/api/session/company", "/api/session/role", "/api/session/mode", "/api/session", "/api/collections", "/api/conversations":
+	case "/api/subscriptions/email", "/api/subscriptions/key-news", "/api/subscriptions/competitor", "/api/subscriptions/telegram", "/api/session/company", "/api/session/role", "/api/session/mode", "/api/session", "/api/collections", "/api/conversations":
 		return true
 	}
 	return r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/insights/") && (strings.HasSuffix(r.URL.Path, "/feedback") || strings.HasSuffix(r.URL.Path, "/clarifications"))

@@ -1,4 +1,4 @@
-import {assertLiveMode, requiresLiveMode, type RuntimeMode} from './runtime-mode';
+import {assertLiveMode, requiresLiveMode, type RuntimeMode} from './runtime-mode.ts';
 import type {NewsContentMetadata} from "./components/source-content";
 import type {CenterNotification} from './notification-center-model';
 // Клиент API backend. Типы повторяют internal/api и internal/mlapi.
@@ -29,6 +29,7 @@ export interface Insight {
 }
 
 export interface User {
+    viewer?: boolean;
     mode?: RuntimeMode;
     saved_at?: string;
     id: number;
@@ -464,11 +465,18 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 export interface SubscriptionSettings { email:string; email_available:boolean; names:string[]; suggestions:string[]; key_news:boolean; linked:boolean; available:boolean }
-export interface BackgroundWork { enabled: boolean; revision: number }
+export interface PublicChatExcerpt {
+    title: string;
+    text: string;
+    url: string;
+    date: string;
+    kind: 'insight' | 'assessment' | 'publication' | 'general_publication';
+}
+
 
 async function readLiveSession(): Promise<User> {
     const user = await request<User>('/api/me');
-    if (user.mode !== 'saved') {
+    if (user.viewer || user.mode !== 'saved') {
         expectedSession = user;
         return user;
     }
@@ -495,11 +503,11 @@ async function migrateSavedSession(user: User): Promise<User> {
 }
 
 let sessionMigration: Promise<User> | undefined;
+
 export const api = {
-    backgroundWork: (signal?: AbortSignal) => request<BackgroundWork>('/api/background-work', { signal }),
-    setBackgroundWork: (enabled: boolean) => request<BackgroundWork>('/api/background-work', {
-        method: 'PUT', body: JSON.stringify({ enabled }),
-    }),
+    publicChat: (question: string, signal?: AbortSignal) => request<{excerpts: PublicChatExcerpt[]; captured_at: string; matched: boolean}>(
+        '/api/public/chat', {method: 'POST', body: JSON.stringify({question}), signal},
+    ),
     competitorOverview:(signal:AbortSignal)=>request<import('./design-system/CompetitorAnalytics').CompetitorOverview>('/api/subscriptions/competitors/overview',{signal}),
     subscriptionSettings:()=>request<SubscriptionSettings>('/api/subscriptions'),
     saveSubscriptionEmail:(email:string)=>request<SubscriptionSettings>('/api/subscriptions/email',{method:'PUT',body:JSON.stringify({email})}),

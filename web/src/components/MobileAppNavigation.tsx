@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { NavigationHomeMIcon } from '@alfalab/icons-glyph/NavigationHomeMIcon';
 import { CoinCoinArrowRightLineExtMIcon } from '@alfalab/icons-glyph/CoinCoinArrowRightLineExtMIcon';
 import { ClockLineMIcon } from '@alfalab/icons-glyph/ClockLineMIcon';
@@ -22,10 +22,9 @@ interface Props {
     open: boolean;
     onToggle: (open: boolean) => void;
     onRequireCompany: (page: string, title: string) => void;
-    backgroundControl: ReactNode;
 }
 
-export function MobileAppNavigation({page, bankPage, all, overviewHref, open, onToggle, onRequireCompany, backgroundControl}: Props) {
+export function MobileAppNavigation({page, bankPage, all, overviewHref, open, onToggle, onRequireCompany}: Props) {
     const panel = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     useEffect(() => {
@@ -80,7 +79,7 @@ export function MobileAppNavigation({page, bankPage, all, overviewHref, open, on
                 <details><summary>Разделы банка</summary><nav aria-label="Сервисы банка">{bankItems.filter(item=>item.id!=='payment').map(({id,title,icon:Icon})=>
                     <a key={id} href={'#/bank/'+id} onClick={()=>onToggle(false)}><Icon/>{title}</a>
                 )}</nav></details>
-                <div className="mobile-sheet-settings"><a href={bankMenuSettingsHref} onClick={()=>onToggle(false)}><SettingsLineMIcon/>Настройки меню</a>{backgroundControl}</div>
+                <div className="mobile-sheet-settings"><a href={bankMenuSettingsHref} onClick={()=>onToggle(false)}><SettingsLineMIcon/>Настройки меню</a></div>
             </div>
         </dialog>}
     </>;

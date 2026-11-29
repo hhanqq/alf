@@ -69,6 +69,49 @@ paths:
                               named_company: {type: boolean, description: Обогащение распознало компанию с названием из подписки}
         "401": {description: Нужна сессия}
         "409": {description: Изменился контекст сессии}
+  /api/public/chat:
+    post:
+      tags: [insights]
+      summary: Найти материалы недели для участников показа
+      description: Чат ищет по готовым разборам, оценкам и ленте текущей компании и роли за семь суток до даты среза. Если лента роли пуста, доступны общие публикации. История хранится в открытой вкладке браузера.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        "200":
+          description: До трёх материалов с датой и ссылкой. При отсутствии совпадений возвращается подборка недели.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [excerpts, captured_at, matched]
+                properties:
+                  matched: {type: boolean, description: Материалы совпали с поисковыми словами вопроса}
+                  captured_at: {type: string, format: date-time}
+                  excerpts:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [title, text, url, date, kind]
+                      properties:
+                        kind: {type: string, enum: [insight, assessment, publication, general_publication]}
+                        title: {type: string}
+                        text: {type: string}
+                        url: {type: string}
+                        date: {type: string, format: date-time}
+        "400": {description: Пустой или слишком длинный вопрос}
+        "401": {description: Нет сессии}
+        "403": {description: Маршрут доступен участникам показа}
+        "409": {description: Нужно выбрать роль или обновить контекст сессии}
+        "429": {description: Все слоты поиска заняты}
+        "503": {description: Набор не опубликован или истекло время поиска}
   /api/session/mode:
     post:
       tags: [session]
@@ -377,26 +420,6 @@ paths:
       tags: [session]
       responses:
         "200": {description: Текущий пользователь, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
-        "401": {description: Нет сессии}
-  /api/background-work:
-    get:
-      tags: [session]
-      summary: Настройка автоматической обработки для стенда
-      responses:
-        "200": {description: "Состояние {enabled, revision}"}
-        "401": {description: Нет сессии}
-    put:
-      tags: [session]
-      summary: Включить или остановить автоматические запросы к моделям на стенде
-      description: Настройка общая для стенда. Явные запросы на разбор, поиск и чат по-прежнему зависят от режима сессии.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [enabled], properties: {enabled: {type: boolean}}}
-      responses:
-        "200": {description: "Сохранённое состояние {enabled, revision}"}
-        "400": {description: Некорректная настройка}
         "401": {description: Нет сессии}
   /api/session/feed:
     get:
@@ -730,6 +753,7 @@ paths:
         - {name: refresh, in: query, schema: {type: string, enum: ["1"]}}
       responses:
         "200": {description: text/event-stream}
+        "403": {description: Участникам доступен чат по готовым материалам}
         "404": {description: Сюжета нет в ленте пользователя}
   /api/insights/{id}:
     get:
@@ -1224,6 +1248,7 @@ components:
       properties:
         id: {type: integer}
         login: {type: string}
+        viewer: {type: boolean, description: Зрительский кабинет без запуска обработки и управления фоном}
         display_name: {type: string}
         role: {$ref: "#/components/schemas/Role"}
         role_selected: {type: boolean, description: Выбрана роль в текущей подписанной сессии}

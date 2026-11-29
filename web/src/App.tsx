@@ -9,10 +9,10 @@ import { MobileAppNavigation } from './components/MobileAppNavigation';
 import { useMobileLayout } from './use-mobile-layout';
 import { DoorOpenLine24Icon } from '@alfalab/icons-glyph-26/DoorOpenLine24Icon';
 import { useAssistantViewport } from './components/useAssistantViewport';
-import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type BackgroundWork, type SessionCompany } from './api';
-import { BackgroundWorkButton } from './components/BackgroundWorkButton';
+import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type SessionCompany } from './api';
 import { BankSignalExample } from './components/BankNewsSignal';
 import { Login } from './pages/Login';
+import { PublicChat } from './pages/PublicChat';
 import {Subscriptions} from './pages/Subscriptions';
 import { Home } from './pages/Home';
 import { News, SavedNews } from './pages/News';
@@ -38,7 +38,6 @@ export interface Session {
     feedVisibility: ReturnType<typeof useFeedVisibility>;
     reloadFeed: () => Promise<void>;
     notify: (title: string, text?: string) => void;
-    backgroundEnabled?: boolean;
     savedIds: number[]; toggleSaved: (id: number) => void;
 }
 const SessionContext = createContext<Session | null>(null);
@@ -79,27 +78,6 @@ export function App() {
     const [error, setError] = useState<string|null>(null);
     const [note, setNote] = useState<{title:string;text?:string}|null>(null);
     const [menu, setMenu] = useState(false);
-    const [backgroundWork, setBackgroundWork] = useState<BackgroundWork>();
-    const [backgroundPending, setBackgroundPending] = useState(false);
-    const acceptBackgroundWork = useCallback((next: BackgroundWork) => {
-        setBackgroundWork(previous => previous && previous.revision > next.revision ? previous : next);
-    }, []);
-    useEffect(() => {
-        if (state !== 'ready') {
-            setBackgroundWork(undefined);
-            return;
-        }
-        const controller = new AbortController();
-        const read = () => {
-            void api.backgroundWork(controller.signal).then(acceptBackgroundWork).catch(() => undefined);
-        };
-        read();
-        const timer = window.setInterval(read, 5_000);
-        return () => {
-            controller.abort();
-            window.clearInterval(timer);
-        };
-    }, [state, me?.id, acceptBackgroundWork]);
     const [companies,setCompanies]=useState<SessionCompany[]>([]);
     const [allCompanies,setAllCompanies]=useState(false);
     const [companyPending,setCompanyPending]=useState(false);
@@ -148,6 +126,7 @@ export function App() {
             let all=false;try{all=localStorage.getItem(`alfa-ui5:company-scope:${user.id}`)==='all';}catch{}
             setAllCompanies(permitted.length>1&&(all||window.location.hash.startsWith('#/companies')));
             if(user.role_selected===false||!available.roles.some(role=>role.id===user.role)){setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setState('roles');return}
+            if (user.viewer) { setState('ready'); return; }
             setLoadingLabel('Готовим вашу подборку');
             const [p, f] = await Promise.all([api.profile(), api.feed(100)]);
             if(sequence!==loadSequence.current)return;
@@ -217,6 +196,11 @@ export function App() {
     if (error) return accessScreen(<div className='u5-start-state'><Brand/><h1>{loadingLabel==='Загружаем роли'?'Не удалось загрузить роли':'Не удалось загрузить кабинет'}</h1><p>{error}</p><Button view='primary' size={40} onClick={load}>Повторить</Button></div>);
     if (state === 'loading') return accessScreen(<div className='u5-start-state'><Brand/><OnboardingProgress label={loadingLabel}/></div>);
     if(state==='roles'&&me)return accessScreen(<RoleSelection brand={<Brand/>} company={roleCompany||me.company} roles={roles} onSelect={role=>{void selectRole(role)}} pending={rolePending} error={roleError} onRetry={()=>{void load()}} onLogout={()=>{void logout()}}/>);
+    if (state === 'ready' && me?.viewer) {
+        return <PublicChat key={me.company_id + ':' + me.role} me={me} companies={companies} roles={roles}
+            onCompanyChange={id => { void selectCompany(id); }} onRoleChange={role => { void selectRole(role); }}
+            onLogout={() => { void logout(); }} pending={companyPending || Boolean(rolePending)} error={note?.title}/>;
+    }
     if (state === 'login' || !me || !profile) return accessScreen(<Login notice={sessionNotice} onLogin={async (login,password) => { await api.login(login,password);if(rateExample||signalExample)destinationAfterRole.current=window.location.hash;setSessionNotice('');setWelcome(false);setLoadingLabel('Загружаем роли');setState('loading');await load(); }}/>);
     if (welcome) return accessScreen(<Welcome name={personalGreetingName(me.display_name,me.role_title)??''} onDone={()=>{setWelcome(false);window.setTimeout(()=>document.querySelector<HTMLElement>('.page h1')?.focus(),0);}}/>);
     const isAssistant = page === 'assistant';
@@ -234,29 +218,14 @@ export function App() {
     const overviewPage=page==='analytics'||page==='companies';
     const contextPending=companyPending||Boolean(rolePending);
     const analyticsNavigation=mobile ? null : <AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
-    const toggleBackgroundWork = async () => {
-        if (!backgroundWork || backgroundPending) return;
-        setBackgroundPending(true);
-        try {
-            const next = await api.setBackgroundWork(!backgroundWork.enabled);
-            acceptBackgroundWork(next);
-            notify(next.enabled ? 'Фоновая работа включена' : 'Фоновая работа остановлена');
-        } catch (error) {
-            notify('Не удалось изменить фоновую работу', (error as Error).message);
-        } finally {
-            setBackgroundPending(false);
-        }
-    };
-    const backgroundControl=<BackgroundWorkButton enabled={backgroundWork?.enabled} pending={backgroundPending} onToggle={() => { void toggleBackgroundWork(); }}/>;
     const companyPicker=<CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={mobile?me.role_title:me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>;
     const rolePicker=<RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>;
     const notifications=<span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>;
-    return <SessionContext.Provider value={{me,profile,feed,visibleFeed,feedVisibility,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved,backgroundEnabled: backgroundWork?.enabled}}>
+    return <SessionContext.Provider value={{me,profile,feed,visibleFeed,feedVisibility,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved}}>
         <div ref={shell} className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
             <header className='topbar'>
                 {!mobile&&<Brand/>}
                 <div className='u5-header-tools'>
-                    {!mobile&&backgroundControl}
                     {mobile
                         ? <>{rolePicker}{companyPicker}{notifications}</>
                         : <>{notifications}{companyPicker}{rolePicker}
@@ -285,7 +254,7 @@ export function App() {
                 {page==='metrics' && <Metrics/>}
                 {page==='analytics' && <Home navigation={analyticsNavigation}/>}
             </main></div>
-            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
+            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>}
         </div>
         {note && <Notification visible title={note.title} onClose={()=>setNote(null)} onCloseTimeout={()=>setNote(null)} autoCloseDelay={4500}>{note.text}</Notification>}
     </SessionContext.Provider>;

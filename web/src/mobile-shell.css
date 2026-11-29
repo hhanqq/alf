@@ -109,8 +109,6 @@
     .mobile-sheet-content nav a[aria-current='page'] { color: var(--mk-focus); }
     .mobile-sheet-content svg { width: 20px; height: 20px; flex: none; }
     .mobile-sheet-content summary { min-height: 48px; align-content: center; cursor: pointer; }
-    .mobile-sheet-settings .bank-background-work { width: 100%; min-height: 44px; margin: 4px 0; }
-    .mobile-sheet-settings .bank-background-work-label { display: inline; }
     .bank-shell.mk-frame .mobile-bank-title { margin: 0 0 16px; font-size: 27px; line-height: 32px; }
     .bank-shell.mk-frame .bank-account-overview { padding: 0; background: transparent; color: var(--mk-ink); }
     .bank-shell.mk-frame .bank-account-panels { display: grid; gap: var(--mk-gap); grid-template-columns: minmax(0,1fr); }

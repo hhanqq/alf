@@ -76,10 +76,12 @@ class LinkChecker:
         self.cache[key] = link
         return link
 
-    async def apply(self, cands: list[dict]) -> int:
+    async def apply(self, cands: list[dict], gate: bool = False) -> int:
         """cands — [{'match': match, 'news': n, 'profile': text, 'role': role}].
         Для каждой пары (company_id, role) проверяет топ-TOP_K по priority и добавляет
-        LINK_BONUS к match['priority']. Возвращает число LLM-проверок."""
+        LINK_BONUS к match['priority']. Возвращает число LLM-проверок.
+        gate=True: проверенным матчам с вердиктом none ставит флаг
+        match['_link_gate_drop'] — ранкер удаляет их из ленты (LINK_GATE)."""
         groups: dict[tuple, list[dict]] = {}
         for c in cands:
             groups.setdefault((c["match"]["company_id"], c["role"]), []).append(c)
@@ -94,4 +96,6 @@ class LinkChecker:
             m = c["match"]
             m["priority"] = (m.get("priority") or m["score"]) + LINK_BONUS[link]
             m["link_check"] = link
+            if gate and link == "none":
+                m["_link_gate_drop"] = True
         return sum(1 for c in todo if (c["news"]["id"], c["match"]["company_id"], c["role"]) in self.cache)

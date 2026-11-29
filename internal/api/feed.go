@@ -90,9 +90,17 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	// Demo users explicitly select their role after signing in.
-	if c, ok := demo.CompanyByID(u.CompanyID); (ok && c.Login == u.Login) || u.Companies > 1 || u.Login == demo.BankLogin {
+	switch {
+	case u.Viewer:
+		mode = modeSaved
+	case u.Login == demo.BankLogin:
+		mode = modeLive
 		u.RoleSelected = false
+	default:
+		// Company logins explicitly select their role after signing in.
+		if c, ok := demo.CompanyByID(u.CompanyID); (ok && c.Login == u.Login) || u.Companies > 1 {
+			u.RoleSelected = false
+		}
 	}
 	if err := s.setUserMode(r.Context(), &u, mode); err != nil {
 		s.serverError(w, r, err)

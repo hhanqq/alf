@@ -1,0 +1,28 @@
+{
+ "version": "learned-ranker-v3",
+ "roles": [
+  "c_level",
+  "ceo",
+  "cfo",
+  "chief_accountant",
+  "commercial_director",
+  "foreign_trade_head",
+  "hr_director",
+  "logistics_head",
+  "owner",
+  "procurement_head",
+  "treasurer"
+ ],
+ "sem": [
+  0.45,
+  0.6
+ ],
+ "min_p": 0.1,
+ "features": 34,
+ "pairs": 9750,
+ "positives": 2722,
+ "oof": {
+  "auc": null,
+  "note": "train_pairs_v4d = gold_v2 2854 + subagent-new 4334 + subagent-new2 2562 (labels_raw3 минус 48 verify-спорных пар, arb=DROP — лучший из 5 правил арбитража: +0.007 nDCG temporal). HOLDOUT-609: AUC=0.910 nDCG@5=0.809 thr=0.1. min_p=0.1."
+ }
+}

@@ -87,6 +87,12 @@ class Settings:
     # Holdout 29.11: p-дистрибуция на свежих данных смещена вниз, 0.3 голодает
     # ленты (nDCG 0.45 vs 0.75 при 0.1); калибровать по p-гистограмме прода.
     learned_min_p: float = field(default_factory=lambda: _float("LEARNED_MIN_P", 0.0))
+    # LINK_GATE=1: link-check вердикт none удаляет матч из ленты (не только
+    # sort-бонус). Оценка 29.11 на temporal-тесте new2: pair-P 0.46->0.74
+    # при неизменном recall (oracle); с шумом проверки ~14% ожидаемо P~0.65.
+    # Проверяются только топ-TOP_K кандидатов группы — непроверенные матчи
+    # не трогаем (нет вердикта != none). В проде: LINK_GATE=1 в .env.
+    link_gate: bool = field(default_factory=lambda: _env("LINK_GATE", "0") == "1")
     # H-A1: для /v1/assess события, чья оценка отброшена проверкой цитат, получают
     # один повторный вызов с текстом причины отказа (retry вместо unknown).
     assess_retry: bool = field(default_factory=lambda: _env("ASSESS_RETRY", "0") == "1")

@@ -99,7 +99,7 @@ func TestCompanyUsersOnlyPreservesLegacyAccounts(t *testing.T) {
 		}
 	}
 	var users, profiles, runs int
-	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 19 || profiles != 5 || runs != 0 {
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users),(SELECT count(*) FROM company_profiles),(SELECT count(*) FROM agent_runs)`).Scan(&users, &profiles, &runs); err != nil || users != 20 || profiles != 5 || runs != 0 {
 		t.Fatalf("users=%d profiles=%d runs=%d err=%v", users, profiles, runs, err)
 	}
 	for _, u := range companyUsers() {
@@ -107,6 +107,24 @@ func TestCompanyUsersOnlyPreservesLegacyAccounts(t *testing.T) {
 		if err := pool.QueryRow(ctx, `SELECT password_hash,display_name FROM users WHERE login=$1 AND company_id=$2`, u.login, u.company).Scan(&hash, &name); err != nil || name != u.name || bcrypt.CompareHashAndPassword([]byte(hash), []byte("company-password")) != nil {
 			t.Fatalf("company login %s not ready: %v", u.login, err)
 		}
+	}
+	var viewerID, juryID int64
+	var viewerHash, juryHash string
+	var viewerCompanies int
+	err = pool.QueryRow(ctx, `SELECT v.id, j.id, v.password_hash, j.password_hash,
+		(SELECT count(*) FROM user_companies WHERE user_id=v.id)
+		FROM users v CROSS JOIN users j WHERE v.login=$1 AND j.login=$2`, demo.PublicLogin, demo.BankLogin).
+		Scan(&viewerID, &juryID, &viewerHash, &juryHash, &viewerCompanies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if viewerID == juryID || viewerCompanies != len(demo.Companies) {
+		t.Fatalf("viewer=%d jury=%d viewer companies=%d", viewerID, juryID, viewerCompanies)
+	}
+	if bcrypt.CompareHashAndPassword([]byte(viewerHash), []byte("alphapublic")) != nil ||
+		bcrypt.CompareHashAndPassword([]byte(juryHash), []byte("company-password")) != nil ||
+		bcrypt.CompareHashAndPassword([]byte(juryHash), []byte("alphapublic")) == nil {
+		t.Fatal("viewer and jury credentials must authenticate their respective accounts")
 	}
 	// Учётка группы видит все пять компаний; повторный запуск не дублирует доступ.
 	var access int
@@ -140,7 +158,7 @@ func TestCompanyUsersPreservesMainCompanyAliases(t *testing.T) {
 	err := pool.QueryRow(ctx, `SELECT count(*), (SELECT count(*) FROM users) FROM users
 		WHERE login IN ('autoparts','freight') AND display_name='Existing user'
 		AND password_hash='unchanged-main-hash' AND disabled_at IS NULL AND roles=ARRAY[role]`).Scan(&preserved, &total)
-	if err != nil || preserved != 2 || total != 9 { // 2 прежних входа + 5 входов компаний + holding + единый alfa-demo
+	if err != nil || preserved != 2 || total != 10 { // 2 прежних входа + 5 входов компаний + holding + жюри и зрители
 		t.Fatalf("main aliases preserved=%d users=%d err=%v", preserved, total, err)
 	}
 }

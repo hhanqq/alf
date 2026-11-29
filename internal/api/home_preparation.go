@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"alf/internal/backgroundwork"
 	"alf/internal/production"
 )
 
@@ -30,8 +29,7 @@ type preparationCandidate struct {
 	cached          bool
 }
 type preparationJob struct {
-	view     preparationView
-	revision int64
+	view preparationView
 }
 type homePreparation struct {
 	mu    sync.Mutex
@@ -53,15 +51,6 @@ func (s *Server) preparationContext(ctx context.Context, u User) (preparationKey
 	return key, err
 }
 func (s *Server) homePreparationStatus(w http.ResponseWriter, r *http.Request, u User) {
-	background, err := backgroundwork.Read(r.Context(), s.db)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	if !background.Enabled {
-		writeJSON(w, idlePreparation())
-		return
-	}
 	key, err := s.preparationContext(r.Context(), u)
 	if err != nil {
 		s.serverError(w, r, err)
@@ -69,7 +58,7 @@ func (s *Server) homePreparationStatus(w http.ResponseWriter, r *http.Request, u
 	}
 	s.home.mu.Lock()
 	v := idlePreparation()
-	if job := s.home.jobs[key]; job != nil && job.revision == background.Revision {
+	if job := s.home.jobs[key]; job != nil {
 		v = copyPreparation(job.view)
 	}
 	s.home.mu.Unlock()
@@ -84,15 +73,6 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 	dec.DisallowUnknownFields()
 	if dec.Decode(&req) != nil || req.StoryID < 0 {
 		httpError(w, 400, "неверный запрос подготовки")
-		return
-	}
-	background, err := backgroundwork.Read(r.Context(), s.db)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
-	}
-	if !background.Enabled {
-		writeJSON(w, idlePreparation())
 		return
 	}
 	key, err := s.preparationContext(r.Context(), u)
@@ -163,14 +143,6 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 		s.home.slots = make(chan struct{}, 2)
 	}
 	previous := s.home.jobs[key]
-	if previous != nil && previous.revision > background.Revision {
-		s.home.mu.Unlock()
-		writeJSON(w, idlePreparation())
-		return
-	}
-	if previous != nil && previous.revision != background.Revision {
-		previous = nil
-	}
 	// A refresh/second tab joins a live preparation; it never starts duplicate paid runs.
 	if previous != nil && previous.view.Status == "preparing" {
 		added := []preparationCandidate{}
@@ -195,7 +167,7 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 		writeJSON(w, v)
 		return
 	}
-	job := &preparationJob{view: idlePreparation(), revision: background.Revision}
+	job := &preparationJob{view: idlePreparation()}
 	job.view.Status = "done"
 	todo := []preparationCandidate{}
 	for _, c := range candidates {
@@ -228,15 +200,13 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 	writeJSON(w, v)
 }
 func (s *Server) prepareHomeStories(key preparationKey, u User, job *preparationJob, todo []preparationCandidate) {
-	ctx, cancel := backgroundwork.Watch(s.bg, s.db, job.revision)
-	defer cancel()
 	// A normal personal window is one request; larger windows use bounded batches of twelve.
 	batches := make(chan []preparationCandidate)
 	var workers sync.WaitGroup
 	for range 2 {
 		workers.Go(func() {
 			for items := range batches {
-				s.prepareHomeBatchJob(ctx, key, u, job, items)
+				s.prepareHomeBatchJob(s.bg, key, u, job, items)
 			}
 		})
 	}

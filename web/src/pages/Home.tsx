@@ -49,7 +49,7 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
     });
 }
 export function Home({navigation}:{navigation?:ReactNode}) {
-    const {me,profile,feed,visibleFeed,feedVisibility,feedUpdatedAt,backgroundEnabled,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+    const {me,profile,feed,visibleFeed,feedVisibility,feedUpdatedAt,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
     const [bankAttempt,setBankAttempt]=useState(0);
     const recentHeading=useRef<HTMLHeadingElement>(null);
@@ -144,8 +144,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const preparationError=preparation.error
         ?'Не удалось проверить подготовку оценок.'
         :preparation.value?.status==='failed'||preparation.value?.failed?'Часть оценок пока недоступна.':undefined;
-    const updateNote = backgroundEnabled === false ? 'Фоновая обработка на паузе. Её можно включить в шапке.'
-        : preparationError ?? (preparation.preparing ? 'Готовим оценки влияния на компанию.' : '');
+    const updateNote = preparationError ?? (preparation.preparing ? 'Готовим оценки влияния на компанию.' : '');
     const backdrop={...backdropSnapshot,
         ...(preparation.preparing?{preparing:true,...(!backdropSnapshot.related&&!backdropSnapshot.error?{tone:'unknown' as const,label:'Проверяем новости'}:{})}:{}),
         failed:Math.max(backdropSnapshot.failed,preparation.value?.failed??0),

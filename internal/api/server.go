@@ -32,13 +32,14 @@ import (
 )
 
 type Config struct {
-	Email           EmailConfig
-	Telegram        TelegramConfig
-	ContentFetch    *websearch.Fetcher // selected article retrieval, independent of search availability
-	IgnoreStubCache bool               // legacy compatibility field; production always rejects test model caches
-	Secret          string             // подпись cookie и токенов запусков
-	ToolsBaseURL    string             // адрес Tool API, по которому ML обращается к backend
-	Web             websearch.Web      // нулевое значение — поиск только по корпусу
+	PublicDemoSnapshotAt string
+	Email                EmailConfig
+	Telegram             TelegramConfig
+	ContentFetch         *websearch.Fetcher // selected article retrieval, independent of search availability
+	IgnoreStubCache      bool               // legacy compatibility field; production always rejects test model caches
+	Secret               string             // подпись cookie и токенов запусков
+	ToolsBaseURL         string             // адрес Tool API, по которому ML обращается к backend
+	Web                  websearch.Web      // нулевое значение — поиск только по корпусу
 }
 
 type Server struct {
@@ -49,19 +50,20 @@ type Server struct {
 	web fs.FS
 
 	// Запуски разбора живут дольше запроса: контекст сервера отменяется только в Close.
-	bg           context.Context
-	stopBg       context.CancelFunc
-	runs         runRegistry
-	home         homePreparation
-	versions     versionCache
-	contentLoads singleflight.Group
-	parsed       parsedDomains
+	bg              context.Context
+	stopBg          context.CancelFunc
+	runs            runRegistry
+	home            homePreparation
+	versions        versionCache
+	contentLoads    singleflight.Group
+	parsed          parsedDomains
+	publicChatSlots chan struct{}
 }
 
 func New(cfg Config, db *pgxpool.Pool, ml *mlapi.Client, web fs.FS, log *slog.Logger) *Server {
 	cfg.IgnoreStubCache = true
 	bg, stop := context.WithCancel(context.Background())
-	return &Server{cfg: cfg, db: db, ml: ml, web: web, log: log, bg: bg, stopBg: stop}
+	return &Server{cfg: cfg, db: db, ml: ml, web: web, log: log, bg: bg, stopBg: stop, publicChatSlots: make(chan struct{}, 8)}
 }
 
 // Close прерывает идущие запуски разбора (они получают статус cancelled) и ждёт, пока они запишут итог.
@@ -108,7 +110,11 @@ func (s *Server) Handler() http.Handler {
 				writeJSON(w, map[string]string{"code": "session_context_changed", "error": "Компания, роль или пользователь изменились в другой вкладке. Обновите контекст."})
 				return
 			}
-			if u.Mode == modeSaved && !savedModeAllows(r) {
+			if u.Viewer && !viewerRouteAllowed(r.Pattern) {
+				httpError(w, http.StatusForbidden, "В публичном кабинете доступен чат по готовым материалам")
+				return
+			}
+			if !u.Viewer && u.Mode == modeSaved && !savedModeAllows(r) {
 				modeUnavailable(w)
 				return
 			}
@@ -138,8 +144,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/telegram/webhook", s.telegramWebhook)
 	mux.HandleFunc("POST /api/telegram/feed", s.telegramFeed)
 	mux.HandleFunc("GET /api/me", session(s.me))
-	mux.HandleFunc("GET /api/background-work", user(s.backgroundWork))
-	mux.HandleFunc("PUT /api/background-work", user(s.changeBackgroundWork))
+	mux.HandleFunc("POST /api/public/chat", user(s.publicChat))
 	mux.HandleFunc("POST /api/session/mode", session(s.selectSessionMode))
 	mux.HandleFunc("GET /api/session/roles", session(s.sessionRoles))
 	mux.HandleFunc("POST /api/session/role", session(s.selectSessionRole))
@@ -200,6 +205,7 @@ func (s *Server) ToolsHandler() http.Handler {
 type User struct {
 	ID           int64        `json:"id"`
 	Login        string       `json:"login"`
+	Viewer       bool         `json:"viewer,omitempty"`
 	DisplayName  string       `json:"display_name"`
 	Role         string       `json:"role"`
 	RoleTitle    string       `json:"role_title"`
@@ -322,6 +328,7 @@ func (s *Server) userByLogin(ctx context.Context, login, role string) (User, err
 	}
 	u.RoleTitle = roleTitle(u.Role)
 	u.RoleSelected = true
+	u.Viewer = u.Login == demo.PublicLogin
 	u.Mode = modeLive
 	if c, ok := demo.CompanyByID(u.CompanyID); ok {
 		u.Company = c.Title

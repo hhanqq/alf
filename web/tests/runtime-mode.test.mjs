@@ -21,7 +21,7 @@ test('Every model/source POST is guarded; cached reads, local snapshots and feed
 // Exercise the real API client with mocked fetch. Rewrite only its local runtime import
 // so Node can execute the browser TypeScript module without a development server.
 async function apiClient(){
- const source=(await readFile(new URL('../src/api.ts',import.meta.url),'utf8')).replace("from './runtime-mode'",`from '${new URL('../src/runtime-mode.ts',import.meta.url).href}'`);
+ const source=(await readFile(new URL('../src/api.ts',import.meta.url),'utf8')).replace("from './runtime-mode.ts'",`from '${new URL('../src/runtime-mode.ts',import.meta.url).href}'`);
  const js=stripTypeScriptTypes(source,{mode:'strip'});
  return import(`data:text/javascript;base64,${Buffer.from(js+'\n// '+Math.random()).toString('base64')}`);
 }
@@ -54,4 +54,17 @@ test('The API client migrates a saved session once before loading live data',asy
    assert.equal(options.headers.has('X-Alfa-Saved-At'),false);
   }
  }finally{globalThis.fetch=original;}
+});
+
+test('A public viewer stays in the read-only snapshot when the session is restored', async t => {
+ const user = {id:2, company_id:'C1', role:'cfo', mode:'saved', saved_at:'2026-11-29T10:00:00Z', viewer:true};
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async path=>{
+  calls.push(path);
+  return Response.json(path==='/api/me'?user:{excerpts:[],matched:false});
+ });
+ const {api}=await apiClient();
+ assert.deepEqual(await api.me(),user);
+ await api.publicChat('Что произошло?');
+ assert.deepEqual(calls,['/api/me','/api/public/chat']);
 });

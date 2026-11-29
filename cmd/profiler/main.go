@@ -118,7 +118,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 		return err
 	}
 	log.Info("demo users ready", "users", len(users), "passwords_updated", updated)
-	if err := seedBankUser(ctx, pool); err != nil {
+	if err := seedDemoAccounts(ctx, pool); err != nil {
 		return err
 	}
 
@@ -165,7 +165,7 @@ func runCompanyUsers(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) 
 		return err
 	}
 	log.Info("company users ready", "users", len(users), "passwords_updated", updated)
-	if err := seedBankUser(ctx, pool); err != nil {
+	if err := seedDemoAccounts(ctx, pool); err != nil {
 		return err
 	}
 	ids := make([]string, 0, len(users))
@@ -280,26 +280,36 @@ func setUserPasswords(ctx context.Context, pool *pgxpool.Pool, password string, 
 	return updated, nil
 }
 
-// seedBankUser is an explicit demo fixture, never an inferred permission based
-// on a role or a shared password. Legacy logins and their access stay intact.
+func seedDemoAccounts(ctx context.Context, pool *pgxpool.Pool) error {
+	if err := seedBankUser(ctx, pool); err != nil {
+		return err
+	}
+	return seedMultiCompanyUser(ctx, pool, demo.PublicLogin, "Участник показа", demo.PublicLogin)
+}
+
 func seedBankUser(ctx context.Context, pool *pgxpool.Pool) error {
+	return seedMultiCompanyUser(ctx, pool, demo.BankLogin, "Эксперт из Альфа-банка", cmp.Or(os.Getenv("DEMO_PASSWORD"), defaultDemoPassword))
+}
+
+func seedMultiCompanyUser(ctx context.Context, pool *pgxpool.Pool, login, name, password string) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	_, err = tx.Exec(ctx, `INSERT INTO users(login,display_name,role,company_id)
-		VALUES($1,'Эксперт из Альфа-банка','ceo',$2) ON CONFLICT(login) DO NOTHING`, demo.BankLogin, demo.BankCompanyID)
+		VALUES($1,$2,'ceo',$3) ON CONFLICT(login) DO NOTHING`, login, name, demo.BankCompanyID)
 	if err != nil {
 		return err
 	}
 	var id int64
 	var company string
-	if err := tx.QueryRow(ctx, `SELECT id,company_id FROM users WHERE login=$1`, demo.BankLogin).Scan(&id, &company); err != nil {
+	var hash *string
+	if err := tx.QueryRow(ctx, `SELECT id,company_id,password_hash FROM users WHERE login=$1 FOR UPDATE`, login).Scan(&id, &company, &hash); err != nil {
 		return err
 	}
 	if company != demo.BankCompanyID {
-		return fmt.Errorf("bank demo login already belongs to another company")
+		return fmt.Errorf("demo login %s already belongs to another company", login)
 	}
 	for _, c := range demo.Companies {
 		_, err := tx.Exec(ctx, `INSERT INTO user_companies(user_id,company_id,roles) VALUES($1,$2,$3)
@@ -308,9 +318,14 @@ func seedBankUser(ctx context.Context, pool *pgxpool.Pool) error {
 			return err
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return err
+	if hash == nil || bcrypt.CompareHashAndPassword([]byte(*hash), []byte(password)) != nil {
+		fresh, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE users SET password_hash=$1 WHERE id=$2`, string(fresh), id); err != nil {
+			return err
+		}
 	}
-	_, err = setUserPasswords(ctx, pool, cmp.Or(os.Getenv("DEMO_PASSWORD"), defaultDemoPassword), []demoUser{{login: demo.BankLogin}})
-	return err
+	return tx.Commit(ctx)
 }
