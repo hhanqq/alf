@@ -65,13 +65,16 @@ async def main() -> None:
     ap.add_argument("--out", default="bench/lab")
     ap.add_argument("--tag", default="", help="суффикс кэша вердиктов и отчёта (A/B моделей)")
     ap.add_argument("--model", default="", help="переопределить модель судьи (иначе classify_model)")
+    ap.add_argument("--file", default="benchmark-v4.json", help="файл бенчмарка в bench/")
+    ap.add_argument("--frozen", default="", help="файл bench/frozen/ (по умолчанию FROZEN)")
     args = ap.parse_args()
 
     global VERDICTS
     if args.tag:
         VERDICTS = BENCH / "lab" / f"judge15-verdicts-{args.tag}.json"
-    data = development_slice(json.loads((BENCH / "benchmark-v4.json").read_text(encoding="utf-8")), "v4-dev")
-    frozen = json.loads(FROZEN.read_text(encoding="utf-8"))
+    frozen_name = args.frozen or FROZEN.name
+    data = development_slice(json.loads((BENCH / args.file).read_text(encoding="utf-8")), "v4-dev")
+    frozen = json.loads((BENCH / "frozen" / frozen_name).read_text(encoding="utf-8"))
     lab = Lab(data, frozen)
     cases = list(lab.cases)
 
@@ -122,7 +125,8 @@ async def main() -> None:
         VERDICTS.parent.mkdir(parents=True, exist_ok=True)
         VERDICTS.write_text(json.dumps(verdicts, ensure_ascii=False), encoding="utf-8")
 
-    frida = load_frida()
+    frida = {k: v for k, v in load_frida().items()
+             if int(k.split("|")[0]) in lab.news}
 
     def grade_of(nid, cid, role):
         v = verdicts.get("|".join(map(str, (nid, cid, role))))
@@ -182,7 +186,7 @@ async def main() -> None:
                     f = product_feed(scores, adj, roots, published_at)
             rows[name].append({"id": c["id"], **case_metrics(f, grades, lab.news)})
 
-    report = {"frozen": FROZEN.name, "cases": len(cases), "checked": len(jobs),
+    report = {"frozen": frozen_name, "cases": len(cases), "checked": len(jobs),
               "verdicts": len(verdicts), "frida_pairs": len(frida), "metrics": {}}
     for name, rs in rows.items():
         report["metrics"][name] = aggregate(rs)

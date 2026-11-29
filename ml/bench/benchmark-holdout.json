@@ -35609,7 +35609,6 @@
    "E02:I": {
     "role": "commercial_director",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101481,
      "title": "Британский сектор свиноводства нацелен на рост в Юго-Восточной Азии в рамках торговой миссии на Филиппины и во Вьетнам",
@@ -35891,12 +35890,41 @@
       },
       "top_recipient_share": 0.3315282896048449
      }
+    },
+    "relevance": {
+     "score": 0.378,
+     "components": {
+      "factor": 0.5,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.213,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.979
+     },
+     "matched": [
+      {
+       "factor": "agro_food",
+       "title": "агропром и продовольствие",
+       "weight": 1.0,
+       "reasons": [
+        "основной вид деятельности: Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+       ],
+       "ref": "feature:exposure.agro_food"
+      }
+     ],
+     "reasons": [
+      "событие на рынке «продукты питания»: ваш вид деятельности — Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+     ]
     }
    },
    "E03:I": {
     "role": "treasurer",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102164,
      "title": "Суд ЕАЭС поддержал бизнес в таможенном споре",
@@ -36186,12 +36214,31 @@
       },
       "top_recipient_share": 0.2065997912933122
      }
+    },
+    "relevance": {
+     "score": 0.08,
+     "components": {
+      "factor": 0.0,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.84,
+      "trust": 1.0,
+      "recency": 0.953
+     },
+     "matched": [],
+     "reasons": [
+      "событие на рынке «бытовые товары и бытовая техника»: ваш вид деятельности — Торговля оптовая прочими бытовыми товарами"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Торговля оптовая прочими бытовыми товарами"
+     ]
     }
    },
    "E05:I": {
     "role": "logistics_head",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101625,
      "title": "«УралСпецТранс» представил новый полуприцеп-цистерну для перевозки эмульсии",
@@ -36464,6 +36511,26 @@
       },
       "top_recipient_share": 0.23619321810438207
      }
+    },
+    "relevance": {
+     "score": 0.096,
+     "components": {
+      "factor": 0.0,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.941
+     },
+     "matched": [],
+     "reasons": [
+      "событие на рынке «грузоперевозки, склады и логистика»: ваш вид деятельности — Перевозка грузов неспециализированными автотранспортными средствами"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Перевозка грузов неспециализированными автотранспортными средствами"
+     ]
     }
    },
    "E06:I": {
@@ -36699,7 +36766,6 @@
    "E07:I": {
     "role": "hr_director",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102442,
      "title": "Трехстороннее отраслевое соглашение по организациям сферы физической культуры и спорта Российской Федерации на 2027 – 2029 годы",
@@ -36922,12 +36988,40 @@
       },
       "top_recipient_share": 0.1918734042164753
      }
+    },
+    "relevance": {
+     "score": 0.304,
+     "components": {
+      "factor": 0.99,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.902
+     },
+     "matched": [
+      {
+       "factor": "labor_market",
+       "title": "рынок труда",
+       "weight": 1.98,
+       "reasons": [
+        "есть отметка о зарплатном проекте; состав и расходы на персонал в данных не указаны",
+        "численность по ФНС: категория «Более 251»"
+       ],
+       "ref": "feature:exposure.labor_market"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "есть отметка о зарплатном проекте; состав и расходы на персонал в данных не указаны"
+     ]
     }
    },
    "E09:I": {
     "role": "ceo",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101732,
      "title": "Госдума приняла Закон о федеральном бюджете на 2027–2029 годы",
@@ -37175,12 +37269,39 @@
       },
       "top_recipient_share": 0.14409669454864912
      }
+    },
+    "relevance": {
+     "score": 0.083,
+     "components": {
+      "factor": 0.35,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.84,
+      "trust": 1.0,
+      "recency": 0.936
+     },
+     "matched": [
+      {
+       "factor": "agro_food",
+       "title": "агропром и продовольствие",
+       "weight": 0.7,
+       "reasons": [
+        "основной вид деятельности: Торговля оптовая зерном, необработанным табаком, семенами и кормами для сельскохозяйственных животных"
+       ],
+       "ref": "feature:exposure.agro_food"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Торговля оптовая зерном, необработанным табаком, семенами и кормами для сельскохозяйственных животных"
+     ]
     }
    },
    "E10:I": {
     "role": "logistics_head",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102291,
      "title": "НТК: Профицит портовых мощностей смягчил последствия разворота грузопотоков с Юга на Северо-Запад",
@@ -37473,12 +37594,41 @@
       },
       "top_recipient_share": 0.23619321810438207
      }
+    },
+    "relevance": {
+     "score": 0.418,
+     "components": {
+      "factor": 0.845,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.8,
+      "trust": 1.0,
+      "recency": 0.984
+     },
+     "matched": [
+      {
+       "factor": "logistics",
+       "title": "логистика и перевозки",
+       "weight": 1.69,
+       "reasons": [
+        "основной вид деятельности: Перевозка грузов неспециализированными автотранспортными средствами"
+       ],
+       "ref": "feature:exposure.logistics"
+      }
+     ],
+     "reasons": [
+      "событие на рынке «грузоперевозки, склады и логистика»: ваш вид деятельности — Перевозка грузов неспециализированными автотранспортными средствами"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Перевозка грузов неспециализированными автотранспортными средствами"
+     ]
     }
    },
    "E11:I": {
     "role": "cfo",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102221,
      "title": "Завершена реконструкция теплосетей у Никольского Морского собора в Кронштадте",
@@ -37752,12 +37902,31 @@
       },
       "top_recipient_share": 0.16746796768045188
      }
+    },
+    "relevance": {
+     "score": 0.119,
+     "components": {
+      "factor": 0.0,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.877
+     },
+     "matched": [],
+     "reasons": [
+      "событие на рынке «дороги, метро, мосты, инженерные сети»: ваш вид деятельности — Строительство прочих инженерных сооружений, не включенных в другие группировки"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Строительство прочих инженерных сооружений, не включенных в другие группировки"
+     ]
     }
    },
    "E12:I": {
     "role": "treasurer",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102162,
      "title": "Кинотеатры оценили последствия ограничения кинопроката",
@@ -38029,12 +38198,39 @@
       },
       "top_recipient_share": 0.2065997912933122
      }
+    },
+    "relevance": {
+     "score": 0.063,
+     "components": {
+      "factor": 0.15,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.8,
+      "trust": 1.0,
+      "recency": 0.953
+     },
+     "matched": [
+      {
+       "factor": "tax_regulation",
+       "title": "налоги и регулирование",
+       "weight": 0.3,
+       "reasons": [
+        "налоги и регулирование касаются любой компании"
+       ],
+       "ref": "feature:exposure.tax_regulation"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "событие касается всех компаний: налоги и регулирование"
+     ]
     }
    },
    "E14:I": {
     "role": "chief_accountant",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101552,
      "title": "Отсутствие имущества и персонала еще не приговор — в ФНС рассказали, как оценивают компании в цепочке НДС",
@@ -38275,12 +38471,39 @@
       },
       "top_recipient_share": 0.3926968102336086
      }
+    },
+    "relevance": {
+     "score": 0.333,
+     "components": {
+      "factor": 0.779,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.72,
+      "trust": 1.0,
+      "recency": 0.988
+     },
+     "matched": [
+      {
+       "factor": "tax_regulation",
+       "title": "налоги и регулирование",
+       "weight": 1.559,
+       "reasons": [
+        "налоги и регулирование касаются любой компании"
+       ],
+       "ref": "feature:exposure.tax_regulation"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "событие касается всех компаний: налоги и регулирование"
+     ]
     }
    },
    "E15:I": {
     "role": "hr_director",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102522,
      "title": "«Красный котельщик» изготовил подогреватель высокого давления массой около 270 тонн",
@@ -38520,12 +38743,41 @@
       },
       "top_recipient_share": 0.1918734042164753
      }
+    },
+    "relevance": {
+     "score": 0.282,
+     "components": {
+      "factor": 0.5,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.088,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.974
+     },
+     "matched": [
+      {
+       "factor": "energy",
+       "title": "энергетика и тарифы",
+       "weight": 1.0,
+       "reasons": [
+        "основной вид деятельности: Производство электроэнергии тепловыми электростанциями, в том числе деятельность по обеспечению работоспособности электростанций"
+       ],
+       "ref": "feature:exposure.energy"
+      }
+     ],
+     "reasons": [
+      "событие на рынке «электроэнергия и тепло»: ваш вид деятельности — Производство электроэнергии тепловыми электростанциями, в том числе деятельность по обеспечению работоспособности электростанций"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Производство электроэнергии тепловыми электростанциями, в том числе деятельность по обеспечению работоспособности электростанций"
+     ]
     }
    },
    "E16:I": {
     "role": "owner",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102401,
      "title": "Россияне назвали самые привлекательные форматы брендовых поп-апов | New Retail",
@@ -38780,12 +39032,39 @@
       },
       "top_recipient_share": 0.11966888885474265
      }
+    },
+    "relevance": {
+     "score": 0.117,
+     "components": {
+      "factor": 0.657,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.872
+     },
+     "matched": [
+      {
+       "factor": "consumer_demand",
+       "title": "потребительский спрос",
+       "weight": 1.315,
+       "reasons": [
+        "основной вид деятельности: Торговля розничная одеждой в специализированных магазинах"
+       ],
+       "ref": "feature:exposure.consumer_demand"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Торговля розничная одеждой в специализированных магазинах"
+     ]
     }
    },
    "E17:I": {
     "role": "commercial_director",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101902,
      "title": "Бразильский штат может запретить импортное сырьё для восстановленного молока",
@@ -39056,12 +39335,41 @@
       },
       "top_recipient_share": 0.3315282896048449
      }
+    },
+    "relevance": {
+     "score": 0.351,
+     "components": {
+      "factor": 0.5,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.982
+     },
+     "matched": [
+      {
+       "factor": "agro_food",
+       "title": "агропром и продовольствие",
+       "weight": 1.0,
+       "reasons": [
+        "основной вид деятельности: Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+       ],
+       "ref": "feature:exposure.agro_food"
+      }
+     ],
+     "reasons": [
+      "событие на рынке «продукты питания»: ваш вид деятельности — Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+     ]
     }
    },
    "E18:I": {
     "role": "hr_director",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 102524,
      "title": "В системе поставщиков РусГидро аккредитовано порядка 9,5 тысячи компаний",
@@ -39285,12 +39593,26 @@
       },
       "top_recipient_share": 0.1918734042164753
      }
+    },
+    "relevance": {
+     "score": 0.0,
+     "components": {
+      "factor": 0.0,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.68,
+      "trust": 1.0,
+      "recency": 0.947
+     },
+     "matched": [],
+     "reasons": [],
+     "link": "none"
     }
    },
    "E19:I": {
     "role": "treasurer",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101653,
      "title": "Российские власти ожидают снижения ввода недвижимости в 2026 году до 136 млн кв. м.",
@@ -39565,6 +39887,21 @@
       },
       "top_recipient_share": 0.2065997912933122
      }
+    },
+    "relevance": {
+     "score": 0.0,
+     "components": {
+      "factor": 0.0,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.76,
+      "trust": 1.0,
+      "recency": 0.943
+     },
+     "matched": [],
+     "reasons": [],
+     "link": "none"
     }
    },
    "E20:I": {
@@ -40027,7 +40364,6 @@
    "E24:I": {
     "role": "cfo",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101972,
      "title": "ВС РФ: при дроблении закупки подрядчик рискует вернуть всю оплату даже за фактически выполненные работы",
@@ -40297,6 +40633,34 @@
       },
       "top_recipient_share": 0.16746796768045188
      }
+    },
+    "relevance": {
+     "score": 0.104,
+     "components": {
+      "factor": 0.276,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.84,
+      "trust": 1.0,
+      "recency": 0.999
+     },
+     "matched": [
+      {
+       "factor": "tax_regulation",
+       "title": "налоги и регулирование",
+       "weight": 0.551,
+       "reasons": [
+        "налоги и регулирование касаются любой компании"
+       ],
+       "ref": "feature:exposure.tax_regulation"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "событие касается всех компаний: налоги и регулирование"
+     ]
     }
    },
    "E29:I": {
@@ -40513,7 +40877,6 @@
    "E31:I": {
     "role": "commercial_director",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101462,
      "title": "Подмосковные аграрии получат налоговые льготы до 2028 года",
@@ -40780,6 +41143,46 @@
       },
       "top_recipient_share": 0.3315282896048449
      }
+    },
+    "relevance": {
+     "score": 0.358,
+     "components": {
+      "factor": 0.5,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.76,
+      "trust": 1.0,
+      "recency": 0.898
+     },
+     "matched": [
+      {
+       "factor": "agro_food",
+       "title": "агропром и продовольствие",
+       "weight": 0.7,
+       "reasons": [
+        "основной вид деятельности: Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+       ],
+       "ref": "feature:exposure.agro_food"
+      },
+      {
+       "factor": "tax_regulation",
+       "title": "налоги и регулирование",
+       "weight": 0.3,
+       "reasons": [
+        "налоги и регулирование касаются любой компании"
+       ],
+       "ref": "feature:exposure.tax_regulation"
+      }
+     ],
+     "reasons": [
+      "событие на рынке «продукты питания»: ваш вид деятельности — Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "событие касается всех компаний: налоги и регулирование",
+      "основной вид деятельности: Торговля оптовая прочими пищевыми продуктами, включая рыбу, ракообразных и моллюсков"
+     ]
     }
    },
    "E32:I": {
@@ -41293,7 +41696,6 @@
    "E38:I": {
     "role": "procurement_head",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101492,
      "title": "33 новых артикула Teknorot для 12 автомобильных марок",
@@ -41566,12 +41968,31 @@
       },
       "top_recipient_share": 0.059823962353650166
      }
+    },
+    "relevance": {
+     "score": 0.166,
+     "components": {
+      "factor": 0.0,
+      "sector": 1.0,
+      "geo": 0.0,
+      "semantic": 0.312,
+      "importance": 0.64,
+      "trust": 1.0,
+      "recency": 0.988
+     },
+     "matched": [],
+     "reasons": [
+      "событие на рынке «автомобили, запчасти и автосервис»: ваш вид деятельности — Торговля оптовая автомобильными деталями, узлами и принадлежностями, кроме деятельности агентов"
+     ],
+     "link": "direct",
+     "link_basis": [
+      "основной вид деятельности: Торговля оптовая автомобильными деталями, узлами и принадлежностями, кроме деятельности агентов"
+     ]
     }
    },
    "E40:I": {
     "role": "owner",
     "in_feed": null,
-    "relevance_source": "pending_embeddings (frozen snapshot)",
     "news": {
      "id": 101830,
      "title": "В Подмосковье разработают новые меры поддержки креативных индустрий",
@@ -41826,6 +42247,34 @@
       },
       "top_recipient_share": 0.11966888885474265
      }
+    },
+    "relevance": {
+     "score": 0.031,
+     "components": {
+      "factor": 0.15,
+      "sector": 0.0,
+      "geo": 0.0,
+      "semantic": 0.0,
+      "importance": 0.72,
+      "trust": 1.0,
+      "recency": 0.95
+     },
+     "matched": [
+      {
+       "factor": "tax_regulation",
+       "title": "налоги и регулирование",
+       "weight": 0.3,
+       "reasons": [
+        "налоги и регулирование касаются любой компании"
+       ],
+       "ref": "feature:exposure.tax_regulation"
+      }
+     ],
+     "reasons": [],
+     "link": "direct",
+     "link_basis": [
+      "событие касается всех компаний: налоги и регулирование"
+     ]
     }
    },
    "E45:I": {

@@ -163,10 +163,21 @@ async def main() -> None:
                     help="версия промпта link-check; v2 требует явный механизм, v3 — механизм привязан к факту профиля; ens — ансамбль кэшей v1+v2+v3")
     ap.add_argument("--ensemble", choices=["maj", "min", "max", "sum2", "sum3"], default="maj",
                     help="правило сведения вердиктов v1/v2/v3 для --prompt ens")
+    ap.add_argument("--file", default="benchmark-v4.json", help="файл бенчмарка в bench/")
+    ap.add_argument("--frozen", default="", help="файл bench/frozen/ (по умолчанию FROZEN)")
+    ap.add_argument("--tag", default="", help="суффикс кэша вердиктов и отчёта (A/B наборов данных)")
     args = ap.parse_args()
 
-    data = development_slice(json.loads((BENCH / "benchmark-v4.json").read_text(encoding="utf-8")), "v4-dev")
-    frozen = json.loads(FROZEN.read_text(encoding="utf-8"))
+    frozen_name = args.frozen or FROZEN.name
+    frozen_path = BENCH / "frozen" / frozen_name
+    if args.tag:
+        global VERDICTS, VERDICTS_V2, VERDICTS_V3
+        VERDICTS = BENCH / "lab" / f"linkcheck-verdicts-{args.tag}.json"
+        VERDICTS_V2 = BENCH / "lab" / f"linkcheck-verdicts-v2-{args.tag}.json"
+        VERDICTS_V3 = BENCH / "lab" / f"linkcheck-verdicts-v3-{args.tag}.json"
+
+    data = development_slice(json.loads((BENCH / args.file).read_text(encoding="utf-8")), "v4-dev")
+    frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
     lab = Lab(data, frozen)
     cases = [c for c in lab.cases]
 
@@ -303,7 +314,9 @@ async def main() -> None:
                 lost[name] += len(base5 - new5)
 
     tag = args.prompt if args.prompt != "ens" else f"ens-{args.ensemble}"
-    report = {"frozen": FROZEN.name, "prompt": tag, "cases": len(cases), "checked": len(jobs),
+    if args.tag:
+        tag = f"{tag}-{args.tag}"
+    report = {"frozen": frozen_name, "prompt": tag, "cases": len(cases), "checked": len(jobs),
               "verdicts": len(verdicts), "lost_useful_top5": lost, "metrics": {}}
     for name, rs in rows.items():
         report["metrics"][name] = aggregate(rs)
