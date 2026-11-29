@@ -22,7 +22,8 @@ from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
 from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
-                     check_insight, num, unsupported_numbers, unverified_news, MANUAL_NEWS_NOTE, RELATED_NEWS_NOTE,
+                     check_insight, num, refs_with_numbers, unsupported_numbers, unverified_news, MANUAL_NEWS_NOTE,
+                     RELATED_NEWS_NOTE,
                      NEWS_CONTENT_RULES)
 from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
@@ -1420,10 +1421,20 @@ class Agent:
             text = c.get("text", "") if isinstance(c, dict) else c
             if not claim:
                 rejected.append(f"{str(text)[:80]} — нет подходящего источника")
-            elif bad := unsupported_numbers(claim["text"], list(run.sources.text), run.sources, said):
-                # Числа и даты — из любого загруженного источника или слов пользователя (ML-7): claim может
-                # ссылаться не на все ref, где лежит его число (траектория прогноза собирается из двух forecast:).
-                # Выдуманное число не пройдёт — его нет ни в одном источнике.
+                continue
+            # Числа и даты — только из источников ответа или слов пользователя (ML-7). Если число лежит
+            # в другом загруженном источнике (траектория прогноза — два forecast:) — дозаписываем ссылку
+            # на него, а не отбрасываем утверждение; выдуманное число не найдётся нигде и отсеется.
+            bad = unsupported_numbers(claim["text"], claim["sources"], run.sources, said)
+            for _ in range(3):
+                if not bad:
+                    break
+                more = refs_with_numbers(bad, run.sources, claim["sources"])[:3]
+                if not more:
+                    break
+                claim["sources"] += more
+                bad = unsupported_numbers(claim["text"], claim["sources"], run.sources, said)
+            if bad:
                 rejected.append(f"{str(text)[:80]} — в источниках нет: {', '.join(bad)}")
             else:
                 claims.append(claim)
