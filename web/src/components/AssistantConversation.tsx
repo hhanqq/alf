@@ -18,7 +18,7 @@ import { api, ApiError, type ConversationMessage, type ConversationSummary, type
 import { useSession } from '../App';
 import {useMobileLayout} from '../use-mobile-layout';
 import { newClientId } from './client-id';
-import { mergeMessages, toTurns } from './conversation-model';
+import { followupQuestions, mergeMessages, toTurns } from './conversation-model';
 import { EventAnalysis } from './InsightPanel';
 import { useEventAnalysis } from './useEventAnalysis';
 import { ResponseSources, sourcePanelId } from './ResponseSources';
@@ -324,7 +324,7 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     const alreadyHasPayroll = profile.company_id === me.company_id && profile.features?.products?.includes('salary_project');
     const promoId = candidate === 'payroll' && alreadyHasPayroll ? undefined : candidate;
     const actions = live && lastTurn && answered ? getChatActions(lastTurn.question, promoId) : undefined;
-    const suggested = !outgoing && lastAnswer?.status === 'done' ? lastAnswer.answer?.response.suggested_questions?.slice(0, 3) ?? [] : [];
+    const suggested = answered ? followupQuestions(lastAnswer.answer?.response.suggested_questions ?? [], !story) : [];
     const model = analysis?.view?.insight.model;
     const panelScope = story?.story_id ?? conversation?.id ?? 0;
     const savedAnalysisMissing=Boolean(analysis&&!analysis.preparing&&!analysisView&&!analysis.error);

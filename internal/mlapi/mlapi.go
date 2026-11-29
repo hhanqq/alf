@@ -220,16 +220,17 @@ type ChatMessage struct {
 }
 
 type ChatRequest struct {
-	General        bool          `json:"general,omitempty"`
-	AnalyticsDocID string        `json:"analytics_doc_id,omitempty"`
-	RunID          int64         `json:"run_id"`
-	CompanyID      string        `json:"company_id"`
-	UserRole       string        `json:"user_role"`
-	Insight        Insight       `json:"insight,omitzero"`
-	NewsID         int64         `json:"news_id,omitempty"`
-	Question       string        `json:"question"`
-	History        []ChatMessage `json:"history"`
-	Tools          ToolsAccess   `json:"tools"`
+	SuggestedFollowup bool          `json:"suggested_followup,omitempty"` // Текст совпал с подсказкой последнего сохранённого ответа этого диалога.
+	General           bool          `json:"general,omitempty"`
+	AnalyticsDocID    string        `json:"analytics_doc_id,omitempty"`
+	RunID             int64         `json:"run_id"`
+	CompanyID         string        `json:"company_id"`
+	UserRole          string        `json:"user_role"`
+	Insight           Insight       `json:"insight,omitzero"`
+	NewsID            int64         `json:"news_id,omitempty"`
+	Question          string        `json:"question"`
+	History           []ChatMessage `json:"history"`
+	Tools             ToolsAccess   `json:"tools"`
 }
 
 type ChatResponse struct {

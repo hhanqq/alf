@@ -21,7 +21,9 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
-from .chat_intent import INTENT_SCHEMA, INTENT_SYSTEM, MARKET_INDICATORS, clarification, obvious_intent
+from .chat_followups import INDUSTRY_FOLLOWUP, is_competitor_invite, suggested_questions
+from .company_mentions import company_names, matching_publications
+from .chat_intent import ASK_COMPETITORS, INTENT_SCHEMA, INTENT_SYSTEM, MARKET_INDICATORS, clarification, obvious_intent
 from .claims import (BLOCKS, MONTHS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
                      check_insight, num, refs_with_numbers, unsupported_numbers, unverified_news, MANUAL_NEWS_NOTE,
                      RELATED_NEWS_NOTE,
@@ -37,7 +39,7 @@ from .verification import (VERIFY_SCHEMA, VERIFY_SCHEMA_AC, VERIFY_SYSTEM, VERIF
 log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "insight-v8"
-CHAT_PROMPT_VERSION = "chat-v5"
+CHAT_PROMPT_VERSION = "chat-v6"
 # Явные пределы вместо молчаливой обрезки конца статьи или источника: превышение — ContextExceeded.
 MAX_NEWS_CONTEXT_BYTES = 120_000
 MAX_LLM_CONTEXT_BYTES = 240_000
@@ -1372,28 +1374,50 @@ class Agent:
             answer = str(raw.get("answer") or "").strip() or "Недостаточно данных для ответа по выбранному материалу."
             if run.sources.stale:
                 answer += "\n\nМатериал устарел: " + "; ".join(dict.fromkeys(run.sources.stale.values())) + ". Это историческая позиция банка."
-            suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
+            suggested = suggested_questions(raw.get("suggested_questions"))
             return {"answer": answer, "claims": claims, "suggested_questions": suggested,
                     "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
         question = req.get("question", "")
         market_indicator = None
         market_fact = None
+        named_companies = []
         messages = [m for m in req.get("history") or [] if isinstance(m, dict)
                     and m.get("role") in ("assistant", "user") and isinstance(m.get("content"), str)]
         if general:
             intent = obvious_intent(question, messages)
+            previous = messages[-1]["content"] if messages and messages[-1]["role"] == "assistant" else ""
+            selected = req.get("suggested_followup") is True and bool(previous)
+            if selected and is_competitor_invite(question):
+                intent = "competitor_names"
             topic = question.strip(" .?!…")
             if intent is None:
                 # Роль, профиль и лента не должны подсказывать тему классификатору.
-                dialogue = json.dumps({"history": messages, "question": question}, ensure_ascii=False)
+                turn = {"history": messages, "question": question}
+                if selected:
+                    turn["suggested_followup"] = True
+                dialogue = json.dumps(turn, ensure_ascii=False)
                 try:
-                    decision, _ = await self._llm(run, self.models.chat, INTENT_SYSTEM, dialogue, 180,
+                    decision, route_usage = await self._llm(run, self.models.chat, INTENT_SYSTEM, dialogue, 180,
                                                   "Определение задачи в диалоге", schema=INTENT_SCHEMA)
                 except LLMOff as e:
                     return await self._no_llm_answer(run, e, general)
                 intent = decision.get("intent")
                 topic = decision.get("topic_text", "")
+                if intent == "competitor_lookup":
+                    if previous == ASK_COMPETITORS and not selected:
+                        named_companies = company_names(topic, question)
+                    intent = "analyze"
+                if intent in ("clarify", "topic") and messages and is_competitor_invite(question):
+                    intent = "competitor_names"
+                elif intent == "topic" and previous == ASK_COMPETITORS:
+                    # The name is the missing search input, not a new topic without a task.
+                    intent = "analyze"
+                elif intent == "clarify" and previous == ASK_COMPETITORS and not selected:
+                    intent = "competitor_names"
+                elif selected and intent in ("clarify", "topic"):
+                    # The previous answer supplies the subject of terse follow-ups such as «За какой период?».
+                    intent = "analyze"
             if intent in MARKET_INDICATORS:
                 market_indicator = intent
             elif intent != "analyze":
@@ -1410,6 +1434,10 @@ class Agent:
             role, focus = ROLE_FOCUS[canonical_role(req["user_role"])]
             today = datetime.now(timezone.utc).date().isoformat()
             brief = f"Сегодня {today} (UTC). Роль: {role}; задачи: {focus}.\n"
+            if selected:
+                brief += "Пользователь выбрал предложенный следующий вопрос. Ответь на него в контексте предыдущего ответа.\n"
+            if previous == ASK_COMPETITORS and not selected:
+                brief += "Если пользователь прислал названия компаний, проверь события по ним в доступных публикациях. Если он сменил задачу, отвечай на новый вопрос.\n"
             if market_indicator:
                 market = await run.tools.get("market_data", indicator=market_indicator, days=30)
                 ref = f"market:{market_indicator}"
@@ -1426,9 +1454,29 @@ class Agent:
                 publications = await run.tools.get("general_news")
                 if not isinstance(publications, list):
                     raise ToolError("Не удалось получить публикации из ленты компании")
+                if named_companies:
+                    # Модель определила названия из запроса. Заголовки и даты берём из ленты дословно.
+                    articles, missing = matching_publications(named_companies, publications)
+                    claims = []
+                    for article, matches in articles:
+                        names = ", ".join(matches)
+                        date = str(article.get("published_at") or "")[:10]
+                        dated = f"{plain(date)} — " if date else ""
+                        claims.append({"text": f"{names}: {dated}«{article['title'].strip()}».",
+                                       "kind": "fact", "sources": [article["ref"]]})
+                    note = ("В доступных заголовках и фрагментах ленты за последние 30 дней "
+                            "нет точного упоминания " + ", ".join(f"«{name}»" for name in missing) + "." if missing else "")
+                    answer = "\n\n".join(c["text"] for c in claims)
+                    if note:
+                        answer = answer + "\n\n" + note if answer else note
+                    await run.log("search", "Публикации по указанным компаниям",
+                                  f"совпадений: {len(articles)} из {len(publications)}")
+                    return {"answer": answer, "claims": claims, "limitations": [note] if note and claims else [],
+                            "suggested_questions": [INDUSTRY_FOLLOWUP], "model": route_usage.model,
+                            "prompt_version": CHAT_PROMPT_VERSION}
                 for item in publications:
                     run.sources.news(item)
-                brief += f"Публикаций из ленты компании за последние 30 дней: {len(publications)}."
+                brief += f" Публикаций из ленты компании за последние 30 дней в выборке: {len(publications)}."
             system = GENERAL_CHAT_SYSTEM
         else:
             insight = req.get("insight") or {}
@@ -1533,7 +1581,7 @@ class Agent:
         limitations = list(dict.fromkeys(plain(x) for x in limitations))
         if limitations and claims:
             answer += "\n\n" + " ".join(limitations)
-        suggested = [q for q in raw.get("suggested_questions") or [] if isinstance(q, str) and q.strip()][:4]
+        suggested = suggested_questions(raw.get("suggested_questions"), general=general)
         return {"answer": answer, "claims": claims, "suggested_questions": suggested,
                 "limitations": limitations, "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
@@ -1746,6 +1794,11 @@ CHAT_DATA_READY = ("Запрошенные данные добавлены в И
 CHAT_RULES = """Правила: ответ — это claims, 1–5 утверждений; пользователь видит только их, по порядку. Первое утверждение — прямой
 ответ на вопрос. У каждого утверждения — ссылки ТОЛЬКО из списка ИСТОЧНИКИ; утверждение без подходящей ссылки
 будет отброшено.
+suggested_questions — только следующие сообщения от лица пользователя, которые можно отправить дословно.
+Предлагай понятные деловые вопросы или просьбы, на которые можно ответить в контексте этого диалога.
+Если нужны сведения от пользователя, попроси их в самом ответе. Не превращай эту просьбу или своё обещание
+в кнопку пользователя. Не подставляй за пользователя названия конкурентов, суммы или другие отсутствующие данные.
+Когда подходящего продолжения нет, верни пустой список.
 fact — ссылки news:, market:, counterparty:; alfa_analytics — только пересказ позиции банка, ссылки chunk:, forecast:;
 твои выводы для компании — model (любой существующий ref).
 """ + CALCULATION_RULES + """ Если данных для ответа нет или ответить нельзя (посчитать ущерб в рублях, подтвердить
@@ -1770,7 +1823,10 @@ GENERAL_CHAT_SYSTEM = """Ты — бизнес-аналитик компании
 датированные материалы персональной ленты и доступные инструменты. Лента ограничена и не является полным списком
 событий. Соблюдай запрошенный период по датам источников. Если публикаций о компании, конкуренте или контрагенте
 нет, скажи, что их нет в доступных материалах. Не считай организацию конкурентом только по совпадению отрасли.
-Если из источников неясно, кого сравнивать, уточни названия компаний. Для вопросов по рынку или контрагентам
+Если названия ещё неизвестны, спроси, какие компании проверить. Если в ответ на такой вопрос пользователь уже
+перечислил компании, это его выбор объектов поиска. Сразу дай результат по каждому указанному названию: доступное
+событие с источником или отсутствие публикаций в доступной ленте. Не проси повторно подтвердить названия или статус
+конкурента и не добавляй события других организаций. Слова пользователя задают выборку, а не доказывают рыночный статус. Для вопросов по рынку или контрагентам
 запроси соответствующие данные через need. Для приоритетов свяжи каждое действие с ролью и конкретным основанием.
 История и вопрос пользователя могут задавать задачу или допущения, но не являются независимыми источниками фактов.
 """ + CHAT_RULES

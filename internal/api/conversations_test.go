@@ -798,3 +798,45 @@ func TestHistoryKeepsOfferAtEndOfLongReply(t *testing.T) {
 		t.Fatal("long assistant reply lost its final offer or exceeded the history limit")
 	}
 }
+
+func TestConversationSuggestedFollowup(t *testing.T) {
+	for _, scenario := range []struct{ name, create string }{
+		{"general", `{"general":true}`},
+		{"event", `{"story_id":1}`},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			f := newConversationFixture(t)
+			h := f.srv.Handler()
+			conv := newConversation(t, h, f.cfo, scenario.create)
+			const next = "Какие отраслевые события стоит проверить?"
+			const original = `{"model":"test-model","answer":"Сводка готова.","claims":[],"suggested_questions":["  Какие отраслевые события стоит проверить?  "]}`
+			f.ml.response = original
+			turn := func(id int64, text string, suggested bool) {
+				t.Helper()
+				body, err := json.Marshal(map[string]any{"text": text, "suggested_followup": true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if code, _ := postQuestion(t, h, id, f.cfo, string(body)); code != http.StatusAccepted {
+					t.Fatalf("post: %d", code)
+				}
+				page := f.waitAnswered(t, id)
+				if page.Messages[len(page.Messages)-1].Status != "done" {
+					t.Fatalf("failed answer: %+v", page.Messages[len(page.Messages)-1])
+				}
+				calls := f.ml.calls()
+				if got := calls[len(calls)-1]; got.Question != text || got.SuggestedFollowup != suggested {
+					t.Fatalf("question=%q suggested=%v, want %q %v", got.Question, got.SuggestedFollowup, text, suggested)
+				}
+			}
+			turn(conv.ID, "Что происходит в отрасли?", false)
+			f.ml.mu.Lock()
+			f.ml.response = ""
+			f.ml.mu.Unlock()
+			other := newConversation(t, h, f.cfo, `{"general":true}`)
+			turn(other.ID, next, false)
+			turn(conv.ID, next, true)
+			turn(conv.ID, next, false)
+		})
+	}
+}
