@@ -94,7 +94,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if c, ok := demo.CompanyByID(u.CompanyID); (ok && c.Login == u.Login) || u.Companies > 1 || u.Login == demo.BankLogin {
 		u.RoleSelected = false
 	}
-	setUserMode(&u, mode)
+	if err := s.setUserMode(r.Context(), &u, mode); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.setSession(w, u)
 	writeJSON(w, u)
 }
@@ -154,6 +157,7 @@ type feedItem struct {
 	EventType   string              `json:"event_type"`
 	Sources     int                 `json:"sources"` // сколько публикаций в сюжете
 	InsightID   *int64              `json:"insight_id"`
+	Signal      *companySignal      `json:"company_signal,omitempty"`
 	Assessment  *assessmentView     `json:"assessment,omitempty"`
 	// RunStatus — последний запуск разбора сюжета в этом контексте (компания и роль): running, done, failed,
 	// cancelled; null — разбор не запускали. Вместе с insight_id даёт состояние «готовим / готов / ошибка».
@@ -161,21 +165,33 @@ type feedItem struct {
 }
 
 func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
-	var storyID int64
-	if raw := r.URL.Query().Get("story_id"); raw != "" {
-		var ok bool
-		storyID, ok = parseID(raw)
+	query := r.URL.Query()
+	ids := query["story_id"]
+	if len(ids) > 100 {
+		httpError(w, 400, "За запрос доступны до 100 событий")
+		return
+	}
+	var selection feedSelection
+	for _, raw := range ids {
+		id, ok := parseID(raw)
 		if !ok {
 			httpError(w, 400, "неверный идентификатор события")
 			return
 		}
+		selection.storyIDs = append(selection.storyIDs, id)
 	}
-	period := r.URL.Query().Get("period")
+	period, view := query.Get("period"), query.Get("view")
 	if period != "" && period != "week" && period != "all" {
 		httpError(w, 400, "Неизвестный период публикаций")
 		return
 	}
-	items, err := s.feedItems(r.Context(), u, queryInt(r, "limit", 20, 100), storyID, period == "all" || storyID != 0)
+	if view != "" && view != "report" {
+		httpError(w, 400, "Неизвестный вид ленты")
+		return
+	}
+	selection.archive = period == "all" || len(ids) > 0
+	selection.report = view == "report"
+	items, err := s.feedItems(r.Context(), u, queryInt(r, "limit", 20, 100), selection)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -183,31 +199,8 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, u User) {
 	writeJSON(w, items)
 }
 
-// feedItems reads the already-ranked company/role slice; it never generates ML.
-func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64, archive bool) ([]feedItem, error) {
-	rows, err := s.db.Query(ctx, `
-		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,
-			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
-			e.factors, coalesce(e.event_type, ''),
-			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id AND `+production.NewsSQL("x")+`), m.story_id IS NOT NULL,
-			(SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = f.company_id
-			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
-			 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+savedCreatedSQL("i", u)+` AND `+insightVersionSQL("6")+`
-			 ORDER BY i.id DESC LIMIT 1),
-			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
-			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
-		FROM feed_items f
-		JOIN news n ON n.id = f.news_id
-		JOIN sources src ON src.id = n.source_id
-		JOIN news_enrichment e ON e.news_id = n.id
-		LEFT JOIN manual_events m ON m.story_id=f.story_id
-		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
-			AND `+production.NewsSQL("n")+` AND coalesce(n.published_at, n.fetched_at) <= now()
-			AND ($7::boolean OR (CASE WHEN m.story_id IS NULL THEN n.published_at ELSE n.fetched_at END)
-				BETWEEN coalesce($8::timestamptz, now()) - interval '168 hours' AND coalesce($8::timestamptz, now()))
-			AND ($5::bigint=0 OR f.story_id=$5) `+savedNewsSQL("n", u)+savedCreatedSQL("f", u)+`
-		-- The historical rule is used for existing feed rows, manual selections and the standalone ML stub.
-		ORDER BY `+savedReadyOrder(u)+` coalesce(
+// Role priority of the underlying candidates, before editorial selection.
+const feedPriorityOrder = `coalesce(
 			CASE WHEN jsonb_typeof(f.score_breakdown->'priority') = 'number'
 				THEN (f.score_breakdown->>'priority')::double precision END,
 			f.score + CASE
@@ -219,30 +212,110 @@ func (s *Server) feedItems(ctx context.Context, u User, limit int, storyID int64
 			WHEN $2='foreign_trade_head' AND (e.factors[1] IN ('trade_sanctions','fx') OR e.event_type IN ('trade','tariffs')) THEN 0.15
 			WHEN $2='commercial_director' AND (e.factors[1]='consumer_demand' OR e.event_type='demand') THEN 0.15
 			WHEN $2='procurement_head' AND (e.factors[1] IN ('logistics','trade_sanctions') OR e.event_type='commodity_prices') THEN 0.15
-			ELSE 0 END) DESC, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC, n.id DESC LIMIT $3`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, storyID,
-		s.insightVersions(ctx), archive, u.SavedAt)
-	if err != nil {
-		return nil, err
+			ELSE 0 END) DESC, f.score DESC, coalesce(n.published_at, n.fetched_at) DESC, n.id DESC`
+
+type feedSelection struct {
+	archive  bool
+	report   bool
+	storyIDs []int64
+}
+
+type feedCandidate struct {
+	feedItem
+	full          *mlapi.Insight
+	hasAssessment bool
+}
+
+func (s *Server) feedItems(ctx context.Context, u User, limit int, selection feedSelection) ([]feedItem, error) {
+	var versions []string
+	if u.Mode == modeSaved {
+		versions, _ = s.versions.snapshot()
+	} else {
+		versions = s.insightVersions(ctx)
 	}
-	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (feedItem, error) {
-		var (
-			it  feedItem
-			raw []byte
-		)
-		err := row.Scan(&it.StoryID, &it.NewsID, &it.Title, &it.Summary, &it.Source, &it.SourceID, &it.URL,
-			&it.PublishedAt, &it.Score, &raw, &it.Factors, &it.EventType, &it.Sources, &it.IsManual, &it.InsightID, &it.RunStatus)
-		if err == nil {
-			err = json.Unmarshal(raw, &it.Relevance)
+	explicit := selection.report || len(selection.storyIDs) > 0
+	batchSize := limit
+	if !explicit {
+		batchSize = max(16, limit)
+	}
+	items := make([]feedItem, 0, limit)
+	seen := []int64{}
+	for {
+		page, err := s.feedCandidates(ctx, u, selection, versions, seen, batchSize)
+		if err != nil {
+			return nil, err
 		}
-		return it, err
-	})
+		if err := s.prepareFeedSignals(ctx, u, page); err != nil {
+			return nil, err
+		}
+		for _, c := range page {
+			if explicit || c.IsManual || c.Signal != nil || (c.InsightID == nil && !c.hasAssessment && c.Assessment == nil) {
+				items = append(items, c.feedItem)
+				if len(items) == limit {
+					return items, nil
+				}
+			}
+			seen = append(seen, c.StoryID)
+		}
+		if len(page) < batchSize || explicit {
+			return items, nil
+		}
+	}
+}
+
+func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelection, versions []string, seen []int64, limit int) ([]feedCandidate, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT f.story_id, n.id, n.title, coalesce(n.summary, ''), src.name, src.id, CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,
+			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
+			e.factors, coalesce(e.event_type, ''),
+			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id AND `+production.NewsSQL("x")+`), m.story_id IS NOT NULL,
+			i.id, i.payload, q.story_id IS NOT NULL,
+			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
+			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
+		FROM feed_items f
+		JOIN news n ON n.id = f.news_id
+		JOIN sources src ON src.id = n.source_id
+		JOIN news_enrichment e ON e.news_id = n.id
+		LEFT JOIN manual_events m ON m.story_id=f.story_id
+		LEFT JOIN company_profiles p ON p.company_id = f.company_id
+		LEFT JOIN LATERAL (SELECT i.id, i.payload FROM insights i
+			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
+			 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+savedCreatedSQL("i", u)+` AND `+insightVersionSQL("6")+`
+			 ORDER BY i.id DESC LIMIT 1) i ON true
+		LEFT JOIN impact_assessments q ON q.company_id=f.company_id AND q.user_role=f.user_role
+			AND q.story_id=f.story_id AND q.news_id=n.id AND q.profile_hash=p.profile_hash
+			AND q.prompt_version=$9 AND q.news_hash=`+assessmentNewsHashSQL+` AND `+production.ModelSQL("q.model")+savedCreatedSQL("q", u)+`
+		WHERE f.company_id = $1 AND f.user_role = $2 AND (m.story_id IS NULL OR (m.company_id=$1 AND m.user_role=$2))
+			AND `+production.NewsSQL("n")+` AND coalesce(n.published_at, n.fetched_at) <= now()
+			AND ($7::boolean OR (CASE WHEN m.story_id IS NULL THEN n.published_at ELSE n.fetched_at END)
+				BETWEEN coalesce($8::timestamptz, now()) - interval '168 hours' AND coalesce($8::timestamptz, now()))
+			AND (coalesce(cardinality($5::bigint[]),0)=0 OR f.story_id=ANY($5))
+			AND ($11 OR m.story_id IS NOT NULL OR i.id IS NOT NULL OR q.story_id IS NOT NULL
+				OR (n.content_scope<>'snippet' AND n.content_status NOT IN ('restricted','unavailable') AND n.content_reason<>'article_not_identified'))
+			AND NOT (f.story_id=ANY($10::bigint[])) `+savedNewsSQL("n", u)+savedCreatedSQL("f", u)+`
+		-- The historical rule is used for existing feed rows, manual selections and the standalone ML stub.
+		ORDER BY `+savedReadyOrder(u)+` `+feedPriorityOrder+` LIMIT NULLIF($3::int, 0)`, u.CompanyID, u.Role, limit, s.cfg.IgnoreStubCache, selection.storyIDs,
+		versions, selection.archive, u.SavedAt, assessmentVersion, seen, selection.report || len(selection.storyIDs) > 0)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.hydrateFeedAssessments(ctx, u, items); err != nil {
-		return nil, err
-	}
-	return items, nil
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (feedCandidate, error) {
+		var c feedCandidate
+		var relevance, payload []byte
+		err := row.Scan(&c.StoryID, &c.NewsID, &c.Title, &c.Summary, &c.Source, &c.SourceID, &c.URL,
+			&c.PublishedAt, &c.Score, &relevance, &c.Factors, &c.EventType, &c.Sources, &c.IsManual, &c.InsightID,
+			&payload, &c.hasAssessment, &c.RunStatus)
+		if err != nil {
+			return c, err
+		}
+		if len(payload) > 0 && !unsafeStoredPayload(payload) {
+			var insight mlapi.Insight
+			if json.Unmarshal(payload, &insight) == nil {
+				c.full = &insight
+			}
+		}
+		return c, json.Unmarshal(relevance, &c.Relevance)
+	})
 }
 
 type storyNews struct {

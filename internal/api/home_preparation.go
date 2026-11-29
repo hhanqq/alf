@@ -112,12 +112,21 @@ func (s *Server) prepareHome(w http.ResponseWriter, r *http.Request, u User) {
 			return
 		}
 	}
-	// The full personal 24h corpus is selected on the server, independently of feed pagination.
+	// The automatic weekly candidate is chosen before the recommendation filter.
+	// Preparation still costs at most one extra assessment beyond the 24-hour corpus.
 	rows, err := s.db.Query(r.Context(), `
+  WITH priority_story AS (
+    SELECT f.story_id FROM feed_items f JOIN news n ON n.id=f.news_id
+    LEFT JOIN news_enrichment e ON e.news_id=n.id
+    WHERE $3::bigint=0 AND f.company_id=$1 AND f.user_role=$2
+      AND n.published_at BETWEEN now()-interval '168 hours' AND now()
+      AND `+production.NewsSQL("n")+` AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)
+    ORDER BY `+feedPriorityOrder+` LIMIT 1
+  )
   SELECT f.story_id,f.news_id,false
   FROM feed_items f JOIN news n ON n.id=f.news_id
   WHERE f.company_id=$1 AND f.user_role=$2 AND n.published_at<=now()
-   AND (f.story_id=$3 OR n.published_at>now()-interval '24 hours')
+   AND (f.story_id=$3 OR f.story_id IN (SELECT story_id FROM priority_story) OR n.published_at>now()-interval '24 hours')
    AND `+production.NewsSQL("n")+` AND NOT EXISTS(SELECT 1 FROM manual_events m WHERE m.story_id=f.story_id)
   ORDER BY (f.story_id=$3) DESC,n.published_at DESC`, u.CompanyID, u.Role, req.StoryID)
 	if err != nil {

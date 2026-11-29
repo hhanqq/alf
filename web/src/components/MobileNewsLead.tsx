@@ -22,7 +22,6 @@ type LeadProps = {
     briefingTitle: string;
     evidence: ReturnType<typeof signalEvidence>;
     sources?: Record<string, Source>;
-    pendingNote: string;
     saved: boolean;
     onSave: () => void;
 };
@@ -30,6 +29,9 @@ type LeadProps = {
 function publicationLinks(item: FeedItem, sources?: Record<string, Source>) {
     const publications = new Map<string, string>();
     if (/^https?:\/\//i.test(item.url)) publications.set(item.url, item.title);
+    for (const source of item.company_signal?.publications ?? []) {
+        if (/^https?:\/\//i.test(source.url)) publications.set(source.url, source.title);
+    }
     for (const source of Object.values(sources ?? {})) {
         if (source.kind === 'news' && source.url && /^https?:\/\//i.test(source.url) && !publications.has(source.url)) {
             publications.set(source.url, source.title);
@@ -38,13 +40,13 @@ function publicationLinks(item: FeedItem, sources?: Record<string, Source>) {
     return [...publications.entries()];
 }
 
-export function MobileNewsLead({item, evidence, briefingTitle, sources, pendingNote, saved, onSave}: LeadProps) {
+export function MobileNewsLead({item, evidence, briefingTitle, sources, saved, onSave}: LeadProps) {
     const heading = useId();
     const publisher = displaySourceName({source: item.source, sourceId: item.source_id, url: item.url});
     const publications = publicationLinks(item, sources);
     const effect = evidence.risk ?? evidence.opportunity;
     const effectLabel = evidence.risk ? 'Возможный риск · оценка сервиса' : 'Возможность · оценка сервиса';
-    const condition = evidence.condition ?? (!effect ? pendingNote : undefined);
+    const condition = evidence.condition;
     return <article className="mobile-news-lead mk-panel" data-accent="lavender" aria-labelledby={heading}>
         <div className="mk-panel-body">
             <div className="mobile-lead-label"><strong aria-live="polite" aria-atomic="true">{briefingTitle}</strong><NewsSelectionReason reason={evidence.reason} quotes={evidence.quotes}/></div>
@@ -54,8 +56,10 @@ export function MobileNewsLead({item, evidence, briefingTitle, sources, pendingN
                 <span>{publisher}</span><time dateTime={item.published_at}>{fmtDateTime(item.published_at)}</time>
             </div>
             <section className="mobile-lead-effect" aria-label="Влияние на компанию">
-                <h3>{effect ? effectLabel : evidence.unconfirmed ? 'Связь с компанией не подтверждена' : 'Влияние уточняется'}</h3>
+                <h3>{effect ? effectLabel : 'Влияние на компанию · оценка сервиса'}</h3>
+                {evidence.conclusion && <p>{evidence.conclusion}</p>}
                 {effect && <p>{effect}</p>}
+                {evidence.risk && evidence.opportunity && <p>Возможность: {evidence.opportunity}</p>}
                 {condition && <p className="mobile-lead-condition">{condition}</p>}
                 {evidence.review && <p className="mobile-lead-condition"><strong>Что проверить. </strong>{evidence.review}</p>}
             </section>

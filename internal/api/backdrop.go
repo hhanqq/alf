@@ -353,11 +353,15 @@ func summarizeBackdrop(v *backdropView) {
 // verified inference claims explicitly links the current publication and a
 // real company feature. A headline or a news-only citation cannot prove this.
 func fullRelationSupported(ins mlapi.Insight, newsID int64, known map[string]Source) bool {
+	return claimsSupportCompanyRelation(slices.Concat(ins.WhyItMatters, ins.Risks, ins.Opportunities), newsID, known)
+}
+
+func claimsSupportCompanyRelation(claims []mlapi.Claim, newsID int64, known map[string]Source) bool {
 	if newsID <= 0 {
 		return false
 	}
 	newsRef := fmt.Sprintf("news:%d", newsID)
-	for _, claim := range slices.Concat(ins.WhyItMatters, ins.Risks, ins.Opportunities) {
+	for _, claim := range claims {
 		if strings.TrimSpace(claim.Text) == "" || (claim.Kind != "" && claim.Kind != mlapi.KindModel) {
 			continue
 		}

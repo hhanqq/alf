@@ -23,7 +23,7 @@ func TestRSSPublisherURLForEvidenceAndResearch(t *testing.T) {
 		t.Fatal(err)
 	}
 	user := User{CompanyID: "C1", Role: "cfo"}
-	feed, err := f.srv.feedItems(ctx, user, 1, p.story, true)
+	feed, err := f.srv.feedItems(ctx, user, 1, feedSelection{archive: true, storyIDs: []int64{p.story}})
 	if err != nil || len(feed) != 1 || feed[0].URL != link {
 		t.Fatalf("feed: %+v, %v", feed, err)
 	}

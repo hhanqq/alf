@@ -29,7 +29,7 @@ function missingSectionTitle(id:string){
 }
 
 export function SavedNews() {
-    const {feed} = useSession();
+    const {savedIds, me} = useSession();
     const [archive, setArchive] = useState<FeedItem[]>([]);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
@@ -38,17 +38,17 @@ export function SavedNews() {
         const controller = new AbortController();
         setError('');
         setLoading(true);
-        api.feed(100, 'all', controller.signal)
+        api.savedFeed(savedIds, controller.signal)
             .then(items => { if (!controller.signal.aborted) setArchive(items); })
             .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); })
             .finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
-    }, [attempt]);
+    }, [attempt, savedIds, me.company_id, me.role, me.mode, me.saved_at]);
     if (loading || error) return <section className="news-load-state" role={error ? 'alert' : 'status'}>
         <h1>Сохранённые события</h1><p>{error ? 'Не удалось загрузить архив событий.' : 'Загружаем сохранённые события…'}</p>
         {error && <Button view="secondary" size={48} onClick={() => setAttempt(value => value + 1)}>Повторить</Button>}
     </section>;
-    return <News savedFeed={[...archive, ...feed]}/>;
+    return <News savedFeed={archive}/>;
 }
 
 export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string}) {

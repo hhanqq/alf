@@ -10,19 +10,16 @@ import { rateSignalExample as example } from './company-signal-example';
 export function BankNewsSignal({ group, analyticsHref }: { group: boolean; analyticsHref: string }) {
     const { feed } = useSession();
     const mobile = useMobileLayout();
-    const item = group ? undefined : feed[0];
+    const item = group ? undefined : feed.find(candidate => candidate.company_signal);
     if (!item) return <BankNewsTile href={analyticsHref} sectionLabel={mobile ? 'Новостная аналитика' : undefined}
-        title={group ? 'Новости ваших компаний' : 'В подборке пока нет событий'}
+        title={group ? 'Новости ваших компаний' : 'Новости вашей компании'}
         action={group ? 'Открыть общую подборку' : 'Перейти к аналитике'} />;
 
     const evidence = signalEvidence(item);
     const publisher = displaySourceName({ source: item.source, sourceId: item.source_id, url: item.url });
-    const context = evidence.unconfirmed
-        ? evidence.condition ?? 'Связь с компанией пока не подтверждена.'
-        : evidence.condition ?? evidence.reason;
-    const effect = evidence.risk || evidence.opportunity;
-    const mobileContext = effect ? [effect, evidence.condition].filter(Boolean).join(' ') : context;
-    return <BankNewsTile key={item.story_id} sectionLabel={mobile ? 'Новостная аналитика' : undefined} title={item.title} context={mobile ? mobileContext : context}
+    const context = [evidence.conclusion, evidence.risk, evidence.opportunity, evidence.condition,
+        evidence.review && `Что проверить: ${evidence.review}`].filter(Boolean).join(' ');
+    return <BankNewsTile key={item.story_id} sectionLabel={mobile ? 'Новостная аналитика' : undefined} title={item.title} context={context}
         href={assistantHref(item.story_id)} clarifyHref={assistantHref(item.story_id,'#/','chat')}
         action={item.insight_id ? 'Открыть разбор' : 'Открыть событие'}
         source={<>

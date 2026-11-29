@@ -136,7 +136,7 @@ func TestPrepareAssessmentBatchCacheAndBackdrop(t *testing.T) {
 	}
 	code, body = call(t, f.srv.Handler(), "GET", "/api/feed", "", "", cookie)
 	var feed []feedItem
-	if code != 200 || json.Unmarshal([]byte(body), &feed) != nil || len(feed) != 2 || feed[0].Assessment == nil || feed[0].InsightID != nil {
+	if code != 200 || json.Unmarshal([]byte(body), &feed) != nil || len(feed) != 1 || feed[0].StoryID != 501 || feed[0].Assessment == nil || feed[0].InsightID != nil {
 		t.Fatalf("feed %d %s", code, body)
 	}
 	// A legacy disagreement cannot override the current applicability/impact decision.

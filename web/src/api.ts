@@ -74,7 +74,17 @@ export interface QuickAssessment {
  prompt_version:string;
 }
 
+export interface CompanySignal {
+    risk?: string;
+    opportunity?: string;
+    conclusion?: string;
+    conditions?: string[];
+    checks?: string[];
+    publications?: {title: string; url: string}[];
+}
+
 export interface FeedItem {
+    company_signal?: CompanySignal | null;
     story_id: number;
     is_manual?: boolean;
     news_id: number;
@@ -462,6 +472,20 @@ export const api = {
     me: async () => {const user=await request<User>('/api/me');expectedSession=user;return user;},
     profile: () => request<Profile>('/api/profile'),
     feed: (limit = 30, period: 'week' | 'all' = 'week', signal?: AbortSignal) => request<FeedItem[]>(`/api/feed?limit=${limit}&period=${period}`, {signal}),
+    reportFeed: async (limit: number) => {
+        const items = await request<FeedItem[]>(`/api/feed?view=report&period=all&limit=${limit}`);
+        // An absent field in an older report means the selection was never evaluated.
+        return items.map(item => ({...item, company_signal: item.company_signal ?? null}));
+    },
+    savedFeed: async (storyIds: number[], signal: AbortSignal) => {
+        const items: FeedItem[] = [];
+        for (let start = 0; start < storyIds.length; start += 100) {
+            const query = new URLSearchParams({limit: '100'});
+            for (const id of storyIds.slice(start, start + 100)) query.append('story_id', String(id));
+            items.push(...await request<FeedItem[]>(`/api/feed?${query}`, {signal}));
+        }
+        return items;
+    },
     feedItem: (id:number, signal?:AbortSignal) => request<FeedItem[]>(`/api/feed?story_id=${id}&limit=1`, {signal}).then(items=>items[0]??null),
     backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
     prepareHome: (draft: {story_id?: number; retry?: boolean}, signal?: AbortSignal) => request<PreparationView>('/api/home/prepare', {method:'POST',body:JSON.stringify(draft),signal}),

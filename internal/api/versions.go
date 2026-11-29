@@ -16,17 +16,20 @@ type versionCache struct {
 	insight []string
 }
 
+func (c *versionCache) snapshot() (versions []string, fresh bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return nonNilStrings(c.insight), time.Since(c.at) < insightVersionsTTL
+}
+
 // insightVersions — версии промпта разбора, которыми ML отвечает сейчас (полный разбор и шаблон без LLM).
 // Разбор другой версии не отдаётся из кэша: после выката нового промпта он пересобирается при открытии.
 // Пустой список — ML не ответил (недоступен или старый, без /v1/versions): тогда кэш по версии не фильтруется,
 // иначе недоступность ML спрятала бы все готовые разборы. В SQL — insightVersionSQL.
 func (s *Server) insightVersions(ctx context.Context) []string {
-	s.versions.mu.Lock()
-	fresh := time.Since(s.versions.at) < insightVersionsTTL
-	known := s.versions.insight
-	s.versions.mu.Unlock()
+	known, fresh := s.versions.snapshot()
 	if fresh || s.ml == nil {
-		return nonNilStrings(known)
+		return known
 	}
 	v, err := s.ml.Versions(ctx)
 	s.versions.mu.Lock()

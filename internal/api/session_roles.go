@@ -40,8 +40,7 @@ func decodeSession(encoded string) (sessionState, error) {
 }
 
 func (s *Server) setSession(w http.ResponseWriter, u User) {
-	mode, _ := sessionMode(u.Mode)
-	setUserMode(&u, mode)
+	u.Mode, _ = sessionMode(u.Mode)
 	raw, _ := json.Marshal(sessionState{Login: u.Login, CompanyID: u.CompanyID, Role: u.Role, Selected: u.RoleSelected, Mode: u.Mode, SavedAt: u.SavedAt})
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: s.seal(purposeSession, "v1:"+base64.RawURLEncoding.EncodeToString(raw)), Path: "/",

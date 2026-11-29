@@ -10,12 +10,10 @@ import { HomeMarket } from '../components/HomeMarket';
 import {BankResearchWidget} from '../components/OverviewWidgets';
 import {bankMaterialWidget} from '../components/bank-material-model';
 import {useRecommendedBankMaterial} from '../components/useRecommendedBankMaterial';
-import {getNewsImpact} from '../components/NewsImpact';
 import {MobileNewsLead, MobileNewsTopics} from '../components/MobileNewsLead';
 import {useMobileLayout} from '../use-mobile-layout';
 import '../mobile-news.css';
 import {useHomeBriefing} from '../components/useHomeBriefing';
-import {useHomeInsights} from '../components/useHomeInsights';
 import {useHomePreparation} from '../components/useHomePreparation';
 import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {NewsBackdrop,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
@@ -49,15 +47,14 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const backdropOpener=useRef<HTMLElement|null>(null);
     const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
     const mobile = useMobileLayout();
-    const top=feed[0];
+    const top=feed.find(item => item.company_signal);
     const promo = selectOverviewPromo(me, profile, top);
-    const {now,briefing: recentBriefing}=useHomeBriefing(me.id,me.company_id,feed);
+    const {briefing: recentBriefing}=useHomeBriefing(me.id,me.company_id,feed);
     const briefingText=feedIsArchive?'Готовые материалы из архива':recentBriefing.text;
     const briefingTitle=busy?'Обновляем подборку событий…':briefingText;
     const BriefingHeading=mobile?'h2':'h1';
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
     const scope=`${me.id}:${me.company_id}:${me.role}:${JSON.stringify(profile)}`;
-    const {insights,loading}=useHomeInsights(feed,now,attempt,scope);
     const bank=useRecommendedBankMaterial(`${scope}:${me.mode??'unknown'}:${me.saved_at??''}`,me.company_id,me.role,attempt+bankAttempt);
     const material=useMemo(()=>bankMaterialWidget(bank.value),[bank.value]);
     const backdropRevision=`${attempt}:${feed.map(item=>`${item.story_id}:${item.insight_id??''}`).join(',')}`;
@@ -66,7 +63,6 @@ export function Home({navigation}:{navigation?:ReactNode}) {
         refreshBackdrop();
         await reloadFeed();
     });
-    const preparationFailed=!!preparation.error||preparation.value?.status==='failed'||!!preparation.value?.failed;
     const preparationError=preparation.error
         ?'Не удалось проверить подготовку оценок.'
         :preparation.value?.status==='failed'||preparation.value?.failed?'Часть оценок пока недоступна.':undefined;
@@ -86,33 +82,12 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     },[backdropFilter]);
     const closeBackdrop=()=>{setBackdropFilter(null);backdropOpener.current?.focus({preventScroll:true});};
     const refresh=async()=>{if(busy)return;setBusy(true);try{await reloadFeed();setAttempt(x=>x+1);}catch(error){notify('Не удалось обновить подборку',(error as Error).message);}finally{setBusy(false);}};
-    const topView=top&&insights[top.story_id]?.id===top.insight_id?insights[top.story_id]:undefined;
-    const evidence=top?signalEvidence(top,topView):undefined;
-    const hasEffects=Boolean(evidence?.risk||evidence?.opportunity);
-    const keyFacts:KeyFact[]=[
-        evidence?.risk
-            ? {label:'Риск',tone:'risk',...overviewImpactCopy('risk',evidence.risk)}
-            : {label:'Риск',value:'Пока не оценён.'},
-        evidence?.opportunity
-            ? {label:'Возможность',tone:'opportunity',...overviewImpactCopy('opportunity',evidence.opportunity)}
-            : {label:'Возможность',value:'Пока не оценена.'},
-    ];
-    const publisher = top && displaySourceName({source:top.source,sourceId:top.source_id,url:top.url});
-    const quick=top?.assessment;
-    const quickImpact=quick?getNewsImpact({insight:quick,sources:quick.sources}):undefined;
-    const initialImpact=evidence?.unconfirmed
-        ?{...getNewsImpact(undefined),explanation:evidence.condition??'Не хватает данных о компании.'}
-        :topView?getNewsImpact(topView):quick&&quickImpact
-        ?quickImpact
-        :getNewsImpact(undefined,top?.insight_id?(loading?'loading':'error'):'missing');
-    const topFailed=top&&preparation.value?.failed_story_ids.includes(top.story_id);
-    const topPreparing=top&&!top.insight_id&&!top.assessment&&preparation.preparing&&!topFailed;
-    const impact=topPreparing
-        ?{...initialImpact,explanation:'Готовим предварительную оценку по новости и профилю компании. Она появится автоматически.'}
-        :top&&!top.insight_id&&!top.assessment&&(topFailed||preparationFailed)
-            ?{...initialImpact,explanation:'Не удалось подготовить оценку по этой новости.'}
-            :initialImpact;
-    const impactNote=evidence?.condition??(!hasEffects&&!evidence?.review?impact.explanation:undefined);
+    const evidence=top && signalEvidence(top);
+    const keyFacts: KeyFact[] = [];
+    if (evidence?.risk) keyFacts.push({label:'Риск',tone:'risk',...overviewImpactCopy('risk',evidence.risk)});
+    if (evidence?.opportunity) keyFacts.push({label:'Возможность',tone:'opportunity',...overviewImpactCopy('opportunity',evidence.opportunity)});
+    const tone=evidence?.risk ? (evidence.opportunity ? 'mixed' : 'risk') : evidence?.opportunity ? 'opportunity' : 'unknown';
+    const publisher=top && displaySourceName({source:top.source,sourceId:top.source_id,url:top.url});
     return <div className='u5-home home-widgets-page'>
         {mobile&&<div className='home-heading-row'>
             <header className='mobile-news-heading'>
@@ -124,11 +99,10 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             <div className='home-lead-row'>
             {mobile && top && evidence ? <>
                 <MobileNewsLead key={top.story_id} item={top} evidence={evidence} briefingTitle={briefingTitle}
-                    sources={topView?.sources ?? quick?.sources}
-                    pendingNote={impact.explanation}
+                    sources={top.assessment?.sources}
                     saved={savedIds.includes(top.story_id)} onSave={() => toggleSaved(top.story_id)} />
                 <MobileNewsTopics feed={feed} />
-            </> : <section className='home-priority overview-widget' aria-labelledby='home-priority-heading' data-impact={impact.tone}>
+            </> : <section className='home-priority overview-widget' aria-labelledby='home-priority-heading' data-impact={tone}>
                 <header><BriefingHeading id='home-priority-heading' className='home-priority-heading' tabIndex={mobile?undefined:-1} aria-live='polite' aria-atomic='true'>{briefingTitle}</BriefingHeading></header>
                 {top?<>
                     <div className='home-priority-news'>
@@ -142,17 +116,18 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                     <h2 className='home-priority-title'>{top.title}</h2>
                     <section className='home-priority-impact' aria-labelledby='home-priority-impact-title'>
                         <h3 id='home-priority-impact-title'>Влияние на компанию · оценка сервиса</h3>
-                        {impactNote&&<p className='home-priority-impact-note'>{impactNote}</p>}
-                        <KeyFacts label='Риски и возможности по оценке сервиса' facts={keyFacts}/>
+                        {evidence?.conclusion&&<p className='home-priority-impact-note'>{evidence.conclusion}</p>}
+                        {keyFacts.length>0&&<KeyFacts label='Риски и возможности по оценке сервиса' facts={keyFacts}/>}
+                        {evidence?.condition&&<p className='home-priority-impact-note'>{evidence.condition}</p>}
                         {evidence?.review&&<p className='home-priority-impact-note'><strong>Что проверить. </strong>{evidence.review}</p>}
                     </section>
                     </div>
                     <div className='home-priority-actions'>
-                        <Button className='home-priority-open' view='primary' size={48} href={assistantHref(top.story_id)}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button>
+                        <Button className='home-priority-open' view='primary' size={48} href={assistantHref(top.story_id)}>{top.insight_id?'Открыть разбор':top.assessment?'Разобрать подробно':'Разобрать с AI'}</Button>
                         <a className='news-clarify-link' href={assistantHref(top.story_id,undefined,'chat')}>Уточнить</a>
                         <button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено' : 'Сохранить'}</button>
                     </div>
-                </>:<div className='home-widget-empty'><p>Проверьте профиль компании.</p><a href='#/profile'>Профиль компании</a></div>}
+                </>:<div className='home-widget-empty'><p>Пока нет событий с подтверждённым выводом для компании.</p></div>}
             </section>}
             <div className='home-support-column'>
                 <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop} compact/>

@@ -274,21 +274,6 @@ func (s *Server) assessmentViews(ctx context.Context, u User, storyIDs []int64) 
 	return out, nil
 }
 
-func (s *Server) hydrateFeedAssessments(ctx context.Context, u User, items []feedItem) error {
-	ids := make([]int64, 0, len(items))
-	for _, item := range items {
-		ids = append(ids, item.StoryID)
-	}
-	views, err := s.assessmentViews(ctx, u, ids)
-	if err != nil {
-		return err
-	}
-	for i := range items {
-		items[i].Assessment = views[items[i].StoryID]
-	}
-	return nil
-}
-
 // One ML request, one run, one atomic cache write. Missing, duplicate or foreign story IDs
 // invalidate the entire response. A genuine unknown answer is cached; a transport failure is not.
 func (s *Server) prepareAssessmentBatch(ctx context.Context, key preparationKey, u User, candidates []preparationCandidate) (ready map[int64]bool, retErr error) {

@@ -10,10 +10,9 @@ type State={key:string;value?:PreparationView;error?:string;starting:boolean};
 export function useHomePreparation(scope:string,feed:FeedItem[],attempt:number,onProgress:()=>Promise<void>|void) {
     const {me,backgroundEnabled}=useSession();
     const live=canGenerate(me)&&backgroundEnabled;
-    const topId=feed[0]?.story_id;
     // Cache IDs change as preparation finishes; only a changed event set starts new work.
     const storyKey=[...new Set(feed.map(item=>item.story_id))].sort((a,b)=>a-b).join(',');
-    const key=`${scope}:${modeCacheKey(me)}:${live}:${topId??''}:${storyKey}:${attempt}`;
+    const key=`${scope}:${modeCacheKey(me)}:${live}:${storyKey}:${attempt}`;
     const lastAttempt=useRef(attempt);
     const onProgressRef=useRef(onProgress);
     onProgressRef.current=onProgress;
@@ -29,7 +28,7 @@ export function useHomePreparation(scope:string,feed:FeedItem[],attempt:number,o
         const read=async(start:boolean)=>{
             try{
                 const value=start
-                    ?await api.prepareHome({story_id:topId,retry},controller.signal)
+                    ?await api.prepareHome({retry},controller.signal)
                     :await api.homePreparation(controller.signal);
                 if(controller.signal.aborted)return;
                 setState({key,value,starting:false});
@@ -46,7 +45,7 @@ export function useHomePreparation(scope:string,feed:FeedItem[],attempt:number,o
         };
         void read(true);
         return()=>{controller.abort();window.clearTimeout(timer);};
-    },[key,topId,attempt,live]);
+    },[key,attempt,live]);
     const current=state.key===key?state:{key,starting:live};
     return {...current,preparing:!current.error&&(current.starting||current.value?.status==='preparing')};
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -19,16 +20,22 @@ func sessionMode(value string) (string, bool) {
 	return value, value == modeLive || value == modeSaved
 }
 
-func setUserMode(u *User, mode string) {
-	u.Mode = mode
-	if mode == modeSaved {
-		if u.SavedAt == nil {
-			now := time.Now().UTC()
-			u.SavedAt = &now
+func (s *Server) setUserMode(ctx context.Context, u *User, mode string) error {
+	if mode == modeSaved && u.SavedAt == nil {
+		// Feed and publication timestamps are written by PostgreSQL. Capture the
+		// cutoff on that same clock so a committed row cannot appear to be future.
+		var cutoff time.Time
+		if err := s.db.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&cutoff); err != nil {
+			return err
 		}
-	} else {
+		cutoff = cutoff.UTC()
+		u.SavedAt = &cutoff
+	}
+	if mode != modeSaved {
 		u.SavedAt = nil
 	}
+	u.Mode = mode
+	return nil
 }
 
 func (s *Server) selectSessionMode(w http.ResponseWriter, r *http.Request, u User) {
@@ -41,7 +48,10 @@ func (s *Server) selectSessionMode(w http.ResponseWriter, r *http.Request, u Use
 		httpError(w, 400, "Выберите режим сохранённых материалов или живых источников")
 		return
 	}
-	setUserMode(&u, input.Mode)
+	if err := s.setUserMode(r.Context(), &u, input.Mode); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	s.setSession(w, u)
 	writeJSON(w, u)
 }

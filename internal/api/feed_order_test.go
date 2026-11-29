@@ -131,7 +131,7 @@ func TestFeedKeepsOrderWhenStoredPriorityReplacesLegacyRule(t *testing.T) {
 	}
 	check := func() {
 		t.Helper()
-		items, err := f.srv.feedItems(ctx, User{CompanyID: "C1", Role: "treasurer"}, 100, 0, false)
+		items, err := f.srv.feedItems(ctx, User{CompanyID: "C1", Role: "treasurer"}, 100, feedSelection{})
 		if err != nil {
 			t.Fatal(err)
 		}

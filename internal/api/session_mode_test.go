@@ -47,7 +47,8 @@ func realSavedPublication(t *testing.T, f fixture, title string, score float64, 
 	}
 	var id int64
 	if insight {
-		raw, _ := json.Marshal(mlapi.Insight{Headline: "Сохранённый реальный разбор", Model: "deepseek/test", PromptVersion: "test"})
+		raw, _ := json.Marshal(mlapi.Insight{Headline: "Сохранённый реальный разбор",
+			Risks: []mlapi.Claim{{Text: "Расходы на закупки могут вырасти", Kind: mlapi.KindModel, Sources: []string{fmt.Sprintf("news:%d", p.news), "feature:profile"}}}, Model: "deepseek/test", PromptVersion: "test"})
 		err = f.pool.QueryRow(t.Context(), `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version) VALUES('C1','cfo',$1,'h1',$2,'deepseek/test','test') RETURNING id`, p.story, raw).Scan(&id)
 		if err != nil {
 			t.Fatal(err)

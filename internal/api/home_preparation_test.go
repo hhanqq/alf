@@ -271,3 +271,26 @@ func TestBackgroundWorkPausesAndResumesHomePreparation(t *testing.T) {
 		t.Fatalf("resumed preparation: %+v, calls: %d", view, calls.Load())
 	}
 }
+
+func TestHomePreparesWeeklyLeaderBeforeRecommendationFilter(t *testing.T) {
+	f, cookie := homeFixture(t)
+	_, err := f.pool.Exec(t.Context(), `UPDATE news SET content_scope='snippet',published_at=now()-interval '25 hours' WHERE id=101`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ml := newMLTestServer(http.HandlerFunc(homeML))
+	defer ml.Close()
+	f.srv.ml = mlapi.NewClient(ml.URL)
+	code, body := call(t, f.srv.Handler(), "POST", "/api/home/prepare", "", "{}", cookie)
+	if code != 200 {
+		t.Fatalf("%d %s", code, body)
+	}
+	if v := waitHome(t, f, cookie); v.Failed != 0 {
+		t.Fatalf("failed weekly preparation: %+v", v)
+	}
+	var ready bool
+	err = f.pool.QueryRow(t.Context(), `SELECT EXISTS(SELECT 1 FROM impact_assessments WHERE story_id=101 AND company_id='C1' AND user_role='cfo')`).Scan(&ready)
+	if err != nil || !ready {
+		t.Fatalf("missing assessment for 25h snippet: %t, %v", ready, err)
+	}
+}
