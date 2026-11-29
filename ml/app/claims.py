@@ -5,9 +5,21 @@ Sources — реестр ссылок, которые агент реально 
 """
 
 import json
+import os
 import re
 
 from .taxonomy import FACTOR_TITLE
+
+# H-BV1: в bank_view модель выдумывает позицию банка и прикрепляет её к нерелевантному chunk
+# («обзор от 22.07.2026», которого нет; chunk:640 про золото выдан за обзор потребления).
+# Проверка: название документа в «кавычках» обязано дословно встречаться в тексте
+# цитированных источников — иначе атрибуция сфабрикована. 0 = выключено (как раньше).
+BANK_TITLE_CHECK = os.environ.get("BANK_TITLE_CHECK", "0") == "1"
+# Название документа только в контексте ссылки на документ — «в обзоре „X“», «материал „Y“».
+# Кавычки вокруг прочих фраз («взаймы», «более 251») — не атрибуция, их не проверяем.
+_DOC_QUOTED = re.compile(
+    r"(?:обзор\w*|материал\w*|документ\w*|прогноз\w*|бриф\w*|взгляд\w*|аналитик\w*|"
+    r"исследован\w*|доклад\w*|публикац\w*|комментари\w*)\s+«([^»]{4,80})»", re.I)
 
 KINDS = ("fact", "alfa_analytics", "model")
 NEWS_BODY_CHARS = 40000  # текст новости в источнике разбора и чата; backend хранит до 20 000
@@ -249,6 +261,14 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
             return None, "нет ссылки на признак компании (feature:)"
         if not any(r.startswith(EVENT_PREFIXES) for r in refs):
             return None, "нет ссылки на событие, материал банка или данные"
+    if block == "bank_view" and BANK_TITLE_CHECK:
+        # Название документа в «кавычках» — из текста цитированных источников: chunk/forecast
+        # несут «название документа» в начале текста. Чужое название = сфабрикованная атрибуция.
+        cited = " ".join(sources.text.get(r, "") for r in refs)
+        cited = re.sub(r"\s+", " ", cited)
+        for q in _DOC_QUOTED.findall(c["text"]):
+            if re.sub(r"\s+", " ", q) not in cited:
+                return None, f"название «{q.strip()[:50]}» не подтверждено цитированными источниками"
     out = {"text": c["text"].strip(), "kind": kind, "sources": refs}
     if block == "actions" and c.get("product") in PRODUCTS:
         out["product"] = c["product"]

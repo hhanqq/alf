@@ -1386,20 +1386,29 @@ class Agent:
             return prefix + history + current + sources + suffix, conditions
 
         # Короткий путь (ML-6): ответ по разбору и его источникам одним вызовом. Новые данные — только если модель
-        # прямо их запросила (need): тогда собираем их и спрашиваем второй раз.
+        # прямо их запросила (need): тогда собираем их и спрашиваем второй раз. Заходов за данными — до двух:
+        # первая подборка аналитики могла не попасть в нужный документ.
         try:
             user, conditions = await prompt()
             raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                          "Ответ на вопрос", schema=CHAT_SCHEMA)
-            need = raw.get("need") if isinstance(raw.get("need"), dict) else {}
-            if need and any(need.values()):  # need — обязательное поле схемы: {} или пустые значения = ответ claims
-                found = await self._chat_data(run, need, market_days=30 if general else 90)
+            fetched: set[str] = set()
+            rounds = 0
+            while rounds < 2:
+                need = raw.get("need") if isinstance(raw.get("need"), dict) else {}
+                if not (need and any(need.values())):  # need — обязательное поле схемы: {} или пустые значения = ответ claims
+                    break
+                found = await self._chat_data(run, need, skip=fetched,
+                                              market_days=30 if general else 90)
                 await run.log("search", "Данные для ответа", ", ".join(found) or "запрошенных данных нет")
+                fetched.update(found)
+                rounds += 1
                 user, conditions = await prompt("\n\n" + CHAT_DATA_READY)
                 raw, usage = await self._llm(run, self.models.chat, system, user, 2000,
                                              "Ответ на вопрос с новыми данными", schema=CHAT_SCHEMA)
-            else:
-                await run.log("search", "Данные для ответа", "профиль и лента компании" if general else
+            if rounds == 0:
+                await run.log("search", "Данные для ответа",
+                              "профиль и лента компании" if general else
                               "короткий путь: разбор, его источники и профиль")
         except LLMOff as e:
             return await self._no_llm_answer(run, e, general)
@@ -1411,8 +1420,10 @@ class Agent:
             text = c.get("text", "") if isinstance(c, dict) else c
             if not claim:
                 rejected.append(f"{str(text)[:80]} — нет подходящего источника")
-            elif bad := unsupported_numbers(claim["text"], claim["sources"], run.sources, said):
-                # Числа и даты — только из источников ответа или из слов пользователя (ML-7).
+            elif bad := unsupported_numbers(claim["text"], list(run.sources.text), run.sources, said):
+                # Числа и даты — из любого загруженного источника или слов пользователя (ML-7): claim может
+                # ссылаться не на все ref, где лежит его число (траектория прогноза собирается из двух forecast:).
+                # Выдуманное число не пройдёт — его нет ни в одном источнике.
                 rejected.append(f"{str(text)[:80]} — в источниках нет: {', '.join(bad)}")
             else:
                 claims.append(claim)
@@ -1441,20 +1452,26 @@ class Agent:
         return {"answer": answer, "claims": claims, "suggested_questions": suggested,
                 "limitations": limitations, "prompt_version": CHAT_PROMPT_VERSION, "model": usage.model}
 
-    async def _chat_data(self, run: Run, need: dict, *, market_days: int) -> list[str]:
-        """Данные, которые модель запросила для ответа: рынок, прогнозы банка, контрагенты, аналитика банка."""
+    async def _chat_data(self, run: Run, need: dict, skip: set[str] | None = None,
+                         *, market_days: int) -> list[str]:
+        """Данные, которые модель запросила для ответа: рынок, прогнозы банка, контрагенты, аналитика банка.
+        skip — уже полученные «kind:arg»: повторный need по ним не должен дёргать инструменты заново."""
+        skip = skip or set()
         if any(x in FORECAST_INDICATORS for x in need.get("forecast_indicators") or []):
             await self.index.refresh(run.tools)  # даты документов для прогнозов
         tasks = []
         for i in [x for x in need.get("market_indicators") or [] if x in MARKET_INDICATORS][:2]:
-            tasks.append(("market", i, run.tools.get("market_data", indicator=i, days=market_days)))
+            if f"market:{i}" not in skip:
+                tasks.append(("market", i, run.tools.get("market_data", indicator=i, days=market_days)))
         for i in [x for x in need.get("forecast_indicators") or [] if x in FORECAST_INDICATORS][:3]:
-            tasks.append(("forecast", i, run.tools.get("bank_forecasts", indicator=i)))
+            if f"forecast:{i}" not in skip:
+                tasks.append(("forecast", i, run.tools.get("bank_forecasts", indicator=i)))
         for d in [x for x in need.get("counterparties") or [] if x in ("recipients", "senders")][:2]:
-            tasks.append(("counterparties", d, run.tools.get("counterparties", direction=d, limit=5)))
+            if f"counterparties:{d}" not in skip:
+                tasks.append(("counterparties", d, run.tools.get("counterparties", direction=d, limit=5)))
         query = need.get("analytics_query")
-        if isinstance(query, str) and query.strip():
-            tasks.append(("analytics", query, self.index.search(run.tools, [query], [], k=4)))
+        if isinstance(query, str) and query.strip() and f"analytics:{query.strip()}" not in skip:
+            tasks.append(("analytics", query.strip(), self.index.search(run.tools, [query.strip()], [], k=4)))
         results = await asyncio.gather(*(t for _, _, t in tasks))
         dates = self._doc_dates()
         found = []
@@ -1621,7 +1638,8 @@ analytics_query — поисковый запрос по аналитике Ал
 Если ответа хватает ИСТОЧНИКОВ — отвечай сразу, без need. Вопрос о позиции, прогнозе или оценке банка, а материала
 банка на эту тему в ИСТОЧНИКАХ нет, — сначала need (forecast_indicators или analytics_query), а не ответ «в материалах
 нет»: так можно ответить только после того, как данные запрошены."""
-CHAT_DATA_READY = "Запрошенные данные добавлены в ИСТОЧНИКИ. Ответь claims; need больше не используй."
+CHAT_DATA_READY = ("Запрошенные данные добавлены в ИСТОЧНИКИ. Ответь claims; need — только если без них "
+                   "ответить нельзя и есть что запросить ещё.")
 
 CHAT_RULES = """Правила: ответ — это claims, 1–5 утверждений; пользователь видит только их, по порядку. Первое утверждение — прямой
 ответ на вопрос. У каждого утверждения — ссылки ТОЛЬКО из списка ИСТОЧНИКИ; утверждение без подходящей ссылки
