@@ -1,10 +1,12 @@
 import {NewsCardPreview} from './NewsCardPreview';
-import {AssistantPromptChips} from './AssistantPromptChips';
+import {AssistantStart} from './AssistantStart';
+import {assistantChatHref} from '../news-navigation';
+import {collectionHref} from '../collection';
 import {usefulRssDescription} from './rss-description';
 import {canGenerate} from '../runtime-mode';
 import {ModeRequirement} from './ModeRequirement';
 import {AssistantQuestionForm} from './AssistantQuestionForm';
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon';
@@ -70,6 +72,7 @@ type LoadState = { status: 'loading' | 'ready' | 'error'; error?: string };
 class ConversationContextError extends Error {}
 
 type EventConversationProps = {
+    clarify?: boolean;
     scope: string;
     story: FeedItem;
     context: ReactNode;
@@ -79,6 +82,7 @@ type EventConversationProps = {
 };
 
 type GeneralConversationProps = {
+    returnTo?: string;
     scope: string;
     conversationId?: number;
     onAccepted: (id: number) => void;
@@ -86,23 +90,24 @@ type GeneralConversationProps = {
 };
 
 export function AssistantConversation({story, ...props}: EventConversationProps) {
-    const analysis = useEventAnalysis(story);
+    const analysis = useEventAnalysis(story, !props.clarify);
     return <Conversation {...props} event={{story, analysis}} />;
 }
 
-export function GeneralConversation({scope, conversationId, onAccepted, onChanged}: GeneralConversationProps) {
+export function GeneralConversation({scope, conversationId, onAccepted, onChanged, returnTo}: GeneralConversationProps) {
     return <Conversation key={`${scope}:general:${conversationId ?? 'new'}`} scope={scope}
-        requestedId={conversationId} onAccepted={onAccepted} onChanged={onChanged} />;
+        returnTo={returnTo} requestedId={conversationId} onAccepted={onAccepted} onChanged={onChanged} />;
 }
 
-type ConversationProps = Pick<EventConversationProps, 'scope' | 'onChanged' | 'initialRequest' | 'onInitialRequestUsed'> & {
+type ConversationProps = Pick<EventConversationProps, 'clarify' | 'scope' | 'onChanged' | 'initialRequest' | 'onInitialRequestUsed'> & {
     context?: ReactNode;
     event?: {story: FeedItem; analysis: ReturnType<typeof useEventAnalysis>};
     requestedId?: number;
+    returnTo?: string;
     onAccepted?: (id: number) => void;
 };
 
-function Conversation({scope, event, context, onChanged = () => {}, initialRequest, onInitialRequestUsed, requestedId, onAccepted}: ConversationProps) {
+function Conversation({scope, clarify, event, context, onChanged = () => {}, initialRequest, onInitialRequestUsed, requestedId, onAccepted, returnTo}: ConversationProps) {
     const { me,openModeSelection } = useSession();
     const live=canGenerate(me);
     const story = event?.story;
@@ -128,8 +133,12 @@ function Conversation({scope, event, context, onChanged = () => {}, initialReque
     const [stage, setStage] = useState('');
     const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
     const analysisView=analysis?.view??analysis?.partial;
-    const input = useRef<HTMLTextAreaElement>(null);
+    const input = useRef<HTMLTextAreaElement | null>(null);
     const dialogue = useRef<HTMLDivElement>(null);
+    const attachInput = useCallback((field: HTMLTextAreaElement | null) => {
+        input.current = field;
+        if (clarify && live) field?.focus({preventScroll: true});
+    }, [clarify, live]);
     const scrollArea = useRef<HTMLDivElement>(null);
     const followLatest = useRef(true);
     const turns = toTurns(messages);
@@ -311,10 +320,26 @@ function Conversation({scope, event, context, onChanged = () => {}, initialReque
     const model = analysis?.view?.insight.model;
     const panelScope = story?.story_id ?? conversation?.id ?? 0;
 
+    const notice = !live && <ModeRequirement me={me} onSwitch={openModeSelection}/>;
+    const showStart = !story && load.status === 'ready' && outgoing === null && !conversation?.messages && !messages.length;
+    const materials = {storyHref: assistantChatHref({select:'story', returnTo}), collectionHref: collectionHref()};
+    const composer = <AssistantQuestionForm materials={!story && !showStart ? materials : undefined} inputRef={attachInput} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
+            onChange={text=>setDraft({text,clientId:text===draft.text?draft.clientId:undefined})}
+            label={story ? 'Вопрос по выбранному событию' : 'Вопрос помощнику'} placeholder={story ? 'Что хотите узнать об этом событии?' : 'О чём хотите спросить?'} sendLabel='Отправить вопрос'/>;
+    if (showStart) {
+        return <div ref={dialogue} className='assistant-start-scroll assistant-start-backdrop'>
+            <AssistantStart composer={composer} disabled={!live || busy} onPrompt={fillQuestion}
+                notice={<>{notice}{sendError && <p role='alert' className='assistant-storage-note'>Вопрос не отправлен. {sendError}</p>}</>}
+                {...materials}/>
+        </div>;
+    }
+
     return <div ref={dialogue} className='assistant-dialogue'>
+        {!story && <h1 className='sr-only'>Общий чат</h1>}
+        {clarify && context}
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
-        {context}
-        {story && analysis && <>
+        {!clarify && context}
+        {!clarify && story && analysis && <>
         {!live&&!analysis.preparing&&!analysisView&&!analysis.error&&<section className='assistant-saved-empty'><h2>Разбор ещё не сохранён</h2>{usefulRssDescription(story.title,story.summary)&&<NewsCardPreview status='ready' origin='rss' summary={usefulRssDescription(story.title,story.summary)} sourceUrl={story.url}/>}</section>}
         {analysis.error && <div className='assistant-response-error' role='alert'><h2>{analysis.partial?'Не удалось завершить разбор':'Не удалось открыть разбор'}</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
         {analysis.preparing && !analysisView && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
@@ -349,12 +374,8 @@ function Conversation({scope, event, context, onChanged = () => {}, initialReque
         {story && load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={!live || busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
-        {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
-        {!story && load.status === 'ready' && !messages.length && !conversation?.messages && <AssistantPromptChips onSelect={fillQuestion} disabled={!live || busy} />}
-        <AssistantQuestionForm inputRef={input} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
-            onChange={text=>setDraft({text,clientId:text===draft.text?draft.clientId:undefined})}
-            label={story ? 'Вопрос по выбранному событию' : 'Вопрос помощнику'} placeholder={story ? 'Что хотите узнать об этом событии?' : 'Что хотите узнать?'} sendLabel='Отправить вопрос'/>
-
+        {notice}
+        {composer}
     </div>;
 }
 

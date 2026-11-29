@@ -1,3 +1,4 @@
+import {assistantHref} from '../news-navigation';
 import {useId, type ReactNode} from 'react';
 import {ButtonMobile} from '@alfalab/core-components/button/mobile';
 import {BookOpenCheckMIcon} from '@alfalab/icons-glyph/BookOpenCheckMIcon';
@@ -64,6 +65,8 @@ export function MobileNewsLead({item, evidence, sources, insightHeadline, pendin
                 <ButtonMobile className="mk-button mk-button--primary" labelClassName="mk-button-label" view="primary" size={48} href={'#/assistant/' + item.story_id}>
                     {item.insight_id ? 'Открыть разбор' : 'Открыть событие'}
                 </ButtonMobile>
+                <ButtonMobile className="mk-button mk-button--secondary" view="secondary" size={48}
+                    href={assistantHref(item.story_id, undefined, 'chat')}>Уточнить</ButtonMobile>
                 <ButtonMobile className="mk-button mk-button--secondary" labelClassName="mk-button-label" view="secondary" size={48}
                     onClick={onSave} aria-pressed={saved}
                     leftAddons={<BookOpenCheckMIcon aria-hidden="true"/>}>{saved ? 'Сохранено' : 'Сохранить'}</ButtonMobile>

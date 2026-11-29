@@ -179,6 +179,6 @@ export const BankTile: Story = {
     args: { variant: 'signal' },
     render: () => <div style={{ maxWidth: 370, padding: 16 }}>
         <BankNewsTile title={event} source={<SourceCaption />} context={condition}
-            action="Открыть разбор" href="?id=project-feedback-news-concepts--analysis&viewMode=story" />
+            action="Открыть разбор" href="?id=project-feedback-news-concepts--analysis&viewMode=story" clarifyHref="#/assistant/1?view=chat" />
     </div>,
 };

@@ -68,7 +68,7 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
         <div className='reading-history-nav'>{mobileReturn}<button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button></div>
         <div className='assistant-history-desktop-title'>
             <h2>История</h2>
-            <IconButton type='button' view='secondary' size={32} icon={collapsed?ChevronLeftMIcon:ChevronRightMIcon}
+            <IconButton type='button' view='secondary' size={32} icon={collapsed?ChevronRightMIcon:ChevronLeftMIcon}
                 aria-label={desktopToggleLabel} title={desktopToggleLabel} aria-expanded={!collapsed} aria-controls={listId}
                 onClick={onToggleCollapse}/>
         </div>
@@ -79,7 +79,7 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
             {(history.status === 'loading' || collections.status === 'loading') && <div className='assistant-history-empty' role='status'><Spinner visible preset={24} /><span>Загружаем историю…</span></div>}
             {history.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить историю</p><span>{history.error}</span><Button size={32} view='text' onClick={onRetry}>Повторить</Button></div>}
             {collections.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить подборки</p><Button size={32} view='text' onClick={() => setRetry(value => value + 1)}>Повторить</Button></div>}
-            {!entries.length && history.status === 'ready' && collections.status === 'ready' && <div className='assistant-history-empty'><p>Здесь будут ваши диалоги</p><span>Диалоги сохраняются и доступны после перезахода и на другом устройстве.</span></div>}
+            {!entries.length && history.status === 'ready' && collections.status === 'ready' && <div className='assistant-history-empty'><p>Здесь появятся ваши диалоги</p></div>}
         </section>
     </aside>;
 }

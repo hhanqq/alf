@@ -46,6 +46,7 @@ export function CompanyNewsSignal({ layout, content, href, onOpen, action = 'О�
 }
 
 type BankNewsTileProps = {
+    clarifyHref?: string;
     title: string;
     sectionLabel?: string;
     source?: ReactNode;
@@ -54,15 +55,18 @@ type BankNewsTileProps = {
     href: string;
 };
 
-export function BankNewsTile({ title, sectionLabel, source, context, action, href }: BankNewsTileProps) {
+export function BankNewsTile({ title, sectionLabel, source, context, action, href, clarifyHref }: BankNewsTileProps) {
     const id = useId();
-    return <a className="bank-story" href={href} aria-labelledby={id + '-title ' + id + '-action'}>
+    return <article className="bank-story" aria-labelledby={id + '-title'}>
         {sectionLabel && <strong className="mobile-bank-news-label">{sectionLabel}</strong>}
         {source && <span className="bank-story-source">{source}</span>}
         <h2 id={id + '-title'}>{title}</h2>
         {context && <p>{context}</p>}
-        <span className="bank-story-action" id={id + '-action'}>
-            {action}<span className="bank-story-arrow" aria-hidden="true"><ArrowRightMIcon /></span>
-        </span>
-    </a>;
+        <div className="bank-story-links">
+            <a className="bank-story-action" href={href} aria-labelledby={id + '-title ' + id + '-action'}>
+                <span id={id + '-action'}>{action}</span><span className="bank-story-arrow" aria-hidden="true"><ArrowRightMIcon /></span>
+            </a>
+            {clarifyHref && <a className="bank-story-clarify" href={clarifyHref}>Уточнить</a>}
+        </div>
+    </article>;
 }

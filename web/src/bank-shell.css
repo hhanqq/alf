@@ -64,12 +64,12 @@
 
 /* One chooser, two clear paths: one news item or a collection. */
 .assistant-selection{flex:none;min-width:0;padding:24px;margin:0 0 20px;background:rgba(255,255,255,.82);border-radius:16px}
-.assistant-selection>header{margin-bottom:20px}.assistant-selection>header h2{font-size:22px;line-height:29px;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}.assistant-selection>header p{font-size:14px;line-height:22px;margin:0;color:#746b7e;max-width:65ch}
+.assistant-selection>header{margin-bottom:20px}.assistant-selection>header h1{font-size:22px;line-height:29px;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}.assistant-selection>header p{font-size:14px;line-height:22px;margin:0;color:#746b7e;max-width:65ch}
 .assistant-selection-controls{display:grid;grid-template-columns:minmax(0,1fr) 240px;align-items:end;gap:16px;min-width:0}
 .assistant-selection-controls>.assistant-event-select{display:block;min-width:0;padding:0}.assistant-selection-multiple{min-width:0}.assistant-selection-multiple>span{display:block;font-size:14px;line-height:20px;color:#746b7e;margin:0 0 8px}.assistant-collection-choice{height:48px;min-height:48px}.assistant-collection-choice svg{width:20px;height:20px}
 .assistant-selection>footer{display:flex;align-items:center;gap:12px;margin-top:16px}.assistant-selection-search{color:#72539b}.assistant-selection-search svg{width:16px;height:16px;margin-left:6px}
 .bank-shell .assistant-page:not(.assistant-page--discussing) .assistant-stage{overflow:auto}.bank-shell .assistant-page:not(.assistant-page--discussing) .assistant-workspace{flex:none}
-@media(max-width:760px){.assistant-selection{padding:20px;margin-bottom:16px}.assistant-selection>header{margin-bottom:18px}.assistant-selection>header h2{font-size:20px;line-height:27px}.assistant-selection>header p{font-size:13px;line-height:20px}.assistant-selection-controls{grid-template-columns:minmax(0,1fr);gap:16px}.assistant-selection-multiple>span{font-size:13px;line-height:20px;margin-bottom:6px}.assistant-selection>footer{margin-top:12px}.assistant-selection-search{font-size:13px}}
+@media(max-width:760px){.assistant-selection{padding:20px;margin-bottom:16px}.assistant-selection>header{margin-bottom:18px}.assistant-selection>header h1{font-size:20px;line-height:27px}.assistant-selection>header p{font-size:13px;line-height:20px}.assistant-selection-controls{grid-template-columns:minmax(0,1fr);gap:16px}.assistant-selection-multiple>span{font-size:13px;line-height:20px;margin-bottom:6px}.assistant-selection>footer{margin-top:12px}.assistant-selection-search{font-size:13px}}
 
 .bank-home-heading{margin-bottom:24px}.bank-home-heading h1{font-size:32px;line-height:40px;margin:0 0 8px}.bank-home-heading p{font-size:15px;line-height:23px;margin:0;color:#6c6c73}
 

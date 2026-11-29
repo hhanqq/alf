@@ -1,0 +1,61 @@
+.assistant-start {
+    width: min(100%, 760px);
+    margin: auto;
+    color: var(--ds-color-text);
+}
+.assistant-start header { margin-bottom: 24px; }
+.assistant-start h1 {
+    margin: 0 0 10px;
+    font-size: clamp(36px, 4vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+}
+.assistant-start header p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ds-color-muted); }
+.assistant-start .assistant-question { margin: 0; padding: 0; }
+.assistant-start .u5-composer-surface[data-variant=question] {
+    border-radius: var(--ds-radius-card, 16px);
+    box-shadow: 0 4px 24px #59446b0d, inset 0 0 0 1px #59446b12;
+}
+.assistant-start .u5-composer-surface:focus-within { outline: 2px solid var(--ds-color-focus); }
+.assistant-start-prompts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.assistant-start :is(.assistant-start-prompts, .assistant-start-panels) :is(a, button) {
+    display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px;
+    padding: 8px 10px; border: 0; border-radius: var(--ds-radius-control, 10px);
+    font: inherit; font-size: 14px; line-height: 20px; text-align: left;
+    text-decoration: none; color: inherit; cursor: pointer;
+}
+.assistant-start-prompts button { justify-content: center; background: #ffffff90; }
+.assistant-start .assistant-question .u5-composer-field { background: transparent; }
+.assistant-start svg { flex: none; width: 18px; height: 18px; }
+.assistant-start-panels {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 32px;
+}
+.assistant-start-panels > * { border-radius: var(--ds-radius-card); background: #ffffff9e; padding: 20px 14px 12px; }
+.assistant-start-panels h2 { margin: 0 10px 8px; font-size: 15px; line-height: 20px; }
+.assistant-start-panels :is(a, button) { width: 100%; background: transparent; }
+.assistant-start-panels svg { color: var(--ds-color-muted); }
+.assistant-start-panels a svg:last-child { margin-left: auto; width: 14px; }
+.assistant-start button:enabled:hover, .assistant-start-panels a:hover { background: var(--ds-color-bank-bg); }
+.assistant-start button:disabled { opacity: .55; cursor: default; }
+.assistant-start :is(a, button):focus-visible { outline: 2px solid var(--ds-color-focus); outline-offset: 2px; }
+.assistant-start-backdrop {
+    background:
+        radial-gradient(ellipse at 73% -16%, #edb5c5 0%, transparent 49%),
+        radial-gradient(ellipse at 40% -18%, #d6c2f2 0%, transparent 61%),
+        linear-gradient(145deg, #f5f2fa, #fcf9fa 73%, #fff);
+}
+@media (min-width: 1280px) {
+    .assistant-start h1 { position: relative; }
+    .assistant-start h1 span { position: absolute; right: calc(100% + 12px); }
+}
+@media (max-width: 760px) {
+    .assistant-start header { margin-bottom: 18px; }
+    .assistant-start header p { font-size: 15px; }
+    .assistant-start-prompts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .assistant-start .assistant-start-prompts button { font-size: 13px; padding-inline: 10px; gap: 6px; }
+    .assistant-start-panels { margin-top: 20px; gap: 10px; }
+}
+@media (max-width: 540px) {
+    .assistant-start-panels { grid-template-columns: 1fr; }
+    .assistant-start-panels > * { padding: 14px 10px 8px; }
+}

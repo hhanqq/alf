@@ -1,3 +1,4 @@
+import {assistantHref} from '../news-navigation';
 import { useSession } from '../App';
 import {useMobileLayout} from '../use-mobile-layout';
 import { fmtDateTime } from '../format';
@@ -22,7 +23,7 @@ export function BankNewsSignal({ group, analyticsHref }: { group: boolean; analy
     const effect = evidence.risk || evidence.opportunity;
     const mobileContext = effect ? [effect, evidence.condition].filter(Boolean).join(' ') : context;
     return <BankNewsTile key={item.story_id} sectionLabel={mobile ? 'Новостная аналитика' : undefined} title={item.title} context={mobile ? mobileContext : context}
-        href={'#/assistant/' + item.story_id}
+        href={assistantHref(item.story_id)} clarifyHref={assistantHref(item.story_id,'#/','chat')}
         action={item.insight_id ? 'Открыть разбор' : 'Открыть событие'}
         source={<>
             <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={22} />

@@ -275,9 +275,9 @@ export function App() {
                         </>}
                 </div>
             </header>
-            {!mobile&&<BankSidebar analytics={isAnalytics} bankPage={page==='bank'?arg:undefined} analyticsHref={analyticsHref} onNavigate={()=>setMenu(false)}/>}
+            {!mobile&&!isAssistant&&<BankSidebar analytics={isAnalytics} bankPage={page==='bank'?arg:undefined} analyticsHref={analyticsHref} onNavigate={()=>setMenu(false)}/>}
             <div className='main'>
-            {isAnalytics&&!overviewPage&&analyticsNavigation}
+            {isAnalytics&&!overviewPage&&!isAssistant&&analyticsNavigation}
             <main className={`page ${isAnalytics?'page--analytics':'page--bank'} ${overviewPage?'page--overview':''}`} key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}`}>
                 {!isAnalytics&&page!=='bank'&&<BankHome company={companyName} companyCount={allCompanies?companies.length:1} analyticsHref={analyticsHref} signalLayout={signalLayout} rateExample={rateExample}/>}
                 {signalExample&&<BankSignalExample layout={signalLayout} detail/>}
@@ -288,7 +288,7 @@ export function App() {
                 {page==='subscriptions' && <Subscriptions/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
                 {page==='saved' && <SavedNews/>}
-                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage storyId={arg?Number(arg):undefined} generalMode={!arg&&routeParams.get('select')!=='story'} generalChatId={generalChatId} returnTo={routeParams.get('returnTo')??undefined}/>)}
+                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage clarify={routeParams.get('view') === 'chat' && Boolean(arg)} storyId={arg?Number(arg):undefined} generalMode={!arg&&routeParams.get('select')!=='story'} generalChatId={generalChatId} returnTo={routeParams.get('returnTo')??undefined}/>)}
                 {page==='bank-material'&&<BankMaterialPage id={arg??''}/>}
                 {page==='report' && <ReportPage key={`report:${collectionId??'new'}`} collectionId={collectionId}/>}
                 {page==='calendar' && <CalendarPage eventId={arg} initialFilter={new URLSearchParams(query).get('filter')??'company'}/>}

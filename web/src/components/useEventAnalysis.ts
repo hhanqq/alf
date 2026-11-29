@@ -5,12 +5,12 @@ import { useSession } from '../App';
 import {partialInsight} from './analysis-progress-model';
 
 /** One preparation owner for the initial report and every question in this workspace. */
-export function useEventAnalysis(story: FeedItem) {
+export function useEventAnalysis(story: FeedItem, prepareOnOpen = true) {
     const { reloadFeed,me } = useSession();
     const live=canGenerate(me),modeKey=modeCacheKey(me);
     const [view, setView] = useState<InsightView | null>(null);
     const [partial,setPartial]=useState<InsightView|null>(null);
-    const [preparing, setPreparing] = useState(true);
+    const [preparing, setPreparing] = useState(prepareOnOpen);
     const [error, setError] = useState('');
     const [stage, setStage] = useState('Открываем разбор…');
     const cached = useRef<InsightView | null>(null);
@@ -71,10 +71,10 @@ export function useEventAnalysis(story: FeedItem) {
         cached.current=null;pending.current=null;insightId.current=story.insight_id;retryRefresh.current=false;
         setView(null);setPartial(null);setError('');
         // Defer side effects until after StrictMode's setup/cleanup replay.
-        const timer = window.setTimeout(() => { void prepare().catch(() => undefined); }, 0);
+        const timer = prepareOnOpen ? window.setTimeout(() => { void prepare().catch(() => undefined); }, 0) : undefined;
         return () => { window.clearTimeout(timer); active.current = false; controller.current?.abort(); };
         // The conversation is keyed by company/user/story, not by mutable feed metadata.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [modeKey]);
+    }, [modeKey, prepareOnOpen]);
     return { view, partial, preparing, error, stage, prepare,readOnly:!live };
 }

@@ -90,6 +90,7 @@ export function CollectionAssistantPage({collectionId,start=false}:{collectionId
         <div className='assistant-page-top'><span><span className='assistant-orbit' aria-hidden='true'><svg viewBox='0 0 24 24' focusable='false'><path d='M12 2c1.2 6.2 3.8 8.8 10 10-6.2 1.2-8.8 3.8-10 10C10.8 15.8 8.2 13.2 2 12c6.2-1.2 8.8-3.8 10-10Z' fill='currentColor'/></svg></span>Помощник по бизнес-аналитике</span><a href='#/report'>К отчёту <ChevronRightMIcon/></a></div>
         <div className='assistant-stage'><h1 id='collection-title' className='sr-only'>Общий разбор подборки</h1><div className='assistant-workspace' data-history-collapsed={historyCollapsed||undefined}>
             <AssistantHistory history={history} onRetry={history.retry} collectionId={collectionId} revision={historyRevision} onNewChat={()=>{clearNewGeneralDraft(conversationScope(me));window.location.hash=assistantChatHref();}} onSelectStory={id=>{window.location.hash=assistantHref(id);}}
+                mobileReturn={<a className='reading-return' href='#/report'><ChevronRightMIcon aria-hidden='true'/>К отчёту</a>}
                 collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
             <div className='assistant-main'>
                 {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}

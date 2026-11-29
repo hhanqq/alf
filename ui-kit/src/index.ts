@@ -25,6 +25,7 @@ export { SelectField } from './components/SelectField';
 export { KeyFacts, type KeyFact } from './components/KeyFacts';
 
 export { NewsResearchForm, type NewsResearchDraft } from './components/NewsResearchForm';
+export { AssistantStart } from './components/AssistantStart';
 export { AssistantQuestionForm } from './components/AssistantQuestionForm';
 export { ResearchCandidateCard } from './components/ResearchCandidateCard';
 export {UpcomingEventsWidget,UpcomingCalendarCard,BankResearchWidget,type UpcomingWidgetEvent,type BankWidgetMaterial} from './components/OverviewWidgets';

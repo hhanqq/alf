@@ -864,6 +864,11 @@
     "evidence": "../research/prototype-ui5-2026-10-25/content-audit/README.md",
     "principle": "Факт → значение → действие. Ограничения рядом, основания и редкие настройки по запросу."
   },
+  "assistantStart": {
+    "component": "src/components/AssistantStart.tsx",
+    "story": "project-assistant-start--empty",
+    "route": "#/assistant"
+  },
   "newsResearch": {
     "component": "src/components/NewsResearchForm.tsx",
     "story": "src/stories/NewsResearch.stories.tsx",

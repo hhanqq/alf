@@ -1,3 +1,4 @@
+import {assistantHref} from '../news-navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { Text } from '@alfalab/core-components/typography';
@@ -140,23 +141,27 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                         {!evidence?.condition&&evidence?.review&&<p className='home-priority-impact-note'><strong>Что проверить. </strong>{evidence.review}</p>}
                     </section>
                     </div>
-                    <div className='home-priority-actions'><Button className='home-priority-open' view='primary' size={48} href={`#/assistant/${top.story_id}`}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button><button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено':'Сохранить'}</button></div>
+                    <div className='home-priority-actions'>
+                        <Button className='home-priority-open' view='primary' size={48} href={assistantHref(top.story_id)}>{top.insight_id?'Открыть разбор':topPreparing?'Открыть событие':quick?'Разобрать подробно':'Разобрать с AI'}</Button>
+                        <a className='news-clarify-link' href={assistantHref(top.story_id,undefined,'chat')}>Уточнить</a>
+                        <button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено' : 'Сохранить'}</button>
+                    </div>
                 </>:<div className='home-widget-empty'><h3>Подборка пока пуста</h3><p>{mobile?'Проверьте профиль компании.':'Обновите события или проверьте профиль компании.'}</p><a href='#/profile'>Профиль компании</a></div>}
             </section>}
             <div className='home-support-column'>
+                <a className='home-assistant-entry' href='#/assistant' aria-label='Помощник: задать вопрос о бизнесе'><div className='home-assistant-bubble'><h2>Помощник</h2><p>Что новости меняют для вашего бизнеса?</p></div><span className='home-assistant-action'>Задать вопрос <ChevronRightMIcon/></span><i className='home-assistant-orb' aria-hidden='true'>✦</i></a>
                 <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop} compact/>
-                <a className='home-assistant-entry' href='#/assistant' aria-label='Помощник: задать вопрос о бизнесе'><header><h2>Помощник</h2><span className='u5-orb' aria-hidden='true'/></header><p>Обсудите новости и возможное влияние на вашу компанию.</p><span>Задать вопрос<ChevronRightMIcon/></span></a>
             </div>
             {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>{void refresh();}}/>}
             </div>
         <aside className='u5-right-feed home-latest-feed' aria-label='Последние события'>
             <UpcomingCalendarEntry/>
             <div className='u5-card-heading'><h2>Последние события</h2><a href='#/news' aria-label='Все события'><ChevronRightMIcon/></a></div>
-            <div className='u5-feed-rows'>{recent.map(item=><a href={`#/assistant/${item.story_id}`} key={item.story_id}>
+            <div className='u5-feed-rows'>{recent.map(item=><article key={item.story_id}><a className='recent-event' href={assistantHref(item.story_id)}>
                 <div><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={30}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})}<time>{fmtDateTime(item.published_at)}</time></span></div>
                 <h3>{item.title}</h3>
                 {item.insight_id&&<span className='u5-feed-state'>Разбор готов <ChevronRightMIcon/></span>}
-            </a>)}</div>
+            </a><a className='news-clarify-link' href={assistantHref(item.story_id,undefined,'chat')} aria-label={`Уточнить: ${item.title}`}>Уточнить</a></article>)}</div>
             {!recent.length&&<p className='home-widget-empty'>События появятся после обновления подборки.</p>}
             <a className='u5-all-events' href='#/news'>Вся подборка <ChevronRightMIcon/></a>
         </aside>

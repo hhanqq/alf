@@ -78,9 +78,17 @@
 .bank-story:is(:hover, :focus-visible) .bank-story-arrow { background: #ffffff30; }
 .bank-story:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
 @media (prefers-reduced-motion: no-preference) {
-    .bank-story-source ~ .bank-story-action svg { animation: bank-story-invite 850ms ease-out 240ms 1; }
+    .bank-story-source ~ .bank-story-links .bank-story-action svg { animation: bank-story-invite 850ms ease-out 240ms 1; }
     @keyframes bank-story-invite {
         0%, 100% { transform: translateX(0); }
         45% { transform: translateX(4px); }
     }
 }
+
+.bank-story { position: relative; }
+.bank-story-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: auto; padding-top: 16px; width: 100%; }
+.bank-story-links .bank-story-action { flex: 1 1 auto; width: auto; margin: 0; padding-top: 0; }
+.bank-story-action::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+.bank-story-links a { text-decoration: none; color: inherit; min-height: 44px; }
+.bank-story-clarify { position: relative; display: inline-flex; align-items: center; padding: 0 12px; background: #ffffff26; border-radius: 10px; }
+.bank-story-links a:hover { text-decoration: underline; }

@@ -1,0 +1,23 @@
+.assistant-question:has(> .assistant-materials) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: end;
+}
+.assistant-materials { position: relative; margin-block: 10px; }
+.assistant-materials summary, .assistant-materials a {
+    display: flex; align-items: center; gap: 8px; min-height: 44px;
+    padding-inline: 12px; border-radius: var(--ds-radius-control, 10px);
+    color: var(--ds-color-text); font-size: 14px; line-height: 20px;
+    text-decoration: none; cursor: pointer;
+}
+.assistant-materials summary { list-style: none; background: var(--ds-color-bank-bg, #f3f0fc); }
+.assistant-materials summary::-webkit-details-marker { display: none; }
+.assistant-materials svg { width: 18px; height: 18px; flex: none; }
+.assistant-materials nav {
+    position: absolute; z-index: 6; left: 0; bottom: calc(100% + 6px); width: max-content;
+    padding: 4px; border: 1px solid var(--ds-color-border); border-radius: 12px;
+    background: white; box-shadow: 0 4px 20px #2923311f;
+}
+.assistant-materials a:hover, .assistant-materials a:focus-visible { background: var(--ds-color-bank-bg); }
+@media (max-width: 760px) {
+    .assistant-materials summary { justify-content: center; width: 44px; padding: 0; }
+    .assistant-materials summary span { display: none; }
+}

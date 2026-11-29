@@ -17,6 +17,7 @@ import './manual-events.css';
 import './event-workspace.css';
 import './bank-shell.css';
 import './mobile-shell.css';
+import './assistant-surface.css';
 
 createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
