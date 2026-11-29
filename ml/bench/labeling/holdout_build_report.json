@@ -1,0 +1,105 @@
+{
+ "source": "ml\\bench\\labeling\\v4_holdout_rss_candidates.json.gz",
+ "problems": [],
+ "notes": [
+  "relevance в tool_snapshots.cases — заглушка (отсутствует): нужны эмбеддинги bge-m3. Для прогона: сгенерировать frozen через bench --slice v4-dev --only rank (TEI-туннель jury), затем `python -m scripts.holdout_build --frozen bench/frozen/rank-*.json` доливает relevance по косинусам frozen + prod-enrichment.",
+  "in_feed=null у insight-кейсов и снимков: попадание в ленту не предвычислено без скоринга/эмбеддингов.",
+  "company_wide=false у всех 144 пар → company_wide_coverage не измеряется (знаменатель 0 → 1.0).",
+  "Текстовые поля меток (territory, market_gaps, mechanism, unknown, forbidden, basis) при согласованных A/B взяты из голоса A — независимые прогоны пишут разный текст по одному решению; структурные поля (scope, region_codes, markets_gold, event_stage, link, company_wide, role_grades, action_mode, bank_position) совпали или закрыты adjudication.",
+  "x_news совпал по title у 40 из 60 кандидатов (у одного — дубль в проде, взята запись с текстом, id 101533); 20 кандидатов в прод-БД не найдены — body пустой, enrichment нет (snippet-only), 12 новостей вообще без текста (title-only).",
+  "Разделы classify/dedup/retrieval/chat/impact/research/contracts/fallback пустые — holdout-срез ограничен rank+insight+links (--slice v4-dev --only rank,insight).",
+  "profiles — все 115 из x_profiles (формат main через bench_profiles.convert); нужны 14 компаний ростера."
+ ],
+ "x_news_matched": 40,
+ "x_news_unmatched": [
+  "e91f8a5095ab57e7",
+  "6d23f0499f18fca9",
+  "61c02174e2f71722",
+  "4c3fcb2563604c78",
+  "c90b07d84a7da41c",
+  "061e1c75e2b49625",
+  "6ca7407dc088c228",
+  "e38d33c487b2ca27",
+  "4974df8b2225f8c1",
+  "109b70cd653e2109",
+  "0e85dfff574ede45",
+  "3548cd1506ba29ac",
+  "a8a846a8e03d42ec",
+  "1cacde4a6bc69924",
+  "8b902d5ed152671d",
+  "74662cb4a134ab7f",
+  "f2f90eb4c9fe305e",
+  "9d0a22898f151479",
+  "5ba5705b55e2ef6f",
+  "8a44f402c5433c24"
+ ],
+ "x_news_ambiguous_resolved": [
+  {
+   "candidate_id": "1a1028129bccde3a",
+   "title": "Банк России планирует расширить охват данных при расчете курсов валют к рублю",
+   "prod_ids": [
+    101421,
+    101533
+   ],
+   "chosen": 101533
+  }
+ ],
+ "events": {
+  "total": 48,
+  "agreed": 35,
+  "reviewed_by_ai": 13
+ },
+ "pairs": {
+  "total": 144,
+  "reviewed_by_ai": 4
+ },
+ "news": {
+  "total": 60,
+  "with_jury_v4": 48,
+  "snippet_only": 12,
+  "prod_body": 31,
+  "prod_matched": 40
+ },
+ "links": {
+  "companies": 14,
+  "items": 144
+ },
+ "rank": {
+  "cases": 14,
+  "pool_sizes": {
+   "H4R-U_102920-commercial_director": 15,
+   "H4R-U_1595-owner": 7,
+   "H4R-U_1941-treasurer": 17,
+   "H4R-U_200890-procurement_head": 8,
+   "H4R-U_212593-commercial_director": 9,
+   "H4R-U_2222-procurement_head": 7,
+   "H4R-U_26030-procurement_head": 6,
+   "H4R-U_3263-logistics_head": 8,
+   "H4R-U_34911-ceo": 16,
+   "H4R-U_44245-c_level": 9,
+   "H4R-U_4909-hr_director": 5,
+   "H4R-U_81081-chief_accountant": 15,
+   "H4R-U_9250-cfo": 6,
+   "H4R-U_99802-owner": 16
+  },
+  "positive_grades": 18,
+  "total_grades": 144
+ },
+ "insights": {
+  "total": 25,
+  "agreed": 24,
+  "reviewed_by_ai": 1,
+  "pending_unresolved": 0,
+  "snapshots": 25
+ },
+ "profiles": {
+  "total": 115
+ },
+ "counts": {
+  "news": 60,
+  "event_news": 48,
+  "rank_cases": 14,
+  "links_items": 144,
+  "insight_cases": 25
+ }
+}

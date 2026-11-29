@@ -1,0 +1,10 @@
+{
+ "type": "holdout_dev",
+ "as_of": "2026-11-26T14:51:14+00:00",
+ "review_r3": {
+  "targeted_review": {
+   "field_pending": []
+  }
+ },
+ "note": "holdout-2026-11: markets_gold из adjudicated event votes; pending-полей нет"
+}
