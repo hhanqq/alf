@@ -29,7 +29,7 @@ import { PromoCard } from '../components/promo/PromoCard';
 import { selectOverviewPromo } from '../components/promo/overview-promo';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { type ActivityDay } from '../design-system/business-widgets';
-import { fmtDateTime, fmtNum } from '../format';
+import { fmtDateTime, fmtNum, isWebLink } from '../format';
 export function CellTitle({title,subtitle}:{title:string;subtitle?:string}) {
     return <><Text view='component-primary' tag='div'>{title}</Text>{subtitle&&<Text view='primary-small' color='secondary' tag='div'>{subtitle}</Text>}</>;
 }
@@ -97,6 +97,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             ? {label:'Возможность',tone:'opportunity',...overviewImpactCopy('opportunity',evidence.opportunity)}
             : {label:'Возможность',value:'Пока не оценена.'},
     ];
+    const publisher = top && displaySourceName({source:top.source,sourceId:top.source_id,url:top.url});
     const quick=top?.assessment;
     const quickImpact=quick?getNewsImpact({insight:quick,sources:quick.sources}):undefined;
     const initialImpact=evidence?.unconfirmed
@@ -124,7 +125,6 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             {mobile && top && evidence ? <>
                 <MobileNewsLead key={top.story_id} item={top} evidence={evidence} briefingTitle={briefingTitle}
                     sources={topView?.sources ?? quick?.sources}
-                    insightHeadline={topView && !/stub|mock|demo/i.test(topView.insight.model) ? topView.insight.headline : undefined}
                     pendingNote={impact.explanation}
                     saved={savedIds.includes(top.story_id)} onSave={() => toggleSaved(top.story_id)} />
                 <MobileNewsTopics feed={feed} />
@@ -135,16 +135,16 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                     <div className='home-priority-meta'>
                         <div className='home-priority-source'>
                             <SourceLogo source={top.source} sourceId={top.source_id} url={top.url} size={28}/>
-                            <span>{displaySourceName({source:top.source,sourceId:top.source_id,url:top.url})}<time>{fmtDateTime(top.published_at)}</time></span>
+                            <span>{isWebLink(top.url) ? <a href={top.url} target="_blank" rel="noreferrer">{publisher}</a> : publisher}<time>{fmtDateTime(top.published_at)}</time></span>
                         </div>
-                        <NewsSelectionReason key={top.story_id} relevance={top.relevance}/>
+                        <NewsSelectionReason key={top.story_id} reason={evidence?.reason} quotes={evidence?.quotes}/>
                     </div>
                     <h2 className='home-priority-title'>{top.title}</h2>
                     <section className='home-priority-impact' aria-labelledby='home-priority-impact-title'>
-                        <h3 id='home-priority-impact-title'>Как это влияет на компанию</h3>
+                        <h3 id='home-priority-impact-title'>Влияние на компанию · оценка сервиса</h3>
                         {impactNote&&<p className='home-priority-impact-note'>{impactNote}</p>}
                         <KeyFacts label='Риски и возможности по оценке сервиса' facts={keyFacts}/>
-                        {!evidence?.condition&&evidence?.review&&<p className='home-priority-impact-note'><strong>Что проверить. </strong>{evidence.review}</p>}
+                        {evidence?.review&&<p className='home-priority-impact-note'><strong>Что проверить. </strong>{evidence.review}</p>}
                     </section>
                     </div>
                     <div className='home-priority-actions'>

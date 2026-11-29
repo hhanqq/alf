@@ -293,12 +293,13 @@ func filterClaims(ins *mlapi.Insight, known map[string]Source) Validation {
 					valid = append(valid, ref)
 				}
 			}
-			c.Sources = valid
 			if c.Kind == mlapi.KindFact && len(valid) > 0 && !hasPrefix(valid, "news:", "market:", "counterparty:") {
 				c.Kind = mlapi.KindModel // факт со ссылкой только на профиль — по сути вывод о компании
 			}
 			problem := ""
 			switch {
+			case block == &ins.BankView && !datedBankPosition(c, known):
+				problem = "позиция банка требует датированных материалов банка по каждому основанию"
 			case len(valid) == 0:
 				problem = "нет подтверждённых источников"
 			case c.Kind == mlapi.KindAnalytics && !hasPrefix(valid, "chunk:", "forecast:"):
@@ -315,11 +316,24 @@ func filterClaims(ins *mlapi.Insight, known map[string]Source) Validation {
 				v.Problems = append(v.Problems, problem+": "+truncate(c.Text, 80))
 				continue
 			}
+			c.Sources = valid
 			kept = append(kept, c)
 		}
 		*block = kept
 	}
 	return v
+}
+
+func datedBankPosition(claim mlapi.Claim, sources map[string]Source) bool {
+	if claim.Kind != mlapi.KindAnalytics || len(claim.Sources) == 0 {
+		return false
+	}
+	for _, ref := range claim.Sources {
+		if (!strings.HasPrefix(ref, "chunk:") && !strings.HasPrefix(ref, "forecast:")) || sources[ref].Date == "" {
+			return false
+		}
+	}
+	return true
 }
 
 func claimBlocks(ins *mlapi.Insight) []*[]mlapi.Claim {
@@ -436,6 +450,10 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		}
 	}
 
+	// Apply the same attribution rule to archived analyses without changing the saved snapshot.
+	v.Insight.BankView = slices.DeleteFunc(v.Insight.BankView, func(c mlapi.Claim) bool {
+		return !datedBankPosition(c, v.Sources)
+	})
 	v.Trace = []traceStep{}
 	if runID != nil {
 		rows, err := s.db.Query(ctx, `SELECT seq, kind, coalesce(tool, ''), args, result, coalesce(error, ''), coalesce(duration_ms, 0)

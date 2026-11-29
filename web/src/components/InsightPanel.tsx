@@ -90,7 +90,7 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 {mobile && order.length > 0 && <button type='button' className='reading-source-strip' onClick={() => onCite(1)}>
                     <span>Основания разбора · {order.length}</span><ChevronDownSIcon aria-hidden='true' />
                 </button>}
-                <div className='event-analysis-heading'><h2 tabIndex={-1}>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Выводы AI'}</span></div>
+                <div className='event-analysis-heading'><h2 tabIndex={-1}>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Оценка сервиса'}</span></div>
                 <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} compact={mobile} />
                 {mobile && !partial && <InsightChecks view={view} item={item} compact />}
                 {!partial&&<div className='decision-action-block'>

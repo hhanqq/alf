@@ -23,8 +23,7 @@ export function selectionReason(relevance?: Relevance) {
     return /[.!?…]$/u.test(text) ? text : `${text}.`;
 }
 
-export function NewsSelectionReason({ relevance }: { relevance?: Relevance }) {
-    const reason = selectionReason(relevance);
+export function NewsSelectionReason({ reason, quotes }: { reason?: string; quotes?: {news: string; profile: string} }) {
     const id = useId();
     const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
     const [open, setOpen] = useState(false);
@@ -60,6 +59,8 @@ export function NewsSelectionReason({ relevance }: { relevance?: Relevance }) {
             <div className='home-priority-reason-popup' id={id} role='region' aria-label='Почему в вашей подборке'>
                 <strong>Почему в вашей подборке</strong>
                 <p>{reason}</p>
+                {quotes && <><p><strong>Из публикации</strong> «{quotes.news}»</p>
+                    <p><strong>Из профиля</strong> «{quotes.profile}»</p></>}
             </div>
         </Popover>
     </>;

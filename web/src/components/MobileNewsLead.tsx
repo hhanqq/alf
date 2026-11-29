@@ -22,7 +22,6 @@ type LeadProps = {
     briefingTitle: string;
     evidence: ReturnType<typeof signalEvidence>;
     sources?: Record<string, Source>;
-    insightHeadline?: string;
     pendingNote: string;
     saved: boolean;
     onSave: () => void;
@@ -39,19 +38,16 @@ function publicationLinks(item: FeedItem, sources?: Record<string, Source>) {
     return [...publications.entries()];
 }
 
-export function MobileNewsLead({item, evidence, briefingTitle, sources, insightHeadline, pendingNote, saved, onSave}: LeadProps) {
+export function MobileNewsLead({item, evidence, briefingTitle, sources, pendingNote, saved, onSave}: LeadProps) {
     const heading = useId();
     const publisher = displaySourceName({source: item.source, sourceId: item.source_id, url: item.url});
     const publications = publicationLinks(item, sources);
-    const headline = insightHeadline?.trim();
-    const distinctHeadline = headline && headline.toLocaleLowerCase('ru') !== item.title.trim().toLocaleLowerCase('ru') ? headline : undefined;
-    const hasGroundedEffect = evidence.risk || evidence.opportunity;
-    const effect = hasGroundedEffect ? distinctHeadline || hasGroundedEffect : undefined;
-    const effectLabel = distinctHeadline ? 'Вывод сервиса' : evidence.risk ? 'Возможный риск' : 'Возможность для компании';
+    const effect = evidence.risk ?? evidence.opportunity;
+    const effectLabel = evidence.risk ? 'Возможный риск · оценка сервиса' : 'Возможность · оценка сервиса';
     const condition = evidence.condition ?? (!effect ? pendingNote : undefined);
     return <article className="mobile-news-lead mk-panel" data-accent="lavender" aria-labelledby={heading}>
         <div className="mk-panel-body">
-            <div className="mobile-lead-label"><strong aria-live="polite" aria-atomic="true">{briefingTitle}</strong><NewsSelectionReason relevance={item.relevance}/></div>
+            <div className="mobile-lead-label"><strong aria-live="polite" aria-atomic="true">{briefingTitle}</strong><NewsSelectionReason reason={evidence.reason} quotes={evidence.quotes}/></div>
             <h2 id={heading}>{item.title}</h2>
             <div className="mobile-lead-byline">
                 <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={22}/>
@@ -61,6 +57,7 @@ export function MobileNewsLead({item, evidence, briefingTitle, sources, insightH
                 <h3>{effect ? effectLabel : evidence.unconfirmed ? 'Связь с компанией не подтверждена' : 'Влияние уточняется'}</h3>
                 {effect && <p>{effect}</p>}
                 {condition && <p className="mobile-lead-condition">{condition}</p>}
+                {evidence.review && <p className="mobile-lead-condition"><strong>Что проверить. </strong>{evidence.review}</p>}
             </section>
             <div className="mobile-lead-actions mk-actions">
                 <ButtonMobile className="mk-button mk-button--primary" labelClassName="mk-button-label" view="primary" size={48} href={'#/assistant/' + item.story_id}>

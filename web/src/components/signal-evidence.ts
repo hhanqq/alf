@@ -1,15 +1,15 @@
 import type { Claim, FeedItem, InsightView, Source } from '../api';
 import { getNewsImpact } from './NewsImpact';
 import { selectionReason } from './NewsSelectionReason';
-import { rssDescriptionDisplay } from './rss-description';
 
-function supportedAction(actions: Claim[], sources: Record<string, Source>) {
-    return actions.find(claim => claim.text.trim() && claim.sources.length &&
-        claim.sources.every(ref => Object.hasOwn(sources, ref)))?.text.trim();
+function supportedClaim<T extends Claim>(claims: T[], sources: Record<string, Source>) {
+    return claims.find(claim => claim.text.trim() && claim.sources.length &&
+        claim.sources.every(ref => Object.hasOwn(sources, ref)));
 }
 
 interface SignalEvidence {
     reason?: string;
+    quotes?: {news: string; profile: string};
     risk?: string;
     opportunity?: string;
     condition?: string;
@@ -23,26 +23,24 @@ export function signalEvidence(item: FeedItem, cached?: InsightView): SignalEvid
         !/stub|mock|demo/i.test(cached.insight.model) ? cached : undefined;
     const quick = item.assessment;
     const unconfirmed = quick?.relation_status === 'unconfirmed' || quick?.uncertainty === 'relation_unconfirmed';
+    const missing = quick?.missing_conditions?.map(text => text.trim()).filter(Boolean).join(' · ');
     if (unconfirmed) {
-        const missing = quick.missing_conditions?.find(text=>text.trim());
-        const explanation = quick.reason?.trim();
-        return {
-            reason: selectionReason(item.relevance) ?? undefined,
-            unconfirmed: true,
-            condition: missing?.trim() || (explanation && rssDescriptionDisplay(explanation, 300).lead) || undefined,
-        };
+        const explanation = quick.reason?.trim() || 'Связь с компанией пока не подтверждена.';
+        return {reason: explanation, unconfirmed: true, condition: explanation, review: missing};
     }
-    const groundedQuick = quick && quick.tone !== 'unknown' &&
-        quick.uncertainty !== 'evidence_unavailable';
-    const evidence = full ?? (groundedQuick && quick ? { insight: quick, sources: quick.sources } : undefined);
+    const groundedQuick = quick && quick.tone !== 'unknown' && quick.uncertainty !== 'evidence_unavailable';
+    const evidence = full ?? (groundedQuick ? {insight: quick, sources: quick.sources} : undefined);
     const value = getNewsImpact(evidence);
-    const condition = (full?.insight.limitations ?? quick?.missing_conditions ?? []).find(text => text.trim());
+    const reason = full && supportedClaim(full.insight.why_it_matters, full.sources);
+    const basis = quick && supportedClaim(quick.relation_basis ?? [], quick.sources);
+    const needsConditions = quick?.uncertainty === 'conditions_unknown';
     return {
         unconfirmed: false,
-        reason: selectionReason(item.relevance) ?? undefined,
+        quotes: basis && {news: basis.news_quote, profile: basis.feature_quote},
+        reason: basis?.text ?? reason?.text ?? selectionReason(item.relevance) ?? undefined,
         risk: value.risks[0],
         opportunity: value.opportunities[0],
-        condition: condition || undefined,
-        review: full ? supportedAction(full.insight.actions, full.sources) : undefined,
+        condition: needsConditions ? quick.reason : full?.insight.limitations.find(text => text.trim()),
+        review: (full && supportedClaim(full.insight.actions, full.sources)?.text) || missing,
     };
 }

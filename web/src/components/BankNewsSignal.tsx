@@ -19,7 +19,7 @@ export function BankNewsSignal({ group, analyticsHref }: { group: boolean; analy
     const publisher = displaySourceName({ source: item.source, sourceId: item.source_id, url: item.url });
     const context = evidence.unconfirmed
         ? evidence.condition ?? 'Связь с компанией пока не подтверждена.'
-        : evidence.reason ?? evidence.condition;
+        : evidence.condition ?? evidence.reason;
     const effect = evidence.risk || evidence.opportunity;
     const mobileContext = effect ? [effect, evidence.condition].filter(Boolean).join(' ') : context;
     return <BankNewsTile key={item.story_id} sectionLabel={mobile ? 'Новостная аналитика' : undefined} title={item.title} context={mobile ? mobileContext : context}

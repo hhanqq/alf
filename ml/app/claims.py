@@ -244,9 +244,9 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
     if not isinstance(c, dict) or not isinstance(c.get("text"), str) or not c["text"].strip():
         return None, "нет текста"
     kind = c.get("kind")
-    if block == "bank_view":
-        kind = "alfa_analytics"  # позиция банка — только из его материалов
-    elif kind not in KINDS:
+    if block == "bank_view" and kind != "alfa_analytics":
+        return None, "сценарий сервиса не является позицией банка"
+    if kind not in KINDS:
         kind = "model"  # неизвестный тип (например, "action") — вывод модели, ссылки проверяются ниже
     refs, unknown = [], []
     for r in c.get("sources") or []:
@@ -258,6 +258,8 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
                 refs.append(r)
         else:
             unknown.append(r)
+    if block == "bank_view" and (unknown or not all(r.startswith(KIND_PREFIXES["alfa_analytics"]) for r in refs)):
+        return None, "позиция банка требует ссылки только на его материалы"
     if not refs:
         return None, "нет существующих ссылок" + (f" ({', '.join(unknown[:3])})" if unknown else "")
     if kind in KIND_PREFIXES and not any(r.startswith(KIND_PREFIXES[kind]) for r in refs):

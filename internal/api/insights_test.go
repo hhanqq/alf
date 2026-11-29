@@ -8,8 +8,26 @@ import (
 	"alf/internal/profile"
 )
 
+func TestBankPositionNeedsDatedBankSourcesOnly(t *testing.T) {
+	known := map[string]Source{
+		"forecast:1": {Date: "2026-09-11"}, "chunk:2": {}, "feature:products": {},
+	}
+	position := mlapi.Claim{Kind: mlapi.KindAnalytics, Text: "Банк ожидает паузу.", Sources: []string{"forecast:1"}}
+	ins := mlapi.Insight{BankView: []mlapi.Claim{
+		position,
+		{Kind: mlapi.KindAnalytics, Text: "Расходы вашей компании вырастут.", Sources: []string{"forecast:1", "feature:products"}},
+		{Kind: mlapi.KindModel, Text: "Сценарий сервиса.", Sources: []string{"forecast:1"}},
+		{Kind: mlapi.KindAnalytics, Text: "Оценка без даты.", Sources: []string{"chunk:2"}},
+		{Kind: mlapi.KindAnalytics, Text: "Неизвестный источник.", Sources: []string{"forecast:1", "chunk:9"}},
+	}}
+	v := filterClaims(&ins, known)
+	if v.Dropped != 4 || len(ins.BankView) != 1 || ins.BankView[0].Text != position.Text {
+		t.Fatalf("bank_view=%+v validation=%+v", ins.BankView, v)
+	}
+}
+
 func TestFilterClaims(t *testing.T) {
-	known := map[string]Source{"news:1": {}, "chunk:5": {}, "feature:exposure.key_rate": {}, "market:key_rate": {}}
+	known := map[string]Source{"news:1": {}, "chunk:5": {Date: "2026-09-11"}, "feature:exposure.key_rate": {}, "market:key_rate": {}}
 	ins := mlapi.Insight{
 		WhatHappened: []mlapi.Claim{
 			{Text: "ставка 14%", Kind: mlapi.KindFact, Sources: []string{"news:1", "market:key_rate"}},

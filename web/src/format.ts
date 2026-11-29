@@ -1,7 +1,7 @@
 export const KIND_TITLE = {
     fact: 'Факт',
     alfa_analytics: 'Позиция Альфа-Банка',
-    model: 'Вывод AI',
+    model: 'Оценка сервиса',
 } as const;
 
 export const PRODUCTS: Record<string, string> = {

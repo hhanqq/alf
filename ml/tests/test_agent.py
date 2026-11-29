@@ -116,7 +116,7 @@ class FakeLLM:
                     "opportunities": [],
                     "actions": [{"text": "Проверить долг с плавающей ставкой.", "kind": "model",
                                  "sources": ["feature:products"], "product": "loan"}],
-                    "bank_view": [{"text": "Банк ждёт 14% на конец года.", "kind": "model", "sources": ["forecast:1"]},
+                    "bank_view": [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics", "sources": ["forecast:1"]},
                                   {"text": "Банк ждёт снижения ставки весной.", "kind": "alfa_analytics", "sources": ["chunk:1"]}],
                     "limitations": []}, u
         if system is agent_mod.TRIAGE_SYSTEM:
@@ -199,7 +199,7 @@ def test_insight(setup):
     assert [(c["text"], c["kind"]) for c in ins["why_it_matters"]] == [("У компании кредиты.", "model"),
                                                                        ("Факт только с профилем.", "model")]
     assert ins["actions"][0]["product"] == "loan"
-    # bank_view: model принудительно стал alfa_analytics (ссылка forecast:), выдуманные 10% удалены проверкой.
+    # В позиции банка остался прогноз из его материала, выдуманные 10% удалены проверкой.
     assert ins["bank_view"] == [{"text": "Банк ждёт 14% на конец года.", "kind": "alfa_analytics",
                                  "sources": ["forecast:1"]}]
     assert ins["model"] == "d" and ins["prompt_version"] == agent_mod.PROMPT_VERSION and 0 < ins["confidence"] <= 0.95
@@ -534,6 +534,17 @@ def test_related_context_insight_and_chat(setup, monkeypatch):
         assert RELATED_NEWS_NOTE in user
         assert "[news:999]" not in user
         assert user.count("Дополнительная публикация по теме.") == 1
+
+
+def test_company_claim_cannot_be_attributed_to_bank():
+    sources = Sources()
+    sources.chunk(CORPUS["chunks"][0])
+    sources.profile({"features": {"products": ["loan"]}})
+    claim = {"text": "Если ставка плавающая, процентные расходы могут измениться.",
+             "kind": "alfa_analytics", "sources": ["chunk:1", "feature:products"]}
+    assert check_claim(claim, sources, "bank_view") is None
+    assert check_claim({**claim, "kind": "model", "sources": ["chunk:1"]}, sources, "bank_view") is None
+    assert check_claim({**claim, "kind": "model"}, sources, "why_it_matters") is not None
 
 
 def test_bank_view_doc_title_checked_against_cited_sources(monkeypatch):
