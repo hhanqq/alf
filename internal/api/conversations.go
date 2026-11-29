@@ -396,33 +396,45 @@ func (s *Server) acceptQuestion(ctx context.Context, convID int64, text, clientI
 	return q, a, true, tx.Commit(ctx)
 }
 
-// chatHistory — завершённые реплики диалога до вопроса upTo, последние historyForML. Историю для модели
+// conversationChatRequest загружает до historyForML завершённых реплик до текущего вопроса. Историю для модели
 // собирает сервер, а не клиент: в контекст не попадают чужие или подделанные реплики.
-func (s *Server) chatHistory(ctx context.Context, convID, upTo int64) ([]mlapi.ChatMessage, error) {
+func (s *Server) conversationChatRequest(ctx context.Context, convID, upTo int64, question string) (mlapi.ChatRequest, error) {
+	req := mlapi.ChatRequest{Question: question}
 	rows, err := s.db.Query(ctx, `
-		SELECT author, text FROM (
-			SELECT id, author, text FROM messages WHERE conversation_id = $1 AND id < $2 AND status = 'done' AND text <> '' AND (author='user' OR coalesce(payload->'response'->>'model','') !~* '`+production.LegacyModelPattern+`')
+		SELECT author, text, suggestions FROM (
+			SELECT id, author, text, CASE WHEN author='assistant' THEN payload->'response'->'suggested_questions' END AS suggestions
+			FROM messages WHERE conversation_id = $1 AND id < $2 AND status = 'done' AND text <> '' AND (author='user' OR coalesce(payload->'response'->>'model','') !~* '`+production.LegacyModelPattern+`')
 			ORDER BY id DESC LIMIT $3) last
 		ORDER BY id`, convID, upTo, historyForML)
 	if err != nil {
-		return nil, err
+		return req, err
 	}
+	var lastSuggestions []byte
 	history, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (mlapi.ChatMessage, error) {
 		var m mlapi.ChatMessage
-		return m, row.Scan(&m.Role, &m.Content)
+		return m, row.Scan(&m.Role, &m.Content, &lastSuggestions)
 	})
-	return sanitizeHistory(history), err
+	if err != nil {
+		return req, err
+	}
+	req.History = sanitizeHistory(history)
+	var suggestions []string
+	if len(lastSuggestions) != 0 && json.Unmarshal(lastSuggestions, &suggestions) == nil {
+		req.SuggestedFollowup = slices.ContainsFunc(suggestions, func(s string) bool { return strings.TrimSpace(s) == question })
+	}
+	return req, nil
 }
 
 // reply готовит ответ на вопрос questionID в фоне с контекстом сервера и записывает его в заготовку answerID.
 func (s *Server) reply(u User, conv conversationView, questionID, answerID int64, question string) {
-	history, err := s.chatHistory(s.bg, conv.ID, questionID)
+	req, err := s.conversationChatRequest(s.bg, conv.ID, questionID, question)
 	var res chatResult
 	if err == nil {
 		if conv.General {
-			res, err = s.runChat(s.bg, u, nil, mlapi.ChatRequest{General: true, Question: question, History: history})
+			req.General = true
+			res, err = s.runChat(s.bg, u, nil, req)
 		} else {
-			res, err = s.answerChat(s.bg, u, *conv.InsightID, question, history)
+			res, err = s.answerChat(s.bg, u, *conv.InsightID, req)
 		}
 	}
 	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(s.bg), 10*time.Second)

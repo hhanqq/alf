@@ -567,7 +567,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, u User) {
 		httpError(w, http.StatusBadRequest, "пустой вопрос")
 		return
 	}
-	res, err := s.answerChat(r.Context(), u, id, req.Question, sanitizeHistory(req.History))
+	res, err := s.answerChat(r.Context(), u, id, mlapi.ChatRequest{Question: req.Question, History: sanitizeHistory(req.History)})
 	if errors.Is(err, errChatContext) {
 		httpError(w, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -599,7 +599,7 @@ type chatResult struct {
 
 // answerChat отвечает на вопрос по разбору insightID в контексте компании и роли u: запуск агента,
 // проверка источников ответа и их расшифровка. Разбор другой компании или чужое ручное событие — pgx.ErrNoRows.
-func (s *Server) answerChat(ctx context.Context, u User, insightID int64, question string, history []mlapi.ChatMessage) (chatResult, error) {
+func (s *Server) answerChat(ctx context.Context, u User, insightID int64, req mlapi.ChatRequest) (chatResult, error) {
 	var (
 		payload []byte
 		storyID int64
@@ -634,7 +634,8 @@ func (s *Server) answerChat(ctx context.Context, u User, insightID int64, questi
 	if err = s.requireProductionNews(ctx, newsID, u); err != nil {
 		return chatResult{}, err
 	}
-	return s.runChat(ctx, u, &storyID, mlapi.ChatRequest{Insight: ins, NewsID: newsID, Question: question, History: history})
+	req.Insight, req.NewsID = ins, newsID
+	return s.runChat(ctx, u, &storyID, req)
 }
 
 func (s *Server) runChat(ctx context.Context, u User, storyID *int64, req mlapi.ChatRequest) (chatResult, error) {

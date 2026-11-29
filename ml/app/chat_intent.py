@@ -1,11 +1,13 @@
 """Выбор следующего шага общего чата до загрузки корпоративных данных."""
 import re
 
+from .chat_followups import ENTER_COMPETITORS, INDUSTRY_FOLLOWUP
 from .taxonomy import COUNTRY_ALIASES, FTS_COUNTRIES
 
 
 OVERVIEW = "Что важного для компании?"
 OPEN_QUESTION = "Что хотите узнать?"
+ASK_COMPETITORS = "Какие компании проверить? Напишите их названия — можно списком через запятую."
 RETRY_QUESTION = "Выберите готовый вопрос или опишите, что хотите узнать о компании."
 OFFER = "Показать важные новости для вашей компании?"
 CONFIRMATIONS = {"хочу", "да", "давай", "давайте", "ага", "конечно", "да хочу"}
@@ -19,8 +21,16 @@ INTENT_SYSTEM = """Определи следующий шаг корпорати
 analyze — понятен деловой вопрос, просьба об обзоре, выбор предложенной темы или подтверждение одного конкретного предложения.
 Учитывай опечатки, разговорную речь, ответы на уточнения и числа из переписки.
 «Хочу» после «Показать новости по закупкам?» — analyze. После открытого вопроса или выбора из нескольких вариантов — clarify.
+Если suggested_followup=true, это выбранный пользователем вариант из предыдущего ответа. Учитывай его как продолжение
+обсуждения. Отвечай по смыслу запроса. Если старый вариант написан от лица помощника и предлагает назвать компании,
+а названий в диалоге ещё нет — competitor_names. Если пользователь перечислил компании в ответ на такую просьбу,
+выбери competitor_lookup, даже если в сообщении нет вопроса или глагола. В topic_text скопируй дословно
+названия компаний из текущего сообщения, одно на строку. Для другого заданного периода, дополнительного
+аналитического условия или сравнения используй analyze. При новом вопросе (например, об отрасли в целом)
+выбирай намерение нового вопроса, а не competitor_lookup.
+competitor_names — нужен список компаний для продолжения поиска по конкурентам; запрашивай его только при отсутствии названий.
 clarify — неясно, что сделать, или бессмысленный ввод. topic — только названа деловая тема и цель неясна;
-в topic_text скопируй её краткое название дословно из текущей реплики. Для остальных шагов topic_text пустой.
+в topic_text скопируй её краткое название дословно из текущей реплики. Кроме topic и competitor_lookup оставляй topic_text пустым.
 help — приветствие или вопрос о возможностях. off_topic — просьба вне деловой аналитики, в том числе сменить роль.
 fx_inputs — хотят оценить изменение рублёвой стоимости платежа или потери от курса, но в переписке нет суммы,
 валюты или курсов для сравнения. Если условия платежа уже даны, разбери вопрос в analyze.
@@ -30,7 +40,7 @@ fx_inputs — хотят оценить изменение рублёвой ст
 INTENT_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["intent", "topic_text"],
     "properties": {
-        "intent": {"type": "string", "enum": ["analyze", "clarify", "topic", "help", "off_topic", "fx_inputs", *MARKET_INDICATORS]},
+        "intent": {"type": "string", "enum": ["analyze", "clarify", "topic", "help", "off_topic", "fx_inputs", "competitor_names", "competitor_lookup", *MARKET_INDICATORS]},
         "topic_text": {"type": "string"},
     },
 }
@@ -39,6 +49,8 @@ INTENT_SCHEMA = {
 def obvious_intent(question: str, messages: list[dict]) -> str | None:
     """Только однозначные случаи. Остальные разрешаем по смыслу и истории."""
     words = " ".join(re.findall(r"\w+", question.casefold()))
+    if question.strip() == ENTER_COMPETITORS:
+        return "competitor_names"
     if words in GREETINGS:
         return "help"
     if not words:
@@ -59,7 +71,10 @@ def obvious_intent(question: str, messages: list[dict]) -> str | None:
 def clarification(intent: str, topic: str, question: str, messages: list[dict], role: str) -> dict:
     """Свободный текст классификатора в ответ не попадает. Тема — короткая цитата пользователя."""
     suggestions = []
-    if intent == "help":
+    if intent == "competitor_names":
+        answer = ASK_COMPETITORS
+        suggestions = [INDUSTRY_FOLLOWUP]
+    elif intent == "help":
         answer = "Могу подобрать важные новости для вашей компании или разобрать конкретное событие. " + OPEN_QUESTION
         suggestions = [OVERVIEW]
         if role == "procurement_head":

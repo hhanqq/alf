@@ -158,7 +158,7 @@ func TestOldInsightChatRecoversNewsAndUsesFulltext(t *testing.T) {
 	if err := f.pool.QueryRow(t.Context(), `SELECT id FROM users WHERE login='c1_cfo'`).Scan(&uid); err != nil {
 		t.Fatal(err)
 	}
-	res, err := f.srv.answerChat(t.Context(), User{ID: uid, CompanyID: "C1", Role: "cfo"}, id, "Какие подробности?", nil)
+	res, err := f.srv.answerChat(t.Context(), User{ID: uid, CompanyID: "C1", Role: "cfo"}, id, mlapi.ChatRequest{Question: "Какие подробности?"})
 	if err != nil || res.Response.Answer == "" {
 		t.Fatalf("answer=%+v err=%v", res, err)
 	}

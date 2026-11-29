@@ -218,3 +218,92 @@ def test_procurement_offer_can_be_accepted_in_the_same_dialogue(general):
     history = [{"role": "user", "content": question}, {"role": "assistant", "content": offer["answer"]}]
     result = asyncio.run(post(question="хочу", user_role="procurement_head", history=history)).json()
     assert result["claims"] and "general_news" in calls and offer["answer"] in prompts[0][1]
+
+
+def test_generated_followups_are_sendable_by_the_user(general):
+    post, data, _, _, _ = general
+    request_from_assistant = (
+        "Назовите 2–3 компании, которые вы считаете прямыми конкурентами, "
+        "и я соберу по ним события за последние 30 дней."
+    )
+    valid_request = "Назовите компании, которые упомянуты в доступных публикациях."
+    data["analytical_reply"] = {"claims": [], "suggested_questions": [
+        request_from_assistant, "Что проверить в профиле?", valid_request,
+        "Хотите, я подготовлю сводку по конкурентам?", "  Что  проверить в профиле?  ",
+    ]}
+    result = asyncio.run(post(question="Что произошло у наших конкурентов?", history=[])).json()
+    assert result["suggested_questions"] == [
+        "Хочу указать конкурентов для поиска событий",
+        "Что проверить в профиле?", valid_request,
+    ]
+
+
+def test_saved_competitor_followup_requests_only_the_missing_names(general):
+    from app.chat_intent import ASK_COMPETITORS, ENTER_COMPETITORS
+    post, _, calls, _, budget = general
+    history = [{"role": "user", "content": "Какие события у наших конкурентов за последние 30 дней?"},
+               {"role": "assistant", "content": "Пока список конкурентов не задан, вижу только отраслевые публикации."}]
+    old = "Назовите 2–3 компании, которые вы считаете прямыми конкурентами, и я соберу по ним события за последние 30 дней."
+    for question, selected in ((old, True), (ENTER_COMPETITORS, False)):
+        reply = asyncio.run(post(question=question, suggested_followup=selected, history=history)).json()
+        assert reply["answer"] == ASK_COMPETITORS and reply["claims"] == []
+    assert not calls and budget.calls == 0
+
+
+def test_company_names_after_prompt_continue_search(general):
+    from app.chat_intent import ASK_COMPETITORS
+    post, data, calls, prompts, _ = general
+    data["decision"] = {"intent": "topic", "topic_text": "Северстрой"}
+    history = [{"role": "user", "content": "Какие события у конкурентов за 30 дней?"},
+               {"role": "assistant", "content": ASK_COMPETITORS}]
+    result = asyncio.run(post(question="Северстрой", history=history)).json()
+    assert result["claims"] and "general_news" in calls
+    assert history[0]["content"] in prompts[0][1] and "Северстрой" in prompts[0][1]
+
+
+def test_selected_business_followup_keeps_subject_from_history(general):
+    post, data, calls, _, _ = general
+    data["decision"] = {"intent": "clarify", "topic_text": ""}
+    question = "А в прошлом месяце?"
+    history = [{"role": "assistant", "content": "В отрасли опубликован обзор стоимости стройматериалов."}]
+    for selected in (False, True):
+        reply = asyncio.run(post(question=question, history=history, suggested_followup=selected)).json()
+        assert bool(reply.get("claims")) == selected
+        assert bool(calls) == selected
+        assert bool(data["routing_requests"][-1].get("suggested_followup")) == selected
+
+
+def test_competitor_lookup_returns_only_dated_headlines_and_one_scoped_absence(general):
+    from app.chat_intent import ASK_COMPETITORS, INDUSTRY_FOLLOWUP
+    post, data, calls, prompts, _ = general
+    data["decision"] = {"intent": "competitor_lookup", "topic_text": "Северстрой\nГрадпроект"}
+    data["general_news"] = [
+        {**NEWS, "id": 18, "ref": "news:18", "title": "Северстрой открыл цех", "published_at": "2026-11-28T09:00:00Z"},
+        {**NEWS, "id": 19, "ref": "news:19", "title": "Северстройинвест переносит поставки стали"},
+    ]
+    history = [{"role": "assistant", "content": ASK_COMPETITORS}]
+    response = asyncio.run(post(question="Северстрой, Градпроект", history=history)).json()
+    assert response["answer"].count("Градпроект") == 1 and "за последние 30 дней" in response["answer"]
+    assert response["answer"].endswith("\n\n" + response["limitations"][0])
+    assert response["claims"] == [{"text": "Северстрой: 28 ноября 2026 — «Северстрой открыл цех».",
+                                   "kind": "fact", "sources": ["news:18"]}]
+    assert "стали" not in response["answer"] and "названия" not in response["answer"]
+    assert response["suggested_questions"] == [INDUSTRY_FOLLOWUP]
+    assert calls == ["company_profile", "general_news"] and not prompts
+
+
+def test_new_industry_question_after_name_request_uses_the_full_feed(general):
+    from app.chat_intent import ASK_COMPETITORS, INDUSTRY_FOLLOWUP
+    post, data, _, prompts, _ = general
+    data["decision"] = {"intent": "analyze", "topic_text": ""}
+    response = asyncio.run(post(question=INDUSTRY_FOLLOWUP, history=[{"role":"assistant", "content":ASK_COMPETITORS}],
+                                suggested_followup=True)).json()
+    assert response["claims"] and NEWS["title"] in prompts[0][1]
+
+
+def test_router_cannot_invent_a_competitor_for_the_lookup(general):
+    from app.chat_intent import ASK_COMPETITORS
+    post, data, _, prompts, _ = general
+    data["decision"] = {"intent": "competitor_lookup", "topic_text": "Выдуманная компания"}
+    response = asyncio.run(post(question="Северстрой", history=[{"role":"assistant","content":ASK_COMPETITORS}])).json()
+    assert "Выдуманная компания" not in response["answer"] and prompts

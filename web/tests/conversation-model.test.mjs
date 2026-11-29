@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newClientId} from '../src/components/client-id.ts';
-import {mergeMessages,toTurns} from '../src/components/conversation-model.ts';
+import {followupQuestions,mergeMessages,toTurns} from '../src/components/conversation-model.ts';
 
 const message=(id,author,extra={})=>({id,author,text:`m${id}`,status:'done',reply_to:null,created_at:'2026-10-26T10:00:00Z',...extra});
 
@@ -22,4 +22,14 @@ test('client ids are unique and fit the server limit',()=>{
     const ids=new Set(Array.from({length:50},newClientId));
     assert.equal(ids.size,50);
     for(const id of ids)assert.ok(id.length<=64);
+});
+
+test('general chat suggests a user action for an old assistant-authored request and preserves genuine questions',()=>{
+    const legacy='Назовите 2–3 компании, которые вы считаете прямыми конкурентами, и я соберу по ним события за последние 30 дней.';
+    const action='Хочу указать конкурентов для поиска событий';
+    const question='Назовите конкурентов, упомянутых в этой новости.';
+    const options=[legacy,action,question,'Какие события важны для нашей компании?'];
+    assert.deepEqual(followupQuestions(options,true),[action,question,options[3]]);
+    assert.deepEqual(followupQuestions(options,false),options.slice(0,3));
+    assert.equal(options[0],legacy);
 });
