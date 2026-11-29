@@ -78,7 +78,7 @@ func (s *Server) backdrop(w http.ResponseWriter, r *http.Request, u User) {
 		JOIN company_profiles p ON p.company_id = f.company_id
 		LEFT JOIN LATERAL (
 			SELECT i.id, i.model, i.payload FROM insights i
-			WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
+			WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND coalesce(i.base_profile_hash,i.profile_hash) = p.profile_hash
 				AND `+insightVersionSQL("5")+`
 			ORDER BY i.id DESC LIMIT 1) i ON true
 		WHERE f.company_id = $1 AND f.user_role = $2 AND n.published_at > $3 AND n.published_at <= $4

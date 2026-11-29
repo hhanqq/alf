@@ -77,7 +77,7 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 			return
 		}
 		requireContent := s.cfg.ContentFetch != nil || s.cfg.Web.Fetch != nil
-		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
+		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND coalesce(base_profile_hash,profile_hash) = $2 AND user_role = $3
 			AND context_key=$10 AND company_id = $5 AND ($4::boolean AND `+production.ModelSQL("model")+`)
 			AND (coalesce(cardinality($8::text[]), 0) = 0 OR prompt_version = ANY($8::text[]))
 			AND (NOT $7::boolean OR (news_content_hash=$6 AND NOT EXISTS(SELECT 1 FROM news WHERE id=$9 AND content_scope<>'full' AND content_retry_after<=now())))
@@ -201,9 +201,10 @@ func (s *Server) storeInsight(ctx context.Context, key runKey, u User, newsID, r
 	}
 	var insightID int64
 	err = tx.QueryRow(ctx, `
-		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, validation, model, prompt_version, agent_run_id,news_content_hash,context_key,applied_context)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,$10,$11,$12)
-		ON CONFLICT (company_id, story_id, profile_hash, user_role, context_key) DO UPDATE SET payload = EXCLUDED.payload,
+		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, validation, model, prompt_version, agent_run_id,news_content_hash,context_key,applied_context,base_profile_hash)
+		VALUES ($1, $2, $3, CASE WHEN $11='' THEN $4 ELSE $4 || ':context:' || $11 END,
+			$5, $6, $7, $8, $9,$10,$11,$12,CASE WHEN $11<>'' THEN $4 END)
+		ON CONFLICT (story_id, profile_hash, user_role) DO UPDATE SET payload = EXCLUDED.payload,
 			validation = EXCLUDED.validation, model = EXCLUDED.model, prompt_version = EXCLUDED.prompt_version,
 			agent_run_id = EXCLUDED.agent_run_id, news_content_hash=EXCLUDED.news_content_hash,created_at = now()
 		RETURNING id`, u.CompanyID, u.Role, key.storyID, key.profileHash, payload, validationJSON,
@@ -453,7 +454,7 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 	err := s.db.QueryRow(ctx, `
 		SELECT i.id, i.story_id, i.created_at, i.payload,i.applied_context,
 			(SELECT coalesce(prev.payload->'risks','[]') || coalesce(prev.payload->'opportunities','[]') FROM insights prev
-			 WHERE prev.company_id=i.company_id AND prev.user_role=i.user_role AND prev.profile_hash=i.profile_hash AND prev.story_id=i.story_id
+			 WHERE prev.company_id=i.company_id AND prev.user_role=i.user_role AND coalesce(prev.base_profile_hash,prev.profile_hash)=coalesce(i.base_profile_hash,i.profile_hash) AND prev.story_id=i.story_id
 			 AND prev.id<i.id AND prev.context_key<>i.context_key ORDER BY prev.id DESC LIMIT 1), i.validation, i.agent_run_id, coalesce(ar.news_id, f.news_id),
 			(SELECT rating FROM feedback fb WHERE fb.insight_id = i.id AND fb.user_id = $3 ORDER BY fb.id DESC LIMIT 1),
  coalesce((SELECT reason FROM feedback fb WHERE fb.insight_id=i.id AND fb.user_id=$3 ORDER BY fb.id DESC LIMIT 1),'')

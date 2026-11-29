@@ -15,16 +15,15 @@ CREATE TABLE insight_clarifications (
     UNIQUE(user_id, request_id)
 );
 CREATE INDEX clarification_company_topic ON insight_clarifications(company_id, topic, id DESC);
+-- Keep the original cache key for writes from the previous API during rollback.
 ALTER TABLE insights
-    DROP CONSTRAINT insights_story_id_profile_hash_user_role_key,
     ADD COLUMN context_key text NOT NULL DEFAULT '',
-    ADD COLUMN applied_context jsonb NOT NULL DEFAULT '[]',
-    ADD UNIQUE(company_id, story_id, profile_hash, user_role, context_key);
+    ADD COLUMN base_profile_hash text,
+    ADD COLUMN applied_context jsonb NOT NULL DEFAULT '[]';
+CREATE INDEX insights_context_lookup ON insights
+    (company_id, story_id, user_role, coalesce(base_profile_hash, profile_hash), context_key, id DESC);
 
 -- +goose Down
--- Restoring the old uniqueness rule fails transactionally if multiple versions exist.
-ALTER TABLE insights
-    DROP COLUMN context_key,
-    DROP COLUMN applied_context,
-    ADD UNIQUE(story_id, profile_hash, user_role);
+DROP INDEX insights_context_lookup;
+ALTER TABLE insights DROP COLUMN context_key, DROP COLUMN base_profile_hash, DROP COLUMN applied_context;
 DROP TABLE insight_clarifications;

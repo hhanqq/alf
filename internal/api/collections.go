@@ -252,7 +252,7 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 		err = s.db.QueryRow(ctx, `SELECT f.story_id,n.id,n.title,coalesce(n.summary,''),src.name,src.id,
 		 CASE WHEN m.story_id IS NOT NULL THEN m.source_url ELSE `+publicationURLSQL+` END,coalesce(n.published_at,n.fetched_at),f.score::float8,f.score_breakdown,
 		 e.factors,coalesce(e.event_type,''),(SELECT count(*) FROM news x WHERE x.story_id=f.story_id AND `+production.NewsSQL("x")+`),m.story_id IS NOT NULL,coalesce(n.body,''),
-		 (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id AND p.profile_hash=i.profile_hash
+		 (SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id=i.company_id AND p.profile_hash=coalesce(i.base_profile_hash,i.profile_hash)
 		 WHERE i.story_id=f.story_id AND i.company_id=f.company_id AND i.user_role=f.user_role AND ($5::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+` AND `+insightVersionSQL("6")+` ORDER BY i.id DESC LIMIT 1)
 		 FROM feed_items f JOIN news n ON n.id=f.news_id JOIN sources src ON src.id=n.source_id JOIN news_enrichment e ON e.news_id=n.id
 		 LEFT JOIN manual_events m ON m.story_id=f.story_id

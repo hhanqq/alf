@@ -282,7 +282,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		LEFT JOIN company_profiles p ON p.company_id = f.company_id
 		LEFT JOIN LATERAL (SELECT i.id, i.payload, i.created_at, i.applied_context FROM insights i
-			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
+			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND coalesce(i.base_profile_hash,i.profile_hash) = p.profile_hash
 			 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+savedCreatedSQL("i", u)+` AND `+insightVersionSQL("6")+`
 			 ORDER BY i.id DESC LIMIT 1) i ON true
 		LEFT JOIN impact_assessments q ON q.company_id=f.company_id AND q.user_role=f.user_role

@@ -100,7 +100,7 @@ func savedReadyOrder(u User) string {
 	if u.Mode != modeSaved {
 		return ""
 	}
-	return `CASE WHEN EXISTS(SELECT 1 FROM insights si JOIN company_profiles sp ON sp.company_id=si.company_id AND sp.profile_hash=si.profile_hash
+	return `CASE WHEN EXISTS(SELECT 1 FROM insights si JOIN company_profiles sp ON sp.company_id=si.company_id AND sp.profile_hash=coalesce(si.base_profile_hash,si.profile_hash)
  WHERE si.story_id=f.story_id AND si.company_id=f.company_id AND si.user_role=f.user_role AND ` + production.ModelSQL("si.model") + savedCreatedSQL("si", u) + `) THEN 0 ELSE 1 END, `
 }
 

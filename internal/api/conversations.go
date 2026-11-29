@@ -326,7 +326,7 @@ func (s *Server) conversationInsight(ctx context.Context, u User, conv conversat
 	}
 	var id int64
 	err := s.db.QueryRow(ctx, `
-		SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = i.company_id AND p.profile_hash = i.profile_hash
+		SELECT i.id FROM insights i JOIN company_profiles p ON p.company_id = i.company_id AND p.profile_hash = coalesce(i.base_profile_hash,i.profile_hash)
 		WHERE i.story_id = $1 AND i.company_id = $2 AND i.user_role = $3 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)
 			AND `+insightVersionSQL("5")+`
 		ORDER BY i.id DESC LIMIT 1`, *conv.StoryID, u.CompanyID, u.Role, s.cfg.IgnoreStubCache, s.insightVersions(ctx)).Scan(&id)

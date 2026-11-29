@@ -96,6 +96,19 @@ func TestClarificationScopeAndRebuild(t *testing.T) {
 			t.Fatal("missing comparison or provenance", view)
 		}
 	}
+	// A previous release can still upsert its own cache entry after an application rollback.
+	var legacyID int64
+	err = f.srv.db.QueryRow(ctx, `INSERT INTO insights(company_id,user_role,story_id,profile_hash,payload,model,prompt_version)
+		VALUES('C1','cfo',1,'h1','{}','analyst','legacy') ON CONFLICT(story_id,profile_hash,user_role)
+		DO UPDATE SET payload=excluded.payload RETURNING id`).Scan(&legacyID)
+	if err != nil || legacyID != original {
+		t.Fatalf("legacy cache write: %d, %v", legacyID, err)
+	}
+	var readable bool
+	err = f.srv.db.QueryRow(ctx, "SELECT applied_context <> '[]'::jsonb FROM insights WHERE id=$1", revised).Scan(&readable)
+	if err != nil || !readable {
+		t.Fatalf("revised analysis after legacy write: %v, %v", readable, err)
+	}
 	old := applied[1].Ref
 	if got := send(f.user, 3, "key_rate", "Ставка меняется раз в год"); got != 409 {
 		t.Fatalf("unconfirmed replacement: %d", got)
