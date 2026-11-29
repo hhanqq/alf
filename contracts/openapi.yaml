@@ -1313,6 +1313,7 @@ components:
                 не попадают). Нет поля — разметка до его появления.
             link_basis: {type: array, items: {type: string}, description: На каких признаках компании держится связь}
             unknowns: {type: array, items: {type: string}, description: Условия, от которых зависит вывод}
+        insight_updated_at: {type: string, format: date-time, description: Время сохранения версии разбора в подборке. При подготовке отчёта сверяется с created_at.}
         company_signal:
           type: object
           description: Подтверждённый вывод или проверка для компании. Условия показываются рядом с выводом.

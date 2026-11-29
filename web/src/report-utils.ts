@@ -17,7 +17,7 @@ export function isReportPeriodValid(from: string, to: string): boolean {
 /** UTC dates make boundaries explicit and independent of the viewer's time zone. */
 export function selectReportItems(items: FeedItem[], from: string, to: string, readyOnly = false): FeedItem[] {
     if (!isReportPeriodValid(from, to)) return [];
-    return items.filter(item => {
+    const sorted = items.filter(item => {
         const day = reportDay(item.published_at);
         return day !== null && day >= from && day <= to && (!readyOnly || item.insight_id != null);
     }).sort((a, b) => {
@@ -25,6 +25,12 @@ export function selectReportItems(items: FeedItem[], from: string, to: string, r
         const bScore = Number.isFinite(b.score) ? b.score : -Infinity;
         if (aScore !== bScore) return aScore > bScore ? -1 : 1;
         return new Date(b.published_at).getTime() - new Date(a.published_at).getTime() || a.story_id - b.story_id;
+    });
+    const seen = new Set<number>();
+    return sorted.filter(item => {
+        if (seen.has(item.story_id)) return false;
+        seen.add(item.story_id);
+        return true;
     });
 }
 

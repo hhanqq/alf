@@ -281,7 +281,7 @@ func (s *Server) snapshotCollection(ctx context.Context, u User, ids []int64) (c
 		if it.InsightID != nil {
 			var raw []byte
 			var ins mlapi.Insight
-			if err = s.db.QueryRow(ctx, `SELECT payload FROM insights WHERE id=$1 AND company_id=$2 AND user_role=$3`, *it.InsightID, u.CompanyID, u.Role).Scan(&raw); err != nil {
+			if err = s.db.QueryRow(ctx, `SELECT payload,created_at FROM insights WHERE id=$1 AND company_id=$2 AND user_role=$3`, *it.InsightID, u.CompanyID, u.Role).Scan(&raw, &it.InsightUpdatedAt); err != nil {
 				return snap, err
 			}
 			if err = json.Unmarshal(raw, &ins); err != nil {

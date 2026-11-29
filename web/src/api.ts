@@ -84,6 +84,7 @@ export interface CompanySignal {
 }
 
 export interface FeedItem {
+    insight_updated_at?: string;
     company_signal?: CompanySignal | null;
     story_id: number;
     is_manual?: boolean;

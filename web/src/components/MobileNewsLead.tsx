@@ -13,6 +13,7 @@ import {BriefcaseLineMIcon} from '@alfalab/icons-glyph/BriefcaseLineMIcon';
 import {UsersGroupMIcon} from '@alfalab/icons-glyph/UsersGroupMIcon';
 import type {FeedItem, Source} from '../api';
 import {EVENT_TYPES, fmtDateTime} from '../format';
+import {overviewImpactCopy} from './overview-impact';
 import {NewsSelectionReason} from './NewsSelectionReason';
 import {displaySourceName, SourceLogo} from './SourceLogo';
 import type {signalEvidence} from './signal-evidence';
@@ -20,6 +21,7 @@ import type {signalEvidence} from './signal-evidence';
 type LeadProps = {
     item: FeedItem;
     briefingTitle: string;
+    periodAction: ReactNode;
     evidence: ReturnType<typeof signalEvidence>;
     sources?: Record<string, Source>;
     saved: boolean;
@@ -40,11 +42,12 @@ function publicationLinks(item: FeedItem, sources?: Record<string, Source>) {
     return [...publications.entries()];
 }
 
-export function MobileNewsLead({item, evidence, briefingTitle, sources, saved, onSave}: LeadProps) {
+export function MobileNewsLead({item, evidence, briefingTitle, periodAction, sources, saved, onSave}: LeadProps) {
     const heading = useId();
     const publisher = displaySourceName({source: item.source, sourceId: item.source_id, url: item.url});
     const publications = publicationLinks(item, sources);
     const effect = evidence.risk ?? evidence.opportunity;
+    const wording = effect && overviewImpactCopy(evidence.risk ? 'risk' : 'opportunity', effect);
     const effectLabel = evidence.risk ? 'Возможный риск · оценка сервиса' : 'Возможность · оценка сервиса';
     const condition = evidence.condition;
     return <article className="mobile-news-lead mk-panel" data-accent="lavender" aria-labelledby={heading}>
@@ -58,14 +61,15 @@ export function MobileNewsLead({item, evidence, briefingTitle, sources, saved, o
             <section className="mobile-lead-effect" aria-label="Влияние на компанию">
                 <h3>{effect ? effectLabel : 'Влияние на компанию · оценка сервиса'}</h3>
                 {evidence.conclusion && <p>{evidence.conclusion}</p>}
-                {effect && <p>{effect}</p>}
+                {wording && <p>{wording.value}{wording.note && <> {wording.note}</>}</p>}
                 {evidence.risk && evidence.opportunity && <p>Возможность: {evidence.opportunity}</p>}
                 {condition && <p className="mobile-lead-condition">{condition}</p>}
                 {evidence.review && <p className="mobile-lead-condition"><strong>Что проверить. </strong>{evidence.review}</p>}
             </section>
             <div className="mobile-lead-actions mk-actions">
+                {periodAction}
                 <ButtonMobile className="mk-button mk-button--primary" labelClassName="mk-button-label" view="primary" size={48} href={'#/assistant/' + item.story_id}>
-                    {item.insight_id ? 'Открыть разбор' : 'Открыть событие'}
+                    {item.insight_id ? 'Разбор события' : 'Открыть событие'}
                 </ButtonMobile>
                 <ButtonMobile className="mk-button mk-button--secondary" view="secondary" size={48}
                     href={assistantHref(item.story_id, undefined, 'chat')}>Уточнить</ButtonMobile>

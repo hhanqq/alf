@@ -1,122 +1,68 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { briefReportMetrics, paginateBrief, reportEffectText, type ReportBriefData, type ReportBriefItem, type ReportSourceLink } from '../report-brief';
-import { reportDate } from '../report-utils';
+import {useState} from 'react';
+import {createPortal} from 'react-dom';
+import {Button} from '@alfalab/core-components/button';
+import type {Source} from '../api';
+import type {PeriodClaim, ReportBriefData, ReportBriefItem} from '../report-brief';
+import type {ReportSnapshot} from '../report-snapshot';
+import {reportDate,reportWebUrl} from '../report-utils';
 
-export type ReportBriefInput = {
-    company: string;
-    role: string;
-    from: string;
-    to: string;
-};
-
-const effectTitles = { risk: 'Риск', opportunity: 'Возможность', impact: 'Возможное влияние' };
-const densities = ['full', 'compact'] as const;
-type Density = (typeof densities)[number];
-type PrintLayout = { density: Density; pages: number[][] };
-
-const textLimits = { full: 620, compact: 430 };
-const shortLabel = (text: string, limit: number) => text.length > limit ? text.slice(0, limit).trimEnd() + '…' : text;
-
-export function ReportBrief({ snapshot, brief }: { snapshot: ReportBriefInput; brief: ReportBriefData }) {
-    const { entries, summary, selectedCount } = brief;
-    const measure = useRef<HTMLDivElement>(null);
-    const [layout, setLayout] = useState<PrintLayout>();
-
-    useLayoutEffect(() => {
-        const node = measure.current;
-        if (!node) return;
-        let active = true;
-        const calculate = () => {
-            if (!active) return;
-            const pageHeight = node.querySelector('.report-brief-page-capacity')!.getBoundingClientRect().height;
-            const drafts = densities.map(density => {
-                const sheet = node.querySelector(`[data-density="${density}"]`)!;
-                const height = (selector: string) => sheet.querySelector(selector)!.getBoundingClientRect().height;
-                const rows = Array.from(sheet.querySelectorAll('.report-brief-event'), row => row.getBoundingClientRect().height);
-                return { density, pages: paginateBrief(rows, pageHeight, height('.report-brief-heading'), height('.report-brief-running')) };
-            });
-            const [full, compact] = drafts;
-            const selected = [full, compact].find(draft => draft.pages.length <= 10)
-                ?? [full, compact].find(draft => draft.pages.length <= 12)
-                ?? [full, compact].find(draft => draft.pages.length <= 14)
-                ?? compact;
-            setLayout({ density: selected.density, pages: selected.pages.slice(0, 14) });
-        };
-        calculate();
-        void document.fonts.ready.then(calculate);
-        return () => { active = false; };
-    }, [brief]);
-
-    const included = layout ? layout.pages.flatMap(indices => indices.map(index => entries[index])) : entries;
-    const heading = <BriefHeading snapshot={snapshot} entries={included} selectedCount={selectedCount} summary={summary} />;
-    const measurementHeading = <BriefHeading snapshot={snapshot} entries={entries} selectedCount={selectedCount} summary={summary} />;
-    const running = <div className='report-brief-running'>Аналитика за период</div>;
-    return <>
-        <div className='report-brief report-brief-preview'>
-            {heading}
-            {included.map(entry => <BriefEvent key={entry.item.story_id} entry={entry} density={layout?.density ?? 'full'} />)}
-        </div>
-        {createPortal(<div id='analytics-report-print'>
-            <div className='report-brief-measure' ref={measure} aria-hidden='true'>
-                <div className='report-brief-page-capacity' />
-                {densities.map(density => <div className='report-brief' data-density={density} key={density}>
-                    {measurementHeading}
-                    {running}
-                    {entries.map(entry => <BriefEvent key={entry.item.story_id} entry={entry} density={density} />)}
-                </div>)}
-            </div>
-            <div className='report-brief-pages'>
-                {layout?.pages.map((indices, index) => <section className='report-brief report-brief-sheet' key={index}>
-                    {index === 0 ? heading : running}
-                    {indices.map(index => <BriefEvent key={entries[index].item.story_id} entry={entries[index]} density={layout.density} />)}
-                </section>)}
-            </div>
-        </div>, document.body)}
-    </>;
+function ClaimLine({claim, sources}: {claim: PeriodClaim; sources: Record<string,Source>}) {
+    return <p><strong>{claim.label}</strong> · {claim.text}
+        {claim.refs.length>0 && <small className="period-claim-sources">{claim.refs.map(ref=>{
+            const source=sources[ref];
+            if (!source) return null;
+            const url=reportWebUrl(source.url);
+            const title=[source.title,source.date].filter(Boolean).join(' · ');
+            return url ? <a key={ref} href={url} target="_blank" rel="noreferrer">{title}</a>
+                : <span key={ref}>{title}{source.kind==='feature' && source.text ? ' · '+source.text : ''}</span>;
+        })}</small>}
+    </p>;
 }
 
-function BriefHeading({ snapshot, entries, selectedCount, summary }: {
-    snapshot: ReportBriefInput; entries: ReportBriefItem[]; selectedCount: number; summary?: ReportBriefData['summary'];
-}) {
-    const metrics = briefReportMetrics(entries);
-    return <header className='report-brief-heading'>
-        <h2>Аналитика за период</h2>
-        <p><strong>{shortLabel(snapshot.company, 210)}</strong>{snapshot.role && <> · {shortLabel(snapshot.role, 90)}</>}</p>
-        <p>{reportDate(snapshot.from)} — {reportDate(snapshot.to)} · UTC</p>
-        {entries.length > 0 && <p className='report-brief-meta'>В отчёте {entries.length} из {selectedCount} выбранных событий</p>}
-        {metrics.length > 0 && <p><strong>Затронутые показатели</strong> · {metrics.join(', ')}</p>}
-        {summary && <>
-            <p><strong>Общий вывод по выбранным событиям</strong> · {summary.text}</p>
-            <BriefLinks links={summary.links} />
-        </>}
-    </header>;
-}
-
-function BriefEvent({ entry, density }: { entry: ReportBriefItem; density: Density }) {
-    const { item, facts, relevance, effects, check, condition, links } = entry;
-    const date = /^\d{4}-\d{2}-\d{2}/.test(item.published_at) ? reportDate(item.published_at) : undefined;
-    return <section className='report-brief-event'>
-        <h3>{shortLabel(item.title, 220)}</h3>
-        {date && <p className='report-brief-meta'>{date}</p>}
-        {facts.length > 0 && <p><strong>Что изменилось</strong> · {(density === 'full' ? facts : facts.slice(0, 1)).join(' ')}</p>}
-        {relevance && <p><strong>Почему важно для компании</strong> · {relevance}</p>}
-        {effects.map(effect => {
-            const { text, shortened } = reportEffectText(effect, textLimits[density]);
-            return <p className='report-brief-effect' key={effect.text}>
-                <strong>{effectTitles[effect.kind]}{effect.metric && <> · {effect.metric}</>}</strong>
-                {text && <> — {text}</>}
-                {shortened && <> · <a href={new URL(`#/assistant/${item.story_id}`, window.location.href).href}>Подробности в разборе</a></>}
-            </p>;
-        })}
-        {condition && <p><strong>Что ещё неизвестно</strong> · {condition}</p>}
-        {check && <p><strong>Что проверить</strong> · {check}</p>}
-        <BriefLinks links={links} />
+function PeriodEvent({entry,full}: {entry: ReportBriefItem; full: boolean}) {
+    const {item,conclusions,conditions,checks,details,sources,links,status}=entry;
+    return <section className="report-brief-event" data-story-id={item.story_id}>
+        <h3>{item.title}</h3>
+        <p className="report-brief-meta">{reportDate(item.published_at)} · {item.source}</p>
+        {conclusions.map((claim,i)=><ClaimLine key={i} claim={claim} sources={sources}/>)}
+        {conditions.map((text,i)=><p key={i}><strong>Условия</strong> · {text}</p>)}
+        {checks.map((text,i)=><p key={i}><strong>Что проверить</strong> · {text}</p>)}
+        {status && <p className="report-brief-meta">{status}</p>}
+        {full && details.filter(claim=>!conclusions.some(c=>c.text===claim.text) && !checks.includes(claim.text)).map((claim,i)=><ClaimLine key={i} claim={claim} sources={sources}/>)}
+        {links.length>0 && <p className="report-brief-sources">{links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.title}</a>)}</p>}
     </section>;
 }
 
-function BriefLinks({ links }: { links: ReportSourceLink[] }) {
-    return links.length > 0 ? <p className='report-brief-sources'>
-        {links.map(link => <a href={link.url} title={link.title} key={link.url}>{shortLabel(link.title, 56)}</a>)}
-    </p> : null;
+export function ReportBrief({snapshot,brief,printable}: {snapshot: ReportSnapshot; brief: ReportBriefData; printable: boolean}) {
+    const [full,setFull]=useState(false);
+    const period=snapshot.window
+        ? reportDate(new Date(snapshot.window.startAt+1).toISOString(),true)+' — '+reportDate(new Date(snapshot.window.endAt).toISOString(),true)
+        : reportDate(snapshot.from)+' — '+reportDate(snapshot.to)+' · UTC';
+    const lead=brief.entries.find(entry=>entry.conclusions.length || entry.checks.length);
+    const metrics = [...new Set(brief.entries.flatMap(entry=>entry.metrics))];
+    const heading=<header className="report-brief-heading">
+        <h2>Сводка за период</h2>
+        <p>{snapshot.company} · {snapshot.role}</p><p>{period} · Событий: {brief.entries.length}</p>
+        {metrics.length>0 && <p><strong>Затронутые показатели</strong> · {metrics.join(', ')}</p>}
+        {brief.summary.length ? brief.summary.map((claim,i)=><ClaimLine key={i} claim={claim} sources={brief.summarySources}/>)
+            : lead ? <><p><strong>Главное</strong> · {lead.conclusions[0]?.text ?? lead.checks[0]}</p>
+                {lead.conditions.length>0 && <p>{lead.conditions.join(' ')}</p>}
+                {lead.links.length>0 && <p className="report-brief-sources">{lead.links.map(link=><a key={link.url} href={link.url}>{link.title}</a>)}</p>}</>
+            : <p>По выбранным событиям влияние на компанию пока не подтверждено.</p>}
+        {brief.summaryConditions.map((note,i)=><p key={i}><strong>Ограничение</strong> · {note}</p>)}
+    </header>;
+    return <>
+        <section className="report-brief report-brief-preview">
+            {heading}
+            <div className="period-report-views" role="group" aria-label="Глубина разбора">
+                <Button size={32} view={full?'secondary':'primary'} aria-pressed={!full} onClick={()=>setFull(false)}>Кратко</Button>
+                <Button size={32} view={full?'primary':'secondary'} aria-pressed={full} onClick={()=>setFull(true)}>Полный разбор</Button>
+            </div>
+            {brief.entries.map(entry=><PeriodEvent key={entry.item.story_id} entry={entry} full={full}/>)}
+        </section>
+        {printable && createPortal(<div id="analytics-report-print"><article className="report-brief report-brief-pages">
+            {heading}
+            {brief.entries.map(entry=><PeriodEvent key={entry.item.story_id} entry={entry} full/>)}
+        </article></div>,document.body)}
+    </>;
 }

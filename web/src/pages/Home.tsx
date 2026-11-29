@@ -1,3 +1,6 @@
+import {inBriefingRange} from '../components/HomeGreeting';
+import {loadReportInsights, type ReportSnapshot} from '../report-snapshot';
+import {rememberPreparedReport, reportNotificationScope} from '../report-notifications';
 import {assistantHref} from '../news-navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
@@ -42,15 +45,51 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
     });
 }
 export function Home({navigation}:{navigation?:ReactNode}) {
-    const {me,profile,feed,feedIsArchive,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+    const {me,profile,feed,feedUpdatedAt,feedIsArchive,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
     const [bankAttempt,setBankAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
     const backdropOpener=useRef<HTMLElement|null>(null);
     const mobile = useMobileLayout();
-    const top=feed.find(item => item.company_signal);
-    const promo = selectOverviewPromo(me, profile, top);
     const {briefing: recentBriefing}=useHomeBriefing(me.id,me.company_id,feed);
+    const range = feedIsArchive ? undefined : recentBriefing.range;
+    const periodItems = useMemo(() => [...new Map(feed.map(item => [item.story_id,item])).values()].filter(item =>
+        !item.is_manual && Number.isFinite(Date.parse(item.published_at)) && (range ? inBriefingRange(item,range) : feedIsArchive)
+    ), [feed,range,feedIsArchive]);
+    const top = periodItems.find(item => item.company_signal);
+    const promo = selectOverviewPromo(me,profile,top);
+    const [opening,setOpening] = useState(false);
+    const periodRequest = useRef<AbortController>();
+    const reportScope=reportNotificationScope(me);
+    useEffect(()=>{
+        setOpening(false);
+        return ()=>periodRequest.current?.abort();
+    },[reportScope]);
+    async function openPeriod() {
+        if (opening || !periodItems.length) return;
+        const controller = new AbortController();
+        periodRequest.current = controller;
+        setOpening(true);
+        try {
+            const items = periodItems.map(item=>({...item, company_signal:item.company_signal ?? null}));
+            const times=items.map(item=>Date.parse(item.published_at));
+            const windowRange=range ?? {startAt:Math.min(...times)-1,endAt:Math.max(...times)};
+            const loaded=await loadReportInsights(items,controller.signal);
+            controller.signal.throwIfAborted();
+            const preparedAt=new Date().toISOString();
+            const snapshot: ReportSnapshot={key:reportScope, company:me.company, companyId:me.company_id,
+                role:me.role_title, from:new Date(windowRange.startAt+1).toISOString().slice(0,10), to:new Date(windowRange.endAt).toISOString().slice(0,10),
+                window:{startAt:windowRange.startAt,endAt:windowRange.endAt}, profile, profileWarning:null,
+                readyOnly:false, loadedAt:feedUpdatedAt ? new Date(feedUpdatedAt).toISOString() : preparedAt, preparedAt, items, ...loaded, received:items.length,invalidDates:0};
+            const id=rememberPreparedReport(reportScope,snapshot);
+            window.location.hash='#/report?prepared='+encodeURIComponent(id);
+        } catch(error) {
+            if (!controller.signal.aborted) notify('Не удалось открыть разбор периода', (error as Error).message);
+        } finally {
+            if (!controller.signal.aborted) setOpening(false);
+        }
+    }
+    const periodAction=periodItems.length>0 && <Button size={40} view="secondary" loading={opening} onClick={()=>void openPeriod()}>Разбор за период</Button>;
     const briefingText=feedIsArchive?'Готовые материалы из архива':recentBriefing.text;
     const briefingTitle=busy?'Обновляем подборку событий…':briefingText;
     const BriefingHeading=mobile?'h2':'h1';
@@ -100,7 +139,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             <div className='home-lead-row'>
             {mobile && top && evidence ? <>
                 <MobileNewsLead key={top.story_id} item={top} evidence={evidence} briefingTitle={briefingTitle}
-                    sources={top.assessment?.sources}
+                    periodAction={periodAction} sources={top.assessment?.sources}
                     saved={savedIds.includes(top.story_id)} onSave={() => toggleSaved(top.story_id)} />
                 <MobileNewsTopics feed={feed} />
             </> : <section className='home-priority overview-widget' aria-labelledby='home-priority-heading' data-impact={tone}>
@@ -124,11 +163,13 @@ export function Home({navigation}:{navigation?:ReactNode}) {
                     </section>
                     </div>
                     <div className='home-priority-actions'>
-                        <Button className='home-priority-open' view='primary' size={48} href={assistantHref(top.story_id)}>{top.insight_id?'Открыть разбор':top.assessment?'Разобрать подробно':'Разобрать с AI'}</Button>
+                        {periodAction}
+                        <Button className='home-priority-open' view='primary' size={48} href={assistantHref(top.story_id)}>{top.insight_id?'Разбор события':top.assessment?'Разобрать подробно':'Разобрать с AI'}</Button>
                         <a className='news-clarify-link' href={assistantHref(top.story_id,undefined,'chat')}>Уточнить</a>
                         <button className='u5-text-button' aria-pressed={savedIds.includes(top.story_id)} onClick={()=>toggleSaved(top.story_id)}><BookOpenCheckMIcon/>{savedIds.includes(top.story_id)?'Сохранено' : 'Сохранить'}</button>
                     </div>
                 </>:<div className='home-widget-empty'><p>Пока нет событий с подтверждённым выводом для компании.</p></div>}
+                {!top && periodAction}
             </section>}
             <div className='home-support-column'>
                 <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop} compact/>

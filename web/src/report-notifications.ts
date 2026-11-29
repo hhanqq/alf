@@ -27,8 +27,14 @@ const positiveId = (value: unknown): value is number => Number.isSafeInteger(val
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
 const validDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
     && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+function validSignal(value: unknown): boolean {
+    return value == null || object(value) && ['risk','opportunity','conclusion'].every(k => value[k] == null || typeof value[k] === 'string')
+        && ['conditions','checks'].every(k => value[k] == null || strings(value[k]))
+        && (value.publications == null || Array.isArray(value.publications) && value.publications.every(p => object(p) && typeof p.url==='string' && typeof p.title==='string'));
+}
 const validItem = (value: unknown): boolean => object(value) && positiveId(value.story_id) && typeof value.title === 'string'
     && typeof value.source === 'string' && typeof value.published_at === 'string'
+    && validSignal(value.company_signal)
     && (value.summary == null || typeof value.summary === 'string')
     && (value.relevance == null || (object(value.relevance) && (value.relevance.reasons == null || strings(value.relevance.reasons))));
 const validClaims = (value: unknown): boolean => Array.isArray(value) && value.every(claim => object(claim)
@@ -49,6 +55,13 @@ function validSnapshot(value: unknown, scope: string): value is PreparedReportSn
         || !Array.isArray(value.items) || value.items.length < 1 || value.items.length > 100
         || !value.items.every(validItem)
         || !Array.isArray(value.failed) || !value.failed.every(positiveId)) return false;
+    if (value.window !== undefined) {
+        if (!object(value.window)) return false;
+        const {startAt,endAt}=value.window;
+        if (typeof startAt!=='number' || typeof endAt!=='number' || !Number.isSafeInteger(startAt) || !Number.isSafeInteger(endAt)
+            || startAt>=endAt || Math.abs(startAt)>=8.64e15 || Math.abs(endAt)>8.64e15
+            || !value.items.every(item=>Date.parse(item.published_at)>startAt && Date.parse(item.published_at)<=endAt)) return false;
+    }
     const selected = new Set(value.items.map(item => item.story_id));
     if (selected.size !== value.items.length || !value.failed.every(id => selected.has(id))) return false;
     // ReportPage renders these fields directly; corrupted storage is not a printable report.

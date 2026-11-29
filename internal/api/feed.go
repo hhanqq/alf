@@ -142,23 +142,24 @@ func (s *Server) companyFeatures(ctx context.Context, companyID string) (profile
 }
 
 type feedItem struct {
-	IsManual    bool                `json:"is_manual,omitempty"`
-	StoryID     int64               `json:"story_id"`
-	NewsID      int64               `json:"news_id"`
-	Title       string              `json:"title"`
-	Summary     string              `json:"summary"`
-	Source      string              `json:"source"`
-	SourceID    string              `json:"source_id"`
-	URL         string              `json:"url"`
-	PublishedAt time.Time           `json:"published_at"`
-	Score       float64             `json:"score"`
-	Relevance   mlapi.ToolRelevance `json:"relevance"`
-	Factors     []string            `json:"factors"`
-	EventType   string              `json:"event_type"`
-	Sources     int                 `json:"sources"` // сколько публикаций в сюжете
-	InsightID   *int64              `json:"insight_id"`
-	Signal      *companySignal      `json:"company_signal,omitempty"`
-	Assessment  *assessmentView     `json:"assessment,omitempty"`
+	IsManual         bool                `json:"is_manual,omitempty"`
+	StoryID          int64               `json:"story_id"`
+	NewsID           int64               `json:"news_id"`
+	Title            string              `json:"title"`
+	Summary          string              `json:"summary"`
+	Source           string              `json:"source"`
+	SourceID         string              `json:"source_id"`
+	URL              string              `json:"url"`
+	PublishedAt      time.Time           `json:"published_at"`
+	Score            float64             `json:"score"`
+	Relevance        mlapi.ToolRelevance `json:"relevance"`
+	Factors          []string            `json:"factors"`
+	EventType        string              `json:"event_type"`
+	Sources          int                 `json:"sources"` // сколько публикаций в сюжете
+	InsightID        *int64              `json:"insight_id"`
+	InsightUpdatedAt *time.Time          `json:"insight_updated_at,omitempty"`
+	Signal           *companySignal      `json:"company_signal,omitempty"`
+	Assessment       *assessmentView     `json:"assessment,omitempty"`
 	// RunStatus — последний запуск разбора сюжета в этом контексте (компания и роль): running, done, failed,
 	// cancelled; null — разбор не запускали. Вместе с insight_id даёт состояние «готовим / готов / ошибка».
 	RunStatus *string `json:"run_status"`
@@ -270,7 +271,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
 			e.factors, coalesce(e.event_type, ''),
 			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id AND `+production.NewsSQL("x")+`), m.story_id IS NOT NULL,
-			i.id, i.payload, i.applied_context, q.story_id IS NOT NULL,
+			i.id, i.payload, i.created_at, i.applied_context, q.story_id IS NOT NULL,
 			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
 			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
 		FROM feed_items f
@@ -279,7 +280,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 		JOIN news_enrichment e ON e.news_id = n.id
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		LEFT JOIN company_profiles p ON p.company_id = f.company_id
-		LEFT JOIN LATERAL (SELECT i.id, i.payload, i.applied_context FROM insights i
+		LEFT JOIN LATERAL (SELECT i.id, i.payload, i.created_at, i.applied_context FROM insights i
 			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
 			 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+savedCreatedSQL("i", u)+` AND `+insightVersionSQL("6")+`
 			 ORDER BY i.id DESC LIMIT 1) i ON true
@@ -305,7 +306,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 		var relevance, payload []byte
 		err := row.Scan(&c.StoryID, &c.NewsID, &c.Title, &c.Summary, &c.Source, &c.SourceID, &c.URL,
 			&c.PublishedAt, &c.Score, &relevance, &c.Factors, &c.EventType, &c.Sources, &c.IsManual, &c.InsightID,
-			&payload, &c.confirmedFacts, &c.hasAssessment, &c.RunStatus)
+			&payload, &c.InsightUpdatedAt, &c.confirmedFacts, &c.hasAssessment, &c.RunStatus)
 		if err != nil {
 			return c, err
 		}

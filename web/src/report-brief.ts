@@ -1,35 +1,6 @@
-import type { Claim, CollectionTurn, FeedItem, InsightView, Source } from './api';
-import { overviewImpactCopy } from './components/overview-impact';
-import { reportWebUrl } from './report-utils';
-
-type EffectKind = 'risk' | 'opportunity' | 'impact';
-
-export const REPORT_ANALYSIS_LIMIT = 12;
-
-export type ReportEffect = {
-    kind: EffectKind;
-    metric?: string;
-    text: string;
-    refs: string[];
-};
-
-export type ReportSourceLink = {
-    url: string;
-    title: string;
-};
-
-export type ReportBriefItem = {
-    item: FeedItem;
-    facts: string[];
-    relevance?: string;
-    effects: ReportEffect[];
-    check?: string;
-    condition?: string;
-    links: ReportSourceLink[];
-};
-
-type ReportSummary = { text: string; links: ReportSourceLink[] };
-export type ReportBriefData = { entries: ReportBriefItem[]; selectedCount: number; summary?: ReportSummary };
+import type {Claim, CollectionTurn, FeedItem, InsightView, Source} from './api';
+import {overviewImpactCopy} from './components/overview-impact';
+import {reportWebUrl} from './report-utils';
 
 const metrics: [RegExp, string][] = [
     [/закуп\p{L}*\s+(?:запчаст|детал)/iu, 'Закупки запчастей'],
@@ -57,128 +28,86 @@ const metrics: [RegExp, string][] = [
     [/издержк|расход|затрат/iu, 'Расходы'],
 ];
 
-const normalize = (text: string) => text.replace(/\s+/gu, ' ').trim();
-const metricFromText = (text: string) => metrics.find(([pattern]) => pattern.test(text))?.[1];
-const editorialCheck = /^(?:если\s+.+?,\s+)?(?:проверьте|уточните|сверьте|сопоставьте|сравните|пересчитайте|оцените|запросите|посмотрите)(?=\s|[,.!?:]|$)/iu;
+export type PeriodClaim = {label: string; text: string; refs: string[]};
+export type ReportBriefItem = {
+    item: FeedItem;
+    conclusions: PeriodClaim[];
+    conditions: string[];
+    checks: string[];
+    details: PeriodClaim[];
+    sources: Record<string, Source>;
+    links: {title: string; url: string}[];
+    status?: string;
+    metrics: string[];
+};
+export type ReportBriefData = {entries: ReportBriefItem[]; summary: PeriodClaim[]; summaryConditions: string[]; summarySources: Record<string, Source>};
 
-function effectsFromClaims(claims: Claim[] | undefined, kind: EffectKind): ReportEffect[] {
-    return (claims ?? []).flatMap(claim => {
-        if (claim.product || !claim.text?.trim()) return [];
-        const wording = kind === 'impact' ? { value: claim.text } : overviewImpactCopy(kind, claim.text);
-        const text = normalize([wording.value, wording.note].filter(Boolean).join(' '));
-        return [{ kind, text, metric: metricFromText(text), refs: claim.sources ?? [] }];
-    });
-}
-
-function bestEffect(effects: ReportEffect[]): ReportEffect | undefined {
-    return effects.find(effect => effect.metric && effect.text.length <= 360)
-        ?? effects.find(effect => effect.metric)
-        ?? effects.find(effect => effect.text.length <= 360)
-        ?? effects[0];
-}
-
-function usefulCheck(claims: Claim[] | undefined): { text: string; refs: string[] } | undefined {
-    for (const claim of claims ?? []) {
-        const text = normalize(claim.text ?? '');
-        if (claim.product || !editorialCheck.test(text) || /Альфа[ -]?Банк|оформ(?:ить|ите)|заявк[аиу]/iu.test(text)) continue;
-        if (text.length <= 285) return { text, refs: claim.sources ?? [] };
-        const [action, explanation] = text.split(/:(?=\s)/u, 2);
-        // Keep the condition along with the action. Only a trailing explanation may be left in the full analysis.
-        if (explanation && action.length <= 285 && !/(?:^|\s)(?:если|только при|при условии)\s/iu.test(explanation)) {
-            return { text: action + '.', refs: claim.sources ?? [] };
-        }
-    }
-}
-
-function collectLinks(sources: Record<string, Source> | undefined, refs: string[], original?: ReportSourceLink): ReportSourceLink[] {
-    const links = new Map<string, ReportSourceLink>();
-    if (original) links.set(original.url, original);
-    for (const ref of refs) {
-        const source = sources?.[ref];
-        const url = reportWebUrl(source?.url);
-        if (source && url && !links.has(url)) links.set(url, { url, title: source.title || 'Источник' });
-    }
-    return [...links.values()].slice(0, 3);
-}
-
-function shortClaims(claims: Claim[] | undefined, limit: number) {
-    return (claims ?? []).flatMap(claim => {
-        const text = normalize(claim.text ?? '');
-        return !claim.product && text.length > 0 && text.length <= limit ? [{ ...claim, text }] : [];
-    });
-}
-
-function briefReportItem(item: FeedItem, view?: InsightView): ReportBriefItem | undefined {
-    if (!view?.insight || /stub/i.test(view.insight.model ?? '')) return;
-    const insight = view.insight;
-
-    const risks = effectsFromClaims(insight.risks, 'risk');
-    const opportunities = effectsFromClaims(insight.opportunities, 'opportunity');
-    const risk = bestEffect(risks);
-    const opportunity = bestEffect(opportunities);
-    const impact = !risk && !opportunity
-        ? bestEffect(effectsFromClaims(insight.why_it_matters, 'impact').filter(effect => effect.metric
-            && /может|могут|измен|сниж|повыш|выраст|зависит|риск/iu.test(effect.text)))
-        : undefined;
-    const effects = [risk, opportunity, impact].filter((effect): effect is ReportEffect => Boolean(effect));
-    if (!effects.length) return;
-
-    const additional = [...risks, ...opportunities].find(effect => effect.metric && effect.text.length <= 440
-        && !effects.some(primary => primary.metric === effect.metric || primary.text === effect.text));
-    if (effects.length < 3 && additional) effects.push(additional);
-    const facts = shortClaims(insight.what_happened, 245).filter(claim => claim.kind === 'fact').slice(0, 2);
-    const relevance = shortClaims(insight.why_it_matters, 320).find(claim => !effects.some(effect => effect.text === claim.text));
-    const check = usefulCheck(insight?.actions);
-    const condition = (insight.limitations ?? []).map(normalize).find(text => text.length > 0 && text.length <= 260);
-    const original = reportWebUrl(item.url) ?? reportWebUrl(view.news?.url);
-    const refs = [...facts.flatMap(claim => claim.sources ?? []), ...(relevance?.sources ?? []),
-        ...effects.flatMap(effect => effect.refs), ...(check?.refs ?? [])];
-    const links = collectLinks(view.sources, refs, original ? { url: original, title: 'Исходная публикация' } : undefined);
-    return { item, facts: facts.map(claim => claim.text), relevance: relevance?.text, effects, check: check?.text, condition, links };
-}
-
-export function buildReportBrief(items: FeedItem[], insights: Record<number, InsightView>, turn?: CollectionTurn): ReportBriefData {
+export function buildReportBrief(items: FeedItem[], insights: Record<number, InsightView>, turn?: CollectionTurn, failed: number[] = []): ReportBriefData {
     const entries: ReportBriefItem[] = [];
-    const storyIds = new Set<number>();
+    const seen = new Set<number>();
     for (const item of items) {
-        if (storyIds.has(item.story_id)) continue;
-        const entry = briefReportItem(item, insights[item.story_id]);
-        if (entry) {
-            entries.push(entry);
-            storyIds.add(item.story_id);
-            if (entries.length === REPORT_ANALYSIS_LIMIT) break;
+        if (seen.has(item.story_id)) continue;
+        seen.add(item.story_id);
+        const loaded = insights[item.story_id];
+        const view = loaded?.id === item.insight_id && loaded?.story_id === item.story_id && !/stub|mock|demo/i.test(loaded.insight.model) ? loaded : undefined;
+        const assessment = item.assessment;
+        const sources = {...view?.sources, ...assessment?.sources};
+        const supported = (claims?: Claim[]) => (claims ?? []).filter(claim => claim.text?.trim() && claim.sources?.length && claim.sources.every(ref => sources[ref]));
+        const sections = (label: string, claims?: Claim[]): PeriodClaim[] => supported(claims).map(claim => ({label, text: claim.text, refs: claim.sources}));
+        const signal = item.company_signal;
+        const conclusions: PeriodClaim[] = [];
+        const details: PeriodClaim[] = sections('Факт публикации', view?.insight.what_happened);
+        const checks = [...(signal?.checks ?? [])];
+        const conditions = [...(signal?.conditions ?? [])];
+        const links = new Map<string, string>();
+        for (const publication of [{url: item.url, title: item.source || 'Публикация'}, ...(signal?.publications ?? [])]) {
+            const url = reportWebUrl(publication.url);
+            if (url) links.set(url, publication.title);
         }
-    }
-    const synthesis = shortClaims(turn?.response?.summary, 480)[0];
-    const summary = synthesis && { text: synthesis.text, links: collectLinks(turn?.sources, synthesis.sources ?? []) };
-    return { entries, summary, selectedCount: items.length };
-}
-
-export function briefReportMetrics(items: ReportBriefItem[]): string[] {
-    return [...new Set(items.flatMap(item => item.effects.flatMap(effect => effect.metric ? [effect.metric] : [])))].slice(0, 5);
-}
-
-export function reportEffectText(effect: ReportEffect, limit: number): { text?: string; shortened: boolean } {
-    if (effect.text.length <= limit) return { text: effect.text, shortened: false };
-    const first = effect.text.split(/(?<=[.!?])(?=\s+[А-ЯЁA-Z«])/u, 1)[0];
-    const qualified = /может|могут|можно|риск|возможн|вероятн|если|зависит/iu.test(first);
-    if (first.length <= limit && effect.metric && metricFromText(first) === effect.metric && qualified) {
-        return { text: first, shortened: true };
-    }
-    return { shortened: true };
-}
-
-/** Both the measurement copy and the printable copy use the same row styles. */
-export function paginateBrief(rows: number[], pageHeight: number, firstHeader: number, nextHeader: number): number[][] {
-    const pages: number[][] = [[]];
-    let remaining = pageHeight - firstHeader;
-    for (const [index, height] of rows.entries()) {
-        if (height > remaining && (pages.at(-1)!.length || pages.length === 1)) {
-            pages.push([]);
-            remaining = pageHeight - nextHeader;
+        // New feeds carry an explicit eligibility decision. Legacy snapshots predate that field.
+        const legacy = !('company_signal' in item) && !assessment && view;
+        const basis = assessment ?? view?.insight;
+        function addEffect(kind: 'risk'|'opportunity', text?: string) {
+            if (!text) return;
+            const {value, note} = overviewImpactCopy(kind, text);
+            const claim = supported(kind === 'risk' ? basis?.risks : basis?.opportunities).find(c => c.text.trim() === text.trim());
+            conclusions.push({label: kind === 'risk' ? 'Риск' : 'Возможность', text: [value,note].filter(Boolean).join(' '), refs: claim?.sources ?? []});
         }
-        pages.at(-1)!.push(index);
-        remaining -= height;
+        const reasons = assessment ? assessment.relation_basis : view?.insight.why_it_matters;
+        if (signal?.conclusion) conclusions.push({label:'Значение для компании', text:signal.conclusion,
+            refs:supported(reasons).find(c=>c.text.trim()===signal.conclusion?.trim())?.sources ?? []});
+        addEffect('risk', signal?.risk ?? (legacy ? supported(legacy.insight.risks)[0]?.text : undefined));
+        addEffect('opportunity', signal?.opportunity ?? (legacy ? supported(legacy.insight.opportunities)[0]?.text : undefined));
+        if (legacy) {
+            if (!conclusions.length) conclusions.push(...sections('Значение для компании', legacy.insight.why_it_matters).slice(0,1));
+            checks.push(...supported(legacy.insight.actions).map(c=>c.text));
+            conditions.push(...legacy.insight.limitations ?? []);
+        }
+        for (const note of view?.insight.limitations ?? []) {
+            if (!conditions.includes(note)) details.push({label:'Ограничение разбора', text:note, refs:[]});
+        }
+        if (signal || legacy) {
+            details.push(...sections('Связь с компанией', reasons));
+            // Expand the assessment that supplied the period conclusion. A different version cannot add a contrary effect.
+            if (assessment?.uncertainty !== 'conditions_unknown') {
+                if (legacy || signal?.risk) details.push(...sections('Риск', basis?.risks));
+                if (legacy || signal?.opportunity) details.push(...sections('Возможность', basis?.opportunities));
+            }
+            if (!assessment) details.push(...sections('Что проверить', view?.insight.actions));
+            details.push(...sections('Позиция банка', view?.insight.bank_view));
+        }
+        const status = failed.includes(item.story_id) ? 'Сохранённый разбор не загрузился.'
+            : !conclusions.length && !checks.length ? 'Влияние на компанию пока не подтверждено.'
+            : assessment ? 'Предварительная оценка влияния.' : undefined;
+        const affectedMetrics = new Set<string>();
+        for (const claim of conclusions) {
+            const metric = metrics.find(([pattern]) => pattern.test(claim.text))?.[1];
+            if (metric) affectedMetrics.add(metric);
+        }
+        entries.push({item, conclusions, checks, conditions, details, status, sources, metrics:[...affectedMetrics], links:Array.from(links, ([url,title])=>({url,title}))});
     }
-    return pages;
+    const summarySources = turn?.sources ?? {};
+    const summary = (turn?.response?.summary ?? []).filter(c => c.text && c.sources?.length && c.sources.every(ref=>summarySources[ref]))
+        .map(c=>({label:'Общий вывод', text:c.text, refs:c.sources}));
+    return {entries, summary, summaryConditions: summary.length ? turn?.response?.limitations ?? [] : [], summarySources};
 }
