@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Spinner } from '@alfalab/core-components/spinner';
-import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon';
+import { LayoutSidebarExpandLine24Icon } from '@alfalab/icons-glyph-26/LayoutSidebarExpandLine24Icon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
 import { api, type CollectionSummary, type ConversationSummary } from '../api';
@@ -68,7 +68,7 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
         <div className='reading-history-nav'>{mobileReturn}<button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button></div>
         <div className='assistant-history-desktop-title'>
             <h2>История</h2>
-            <IconButton type='button' view='secondary' size={32} icon={collapsed?ChevronRightMIcon:ChevronLeftMIcon}
+            <IconButton type='button' view='secondary' size={32} icon={LayoutSidebarExpandLine24Icon}
                 aria-label={desktopToggleLabel} title={desktopToggleLabel} aria-expanded={!collapsed} aria-controls={listId}
                 onClick={onToggleCollapse}/>
         </div>
