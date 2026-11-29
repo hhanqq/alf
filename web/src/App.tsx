@@ -31,6 +31,7 @@ import {ModeSelection,ModeSettings,type WorkspaceMode} from './components/ModeSe
 
 export interface Session {
     me: User; profile: Profile; feed: FeedItem[]; feedUpdatedAt:number|null;
+    feedIsArchive: boolean;
     reloadFeed: () => Promise<void>;
     notify: (title: string, text?: string) => void;
     openModeSelection: () => void;
@@ -61,12 +62,22 @@ const savedKey = (user: User) => `alfa-ui5:saved:${user.id}:${user.company_id}`;
 function readSaved(user: User): number[] {
     try { const value = JSON.parse(localStorage.getItem(savedKey(user)) ?? '[]'); return Array.isArray(value) ? value.filter(item => Number.isSafeInteger(item)) : []; } catch { return []; }
 }
+
+async function loadCompanyFeed(mode: User['mode']) {
+    const items = await api.feed(100);
+    if (items.length || mode !== 'saved') return { items, isArchive: false };
+
+    const archivedItems = await api.feed(100, 'all');
+    return { items: archivedItems, isArchive: archivedItems.length > 0 };
+}
+
 export function App() {
     const mobile = useMobileLayout();
     const [state, setState] = useState<'loading'|'login'|'roles'|'ready'|'mode'>('loading');
     const [me, setMe] = useState<User|null>(null);
     const [profile, setProfile] = useState<Profile|null>(null);
     const [feed, setFeed] = useState<FeedItem[]>([]);
+    const [feedIsArchive, setFeedIsArchive] = useState(false);
     const [feedUpdatedAt,setFeedUpdatedAt]=useState<number|null>(null);
     const [savedIds, setSavedIds] = useState<number[]>([]);
     const [error, setError] = useState<string|null>(null);
@@ -143,9 +154,9 @@ export function App() {
             setAllCompanies(permitted.length>1&&(all||window.location.hash.startsWith('#/companies')));
             if(user.role_selected===false||!available.roles.some(role=>role.id===user.role)){setProfile(null);setFeed([]);setFeedUpdatedAt(null);setSavedIds([]);setState('roles');return}
             setLoadingLabel('Готовим вашу подборку');
-            const [p, f] = await Promise.all([api.profile(), api.feed(100)]);
+            const [p, f] = await Promise.all([api.profile(), loadCompanyFeed(user.mode)]);
             if(sequence!==loadSequence.current)return;
-            setMe(user); setProfile(p); setFeed(f); setFeedUpdatedAt(Date.now()); setSavedIds(readSaved(user)); setState('ready');
+            setMe(user); setProfile(p); setFeed(f.items); setFeedIsArchive(f.isArchive); setFeedUpdatedAt(Date.now()); setSavedIds(readSaved(user)); setState('ready');
         } catch (e) { if(sequence!==loadSequence.current)return;if (e instanceof UnauthorizedError) setState('login'); else setError((e as Error).message); }
     }, []);
     useEffect(() => { void load(); }, [load]);
@@ -161,7 +172,14 @@ export function App() {
     useEffect(() => { setMenu(false); setModeError(null); }, [page, arg]);
     useEffect(()=>{if(page==='companies'){setAllCompanies(companies.length>1);return;}if(['','bank'].includes(page))return;setAllCompanies(false);if(me)try{localStorage.setItem(`alfa-ui5:company-scope:${me.id}`,'single');}catch{}},[page,me?.id,companies.length]);
     useEffect(()=>{if(!mobile)setMenu(false);},[mobile]);
-    const reloadFeed = useCallback(async () => {const sequence=loadSequence.current;const next=await api.feed(100);if(sequence===loadSequence.current){setFeed(next);setFeedUpdatedAt(Date.now());}}, []);
+    const reloadFeed = useCallback(async () => {
+        const sequence = loadSequence.current;
+        const next = await loadCompanyFeed(me?.mode);
+        if (sequence !== loadSequence.current) return;
+        setFeed(next.items);
+        setFeedIsArchive(next.isArchive);
+        setFeedUpdatedAt(Date.now());
+    }, [me?.mode]);
     const notify = useCallback((title:string,text?:string) => setNote({title,text}), []);
     const logout = async () => { loadSequence.current+=1;await api.logout().catch(() => undefined);setRoles([]);setRolePending(null);setRoleError(null);setWelcome(false);returnAfterLogin.current=null;returnRole.current=null;destinationAfterRole.current=null;setMe(null); setProfile(null); setFeed([]);setFeedUpdatedAt(null); setSavedIds([]); setNote(null); setState('login'); };
     const selectRole=async(role:string)=>{
@@ -244,7 +262,7 @@ export function App() {
     const companyPicker=<CompanySwitcher companies={companies} value={allCompanies?'all':me.company_id} name={companyName} user={mobile?me.role_title:me.display_name} pending={contextPending} onSelect={id=>{void selectCompany(id);}} onAll={selectAllCompanies} openRequest={Boolean(companyRequest)} requestLabel={companyRequest?`Выберите компанию: ${companyRequest.title}`:undefined} onCloseRequest={closeCompanyRequest} onLogout={()=>{void logout();}}/>;
     const rolePicker=<RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>;
     const notifications=<span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>;
-    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled === true}}>
+    return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,feedIsArchive,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled === true}}>
         <div className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
             <header className='topbar'>
                 {!mobile&&<Brand/>}

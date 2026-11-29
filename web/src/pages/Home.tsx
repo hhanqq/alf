@@ -41,7 +41,7 @@ export function activityDays(feed:FeedItem[], now=new Date()):ActivityDay[] {
     });
 }
 export function Home({navigation}:{navigation?:ReactNode}) {
-    const {me,profile,feed,feedUpdatedAt,savedIds,toggleSaved,reloadFeed,notify}=useSession();
+    const {me,profile,feed,feedUpdatedAt,feedIsArchive,savedIds,toggleSaved,reloadFeed,notify}=useSession();
     const [busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
     const [bankAttempt,setBankAttempt]=useState(0);
     const [backdropFilter,setBackdropFilter]=useState<BackdropFilter|null>(null);
@@ -49,7 +49,8 @@ export function Home({navigation}:{navigation?:ReactNode}) {
     const [tab,setTab]=useState<'summary'|'market'|'payments'>('summary');
     const mobile = useMobileLayout();
     const top=feed[0];
-    const {now,briefing}=useHomeBriefing(me.id,me.company_id,feed);
+    const {now,briefing: recentBriefing}=useHomeBriefing(me.id,me.company_id,feed);
+    const briefing = feedIsArchive ? { ...recentBriefing, count: 0, text: 'Готовые материалы из архива' } : recentBriefing;
     const recent=useMemo(()=>[...feed].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)).slice(0,4),[feed]);
     const scope=`${me.id}:${me.company_id}:${me.role}:${JSON.stringify(profile)}`;
     const {insights,loading}=useHomeInsights(feed,now,attempt,scope);
@@ -107,7 +108,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
         <div className='home-heading-row'>
             {mobile ? <header className='mobile-news-heading'>
                 <h1 tabIndex={-1}>Новостная сводка</h1>
-                {briefing.count ? <a href={briefingHref(briefing)}>{briefing.text}<ChevronRightMIcon aria-hidden='true'/></a> : <p>{briefing.text}</p>}
+                {briefing.count || feedIsArchive ? <a href={briefingHref(briefing)}>{briefing.text}<ChevronRightMIcon aria-hidden='true'/></a> : <p>{briefing.text}</p>}
             </header> : <><HomeGreeting briefing={briefing} updating={busy} showEmptyAction={false}/><div className='home-refresh-controls'><Button className='home-refresh-button' view='secondary' size={40} loading={busy} onClick={refresh} aria-label='Обновить подборку' leftAddons={<ArrowsCwMIcon/>}><span className='home-refresh-label'>Обновить</span></Button><RefreshStatus updatedAt={feedUpdatedAt}/></div></>}
         </div>
         {navigation}

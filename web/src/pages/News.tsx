@@ -52,10 +52,11 @@ export function SavedNews() {
 }
 
 export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string}) {
-    const {me,feed:weeklyFeed,savedIds,toggleSaved}=useSession();
+    const {me,feed:companyFeed,feedIsArchive,savedIds,toggleSaved}=useSession();
     const mobile = useMobileLayout();
-    const savedOnly=savedFeed!==undefined, feed=savedFeed??weeklyFeed;
-    const periodCaption = me.mode === 'saved' ? 'Публикации из сохранённой подборки' : 'Публикации за последние 7 дней';
+    const savedOnly=savedFeed!==undefined, feed=savedFeed??companyFeed;
+    const periodCaption = feedIsArchive ? 'Готовые материалы из архива'
+        : me.mode === 'saved' && mobile ? 'Публикации из сохранённой подборки' : 'Публикации за последние 7 дней';
     const searchId=useId(),resultsTitleId=useId();
     const resultsTitle=useRef<HTMLHeadingElement>(null),resultsList=useRef<HTMLDivElement>(null);
     const [filtersOpen,setFiltersOpen]=useState(false);
@@ -101,7 +102,7 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
     };
     const showMore=()=>{change({limit:Math.min(104,limit+8)});requestAnimationFrame(()=>resultsList.current?.querySelectorAll<HTMLAnchorElement>('.u5-news-title')[limit]?.focus({preventScroll:true}));};
     return <div className='u5-news-page'>
-        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':mobile?'События':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве' : mobile ? periodCaption : 'Новости для вашей компании за последние 7 дней'}</p></div>{mobile ? <details className="mobile-news-more"><summary>Действия<ChevronRightMIcon aria-hidden="true"/></summary><div><a href="#/subscriptions">Подписки</a><a href="#/report">Отчёт за период</a></div></details> : <div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div>}</header>
+        <header className='u5-page-heading'><div><h1>{savedOnly?'Сохранённые события':mobile?'События':'События для бизнеса'}</h1><p>{savedOnly?'Ваша подборка на этом устройстве' : mobile || feedIsArchive ? periodCaption : 'Новости для вашей компании за последние 7 дней'}</p></div>{mobile ? <details className="mobile-news-more"><summary>Действия<ChevronRightMIcon aria-hidden="true"/></summary><div><a href="#/subscriptions">Подписки</a><a href="#/report">Отчёт за период</a></div></details> : <div className='sub-actions'><Button view='secondary' size={40} href='#/subscriptions'>Подписки</Button><Button view='secondary' size={40} href='#/report'>Отчёт за период</Button></div>}</header>
         <section className='u5-news-controls' aria-label='Поиск и фильтры событий'>
             <div className='u5-news-controls-row'>
                 <div className='u5-news-controls-left'>
@@ -115,7 +116,7 @@ export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQ
                 <label><span>Статус разбора</span><SelectField surface='white' aria-label='Статус разбора' value={filter} onChange={event=>setFilter(event.target.value)}><option value='all'>Все</option><option value='new'>Без разбора</option><option value='ready'>Готовые разборы</option></SelectField></label>
                 {briefingRange?<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value='briefing' disabled><option value='briefing'>{briefingTitle}</option></SelectField></label>:savedOnly&&<label><span>Период публикаций</span><SelectField surface='white' aria-label='Период публикаций' value={period} onChange={event=>setPeriod(event.target.value)}><option value='all'>Весь доступный период</option><option value='week'>За 7 дней</option><option value='month'>За 30 дней</option></SelectField></label>}
                 <label><span>Тема события</span><SelectField surface='white' aria-label='Тема события' value={topic} onChange={event=>{setTopic(event.target.value);change({section:'all',limit:8});}}><option value='all'>Все темы</option>{topics.map(type=><option key={type} value={type}>{EVENT_TYPES[type]??type}</option>)}</SelectField></label>
-                {!savedOnly&&<p className='u5-news-selection-note'>{briefingRange?`Публикации с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:(mobile?periodCaption:'Публикации за последние 7 дней')}</p>}
+                {!savedOnly&&<p className='u5-news-selection-note'>{briefingRange?`Публикации с ${fmtDateTime(new Date(briefingRange.startAt+1).toISOString())} по ${fmtDateTime(new Date(briefingRange.endAt).toISOString())}`:periodCaption}</p>}
                 <Button size={40} view='text' disabled={!activeFilters&&!query} onClick={resetFilters}>Сбросить фильтры</Button>
             </div>
         </section>
