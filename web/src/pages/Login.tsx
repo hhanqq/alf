@@ -15,6 +15,11 @@ export function Login({onLogin,notice}:{notice?:string;onLogin:(login:string,pas
                 <Input block size={56} label='Пароль' type='password' value={password} autoComplete='current-password' disabled={busy} onChange={(_,data)=>{setPassword(data.value);setError(null)}} error={error??undefined}/>
                 <Button view='primary' size={56} block type='submit' loading={busy}>Войти</Button>
             </form>
+            <p className='bank-login-hint'>
+                <b>Демо-доступ</b><br/>
+                Логин <b>alphapublic</b><br/>
+                Пароль <b>alphapublic</b>
+            </p>
             <p className='bank-login-hint'>Компанию можно выбрать после входа.</p>
         </section>
     </div></div>;
