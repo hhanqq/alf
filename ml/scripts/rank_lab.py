@@ -35,8 +35,9 @@ from scripts.bench_v4 import ACCEPTED, development_slice
 SEM = SemanticRange(0.45, 0.60)
 COMPONENT_KEYS = ("ROLE_FACTOR_WEIGHT", "POSITION", "FTS_WEIGHT", "GENERIC_WEIGHT", "ACTIVITY_INPUT_WEIGHT",
                   "COMPANY_WIDE_IMPORTANCE", "SEMANTIC", "CB_DECISION_COMPANY_WIDE", "FACTOR_NORM",
-                  "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT")
-SWITCHES = ("CB_DECISION_COMPANY_WIDE", "FACTOR_NORM", "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT")
+                  "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT", "GENERIC_SCOPE", "MIN_SCORE")
+SWITCHES = ("CB_DECISION_COMPANY_WIDE", "FACTOR_NORM", "FOREIGN_MACRO_SUBJECT", "CB_SIGNAL_WEIGHT",
+            "GENERIC_SCOPE", "MIN_SCORE")
 
 
 @contextlib.contextmanager
@@ -118,22 +119,35 @@ class Lab:
             return {**original, "markets": self.gold_markets[nid]}
         return original
 
+    def gold_link(self, cid: str, nid: int) -> str | None:
+        """Эталонная связь компания–новость из links (None — нет метки)."""
+        lab = ((self.data.get("links") or {}).get(cid) or {}).get("items", {}).get(str(nid))
+        return agreed_value(lab["link"]) if lab else None
+
     def v4_feeds(self, v: dict) -> dict:
         out = {}
         self._links = {}
-        for cid, role in self.pairs:
-            scores, links = {}, {}
-            for nid in self.ranked:
-                news = self.news[nid]
-                cosine = self.frozen["cosine"][cid][str(nid)]
-                inp = ScoreInput(self.enrichment(nid, v), cosine, float(news.get("trust") or 1),
-                                 parse_time(news["published_at"]))
-                breakdown, admitted = S.score(inp, self.profiles[cid], role, self.as_of, SEM)
-                if admitted:
-                    scores[nid] = breakdown["score"]
-                    links[nid] = breakdown.get("link")
-            self._links[(cid, role)] = links
-            out[(cid, role)] = (list(scores), scores)
+        oracle_link = bool(v.get("ORACLE_LINK"))
+        with patched(v):  # v4-путь считает S.score напрямую — подмены должны действовать и здесь
+            for cid, role in self.pairs:
+                scores, links = {}, {}
+                for nid in self.ranked:
+                    news = self.news[nid]
+                    cosine = self.frozen["cosine"][cid][str(nid)]
+                    inp = ScoreInput(self.enrichment(nid, v), cosine, float(news.get("trust") or 1),
+                                     parse_time(news["published_at"]))
+                    breakdown, admitted = S.score(inp, self.profiles[cid], role, self.as_of, SEM)
+                    if oracle_link:
+                        # Потолок связи: допуск только при эталонной связи не-none.
+                        # Порог по score и порядок остаются формульными — меряем цену ошибок link.
+                        gold = self.gold_link(cid, nid)
+                        if gold is not None:
+                            admitted = gold != "none" and breakdown["score"] >= S.MIN_SCORE
+                    if admitted:
+                        scores[nid] = breakdown["score"]
+                        links[nid] = breakdown.get("link")
+                self._links[(cid, role)] = links
+                out[(cid, role)] = (list(scores), scores)
         return out
 
     def region_status(self, nid: int, cid: str, v: dict | None = None) -> str:
@@ -256,10 +270,25 @@ class Lab:
                         elif status == "mismatch" and (not stages or
                                 (self.news[nid].get("jury_v4") or {}).get("event_stage") in stages):
                             priorities[nid] -= v.get("REGION_MISMATCH", 0.0)
+                for key in ("STAGE_ADJ", "STAGE_ADJ_GOLD"):
+                    if key not in v:
+                        continue
+                    adj = v[key]
+                    for nid in scores:
+                        if key == "STAGE_ADJ_GOLD":
+                            stage = (self.news[nid].get("jury_v4") or {}).get("event_stage")
+                        else:
+                            stage = (self.enrichment(nid, v) or {}).get("event_stage")
+                        if stage in adj:
+                            priorities[nid] += adj[stage]
                 roots = {nid: self.ranked[nid].get("duplicate_of") or nid for nid in scores}
                 published_at = {nid: parse_time(self.news[nid]["published_at"]) for nid in scores}
                 feed = product_feed(scores, priorities, roots, published_at)
             grades = {int(k): g for k, g in c["grades"].items()}
+            if v.get("ORACLE_GRADE"):
+                # Тривиальный потолок: сортировка по тем же grade, что и метрика (ожидается ~1.0).
+                # Оставлен как sanity-check консистентности пайплайна, не как целевая метрика.
+                feed = [n for n, _ in sorted(grades.items(), key=lambda kv: (-kv[1], kv[0]))]
             row = {"id": c["id"], "role": c["role"], "new_role": c["role"] in new_roles, "empty": not feed}
             if self.v4_dev:
                 row["company_id"] = c["company_id"]
@@ -357,6 +386,8 @@ GRIDS = {
 }
 
 V4_GRIDS = {"baseline": [{}], "oracle_markets": [{"MARKETS_SOURCE": "gold"}],
+            "oracle_grade": [{"ORACLE_GRADE": True}],
+            "oracle_link": [{"ORACLE_LINK": True}],
             "region_bonus": [{"REGION_MATCH": b} for b in (0.03, 0.05, 0.10)],
             "region_penalty": [{"REGION_MISMATCH": p} for p in (0.03, 0.05, 0.10)],
             "region_both": [{"REGION_MATCH": b, "REGION_MISMATCH": b} for b in (0.03, 0.05, 0.10)],
@@ -375,7 +406,24 @@ V4_GRIDS = {"baseline": [{}], "oracle_markets": [{"MARKETS_SOURCE": "gold"}],
                                     for p in (0.05, 0.10)],
             "clf_region_both": [{"GEO_SOURCE": "clf", "REGION_MATCH": b, "REGION_MISMATCH": b,
                                  "REGION_MISMATCH_STAGES": ["decision", "proposal"]}
-                                for b in (0.05, 0.10)]}
+                                for b in (0.05, 0.10)],
+            # B: generic-факторы при чужом markets-теге, если geography доказывает широкий охват;
+            # и спуск MIN_SCORE (recall 0.71 — порог не тестировался вниз).
+            "generic_scope": [{"GENERIC_SCOPE": m} for m in ("or", "fed")],
+            "min_score_low": [{"MIN_SCORE": t} for t in (0.08, 0.10, 0.12)],
+            "generic_scope_min": [{"GENERIC_SCOPE": m, "MIN_SCORE": t}
+                                  for m in ("or", "fed") for t in (0.10, 0.15)],
+            # H-R5: event_stage классификатора — штраф прогнозам/ретроспективе, бонус решениям.
+            "stage_penalty": [{"STAGE_ADJ": {"forecast": -p, "retrospective": -p}}
+                              for p in (0.05, 0.10, 0.20)],
+            "stage_both": [{"STAGE_ADJ": {"forecast": -p, "retrospective": -p, "decision": b, "proposal": b}}
+                           for p in (0.05, 0.10) for b in (0.0, 0.05)],
+            "stage_decision": [{"STAGE_ADJ": {"decision": b}} for b in (0.03, 0.05, 0.10)],
+            # H-R5 oracle: потолок stage-aware скоринга на ручных метках жюри
+            "stage_gold_pen": [{"STAGE_ADJ_GOLD": {"forecast": -p, "retrospective": -p}}
+                               for p in (0.05, 0.10, 0.20)],
+            "stage_gold_both": [{"STAGE_ADJ_GOLD": {"forecast": -p, "retrospective": -p, "decision": b, "proposal": b}}
+                                for p in (0.05, 0.10) for b in (0.0, 0.05)]}
 
 # Коды субъектов РФ в формате ГИБДД/vehicle (совпадает с region_codes разметки v4: 24 — Красноярский край,
 # 50 — Московская область). Сопоставление только для регионов, встречающихся в профилях бенчмарка.

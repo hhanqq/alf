@@ -53,10 +53,11 @@ def template_enrichment(enrichment: dict) -> bool:
 
 class Ranker:
     def __init__(self, embedder: Embedder, classifier: Classifier, dedup: Deduper, semantic: SemanticRange,
-                 profile_vectors: ProfileVectors | None = None, linkcheck=None):
+                 profile_vectors: ProfileVectors | None = None, linkcheck=None, judgecheck=None):
         self.embedder, self.classifier, self.dedup, self.semantic = embedder, classifier, dedup, semantic
         self.profile_vectors = profile_vectors or ProfileVectors()
         self.linkcheck = linkcheck  # LinkChecker | None: LLM-проверка связи для топ-кандидатов ленты
+        self.judgecheck = judgecheck  # JudgeChecker | None: судья релевантности роли 0/1/2
         self.profiles: dict[str, tuple[np.ndarray, dict]] = {}  # hash → (вектор, features)
         self.texts: dict[str, str] = {}  # company_id → текст профиля (для link-check)
         self.lock = asyncio.Lock()
@@ -160,6 +161,12 @@ class Ranker:
                 log.info("link-check: %d кандидатов, проверок за запрос: %d", len(link_cands), n_checked)
             except Exception as e:  # link-check не должен ронять ранжирование
                 log.warning("link-check skipped: %s", e)
+        if self.judgecheck is not None and link_cands:
+            try:
+                n_checked = await self.judgecheck.apply(link_cands)
+                log.info("judge-check: %d кандидатов, проверок за запрос: %d", len(link_cands), n_checked)
+            except Exception as e:  # judge-check не должен ронять ранжирование
+                log.warning("judge-check skipped: %s", e)
         return {"results": results}
 
     async def _classify(self, n: dict) -> dict | ClassifyFailed:

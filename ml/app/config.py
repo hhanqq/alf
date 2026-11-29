@@ -69,6 +69,21 @@ class Settings:
     # кандидатов каждой пары (компания, роль) в /v1/rank; надбавка к priority, кэш в памяти.
     link_check: bool = field(default_factory=lambda: _env("LINK_CHECK", "0") == "1")
     link_check_model: str = field(default_factory=lambda: _env("LINK_CHECK_MODEL", "deepseek/deepseek-v4.1-flash"))
+    # Эксперимент E (claims-first): перед черновиком разбора LLM извлекает атомарные
+    # факты с цитатами; в промпт черновика добавляется белый список фактов —
+    # числа и утверждения только оттуда (цель: numbers_in_sources / no_dropped).
+    claims_first: bool = field(default_factory=lambda: _env("CLAIMS_FIRST", "0") == "1")
+    # Судья релевантности роли для топ-15 ленты (judge15_lab: +0.079 nDCG@5,
+    # ансамбль 3 моделей +0.085): grade 0/1/2 → bonus 0/0.2/0.4 к priority.
+    # Lab-проверка без link-check — связку проверять на holdout перед продом.
+    judge_check: bool = field(default_factory=lambda: _env("JUDGE_CHECK", "0") == "1")
+    judge_model: str = field(default_factory=lambda: _env("JUDGE_MODEL", "deepseek/deepseek-v4.1-flash"))
+    # H-A1: для /v1/assess события, чья оценка отброшена проверкой цитат, получают
+    # один повторный вызов с текстом причины отказа (retry вместо unknown).
+    assess_retry: bool = field(default_factory=lambda: _env("ASSESS_RETRY", "0") == "1")
+    # H-I2: риски/возможности разбора — отдельным вызовом по уже проверенному
+    # механизму, когда черновик оставил блок пустым.
+    mech_call: bool = field(default_factory=lambda: _env("MECH_CALL", "0") == "1")
 
     # Склейка публикаций в сюжет (косинус bge-m3): кандидаты от STORY_SIM_LOW, дубль решает LLM (DEDUP_MODELS);
     # без LLM — дубль от STORY_SIM.

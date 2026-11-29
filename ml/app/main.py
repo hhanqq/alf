@@ -22,6 +22,7 @@ from .config import Settings
 from .dedup import DedupConfig, Deduper
 from .embed import Embedder
 from .llm import LLM, Budget, LLMUnavailable
+from .judgecheck import JudgeChecker
 from .linkcheck import LinkChecker
 from .qdrant import Qdrant, QdrantError
 from .ranker import Ranker
@@ -60,13 +61,15 @@ def build(s: Settings) -> dict:
     dedup = Deduper(stories, llm, rank_budget, _models(s.dedup_models),
                     DedupConfig(low=s.story_sim_low, fallback=s.story_sim))
     linkcheck = LinkChecker(llm, s.link_check_model, rank_budget) if s.link_check else None
+    judgecheck = JudgeChecker(llm, s.judge_model, rank_budget) if s.judge_check else None
     ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles,
-                    linkcheck=linkcheck)
+                    linkcheck=linkcheck, judgecheck=judgecheck)
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                               _models(s.chat_models)), chat_verify=s.chat_verify,
                   action_check=s.action_check, self_repair=s.self_repair,
-                  draft_best_of_2=s.draft_best_of_2)
+                  draft_best_of_2=s.draft_best_of_2, claims_first=s.claims_first,
+                  mech_call=s.mech_call)
     return {"ranker": ranker, "agent": agent, "research": NewsResearch(embedder, stories, agent),
             "rank_budget": rank_budget, "insight_budget": insight_budget,
             "qdrant": qdrant}

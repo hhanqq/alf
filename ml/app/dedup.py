@@ -88,7 +88,6 @@ class Deduper:
                 raw, usage = await self.llm.chat_json(model, SYSTEM, user, max_tokens=50, schema=SCHEMA)
             except BudgetExceeded as e:
                 self._spend(e)
-                self.budget.exhaust()
                 return None
             except LLMError as e:
                 self._spend(e)

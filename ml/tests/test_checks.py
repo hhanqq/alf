@@ -28,6 +28,24 @@ def test_budget_error_detected_narrowly():
     assert not isinstance(e.value, BudgetExceeded)
 
 
+def test_key_budget_blocks_calls_until_utc_midnight_without_http():
+    """Исчерпание лимита ключа шлюза — не наш дневной бюджет: повторные вызовы падают
+    BudgetExceeded локально, без запросов к шлюзу."""
+    calls = []
+
+    def handler(r):
+        calls.append(r)
+        return httpx.Response(400, text="Budget has been exceeded! Current cost: 600.1, Max budget: 600")
+
+    llm = LLM("http://gw/v1", "key", client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    with pytest.raises(BudgetExceeded):
+        asyncio.run(llm.chat_json("m", "s", "u"))
+    assert len(calls) == 1
+    with pytest.raises(BudgetExceeded, match="полуночи UTC"):
+        asyncio.run(llm.chat_json("m", "s", "u"))
+    assert len(calls) == 1
+
+
 GO_TEMPLATES = Path(__file__).resolve().parents[2] / "internal" / "mlstub" / "templates.go"
 GO_FACTORS = {"KeyRate": "key_rate", "FX": "fx", "Inflation": "inflation", "ConsumerDemand": "consumer_demand",
               "Construction": "construction", "RealEstate": "real_estate", "OilFuel": "oil_fuel", "Metals": "metals",

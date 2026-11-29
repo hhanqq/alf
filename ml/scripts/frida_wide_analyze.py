@@ -11,6 +11,10 @@ from pathlib import Path
 
 BENCH = Path("bench")
 d = json.loads((BENCH / "lab" / "frida-wide-score.json").read_text(encoding="utf-8"))
+pairs = json.loads((BENCH / "lab" / "frida-pairs-full.json").read_text(encoding="utf-8"))
+grades_map = {p["key"]: p.get("grade") for p in pairs}
+for k, v in d.items():
+    v["grade"] = grades_map.get(k)
 print("pairs scored:", len(d))
 
 # 1) где FRIDA высока по score — а grade?

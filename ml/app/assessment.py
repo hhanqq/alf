@@ -5,6 +5,7 @@
 """
 
 import json
+import os
 from collections import Counter
 from time import monotonic
 
@@ -236,8 +237,10 @@ def checked_relation(raw, sources: Sources, news: dict) -> dict | None:
 
 
 class QuickAssessment:
-    def __init__(self, agent: Agent):
+    def __init__(self, agent: Agent, assess_retry: bool | None = None):
         self.agent = agent
+        self.assess_retry = (os.environ.get("ASSESS_RETRY", "0") == "1"
+                             if assess_retry is None else assess_retry)
 
     async def assess(self, req: dict) -> dict:
         role = validate_request(req)
@@ -277,28 +280,57 @@ class QuickAssessment:
                                  "matched": [{k: m.get(k) for k in ("factor", "title", "reasons", "ref")}
                                              for m in rel.get("matched") or [] if isinstance(m, dict)]})
         if eligible:
-            user = json.dumps({"role": ROLE_FOCUS[role], "profile_sources": run.sources.text,
-                               "items": eligible}, ensure_ascii=False)
-            raw, usage = await self.agent._llm(run, self.agent.models.draft, SYSTEM, user,
-                                              300 + 900 * len(eligible), "Быстрая оценка новостей")
-            rows = raw.get("results") if isinstance(raw, dict) else None
-            if not isinstance(rows, list):
-                raise AgentError("неверный формат быстрой оценки")
-            # Строка без сюжета, с чужим или повторённым сюжетом не приписывается никакому событию. Сбой одной строки
-            # делает unknown только её событие: остальные оценки пачки остаются.
-            seen = Counter(row.get("story_id") for row in rows if isinstance(row, dict))
-            by_sid = {row["story_id"]: row for row in rows
-                      if isinstance(row, dict) and type(row.get("story_id")) is int and seen[row["story_id"]] == 1}
-            for sid, sources in registries.items():
-                row = by_sid.get(sid)
-                if row is None:
-                    guarded[sid] = unknown(sid, "Модель не вернула однозначную оценку этого события.", usage.model)
-                    continue
-                news = next(item["news"] for item in req["items"] if item["story_id"] == sid)
-                try:
-                    guarded[sid] = self._result(row, sources, news, usage.model)
-                except AgentError as e:
-                    guarded[sid] = unknown(sid, f"Оценка модели не прошла проверку: {e}.", usage.model)
+            news_by_sid = {item["story_id"]: item["news"] for item in req["items"]}
+
+            def process(rows: list, model: str) -> dict:
+                # Строка без сюжета, с чужим или повторённым сюжетом не приписывается никакому событию.
+                # Сбой одной строки делает unknown только её событие.
+                seen = Counter(row.get("story_id") for row in rows if isinstance(row, dict))
+                by_sid = {row["story_id"]: row for row in rows
+                          if isinstance(row, dict) and type(row.get("story_id")) is int
+                          and seen[row["story_id"]] == 1}
+                out = {}
+                for sid, sources in registries.items():
+                    row = by_sid.get(sid)
+                    if row is None:
+                        out[sid] = unknown(sid, "Модель не вернула однозначную оценку этого события.", model)
+                        continue
+                    try:
+                        out[sid] = self._result(row, sources, news_by_sid[sid], model)
+                    except AgentError as e:
+                        out[sid] = unknown(sid, f"Оценка модели не прошла проверку: {e}.", model)
+                return out
+
+            async def call(extra: dict | None = None):
+                payload = {"role": ROLE_FOCUS[role], "profile_sources": run.sources.text,
+                           "items": eligible}
+                if extra:
+                    payload.update(extra)
+                user = json.dumps(payload, ensure_ascii=False)
+                raw, usage = await self.agent._llm(run, self.agent.models.draft, SYSTEM, user,
+                                                   300 + 900 * len(eligible), "Быстрая оценка новостей")
+                rows = raw.get("results") if isinstance(raw, dict) else None
+                if not isinstance(rows, list):
+                    raise AgentError("неверный формат быстрой оценки")
+                return process(rows, usage.model)
+
+            guarded.update(await call())
+            if self.assess_retry:
+                # H-A1: повтор только для событий, отброшенных проверкой, с причиной отказа.
+                failed = {it["story_id"]: guarded[it["story_id"]].get("reason", "")
+                          for it in eligible
+                          if guarded[it["story_id"]].get("tone") == "unknown"}
+                if failed:
+                    retry_items = [it for it in eligible if it["story_id"] in failed]
+                    saved = eligible
+                    eligible = retry_items
+                    try:
+                        retried = await call({"previous_attempt_rejected": failed})
+                    finally:
+                        eligible = saved
+                    for sid, res in retried.items():
+                        if res.get("tone") != "unknown":
+                            guarded[sid] = res
         await run.log("final", "Предварительная оценка готова",
                       f"Сюжетов: {len(req['items'])}; LLM: {len(eligible)}; "
                       f"время: {monotonic() - started:.3f} с; {PROMPT_VERSION}")

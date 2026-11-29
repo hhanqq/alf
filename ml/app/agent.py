@@ -401,12 +401,15 @@ def layer_key(news: dict, profile: dict, corpus_version: str) -> str:
 class Agent:
     def __init__(self, llm: LLM, budget: Budget, index: AnalyticsIndex, models: AgentModels,
                  chat_verify: bool = False, action_check: bool = False, self_repair: bool = False,
-                 draft_best_of_2: bool = False):
+                 draft_best_of_2: bool = False, claims_first: bool = False,
+                 mech_call: bool = False):
         self.llm, self.budget, self.index, self.models = llm, budget, index, models
         self.chat_verify = chat_verify  # LLM-проверка утверждений ответа чата: +1 вызов на вопрос
         self.action_check = action_check  # A1: контракт воздержания в actions (ACTION_CHECK=1)
         self.self_repair = self_repair  # эксперимент Б: один повтор черновика после провала verify
         self.best_of_2 = draft_best_of_2  # эксперимент 5: два черновика, детерминированный выбор
+        self.claims_first = claims_first  # эксперимент E: белый список фактов перед черновиком
+        self.mech_call = mech_call  # H-I2: риски/возможности отдельным вызовом по проверенному механизму
         self.layers: OrderedDict[str, CompanyLayer] = OrderedDict()
         self.layer_locks: dict[str, asyncio.Lock] = {}
 
@@ -440,7 +443,6 @@ class Agent:
                                                      **({"schema": schema} if schema else {}))
             except BudgetExceeded as e:
                 self._spend(e)
-                self.budget.exhaust()
                 run.llm_off = BudgetError("исчерпан бюджет ключа LLM", str(e))
                 raise run.llm_off from e
             except LLMError as e:
@@ -630,6 +632,22 @@ class Agent:
                 draft_user += "\n\nРЕШЕНИЕ ПО ШАГАМ: " + _TRIAGE_NOTE[triage["decision"]]
                 if triage["decision"] == "abstain" and str(triage.get("reason") or "").strip():
                     draft_user += f" Причина: {str(triage['reason']).strip()[:200]}"
+        if self.claims_first:
+            try:
+                facts, usage = await self._llm(run, self.models.draft, CLAIMS_SYSTEM,
+                                               prefix + sources, 3000, "Извлечение фактов",
+                                               schema=CLAIMS_SCHEMA)
+            except AgentError as e:
+                await run.log("check", "Извлечение фактов не удалось", str(e)[:200])
+                facts = {}
+            flist = [str(f) for f in (facts.get("facts") or []) if str(f).strip()]
+            if flist:
+                draft_user += ("\n\nДОПУСТИМЫЕ ФАКТЫ — числа, даты, суммы, названия и события "
+                               "бери только из этого списка; любой другой факт переформулируй "
+                               "без новых чисел или не упоминай:\n"
+                               + "\n".join(f"- {f[:300]}" for f in flist[:80]))
+                await run.log("llm", "Белый список фактов",
+                              f"извлечено: {len(flist)}, передано: {min(len(flist), 80)}")
         models = []
         draft_system = DRAFT_SYSTEM_AC if self.action_check else DRAFT_SYSTEM
         draft_schema = DRAFT_SCHEMA_AC if self.action_check else DRAFT_SCHEMA
@@ -668,9 +686,10 @@ class Agent:
                           + (f"; без подтверждённого источника убрал {len(dropped_c)}" if dropped_c else ""))
             ins_c, removed_c, review_c = await self._verify(run, ins_c)
             # Детерминированный арбитр best-of-2: меньше пустых обязательных блоков,
-            # меньше снятых проверкой утверждений, больше подтверждённых утверждений.
-            key = (sum(1 for b in REQUIRED_BLOCKS if not ins_c[b]), len(removed_c),
-                   -len(all_claims(ins_c)))
+            # меньше отброшенного кодом (выдуманные ссылки/числа), меньше снятых
+            # проверкой утверждений, больше подтверждённых утверждений.
+            key = (sum(1 for b in REQUIRED_BLOCKS if not ins_c[b]), len(dropped_c),
+                   len(removed_c), -len(all_claims(ins_c)))
             candidates.append((key, ins_c, removed_c, review_c, abstain_c, dropped_c))
         _, ins, removed, review, draft_abstain, dropped = min(candidates, key=lambda c: c[0])
         if len(candidates) > 1:
@@ -679,6 +698,8 @@ class Agent:
         if self.self_repair:
             ins, removed, review, draft_abstain = await self._repair(
                 run, ins, removed, review, draft_user, draft_abstain, models)
+        if self.mech_call and (not ins.get("risks") or not ins.get("opportunities")):
+            await self._mech(run, ins, models)
 
         empty = [b for b in REQUIRED_BLOCKS if not ins[b]]
         abstain = None
@@ -712,6 +733,33 @@ class Agent:
                 models.append(model)
         version = PROMPT_VERSION + "-ac3" if self.action_check else PROMPT_VERSION
         return self._finish(run, ins, news, relevance, ", ".join(models), version)
+
+    async def _mech(self, run: Run, ins: dict, models: list[str]) -> None:
+        """H-I2: риски и возможности отдельным вызовом по уже проверенному механизму
+        (what_happened/why_it_matters прошли код и LLM-проверку). Заполняет только
+        пустые блоки — непустые результаты черновика не трогаем."""
+        verified = {b: [{"text": c["text"], "sources": c["sources"]}
+                        for c in ins.get(b) or []]
+                    for b in ("what_happened", "why_it_matters")}
+        user = ("ПРОВЕРЕННЫЙ РАЗБОР (подтверждён источниками):\n"
+                + json.dumps(verified, ensure_ascii=False)
+                + "\n\n" + self._sources_block(run))
+        try:
+            raw, usage = await self._llm(run, self.models.draft, MECH_SYSTEM, user, 2000,
+                                         "Риски и возможности", schema=MECH_SCHEMA)
+        except AgentError as e:
+            await run.log("check", "Риски и возможности не дописаны", str(e))
+            return
+        if usage.model not in models:
+            models.append(usage.model)
+        part, _ = check_insight({b: raw.get(b) for b in ("risks", "opportunities")}, run.sources)
+        part, _, _ = await self._verify(run, part, "риски и возможности",
+                                        "Самопроверка рисков и возможностей")
+        filled = [b for b in ("risks", "opportunities") if not ins.get(b) and part.get(b)]
+        for b in filled:
+            ins[b] = part[b]
+        await run.log("check", "Отдельный вызов рисков и возможностей",
+                      "заполнено: " + (", ".join(filled) if filled else "ничего"))
 
     async def _fill(self, run: Run, context: str, ins: dict, empty: list[str], rejected: list[str]) -> str | None:
         """Дописывает пустые обязательные блоки в уже проверенный разбор. Модель видит, что и почему отброшено,
@@ -1647,6 +1695,16 @@ def _draft_schema(extra: list[str] | None = None) -> dict:
 
 
 DRAFT_SCHEMA = _draft_schema()
+# claims-first (эксперимент E): белый список атомарных фактов для черновика разбора.
+CLAIMS_SYSTEM = """Ты готовишь фактуру для аналитического разбора новости.
+Извлеки из источников атомарные проверяемые факты: числа, даты, суммы, ставки, названия
+органов/компаний/продуктов, факты о событиях. Каждый факт — одна строка, дословно
+подтверждаемая текстом источника (точная переформулировка или цитата с ref-маркером).
+Только факты, полезные для выводов о компании и её решениях. Никаких выводов,
+рекомендаций и собственных чисел. Если числа нет в источнике — его здесь быть не должно."""
+CLAIMS_SCHEMA = {"type": "object", "additionalProperties": False,
+                 "required": ["facts"],
+                 "properties": {"facts": {"type": "array", "items": {"type": "string"}}}}
 # abstain_reason — в конце: модель объясняет пустой actions после самих действий; null при непустых.
 DRAFT_SCHEMA_AC = _draft_schema([("abstain_reason", {"type": "string"})])  # "" — шаги есть, причины нет
 
@@ -1656,6 +1714,24 @@ ACTIONS_SCHEMA = {"type": "object", "additionalProperties": False,
                   "required": ["actions", "abstain_reason"],
                   "properties": {"actions": {"type": "array", "items": _ACTION_CLAIM},
                                  "abstain_reason": {"type": "string"}}}
+
+# H-I2: риски и возможности — отдельным вызовом по уже проверенному механизму
+# разбора (what_happened/why_it_matters прошли обе проверки). Пустой блок —
+# нормальный ответ: механизм без основания не заполняется ради заполнения.
+MECH_SYSTEM = """Ты дописываешь к готовому разбору новости блоки рисков и возможностей.
+Разбор уже проверен: факты (what_happened) и значения (why_it_matters) подтверждены
+источниками — опирайся только на них и на ИСТОЧНИКИ, ничего не додумывай.
+Для каждой компании и роли нужен механизм «факт события → признак компании →
+возможное последствие»: 1–2 предложения, без общих слов. Ссылки обязательны:
+на событие/данные (news:, chunk:, forecast:, market:, counterparty:) И на признак
+компании (feature:). Утверждение без обеих ссылок будет отброшено.
+Если подтверждённого механизма для риска или возможности нет — верни пустой
+список: пустой блок лучше выдуманного. Неизвестные условия называй в тексте
+с «если…». Числа и даты — только из источников. Пиши по-русски, на «вы»."""
+MECH_SCHEMA = {"type": "object", "additionalProperties": False,
+               "required": ["risks", "opportunities"],
+               "properties": {"risks": {"type": "array", "items": _CLAIM},
+                              "opportunities": {"type": "array", "items": _CLAIM}}}
 
 PLAN_SCHEMA = {"type": "object", "additionalProperties": False,
                "required": ["mechanism", "steps", "analytics_queries", "forecast_indicators",
