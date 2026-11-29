@@ -150,6 +150,8 @@ services:
       JUDGE_CHECK: ${JUDGE_CHECK:-0}
       JUDGE_MODEL: ${JUDGE_MODEL:-}
       CLASSIFY_GEO: ${CLASSIFY_GEO:-0}
+      # Learned-ранкер catboost (models/learned_ranker.cbm): 1 — admission+порядок по p вместо формулы.
+      LEARNED_SCORE: ${LEARNED_SCORE:-0}
       ML_BUDGET_DIR: /srv/budgets
       # Склейка в сюжет: кандидаты от STORY_SIM_LOW, дубль решает LLM; без LLM (ошибка, лимит) — дубль от STORY_SIM.
       STORY_SIM: ${STORY_SIM:-0.82}
