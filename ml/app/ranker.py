@@ -168,7 +168,7 @@ class Ranker:
         if self.learned is not None and pending:
             # Один batch-predict на все пары пачки; при сбое — откат на формулу (admitted из extract).
             try:
-                ps = self.learned.predict_many([p[6] for p in pending])
+                ps = self.learned.predict_many([p[7] for p in pending])
             except Exception as exc:
                 log.warning("learned-ranker predict failed, fallback to formula: %s", exc)
                 ps = None

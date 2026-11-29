@@ -80,7 +80,8 @@ class Settings:
     judge_model: str = field(default_factory=lambda: _env("JUDGE_MODEL", "deepseek/deepseek-v4.1-flash"))
     # Learned-ранкер (catboost, models/learned_ranker.cbm): admission и порядок ленты
     # по p(релевантно) вместо формулы. Артефакт обязателен; без него флаг = no-op.
-    # OOF train_ltr: v3 P=0.79/R=0.53/nDCG=0.776, v4 P=0.59/R=0.60/nDCG=0.585 @0.5.
+    # Принят 28.11: holdout v3 +0.07 nDCG@5, ноябрьский holdout прода +0.155 (0.575 vs 0.420).
+    # В проде: LEARNED_SCORE=1 в /opt/alf/.env (как ACTION_CHECK/LINK_CHECK); откат — убрать переменную.
     learned_score: bool = field(default_factory=lambda: _env("LEARNED_SCORE", "0") == "1")
     # H-A1: для /v1/assess события, чья оценка отброшена проверкой цитат, получают
     # один повторный вызов с текстом причины отказа (retry вместо unknown).

@@ -235,8 +235,28 @@
 - FRIDA (Decisions/V2 и любая ещё) запускать ТОЛЬКО через llama.cpp GGUF Q8_0.
   Запрещены HF transformers на CPU: bf16 не выдал ни чанка за 7 мин; fp32 ~170с/чанк;
   torchao int8wo на QEMU-CPU (только AVX2, без VNNI/AMX) МЕДЛЕННЕЕ fp32 (~2x, проверено 29.11).
-- Бэкбон FRIDA-Decisions-V2 = Qwen3.5 VL (qwen3_5, hybrid linear-attention) —
-  llama.cpp поддерживает arch `qwen35` с b7990; decision-head кастомный —
-  скоринг опций делается поверх last-token embedding из llama.cpp server.
-- Установка/конвертация: /opt/frida/llama.cpp + convert_hf_to_gguf (нужен свежий
-  transformers, qwen3_5; MTP-слой снимать --no-mtp).
+- Бэкбон FRIDA-Decisions-V2 = Qwen3.5-2B finetune (qwen3_5 VL, hybrid
+  linear-attention) — llama.cpp поддерживает arch `qwen35` с b7990; decision-head
+  кастомный Linear(2048→1) — скоринг опций клиентский поверх last-token embedding.
+- Рабочая схема на сервере (проверено, паритет с HF fp32 Δ~0.02):
+  /opt/frida/frida-v2-q8_0.gguf → llama-server --embeddings --pooling last
+  **--embd-normalize -1** (критично! дефолтный L2-norm ломает скоры ~1.0 на всё)
+  -c 8192 -ngl 0 --port 8095; клиент /opt/frida/eval_frida_llama.py
+  (ids из transformers DecisionConfig.prepare_inputs → /embedding → head·h+b → softmax).
+  ~8-10с/пара, 121 пара ≈ 20 мин. Артефакты: /opt/frida/llama.cpp (b12843 бинари),
+  /opt/frida/llama-src (конвертер), /opt/frida/frida-gguf-src (prep+head.pt).
+
+## Holdout-ранк на ноябрьских данных прода (2026-11-28, learned-ранкер)
+
+- Данные: `alf/bench/holdout-work/{x_news,x_profiles}.json` — выгрузка прода 19–28.11
+  (`scripts/holdout_export.py`, read-only). Пайплайн: `scripts/holdout_rank_lab.py`
+  (`build` → label-input; `score` → метрики). Рабочие файлы: `alf/bench/holdout-work/holdout-rank/`.
+- Срез: 29 сюжетов (rep по story_id, ≤3/день) × 14 профилей benchmark-v4, роли ≤2 на компанию → 21 кейс.
+- Разметка: 2 независимых Devin-прохода по rubric_link.md (28 субагентов, 0 ₽),
+  сведение agree→value / pending→min: 562 agreed + 47 pending из 609 grade-пар.
+- **Результат (честный holdout, вне обучения CatBoost):**
+  formula nDCG@5 **0.420** / P@5 0.143 / R@5 0.363;
+  learned (p≥0.3, порядок по p) nDCG@5 **0.575** / P@5 0.238 / R@5 0.543;
+  по кейсам wins 11 / losses 3 / ties 7. learned-ранкер подтверждён на свежих данных.
+- Оговорки: prod-enrichment без geography/effective_date (часть фичей в 0 — сдвиг vs train),
+  один представитель на сюжет, метки — Devin-судьи (не люди), pending→min.
