@@ -1,0 +1,43 @@
+@media screen and (min-width: 761px) {
+    :is(.bank-shell, .login) :is(
+        .bank-account-overview, .bank-story, .bank-unavailable, .bank-services, .bank-requests-summary,
+        .workspace-mode-settings, .company-login-form, .company-login-hero,
+        .home-lead-row > .home-priority, .home-overview-panel > .overview-widget, .home-latest-feed,
+        .home-assistant-entry, .home-market, .news-backdrop, .news-backdrop-details,
+        .company-signal, .news-explorer-panel, .u5-news-filter-panel, .portfolio-story,
+        .event-context, .assistant-selection, .assistant-history-rail, .assistant-research-candidate,
+        .collection-create, .collection-context, .assistant-no-events, .assistant-mode-requirement,
+        .decision-summary-grid > section, .decision-checks, .decision-bank, .decision-outcomes,
+        .decision-source-panel, .decision-source-entry, .decision-action-block, .decision-relevance-details,
+        .report-controls, .report-selection, .report-status, .report-preview-details,
+        .report-screen-summary, .report-collection-summary, .bank-material-surface,
+        .u5-company-card, .u5-profile-panel, .u5-quality-summary > div, .u5-quality-error,
+        .u5-calendar-groups, .u5-month-calendar, .u5-calendar-date-tools, .sub-card
+    ),
+    .workspace-mode-page > main,
+    :is(.bank-company-menu, .role-switcher-menu, .notification-center-panel, .analytics-more-menu) {
+        border-radius: var(--ds-radius-panel, 24px);
+    }
+
+    .bank-shell :is(
+        .bank-account-panels > .bank-balance, .bank-account-panels > .bank-work, .home-priority-news,
+        .home-market-indicator, .home-priority-impact .u5-key-fact, .u5-home-calendar,
+        .u5-home-calendar-event, .overview-date-event, .bank-company-option, .role-switcher-option,
+        .role-switcher-photo, .news-section-trigger, .u5-select-field > .u5-field-select,
+        .report-date-controls input, .report-coverage > div, .bank-material-form textarea,
+        .u5-company-products, .sub-market, .sub-tags > button, .sub-mark,
+        .bank-services > a, .workspace-mode-option
+    ),
+    :is(.notification-center-icon, .role-selection-error, .login .workspace-mode-option, .workspace-mode-page .workspace-mode-option) {
+        border-radius: var(--ds-radius-control, 16px);
+    }
+
+    .bank-shell :is(
+        .analytics-tabs > a, .analytics-more-trigger, .home-priority-actions .u5-text-button,
+        .u5-calendar-filters, .u5-composer-surface, .assistant-user-question,
+        .assistant-response-error, .event-analysis-loading, .news-section-options
+    ),
+    .notification-center-toolbar button {
+        border-radius: var(--ds-radius-action, 20px);
+    }
+}

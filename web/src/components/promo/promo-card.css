@@ -1,0 +1,145 @@
+.promo-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--ds-radius-panel, 24px);
+    color: var(--ds-color-text, #27292c);
+    background: #ffc8c3;
+}
+
+.promo-card__art {
+    position: absolute;
+    z-index: -1;
+    right: -11%;
+    top: -16px;
+    width: 51%;
+    aspect-ratio: 1;
+    pointer-events: none;
+}
+
+.promo-card__content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 234px;
+    padding: 24px 26px 15px;
+}
+
+.promo-card h2 {
+    margin: 0;
+    font-size: clamp(21px, 4.7vw, 29px);
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+}
+
+.promo-card__body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 145px;
+}
+
+.promo-card__details {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 60%;
+    min-width: 0;
+}
+
+.promo-card__details p {
+    max-width: 33ch;
+    margin: 0 0 7px;
+    font-size: 15px;
+    line-height: 1.37;
+}
+
+.promo-card .promo-card__action {
+    align-self: flex-start;
+    justify-content: flex-start;
+    min-height: 44px;
+    max-width: 100%;
+    margin-inline-start: -4px;
+    padding-inline: 4px;
+    font-family: inherit;
+    font-weight: 700;
+    color: inherit;
+    background: transparent;
+}
+
+.promo-card .promo-card__action:hover {
+    color: inherit;
+    background: #fff5;
+}
+
+.promo-card .promo-card__action:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+@media (max-width: 460px) {
+    .promo-card__content {
+        min-height: 202px;
+        padding: 19px 19px 11px;
+    }
+
+    .promo-card__body {
+        min-height: 118px;
+    }
+
+    .promo-card__details {
+        width: 61%;
+    }
+
+    .promo-card__details p {
+        font-size: 14px;
+        margin-bottom: 3px;
+    }
+
+    .promo-card__art {
+        right: -12%;
+        top: -9px;
+        width: 55%;
+    }
+}
+
+.promo-card--compact .promo-card__content {
+    min-height: 172px;
+    padding: 18px 20px 11px;
+}
+
+.promo-card--compact h2 {
+    max-width: 23ch;
+    font-size: 18px;
+    line-height: 24px;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+
+.promo-card--compact .promo-card__body {
+    min-height: 90px;
+}
+
+.promo-card--compact .promo-card__details {
+    width: 100%;
+}
+
+.promo-card--compact .promo-card__details p {
+    width: 69%;
+    margin-bottom: 3px;
+    font-size: 13px;
+    line-height: 1.38;
+}
+
+.promo-card--compact .promo-card__art {
+    right: -17%;
+    top: auto;
+    bottom: -31px;
+    width: min(52%, 156px);
+}
+
+.promo-card--compact .promo-card__action {
+    max-width: 80%;
+    text-align: start;
+}

@@ -19,6 +19,7 @@ import type {signalEvidence} from './signal-evidence';
 
 type LeadProps = {
     item: FeedItem;
+    briefingTitle: string;
     evidence: ReturnType<typeof signalEvidence>;
     sources?: Record<string, Source>;
     insightHeadline?: string;
@@ -38,7 +39,7 @@ function publicationLinks(item: FeedItem, sources?: Record<string, Source>) {
     return [...publications.entries()];
 }
 
-export function MobileNewsLead({item, evidence, sources, insightHeadline, pendingNote, saved, onSave}: LeadProps) {
+export function MobileNewsLead({item, evidence, briefingTitle, sources, insightHeadline, pendingNote, saved, onSave}: LeadProps) {
     const heading = useId();
     const publisher = displaySourceName({source: item.source, sourceId: item.source_id, url: item.url});
     const publications = publicationLinks(item, sources);
@@ -50,7 +51,7 @@ export function MobileNewsLead({item, evidence, sources, insightHeadline, pendin
     const condition = evidence.condition ?? (!effect ? pendingNote : undefined);
     return <article className="mobile-news-lead mk-panel" data-accent="lavender" aria-labelledby={heading}>
         <div className="mk-panel-body">
-            <div className="mobile-lead-label"><strong>Главное для компании</strong><NewsSelectionReason relevance={item.relevance}/></div>
+            <div className="mobile-lead-label"><strong aria-live="polite" aria-atomic="true">{briefingTitle}</strong><NewsSelectionReason relevance={item.relevance}/></div>
             <h2 id={heading}>{item.title}</h2>
             <div className="mobile-lead-byline">
                 <SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={22}/>

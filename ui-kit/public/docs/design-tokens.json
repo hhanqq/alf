@@ -26,9 +26,10 @@
     "xxl": 48
   },
   "radius": {
-    "control": 10,
-    "card": 16,
-    "panel": 20,
+    "control": 16,
+    "action": 20,
+    "card": 24,
+    "panel": 24,
     "pill": 999
   },
   "color": {

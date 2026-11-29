@@ -5,7 +5,7 @@ import { Button } from '@alfalab/core-components/button';
 import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
 import { MobileAppNavigation } from './components/MobileAppNavigation';
 import { useMobileLayout } from './use-mobile-layout';
-import { LogOutMIcon } from '@alfalab/icons-glyph/LogOutMIcon';
+import { DoorOpenLine24Icon } from '@alfalab/icons-glyph-26/DoorOpenLine24Icon';
 import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type BackgroundWork, type SessionCompany } from './api';
 import { BackgroundWorkButton } from './components/BackgroundWorkButton';
 import { BankSignalExample } from './components/BankNewsSignal';
@@ -271,7 +271,7 @@ export function App() {
                     {mobile
                         ? <>{rolePicker}{companyPicker}{notifications}</>
                         : <>{notifications}{companyPicker}{rolePicker}
-                            <span className='bank-header-logout'><IconButton icon={LogOutMIcon} size={40} onClick={logout} disabled={contextPending} aria-label='Выйти'/></span>
+                            <span className='bank-header-logout'><IconButton icon={DoorOpenLine24Icon} view='secondary' size={40} onClick={logout} disabled={contextPending} aria-label='Выйти'/></span>
                         </>}
                 </div>
             </header>

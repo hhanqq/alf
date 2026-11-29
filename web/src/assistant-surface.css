@@ -61,7 +61,9 @@
 .bank-shell .home-assistant-entry {
     position: relative; isolation: isolate; overflow: hidden;
     justify-content: space-between; align-items: flex-start; gap: 12px;
-    background: radial-gradient(ellipse at 100% 80%, #e8b3c7, transparent 58%), linear-gradient(130deg, #f3f2f5, #ede6f7);
+    background: radial-gradient(ellipse at top left, #dfd0f8, transparent 70%),
+        radial-gradient(ellipse at 100% 80%, #e8b3c7, transparent 58%),
+        linear-gradient(130deg, #f3f2f5, #ede6f7);
 }
 .home-assistant-bubble {
     position: relative; max-width: min(85%, 32ch); background: #fffffff0;

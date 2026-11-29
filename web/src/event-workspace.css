@@ -10,8 +10,7 @@
 .event-context-actions{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;font-size:12px;color:#766580}
 .event-context-actions>a{text-decoration:none}
 .event-context-actions>a:hover{text-decoration:underline}
-.event-context-actions>button:first-child{padding-left:0;padding-right:0}
-.event-save{display:inline-flex;align-items:center;gap:5px;margin-left:auto;border:0;background:none;color:#776d80;font:inherit;min-height:32px;padding:4px 0}
+.event-context-actions > .event-save{margin-inline-start:auto}
 .event-save svg{width:17px;height:17px}
 .event-save[aria-pressed=true]{color:#76549e}
 .event-analysis.u5-detail-page{max-width:none;margin:0;font-size:14px;line-height:22px}
@@ -39,6 +38,9 @@
 .assistant-main .assistant-scope{display:flex;align-items:end;gap:12px}
 .assistant-main .assistant-event-select{flex:1}
 .assistant-page .assistant-quick-prompts>button{background:#f7f6f8;color:#6c6772;padding:12px 14px;font-size:13px}
+@media(min-width:761px){
+ .bank-shell .event-context .event-context-actions > :is(a,button){min-height:32px;padding-inline:12px}
+}
 @media(max-width:760px){
  .assistant-page .assistant-scroll{padding:16px}
  .event-context{margin-bottom:16px;padding-bottom:14px}

@@ -22,9 +22,10 @@
   --ds-space-lg: 24px;
   --ds-space-xl: 32px;
   --ds-space-xxl: 48px;
-  --ds-radius-control: 10px;
-  --ds-radius-card: 16px;
-  --ds-radius-panel: 20px;
+  --ds-radius-control: 16px;
+  --ds-radius-action: 20px;
+  --ds-radius-card: 24px;
+  --ds-radius-panel: 24px;
   --ds-radius-pill: 999px;
   --ds-layout-sidebar: 208px;
   --ds-layout-content-max: 1480px;

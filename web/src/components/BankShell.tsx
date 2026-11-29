@@ -79,19 +79,18 @@ export function CompanySwitcher({companies,value,name,user,pending,onSelect,onAl
 
 export const analyticsItems=[
     {id:'analytics',title:'Обзор',icon:NavigationHomeMIcon},
-    {id:'news',title:'События для бизнеса',icon:NavigationNewsMIcon},
+    {id:'report',title:'Отчёт за период',icon:DocumentCheckmarkMIcon},
+    {id:'assistant',title:'Помощник',icon:NavigationChatMIcon},
     {id:'calendar',title:'Календарь',icon:CalendarLineMIcon},
     {id:'saved',title:'Сохранённое',icon:BookOpenCheckMIcon},
-    {id:'assistant',title:'Помощник',icon:NavigationChatMIcon},
-    {id:'report',title:'Отчёт за период',icon:DocumentCheckmarkMIcon},
 ];
 /** Navigation only: the overview owns its greeting above these actions. */
 export function AnalyticsNavigation({page,saved,all,onRequireCompany}:{page:string;saved:number;all:boolean;onRequireCompany:(page:string,title:string)=>void}) {
     const root=useRef<HTMLElement>(null);
     useEffect(()=>{const update=()=>document.documentElement.style.setProperty('--analytics-nav-height',`${root.current?.getBoundingClientRect().height??0}px`);update();const observer=new ResizeObserver(update);if(root.current)observer.observe(root.current);return()=>{observer.disconnect();document.documentElement.style.removeProperty('--analytics-nav-height');};},[]);
-    function href(id:string){return all&&['analytics','news'].includes(id)?'#/companies':`#/${id}`;}
+    function href(id:string){return all&&id==='analytics'?'#/companies':`#/${id}`;}
     return <section className='analytics-navigation' ref={root} aria-label='Навигация аналитики'>
-        <nav className='analytics-tabs' aria-label='Разделы новостной аналитики'>{analyticsItems.map(({id,title,icon:Icon})=><a key={id} href={href(id)} aria-current={page===id||page==='companies'&&id==='analytics'?'page':undefined} onClick={event=>{if(all&&!['analytics','news'].includes(id)){event.preventDefault();onRequireCompany(id,title);}}}><Icon/>{title}{id==='saved'&&!all&&saved>0&&<CountBadge value={saved}/>}</a>)}<AnalyticsMoreMenu page={page} all={all} onRequireCompany={onRequireCompany}/></nav>
+        <nav className='analytics-tabs' aria-label='Разделы новостной аналитики'>{analyticsItems.map(({id,title,icon:Icon})=><a key={id} href={href(id)} aria-current={page===id||page==='companies'&&id==='analytics'?'page':undefined} onClick={event=>{if(all&&id!=='analytics'){event.preventDefault();onRequireCompany(id,title);}}}><Icon/>{title}{id==='saved'&&!all&&saved>0&&<CountBadge value={saved}/>}</a>)}<AnalyticsMoreMenu page={page} all={all} onRequireCompany={onRequireCompany}/></nav>
     </section>;
 }
 
