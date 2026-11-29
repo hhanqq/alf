@@ -230,9 +230,13 @@
   ансамбль formula+0.05×GBM 0.641 — остаточный сигнал есть, замены нет.
   semantic-компонент почти без важности (0.006).
 
-## Правило: FRIDA — квантизация по железу
+## Правило: FRIDA — только llama.cpp в q8
 
-- Никогда не запускать FRIDA в bf16 на CPU — медленнее fp32 (замерено: 0 чанков за 7 мин vs ~100с/чанк в fp32).
-- q8/int8 — только если под ней есть быстрые ядра: CPU с AVX512-VNNI/AMX или GPU.
-  Сервер жюри: QEMU CPU, только AVX2 → torchao int8wo МЕДЛЕННЕЕ fp32 (~2x), проверено 29.11.
-- На сервере жюри рабочий режим: dtype=float32, device=-1 (torch 2.15+cpu).
+- FRIDA (Decisions/V2 и любая ещё) запускать ТОЛЬКО через llama.cpp GGUF Q8_0.
+  Запрещены HF transformers на CPU: bf16 не выдал ни чанка за 7 мин; fp32 ~170с/чанк;
+  torchao int8wo на QEMU-CPU (только AVX2, без VNNI/AMX) МЕДЛЕННЕЕ fp32 (~2x, проверено 29.11).
+- Бэкбон FRIDA-Decisions-V2 = Qwen3.5 VL (qwen3_5, hybrid linear-attention) —
+  llama.cpp поддерживает arch `qwen35` с b7990; decision-head кастомный —
+  скоринг опций делается поверх last-token embedding из llama.cpp server.
+- Установка/конвертация: /opt/frida/llama.cpp + convert_hf_to_gguf (нужен свежий
+  transformers, qwen3_5; MTP-слой снимать --no-mtp).
