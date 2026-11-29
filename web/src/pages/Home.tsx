@@ -28,6 +28,8 @@ import {NewsSelectionReason} from '../components/NewsSelectionReason';
 import {KeyFacts, type KeyFact} from '../components/KeyFacts';
 import {overviewImpactCopy} from '../components/overview-impact';
 import {signalEvidence} from '../components/signal-evidence';
+import { PromoCard } from '../components/promo/PromoCard';
+import { selectOverviewPromo } from '../components/promo/overview-promo';
 import { AnalysisOffer } from '../components/promo/AnalysisOffer';
 import { displaySourceName, SourceLogo } from '../components/SourceLogo';
 import { type ActivityDay } from '../design-system/business-widgets';
@@ -56,6 +58,7 @@ export function Home({navigation}:{navigation?:ReactNode}) {
         !item.is_manual && Number.isFinite(Date.parse(item.published_at)) && (range ? inBriefingRange(item,range) : feedIsArchive)
     ), [feed,range,feedIsArchive]);
     const top = periodItems.find(item => item.company_signal);
+    const promo = selectOverviewPromo(me, profile, top);
     const [opening,setOpening] = useState(false);
     const periodRequest = useRef<AbortController>();
     const reportScope=reportNotificationScope(me);
@@ -171,7 +174,8 @@ export function Home({navigation}:{navigation?:ReactNode}) {
             </section>}
             <div className='home-support-column'>
                 <NewsBackdrop value={backdrop} activeFilter={backdropFilter} onSelect={selectBackdrop} compact/>
-                <AnalysisOffer claim={top?.product_claim} compact/>
+                <AnalysisOffer claim={top?.product_claim} compact
+                    fallback={promo && <PromoCard id={promo.id} offer={promo} compact />} />
                 <a className='home-assistant-entry' href='#/assistant' aria-label='Помощник: задать вопрос о бизнесе'><div className='home-assistant-bubble'><h2>Помощник</h2><p>Что новости меняют для вашего бизнеса?</p></div><span className='home-assistant-action'>Задать вопрос <ChevronRightMIcon/></span><i className='home-assistant-orb' aria-hidden='true'>✦</i></a>
             </div>
             {backdropFilter&&<NewsBackdropDetails value={backdrop} filter={backdropFilter} onFilter={setBackdropFilter} onClose={closeBackdrop} onRetry={()=>{void refresh();}}/>}
