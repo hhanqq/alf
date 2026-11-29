@@ -571,8 +571,16 @@ class Bench:
             budget = self.cap("rank")
             classifier = Classifier(self.llm, budget, self.s.classify_model, self.s.classify_fallback_model,
                                     self.s.classify_body_chars, geo=self.s.classify_geo)
+            learned = None
+            if self.s.learned_score:
+                try:
+                    from app.learned import LearnedRanker
+                    if LearnedRanker.available():
+                        learned = LearnedRanker()
+                except Exception as e:
+                    print(f"learned-ranker не загружен, остаётся формула: {e}")
             ranker = Ranker(self.embedder, classifier, self.deduper(budget),
-                            SemanticRange(self.s.semantic_low, self.s.semantic_high))
+                            SemanticRange(self.s.semantic_low, self.s.semantic_high), learned=learned)
             news = sorted((self.item(i) for i in rank_pool_ids(self.data, self.limit)),
                           key=lambda n: n["published_at"])
             t = time.monotonic()
