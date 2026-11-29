@@ -43,16 +43,30 @@ def main():
     for r, p in zip(rows, ps):
         r["p"] = float(p)
 
-    m_formula = agg(feed_sim(rows, lambda r: r["score"], lambda r: r["admitted"]))
-    m_formula_all = agg(feed_sim(rows, lambda r: r["score"]))
+    results = {}
+    case_ids = {c["id"] for c in lab.cases}
+    grades_by_case = {}
+    for r in rows:
+        grades_by_case.setdefault(r["case"], {})[r["nid"]] = r["grade"]
+
+    def with_empty(mets):
+        """feed_sim молча выбрасывает кейсы без допущенных пар — возвращаем их с нулём,
+        иначе среднее завышено (пустая лента ≠ отсутствующий кейс)."""
+        mets = dict(mets)
+        for case in case_ids - {k[1] for k in mets}:
+            rel = [g for g in grades_by_case.get(case, {}).values() if g >= 1]
+            mets[("holdout", case)] = {"precision": 0.0, "recall": 0.0 if rel else 1.0, "ndcg@5": 0.0}
+        return mets
+
+    m_formula = agg(with_empty(feed_sim(rows, lambda r: r["score"], lambda r: r["admitted"])))
+    m_formula_all = agg(with_empty(feed_sim(rows, lambda r: r["score"])))
     print(f"formula admitted  {m_formula} | admit-all {m_formula_all}")
 
-    results = {}
     for thr in (ranker.min_p, 0.3, 0.5):
-        m = agg(feed_sim(rows, lambda r: r["p"], lambda r: r["p"] >= thr))
+        m = agg(with_empty(feed_sim(rows, lambda r: r["p"], lambda r: r["p"] >= thr)))
         results[f"learned@{thr}"] = m
         print(f"learned@{thr}        {m}")
-    results["learned_admit_all"] = agg(feed_sim(rows, lambda r: r["p"]))
+    results["learned_admit_all"] = agg(with_empty(feed_sim(rows, lambda r: r["p"])))
     print(f"learned admit-all  {results['learned_admit_all']}")
 
     y = np.array([r["rel"] for r in rows])
