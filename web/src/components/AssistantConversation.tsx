@@ -26,7 +26,7 @@ import { CitedAnswer } from './CitedAnswer';
 import { prepareChatSources } from './chat-answer-sources';
 import { PromoCard } from './promo/PromoCard';
 import { selectChatPromo, type ChatPromo } from './promo/chat-promo';
-import { getChatOffer } from './promo/chat-offers';
+import { promoOffers } from './promo/offers';
 import { getChatActions } from './promo/chat-actions';
 import '../assistant.css';
 import '../decision-scanability.css';
@@ -408,7 +408,7 @@ function AnswerView({ question, answer, promoId, model, general, panelId, active
     return <>
         <span className='assistant-answer-label'>Помощник{general ? '' : model?.includes('rules-stub') ? ' · ответ по шаблону · требует проверки' : ' · ответ по материалам разбора'}</span>
         <CitedAnswer sourceOrder={order} text={text} claims={claims} sources={sources} panelId={panelId} onSource={ref => { onSource(ref); onCite(); }} />
-        {promoId && <div className='assistant-bank-offer'><PromoCard id={promoId} offer={getChatOffer(promoId)} compact /></div>}
+        {promoId && <div className='assistant-bank-offer'><PromoCard id={promoId} offer={promoOffers[promoId]} compact /></div>}
         {!!Object.keys(sources).length && <ResponseSources sources={sources} order={order} activeRef={activeRef} panelId={panelId} onSelect={onSource} />}
     </>;
 }

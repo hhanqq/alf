@@ -1,71 +1,63 @@
 .promo-card {
-    position: relative;
-    isolation: isolate;
+    container: product-offer / inline-size;
     overflow: hidden;
     border-radius: var(--ds-radius-panel, 24px);
     color: var(--ds-color-text, #27292c);
     background: #ffc8c3;
 }
 
-.promo-card__art {
-    position: absolute;
-    z-index: -1;
-    right: -11%;
-    top: -16px;
-    width: 51%;
-    aspect-ratio: 1;
-    pointer-events: none;
-}
-
 .promo-card__content {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 8px;
-    min-height: 234px;
-    padding: 24px 26px 15px;
+    padding: 22px 24px 12px;
 }
 
 .promo-card h2 {
     margin: 0;
     font-size: clamp(21px, 4.7vw, 29px);
-    line-height: 1.12;
+    line-height: 1.15;
     letter-spacing: -0.028em;
-    text-wrap: balance;
-}
-
-.promo-card__body {
-    position: relative;
-    display: flex;
-    flex: 1;
-    min-height: 145px;
-}
-
-.promo-card__details {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 60%;
-    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .promo-card__details p {
-    max-width: 33ch;
-    margin: 0 0 7px;
+    max-width: 48ch;
+    margin: 0;
     font-size: 15px;
-    line-height: 1.37;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.promo-card__action-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(44px, 23%, 96px);
+    align-items: center;
+    gap: 4px;
+}
+
+.promo-card__art {
+    width: 100%;
+    max-height: 80px;
+    aspect-ratio: 1;
+    object-fit: contain;
+    pointer-events: none;
 }
 
 .promo-card .promo-card__action {
-    align-self: flex-start;
+    justify-self: start;
     justify-content: flex-start;
+    min-width: 0;
     min-height: 44px;
     max-width: 100%;
+    height: auto;
     margin-inline-start: -4px;
     padding-inline: 4px;
     font-family: inherit;
     font-weight: 700;
     color: inherit;
     background: transparent;
+    text-align: start;
+    white-space: normal;
 }
 
 .promo-card .promo-card__action:hover {
@@ -78,97 +70,41 @@
     outline-offset: 2px;
 }
 
-@media (max-width: 460px) {
-    .promo-card__content {
-        min-height: 202px;
-        padding: 19px 19px 11px;
-    }
-
-    .promo-card__body {
-        min-height: 118px;
-    }
-
-    .promo-card__details {
-        width: 61%;
-    }
-
-    .promo-card__details p {
-        font-size: 14px;
-        margin-bottom: 3px;
-    }
-
-    .promo-card__art {
-        right: -12%;
-        top: -9px;
-        width: 55%;
-    }
-}
-
 .promo-card--compact .promo-card__content {
-    min-height: 172px;
-    padding: 18px 20px 11px;
+    padding: 16px 16px 10px;
 }
 
 .promo-card--compact h2 {
-    max-width: 23ch;
     font-size: 18px;
     line-height: 24px;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-}
-
-.promo-card--compact .promo-card__body {
-    min-height: 90px;
-}
-
-.promo-card--compact .promo-card__details {
-    width: 100%;
 }
 
 .promo-card--compact .promo-card__details p {
-    width: 69%;
-    margin-bottom: 3px;
     font-size: 13px;
-    line-height: 1.38;
+    line-height: 18px;
 }
 
-.promo-card--compact .promo-card__art {
-    right: -17%;
-    top: auto;
-    bottom: -31px;
-    width: min(52%, 156px);
+.promo-card--compact .promo-card__art { max-height: 64px; }
+
+@container product-offer (max-width: 460px) {
+    .promo-card__content { padding: 16px 16px 10px; }
+    .promo-card__details p { font-size: 13px; line-height: 18px; }
 }
 
-.promo-card--compact .promo-card__action {
-    max-width: 80%;
-    text-align: start;
+.analysis-offer-basis {
+    padding-top: 8px;
+    border-top: 1px solid currentColor;
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
 }
-
-.analysis-offer-payment { margin: 0; font-size: 14px; }
-.analysis-offer-basis { padding-top: 8px; border-top: 1px solid currentColor; overflow-wrap: anywhere; }
 .analysis-offer-basis summary { cursor: pointer; font-weight: 600; }
 .analysis-offer-basis p { margin: 8px 0; }
 .event-analysis > .promo-card, .collection-answer .promo-card { margin-block: 16px; }
 
-.promo-card:has(.analysis-offer-basis) .promo-card__art {
-    top: 0;
-    right: 0;
-    width: 36%;
-    height: 100%;
-    max-height: 160px;
-    object-fit: contain;
-}
-.promo-card:has(.analysis-offer-basis) .promo-card__details { gap: 6px; }
-.analysis-offer-condition { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
-
 .assistant-bank-offer {
     width: min(100%, 420px);
     margin-block-start: 16px;
-}
-
-.assistant-bank-offer .promo-card__art {
-    right: -8%;
-    bottom: -32px;
 }
 
 .assistant-followups .assistant-action-question {

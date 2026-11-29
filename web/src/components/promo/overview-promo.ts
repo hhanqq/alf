@@ -3,32 +3,30 @@ import { promoOffers, type PromoOffer, type PromoOfferId } from './offers';
 
 type Placement = { id: PromoOfferId; description?: string };
 
-const securityPrice = 'После пробного периода — 702 ₽ в месяц.';
-
 const companyOffers: Record<string, Record<string, Placement>> = {
     U_9250: {
-        ceo: { id: 'contract-guarantee', description: 'Если закупка требует обеспечения, оформите гарантию банка.' },
-        cfo: { id: 'rate-option', description: 'Если у компании кредит с плавающей ставкой, ограничьте рост платежей.' },
-        chief_accountant: { id: 'alfa-security', description: `Уточняйте у юриста, как применять новые правила взносов. ${securityPrice}` },
-        procurement_head: { id: 'alfa-security', description: `Проверьте поставщика материалов перед заказом. ${securityPrice}` },
+        ceo: { id: 'contract-guarantee', description: 'Обеспечьте заявку на закупку.' },
+        cfo: { id: 'rate-option', description: 'Сдержите рост платежей по плавающей ставке.' },
+        chief_accountant: { id: 'alfa-security', description: 'Спросите юриста о новых правилах взносов.' },
+        procurement_head: { id: 'alfa-security', description: 'Проверьте поставщика материалов.' },
     },
     U_2222: {
-        owner: { id: 'working-capital', description: 'Профинансируйте дополнительную партию запчастей под подтверждённый спрос.' },
-        commercial_director: { id: 'supplier-factoring', description: 'Если отгружаете запчасти с отсрочкой, получите деньги до оплаты покупателем.' },
-        procurement_head: { id: 'alfa-security', description: `Проверьте нового поставщика запчастей перед заказом. ${securityPrice}` },
-        foreign_trade_head: { id: 'currency-control', description: 'Оформите документы и расчёт по импортному контракту. Комиссия по платному тарифу.' },
+        owner: { id: 'working-capital', description: 'Профинансируйте закупку запчастей.' },
+        commercial_director: { id: 'supplier-factoring', description: 'Получите деньги за запчасти до оплаты.' },
+        procurement_head: { id: 'alfa-security', description: 'Проверьте поставщика запчастей.' },
+        foreign_trade_head: { id: 'currency-control', description: 'Оформите документы по импорту.' },
     },
     U_102920: {
-        ceo: { id: 'working-capital', description: 'Профинансируйте закупку продуктов, если решили пополнить запасы.' },
-        commercial_director: { id: 'supplier-factoring', description: 'Если торговая сеть платит с отсрочкой, получите деньги для следующей партии раньше.' },
-        logistics_head: { id: 'alfa-security', description: `Проверьте нового перевозчика или складского подрядчика. ${securityPrice}` },
-        hr_director: { id: 'alfa-security', description: `Задавайте юристу вопросы по выплатам и трудовым документам. ${securityPrice}` },
+        ceo: { id: 'working-capital', description: 'Профинансируйте пополнение запасов.' },
+        commercial_director: { id: 'supplier-factoring', description: 'Получите деньги до оплаты торговой сетью.' },
+        logistics_head: { id: 'alfa-security', description: 'Проверьте перевозчика или подрядчика.' },
+        hr_director: { id: 'alfa-security', description: 'Спросите юриста о выплатах сотрудникам.' },
     },
     U_26030: {
-        cfo: { id: 'currency-option', description: 'Если предстоит валютный расчёт за топливо, ограничьте риск изменения курса.' },
-        treasurer: { id: 'conversion', description: 'Купите валюту к дате платежа. Комиссия зависит от тарифа.' },
-        procurement_head: { id: 'working-capital', description: 'Если расчёт с поставщиком раньше оплаты покупателей, профинансируйте партию топлива.' },
-        foreign_trade_head: { id: 'currency-control', description: 'Оформите расчёт и документы по внешнеторговому контракту. Комиссия по платному тарифу.' },
+        cfo: { id: 'currency-option', description: 'Защитите платёж за топливо от изменения курса.' },
+        treasurer: { id: 'conversion', description: 'Купите валюту к дате платежа.' },
+        procurement_head: { id: 'working-capital', description: 'Профинансируйте закупку топлива.' },
+        foreign_trade_head: { id: 'currency-control' },
     },
 };
 

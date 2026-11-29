@@ -20,13 +20,11 @@ export function AnalysisOffer({claim, onSource, compact = false, fallback = null
     const id = match.product_id as PromoOfferId;
     const offer = promoOffers[id];
     if (!offer.payment || !offer.condition) return fallback;
-    return <PromoCard id={id} offer={offer} compact={compact} label="Платный продукт Альфа-Банка">
-        <p className="analysis-offer-condition"><strong>Факт о компании</strong> · {match.company[0].quote}</p>
-        <details className="analysis-offer-basis"><summary>Почему предложен этот продукт</summary>
+    return <PromoCard id={id} offer={offer} compact={compact}>
+        <details className="analysis-offer-basis"><summary>Почему предлагаем</summary>
             <p>{claim.text}</p>
-            {onSource && <button type="button" className="u5-text-button" onClick={()=>onSource(match.company[0].ref)}>Основание</button>}
-            {[...match.company.slice(1),match.event].map((proof,i)=><p key={i}>
-                <strong>{i===match.company.length-1?'Публикация':'Факт о компании'}</strong> · {proof.quote}
+            {[...match.company,match.event].map((proof,i)=><p key={i}>
+                <strong>{i===match.company.length?'Публикация':'Факт о компании'}</strong> · {proof.quote}
                 {onSource && <> <button type="button" className="u5-text-button" onClick={()=>onSource(proof.ref)}>Основание</button></>}
             </p>)}
         </details>
