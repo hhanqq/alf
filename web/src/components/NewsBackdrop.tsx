@@ -8,10 +8,13 @@ export type BackdropRelation='confirmed'|'unconfirmed'|'unchecked';
 export type BackdropItem={relationStatus?:BackdropRelation;uncertainty?:'relation_unconfirmed'|'conditions_unknown'|'evidence_unavailable'|'';missingConditions?:string[];id:number;title:string;publishedAt:string;href:string;isManual?:boolean;analysis?:ImpactAnalysis;analysisState?:'loading'|'missing'|'error';assessmentKind?:'quick'|'full';evidenceSources?:{ref:string;kind:string;title:string;url?:string;text?:string}[]};
 export type BackdropEntry=BackdropItem&{impact:NewsImpactValue};
 export type NewsBackdropValue={entries:BackdropEntry[];total:number;related:number;needsClarification:number;unconfirmed:number;unchecked:number;assessed:number;checked?:number;risks:number;opportunities:number;unknown:number;tone:ImpactTone;label:string;loading:boolean;preparing?:boolean;failed:number;error?:string;scope?:'loaded'|'personal'};
+const BACKDROP_DAYS=7;
+export const BACKDROP_HOURS=BACKDROP_DAYS*24;
+export const BACKDROP_PERIOD='За '+BACKDROP_DAYS+' дней';
 export const BACKDROP_WINDOW_MS=24*60*60*1000;
-export function inBackdropWindow(publishedAt:string,now:Date,isManual=false){
+export function inBackdropWindow(publishedAt:string,now:Date,isManual=false,windowMs=BACKDROP_WINDOW_MS){
     const time=Date.parse(publishedAt);
-    return !isManual&&Number.isFinite(time)&&time<=now.getTime()&&time>now.getTime()-BACKDROP_WINDOW_MS;
+    return !isManual&&Number.isFinite(time)&&time<=now.getTime()&&time>now.getTime()-windowMs;
 }
 
 export function getBackdropRelation(item:BackdropEntry):BackdropRelation {
@@ -25,7 +28,7 @@ function backdropCountCaption(count:number){
 
 /** Categorical summary of evidenced company analyses. Unknown news never becomes neutral. */
 export function getNewsBackdrop(items:BackdropItem[],now:Date,loading=false):NewsBackdropValue {
-    const entries=[...new Map(items.filter(item=>inBackdropWindow(item.publishedAt,now,item.isManual)).map(item=>[item.id,item])).values()]
+    const entries=[...new Map(items.filter(item=>inBackdropWindow(item.publishedAt,now,item.isManual,BACKDROP_DAYS*BACKDROP_WINDOW_MS)).map(item=>[item.id,item])).values()]
         .sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt))
         .map(item=>({...item,impact:getNewsImpact(item.analysis,item.analysisState)}));
     const relatedEntries=entries.filter(item=>getBackdropRelation(item)==='confirmed');
@@ -47,7 +50,7 @@ function backdropNote(value:NewsBackdropValue){
     if(value.loading)return 'Обновляем новостной фон. Готовые результаты уже можно открыть.';
     if(!value.related){
         if(value.unchecked)return value.unconfirmed?'Связь с компанией не подтверждена для проверенных событий. Часть новостей ещё не проверена.':'Связь новостей с компанией ещё не проверена. Это не означает отсутствия рисков.';
-        return value.unconfirmed?'Связь событий с компанией не подтверждена. Это не означает отсутствия рисков.':'В подборке нет публикаций за последние 24 часа.';
+        return value.unconfirmed?'Связь событий с компанией не подтверждена. Это не означает отсутствия рисков.':'В подборке нет публикаций за последние 7 дней.';
     }
     return value.needsClarification?'Связь с компанией подтверждена. Для части событий нужно уточнить условия или основания влияния.':'По событиям с подтверждённой связью с компанией.';
 }
@@ -67,7 +70,7 @@ export function NewsBackdrop({value,activeFilter,onSelect,compact=false,href}:{v
                     event.currentTarget.focus({preventScroll:true});
                     onSelect('all');
                 }}><h2>Новостной фон</h2><Chevron/></button>}
-        <p className='news-backdrop-period'>За 24 часа</p>
+        <p className='news-backdrop-period'>{BACKDROP_PERIOD}</p>
         <div className='news-backdrop-gauge'>
             <div className='news-backdrop-scale' aria-hidden='true'>
                 <span data-point='opportunity'/>
@@ -92,7 +95,7 @@ export function NewsBackdrop({value,activeFilter,onSelect,compact=false,href}:{v
 export function NewsBackdropDetails({value,filter,onFilter,onClose,onRetry,returnTo}:{value:NewsBackdropValue;filter:BackdropFilter;onFilter:(filter:BackdropFilter)=>void;onClose?:()=>void;onRetry?:()=>void;returnTo?:string}) {
     const entries=value.entries.filter(item=>getBackdropRelation(item)==='confirmed'&&(filter==='all'||filter==='unknown'&&item.impact.tone==='unknown'||filter==='risk'&&item.impact.risks.length||filter==='opportunity'&&item.impact.opportunities.length));
     return <section className='news-backdrop-details' id='news-backdrop-details' aria-labelledby={onClose?'news-backdrop-details-title':undefined} aria-label={onClose?undefined:'События новостного фона'}>
-        {onClose && <header><div><h2 id='news-backdrop-details-title' tabIndex={-1}>Что формирует фон</h2><p>За 24 часа{value.related > 0 && ` · ${backdropCountCaption(value.related)}`}</p></div><button type='button' onClick={onClose} aria-label='Закрыть состав новостного фона'><svg viewBox='0 0 20 20' aria-hidden='true' fill='none' stroke='currentColor' strokeWidth='1.6'><path d='m5 5 10 10M15 5 5 15'/></svg></button></header>}
+        {onClose && <header><div><h2 id='news-backdrop-details-title' tabIndex={-1}>Что формирует фон</h2><p>{BACKDROP_PERIOD}{value.related > 0 && ` · ${backdropCountCaption(value.related)}`}</p></div><button type='button' onClick={onClose} aria-label='Закрыть состав новостного фона'><svg viewBox='0 0 20 20' aria-hidden='true' fill='none' stroke='currentColor' strokeWidth='1.6'><path d='m5 5 10 10M15 5 5 15'/></svg></button></header>}
         {(onClose || entries.length > 0) && <p className='news-backdrop-note'>{backdropNote(value)}</p>}
         <div className='news-backdrop-filters' role='group' aria-label='Влияние событий'>{filters.filter(([id])=>id!=='unknown'||value.needsClarification>0||filter==='unknown').map(([id,label])=><button key={id} type='button' aria-pressed={filter===id} onClick={()=>onFilter(id)}>{label}</button>)}</div>
         {value.error&&<p className='news-backdrop-retry' role='alert'>{value.error}{onRetry&&<Button type='button' view='secondary' size={40} onClick={onRetry} disabled={value.loading||value.preparing}>Обновить</Button>}</p>}
@@ -103,6 +106,6 @@ export function NewsBackdropDetails({value,filter,onFilter,onClose,onRetry,retur
             {item.impact.tone==='unknown'?<div className='news-backdrop-reason'>{item.impact.explanation}{!!item.missingConditions?.length&&<><br/><b>Что уточнить</b><ul>{item.missingConditions.map((condition,index)=><li key={index}>{condition}</li>)}</ul></>}</div>:<div className='news-backdrop-reasons'>{!!item.impact.risks.length&&<div data-kind='risk'><b>Риски</b><ul>{item.impact.risks.map((text,index)=><li key={index}>{text}</li>)}</ul></div>}{!!item.impact.opportunities.length&&<div data-kind='opportunity'><b>Возможности</b><ul>{item.impact.opportunities.map((text,index)=><li key={index}>{text}</li>)}</ul></div>}</div>}
             {!!item.evidenceSources?.length&&<details><summary>Источники и основание</summary><ul>{item.evidenceSources.map(source=><li key={source.ref}>{source.url&&/^https?:\/\//.test(source.url)?<a href={source.url} target='_blank' rel='noopener noreferrer'>{source.title}</a>:<a href='#/profile'>{source.title}</a>}{source.kind==='feature'&&source.text&&<p>{source.text}</p>}</li>)}</ul></details>}
         </li>)}</ul>:<p className='news-backdrop-empty'>{value.error?'Список не обновлён. Повторите загрузку.':value.preparing?'Проверяем связь новостей с компанией. Готовые результаты появятся здесь.':value.loading?'Обновляем новостной фон.':value.failed?'Часть оценок не подготовлена. Повторите загрузку.':!value.related?backdropNote(value):filter==='unknown'?'Влияние связанных событий определено.':filter==='all'?'Пока нет значимых событий.':'Среди связанных событий таких последствий не выделено.'}</p>}
-        <details className='news-backdrop-method'><summary>Как устроена оценка</summary><p>{value.scope==='personal'?'Учитываем все уникальные события персональной подборки компании и выбранной роли за последние 24 часа по дате публикации.':'Учитываем уникальные события из загруженной подборки за последние 24 часа по дате публикации. Это срез подборки, а не всех новостей.'}</p><p>В состав фона входят только события с подтверждённой связью с компанией. Цвет описывает только события с определённым влиянием: зелёный — только возможности, красный — только риски, жёлтый — оба вида последствий. Число связанных событий показано рядом со статусом. Неизвестные последствия не считаются нейтральными и не задают цвет. Условия и недостающие основания доступны в «Уточнить влияние». Если влияние не определено ни для одного события, индикатор серый. Событие с обоими видами последствий входит в обе строки счётчиков.</p><p>Используем предварительные оценки и готовые разборы компании с доступными ссылками на основания. Подробный многошаговый разбор готовится при открытии события. События без подтверждённой связи с компанией в состав фона не входят и остаются в общей подборке. Старые оценки без признака связи учитываем только при определённых последствиях; неизвестное влияние не означает отсутствия связи. Это направление возможного влияния, а не его размер, вероятность или юридический риск. Сила последствий не усредняется.</p></details>
+        <details className='news-backdrop-method'><summary>Как устроена оценка</summary><p>{value.scope==='personal'?'Учитываем все уникальные события персональной подборки компании и выбранной роли за последние 7 дней по дате публикации.':'Учитываем уникальные события из загруженной подборки за последние 7 дней по дате публикации. Это срез подборки, а не всех новостей.'}</p><p>В состав фона входят только события с подтверждённой связью с компанией. Цвет описывает только события с определённым влиянием: зелёный — только возможности, красный — только риски, жёлтый — оба вида последствий. Число связанных событий показано рядом со статусом. Неизвестные последствия не считаются нейтральными и не задают цвет. Условия и недостающие основания доступны в «Уточнить влияние». Если влияние не определено ни для одного события, индикатор серый. Событие с обоими видами последствий входит в обе строки счётчиков.</p><p>Используем предварительные оценки и готовые разборы компании с доступными ссылками на основания. Подробный многошаговый разбор готовится при открытии события. События без подтверждённой связи с компанией в состав фона не входят и остаются в общей подборке. Старые оценки без признака связи учитываем только при определённых последствиях; неизвестное влияние не означает отсутствия связи. Это направление возможного влияния, а не его размер, вероятность или юридический риск. Сила последствий не усредняется.</p></details>
     </section>;
 }

@@ -2,7 +2,7 @@ import {useSession} from '../App';
 import {modeCacheKey} from '../runtime-mode';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {api,type BackdropView} from '../api';
-import {getBackdropRelation,type NewsBackdropValue} from './NewsBackdrop';
+import {BACKDROP_HOURS,getBackdropRelation,type NewsBackdropValue} from './NewsBackdrop';
 import type {NewsImpactValue} from './NewsImpact';
 
 const POLL_MS=45_000;
@@ -54,9 +54,9 @@ export function useNewsBackdrop(baseScope:string,refreshKey:string) {
             const signal=controller.signal;
             setState(previous=>({scope,snapshot:previous.scope===scope?previous.snapshot:undefined,loading:true}));
             try{
-                const snapshot=await api.backdrop(signal);
+                const snapshot=await api.backdrop(signal,BACKDROP_HOURS);
                 // A broken/partial response must not be displayed as an empty personal feed.
-                if(snapshot.period_hours!==24||!Array.isArray(snapshot.entries)||snapshot.entries.length!==snapshot.total)throw new Error('Неполный ответ новостного фона');
+                if(snapshot.period_hours!==BACKDROP_HOURS||!Array.isArray(snapshot.entries)||snapshot.entries.length!==snapshot.total)throw new Error('Неполный ответ новостного фона');
                 if(active&&!signal.aborted&&ticket===sequence)setState({scope,snapshot,loading:false});
             }catch{
                 if(active&&!signal.aborted&&ticket===sequence)setState(previous=>{

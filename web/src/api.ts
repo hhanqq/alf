@@ -548,7 +548,8 @@ export const api = {
         return items;
     },
     feedItem: (id:number, signal?:AbortSignal) => request<FeedItem[]>(`/api/feed?story_id=${id}&limit=1`, {signal}).then(items=>items[0]??null),
-    backdrop: (signal?: AbortSignal) => request<BackdropView>('/api/backdrop', {signal}),
+    backdrop: (signal?: AbortSignal, hours?: number) =>
+        request<BackdropView>(hours === undefined ? '/api/backdrop' : `/api/backdrop?hours=${hours}`, {signal}),
     prepareHome: (draft: {story_id?: number; retry?: boolean}, signal?: AbortSignal) => request<PreparationView>('/api/home/prepare', {method:'POST',body:JSON.stringify(draft),signal}),
     homePreparation: (signal?: AbortSignal) => request<PreparationView>('/api/home/preparation', {signal}),
     researchNews: (draft: {query: string; question?: string; request_id: string},signal?:AbortSignal) => request<NewsResearchResult>('/api/news/research', {method:'POST',body:JSON.stringify(draft),signal}),

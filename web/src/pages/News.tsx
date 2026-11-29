@@ -16,7 +16,7 @@ import {NewsSectionNav} from '../components/NewsSectionNav';
 import {CountBadge} from '../components/CountBadge';
 import {useNewsNavigation} from '../components/useNewsNavigation';
 import {assistantHref,newsBackdropHref,parseNewsBackdropFilter} from '../news-navigation';
-import {NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
+import {BACKDROP_PERIOD,NewsBackdropDetails,type BackdropFilter} from '../components/NewsBackdrop';
 import {useNewsBackdrop} from '../components/useNewsBackdrop';
 import {useMobileLayout} from '../use-mobile-layout';
 import {savedDialogEvent} from '../components/useAssistantEvent';
@@ -77,7 +77,7 @@ function BackdropNews({filter}:{filter:BackdropFilter}) {
     const {value,refresh}=useNewsBackdrop(scope,'news');
     useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
     return <div className='u5-news-page'>
-        <NewsPageHeading title='События для бизнеса' subtitle='За 24 часа' mobile={mobile} headingRef={heading}/>
+        <NewsPageHeading title='События для бизнеса' subtitle={BACKDROP_PERIOD} mobile={mobile} headingRef={heading}/>
         <div className='u5-news-controls' aria-label='Активные фильтры' role='group'>
             <Button view='secondary' size={40} href='#/news' rightAddons={<CrossMIcon aria-hidden='true'/>}
                 aria-label='Сбросить фильтр «Новостной фон»'>Новостной фон</Button>

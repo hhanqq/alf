@@ -3,7 +3,7 @@ import type {Meta,StoryObj} from '@storybook/react-vite';
 import {NewsBackdrop,NewsBackdropDetails,getNewsBackdrop,type BackdropItem,type BackdropFilter} from '../components/NewsBackdrop';
 import type {ImpactAnalysis} from '../components/NewsImpact';
 
-const meta={title:'Проектные компоненты/Новостной фон',parameters:{layout:'padded',docs:{description:{component:'Индикатор направления влияния для компании за 24 часа. В составе только события с подтверждённой связью с компанией; цвет по определённым последствиям. Неизвестные условия доступны отдельно, непроверенные новости остаются в общей подборке. Счётчики раскрывают события и выводы. Все новости и оценки этих историй — синтетические примеры для проверки UI, не актуальные рекомендации.'}}}} satisfies Meta;
+const meta={title:'Проектные компоненты/Новостной фон',parameters:{layout:'padded',docs:{description:{component:'Индикатор направления влияния для компании за 7 дней. В составе только события с подтверждённой связью с компанией; цвет по определённым последствиям. Неизвестные условия доступны отдельно, непроверенные новости остаются в общей подборке. Счётчики раскрывают события и выводы. Все новости и оценки этих историй — синтетические примеры для проверки UI, не актуальные рекомендации.'}}}} satisfies Meta;
 export default meta;type Story=StoryObj<typeof meta>;
 const now=new Date('2026-10-25T16:00:00Z');
 const analysis=(risks:string[],opportunities:string[],model='storybook-example'):ImpactAnalysis=>({insight:{model,risks:risks.map(text=>({text,sources:['sample']})),opportunities:opportunities.map(text=>({text,sources:['sample']}))},sources:{sample:{}}});
@@ -23,7 +23,7 @@ export const Partial:Story={name:'Неполная оценка',render:()=> <Ex
 export const Unassessed:Story={name:'Демо-разбор · без оценки',render:()=> <Example items={[item(4,'Демонстрационный сценарий: шаблонный разбор',analysis(['Шаблонный риск'],[],'rules-stub'))]}/>};
 export const Loading:Story={name:'Загрузка готовых разборов',render:()=> <Example loading items={[{...item(5,'Демонстрационный сценарий: готовый разбор загружается'),analysisState:'loading'}]}/>};
 export const Failed:Story={name:'Ошибка части разборов',render:()=> <Example initial='all' items={[opportunities,{...item(6,'Демонстрационный сценарий: разбор не загрузился'),analysisState:'error'}]}/>};
-export const Empty:Story={name:'Нет публикаций за 24 часа',render:()=> <Example items={[]}/>};
+export const Empty:Story={name:'Нет публикаций за 7 дней',render:()=> <Example items={[]}/>};
 export const EmptyCompact:Story={name:'Компактный фон · открыть пустой состав',render:()=> <Example compact items={[]}/>};
 export const RiskCompact:Story={name:'Компактный фон · есть риски',render:()=> <Example compact items={[risks]}/>};
 

@@ -9,7 +9,7 @@ import type {BackdropEntry,BackdropView} from '../src/api';
 type Example={tone:BackdropEntry['tone'];relation_status?:BackdropEntry['relation_status'];state?:BackdropEntry['state']};
 function snapshot(items:Example[]):BackdropView {
     const entries=items.map(({tone,relation_status,state},index)=>({story_id:index+1,news_id:index+1,title:`Событие ${index+1}`,published_at:'2026-10-26T01:00:00Z',insight_id:null,state:state??(tone==='unknown'?'insufficient':'ready'),relation_status,tone,reason:tone==='unknown'?'Неизвестен ассортимент компании.':'Подтверждённая связь.',uncertainty:tone==='unknown'&&relation_status==='confirmed'?'conditions_unknown':tone==='unknown'&&relation_status==='unconfirmed'?'relation_unconfirmed':'',missing_conditions:tone==='unknown'&&relation_status==='confirmed'?['Использует ли компания оборудование из перечня?']:[],risks:tone==='risk'||tone==='mixed'?['Риск']:[],opportunities:tone==='opportunity'||tone==='mixed'?['Возможность']:[],evidence_sources:[]})) as BackdropEntry[];
-    return {period_hours:24,from:'2026-10-25T02:00:00Z',to:'2026-10-26T02:00:00Z',total:entries.length,assessed:items.filter(e=>e.tone!=='unknown').length,unknown:items.filter(e=>e.tone==='unknown').length,risks:entries.filter(e=>e.risks.length).length,opportunities:entries.filter(e=>e.opportunities.length).length,preparing:entries.filter(e=>e.state==='preparing').length,failed:entries.filter(e=>e.state==='failed').length,tone:'unknown',label:'Недостаточно данных',entries};
+    return {period_hours:168,from:'2026-10-19T02:00:00Z',to:'2026-10-26T02:00:00Z',total:entries.length,assessed:items.filter(e=>e.tone!=='unknown').length,unknown:items.filter(e=>e.tone==='unknown').length,risks:entries.filter(e=>e.risks.length).length,opportunities:entries.filter(e=>e.opportunities.length).length,preparing:entries.filter(e=>e.state==='preparing').length,failed:entries.filter(e=>e.state==='failed').length,tone:'unknown',label:'Недостаточно данных',entries};
 }
 const known=(tone:Example['tone']):Example=>({tone,relation_status:'confirmed'});
 const unknown=(relation_status:Example['relation_status']):Example=>({tone:'unknown',relation_status});
@@ -95,7 +95,7 @@ test('failed preparation is explicit, while confirmed results retain their tone'
 });
 
 test('finished empty slice and Russian event declension are accurate',()=>{
-    const value=backdropValue(snapshot([]),false);assert.equal(value.label,'Пока нет значимых событий');assert.match(html(value),/нет публикаций за последние 24 часа/);
+    const value=backdropValue(snapshot([]),false);assert.equal(value.label,'Пока нет значимых событий');assert.match(html(value),/нет публикаций за последние 7 дней/);
     assert.equal(backdropCompanyCaption(0),'Для вашей компании');
     for(const count of [2,5,11,12,14,22,111])assert.equal(backdropCompanyCaption(count),`По ${count} событиям для компании`);
     for(const count of [1,21,101])assert.equal(backdropCompanyCaption(count),`По ${count} событию для компании`);
