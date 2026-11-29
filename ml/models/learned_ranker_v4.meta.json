@@ -1,0 +1,28 @@
+{
+ "version": "learned-ranker-v4",
+ "roles": [
+  "c_level",
+  "ceo",
+  "cfo",
+  "chief_accountant",
+  "commercial_director",
+  "foreign_trade_head",
+  "hr_director",
+  "logistics_head",
+  "owner",
+  "procurement_head",
+  "treasurer"
+ ],
+ "sem": [
+  0.45,
+  0.6
+ ],
+ "min_p": 0.1,
+ "features": 50,
+ "pairs": 9750,
+ "positives": 2722,
+ "oof": {
+  "auc": null,
+  "note": "train_pairs_v4d + feat_aug_v4 (+n_currencies + event_type one-hot, x 34->50). HOLDOUT-609: AUC=0.921 nDCG@5=0.817 thr=0.1 (v3-34dim: 0.907/0.765). NEWCODES2/TEMPORAL2 нейтрально. extract() в app/learned.py обновлён — prod parity."
+ }
+}

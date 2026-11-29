@@ -1,0 +1,28 @@
+{
+ "version": "learned-ranker-v1",
+ "roles": [
+  "c_level",
+  "ceo",
+  "cfo",
+  "chief_accountant",
+  "commercial_director",
+  "foreign_trade_head",
+  "hr_director",
+  "logistics_head",
+  "owner",
+  "procurement_head",
+  "treasurer"
+ ],
+ "sem": [
+  0.45,
+  0.6
+ ],
+ "min_p": 0.3,
+ "features": 34,
+ "pairs": 2101,
+ "positives": 516,
+ "oof": {
+  "auc": 0.888,
+  "note": "GroupKFold по nid, scripts/train_ltr.py; catboost feed@0.5: v3 P=0.79/R=0.53/nDCG=0.776, v4 P=0.59/R=0.60/nDCG=0.585. STALE-оговорка 29.11: feed-метрики считались feed_sim, который молча выбрасывает кейсы без допущенных пар — значения завышены на долю пустых лент (на v3/v4-dev завышение мало, на агрессивных порогах — до +0.25). См. scripts/hyp_lab.py::metrics и learned_eval.with_empty."
+ }
+}

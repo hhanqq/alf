@@ -54,12 +54,14 @@ def template_enrichment(enrichment: dict) -> bool:
 
 class Ranker:
     def __init__(self, embedder: Embedder, classifier: Classifier, dedup: Deduper, semantic: SemanticRange,
-                 profile_vectors: ProfileVectors | None = None, linkcheck=None, judgecheck=None, learned=None):
+                 profile_vectors: ProfileVectors | None = None, linkcheck=None, judgecheck=None, learned=None,
+                 link_gate: bool = False):
         self.embedder, self.classifier, self.dedup, self.semantic = embedder, classifier, dedup, semantic
         self.profile_vectors = profile_vectors or ProfileVectors()
         self.linkcheck = linkcheck  # LinkChecker | None: LLM-проверка связи для топ-кандидатов ленты
         self.judgecheck = judgecheck  # JudgeChecker | None: судья релевантности роли 0/1/2
         self.learned = learned  # LearnedRanker | None: catboost admission+порядок вместо формулы
+        self.link_gate = link_gate  # LINK_GATE: вердикт link-check none удаляет матч из ленты
         self.profiles: dict[str, tuple[np.ndarray, dict]] = {}  # hash → (вектор, features)
         self.texts: dict[str, str] = {}  # company_id → текст профиля (для link-check)
         self.lock = asyncio.Lock()
@@ -190,7 +192,7 @@ class Ranker:
                                        "role": canonical_role(role)})
         if self.linkcheck is not None and link_cands:
             try:
-                n_checked = await self.linkcheck.apply(link_cands)
+                n_checked = await self.linkcheck.apply(link_cands, gate=self.link_gate)
                 log.info("link-check: %d кандидатов, проверок за запрос: %d", len(link_cands), n_checked)
             except Exception as e:  # link-check не должен ронять ранжирование
                 log.warning("link-check skipped: %s", e)
@@ -200,6 +202,9 @@ class Ranker:
                 log.info("judge-check: %d кандидатов, проверок за запрос: %d", len(link_cands), n_checked)
             except Exception as e:  # judge-check не должен ронять ранжирование
                 log.warning("judge-check skipped: %s", e)
+        if self.link_gate:
+            for res in results:
+                res["matches"] = [m for m in res["matches"] if not m.get("_link_gate_drop")]
         return {"results": results}
 
     async def _classify(self, n: dict) -> dict | ClassifyFailed:

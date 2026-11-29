@@ -77,7 +77,8 @@ def build(s: Settings) -> dict:
         except Exception as e:
             log.warning("learned-ranker load failed, formula stays: %s", e)
     ranker = Ranker(embedder, classifier, dedup, SemanticRange(s.semantic_low, s.semantic_high), profiles,
-                    linkcheck=linkcheck, judgecheck=judgecheck, learned=learned)
+                    linkcheck=linkcheck, judgecheck=judgecheck, learned=learned,
+                    link_gate=s.link_gate and linkcheck is not None)
     agent = Agent(llm, insight_budget, index,
                   AgentModels(_models(s.plan_models), _models(s.draft_models), _models(s.verify_models),
                               _models(s.chat_models)), chat_verify=s.chat_verify,
