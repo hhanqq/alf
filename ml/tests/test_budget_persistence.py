@@ -169,3 +169,173 @@ def test_settings_and_build_use_separate_budget_files(tmp_path, monkeypatch):
     assert json.loads((tmp_path / "insight.json").read_text())["spent_rub"] == 5
     assert context["rank_budget"].limit_rub == 100
     assert context["insight_budget"].limit_rub == 350
+
+
+@pytest.mark.parametrize("first_response", ["valid", "invalid_json", "truncated"])
+def test_rank_budget_limits_batch_retries_and_fallback(tmp_path, first_response):
+    import httpx
+    from app.classifier import Classifier, ClassifyUnavailable
+
+    async def go():
+        calls = []
+
+        async def gateway(request):
+            calls.append(json.loads(request.content)["model"])
+            await asyncio.sleep(0)
+            content = "unparseable" if first_response == "invalid_json" else '{"relevant": true}'
+            reason = "length" if first_response == "truncated" else "stop"
+            return httpx.Response(200, json={"usage": {"cost": 1, "prompt_tokens": 1, "completion_tokens": 1},
+                                             "choices": [{"message": {"content": content}, "finish_reason": reason}]})
+
+        budget = Budget(1, storage_path=tmp_path / "rank.json")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(gateway)) as client:
+            endpoint = llm.LLM("http://gateway", "test", concurrency=1, client=client)
+            classifier = Classifier(endpoint, budget, "primary", "fallback")
+            results = await asyncio.gather(*(classifier.classify({"id": n, "title": "ЦБ"})
+                                             for n in range(32)), return_exceptions=True)
+        assert calls == ["primary"]
+        assert sum(isinstance(result, dict) for result in results) == int(first_response == "valid")
+        assert all(isinstance(result, (dict, ClassifyUnavailable)) for result in results)
+        restored = Budget(1, storage_path=budget.storage_path)
+        assert restored.exhausted() and restored.snapshot()["spent_rub"] == 1
+
+    asyncio.run(go())
+
+
+def test_cancelled_budget_waiter_never_dispatches_and_sent_request_is_accounted():
+    async def go():
+        started, finish = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        class Gateway:
+            async def chat_json(self, model, *args, **kwargs):
+                calls.append(model)
+                if model == "rank":
+                    started.set()
+                    await finish.wait()
+                return {}, Usage(model, 1, 1, 1)
+
+        gateway, rank, insight = Gateway(), Budget(1), Budget(1)
+        sent = asyncio.create_task(rank.chat_json(gateway, "rank", "", ""))
+        await started.wait()
+        waiter = asyncio.create_task(rank.chat_json(gateway, "cancelled", "", ""))
+        await asyncio.sleep(0)
+        waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        sent.cancel()
+        # Пока rank ожидает ответ, другой бюджет независимо обслуживает свой запрос.
+        await asyncio.wait_for(insight.chat_json(gateway, "insight", "", ""), timeout=2)
+        pending = asyncio.create_task(rank.chat_json(gateway, "late", "", ""))
+        finish.set()
+        with pytest.raises(asyncio.CancelledError):
+            await sent
+        with pytest.raises(llm.LocalBudgetExceeded):
+            await pending
+        assert calls == ["rank", "insight"]
+        assert rank.spent_rub == insight.spent_rub == 1
+
+    asyncio.run(go())
+
+
+def test_paid_retry_accumulates_usage_once_per_gateway_response():
+    import httpx
+
+    async def go():
+        contents = iter([("broken", 0.25), ('{"ok": true}', 0.75)])
+
+        def gateway(request):
+            message, cost = next(contents)
+            return httpx.Response(200, json={"usage": {"cost": cost, "prompt_tokens": 3, "completion_tokens": 2},
+                                             "choices": [{"message": {"content": message}}]})
+
+        budget = Budget(1)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(gateway)) as client:
+            endpoint = llm.LLM("http://gateway", "test", client=client)
+            raw, usage = await budget.chat_json(endpoint, "m", "", "", retries=1)
+        assert raw == {"ok": True}
+        assert usage == Usage("m", 6, 4, 1)
+        assert budget.calls == 2 and budget.spent_rub == 1 and budget.exhausted()
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(("limit", "concurrency", "expected_peak"), [(20, 3, 3), (1, 8, 1)])
+def test_budget_reserves_only_pending_attempts(limit, concurrency, expected_peak):
+    import httpx
+
+    async def go():
+        active = peak = 0
+        async def handler(request):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            await asyncio.sleep(0.01)
+            active -= 1
+            return httpx.Response(200, json={"usage": {"cost": 1}, "choices": [{"message": {"content": "{}"}}]})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            gateway = llm.LLM("http://gateway", "test", concurrency=concurrency, client=client)
+            budget = Budget(limit)
+            results = await asyncio.gather(*(budget.chat_json(gateway, "m", "", "") for _ in range(8)),
+                                           return_exceptions=True)
+        assert peak == expected_peak
+        assert sum(isinstance(r, tuple) for r in results) == min(limit, 8)
+        assert budget.spent_rub == min(limit, 8)
+
+    asyncio.run(go())
+
+
+def test_cancel_while_waiting_for_shared_transport_slot():
+    import httpx
+
+    async def go():
+        started, finish = asyncio.Event(), asyncio.Event()
+        calls = []
+        async def handler(request):
+            calls.append(json.loads(request.content)["model"])
+            started.set()
+            await finish.wait()
+            return httpx.Response(200, json={"usage": {"cost": 1}, "choices": [{"message": {"content": "{}"}}]})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            gateway = llm.LLM("http://gateway", "test", concurrency=1, client=client)
+            first, second = Budget(10), Budget(10)
+            active = asyncio.create_task(first.chat_json(gateway, "active", "", ""))
+            await started.wait()
+            queued = asyncio.create_task(second.chat_json(gateway, "cancelled", "", ""))
+            await asyncio.sleep(0)
+            queued.cancel()
+            finish.set()
+            await active
+            with pytest.raises(asyncio.CancelledError):
+                await queued
+            assert calls == ["active"] and second.spent_rub == 0
+
+    asyncio.run(go())
+
+
+def test_queued_attempt_uses_price_seen_while_waiting_for_transport():
+    import httpx
+
+    async def go():
+        calls = 0
+        both_started = asyncio.Event()
+
+        async def handler(request):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                both_started.set()
+            await both_started.wait()
+            await asyncio.sleep(0)
+            return httpx.Response(200, json={"usage": {"cost": 2}, "choices": [{"message": {"content": "{}"}}]})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            gateway = llm.LLM("http://gateway", "test", concurrency=2, client=client)
+            budget = Budget(6)
+            results = await asyncio.wait_for(asyncio.gather(*(
+                budget.chat_json(gateway, "m", "", "") for _ in range(6)), return_exceptions=True), 2)
+        assert calls == 3 and budget.spent_rub == 6
+        assert sum(isinstance(result, llm.LocalBudgetExceeded) for result in results) == 3
+
+    asyncio.run(go())

@@ -360,22 +360,18 @@ class Classifier:
         unavailable: LLMUnavailable | None = None
         for model in self.models:
             try:
-                raw, usage = await self.llm.chat_json(model, system, prompt, max_tokens=max_tokens, schema=schema)
-                self.budget.add(usage)
+                raw, usage = await self.budget.chat_json(self.llm, model, system, prompt, max_tokens=max_tokens, schema=schema)
                 if not isinstance(raw, dict) or type(raw.get("relevant")) is not bool:
                     raise LLMError("Ответ разметки должен содержать relevant: bool")
                 return raw, model, False
             except BudgetExceeded as err:
-                self._spend(err)
-                log.warning("news %s: budget exceeded at gateway", news.get("id"))
+                log.warning("news %s: %s", news.get("id"), err)
                 return None, model, True
             except LLMUnavailable as err:
-                self._spend(err)
                 log.warning("news %s with %s: unavailable: %s", news.get("id"), model, err)
                 unavailable = unavailable or err
                 continue
             except LLMError as err:
-                self._spend(err)
                 log.warning("news %s with %s: %s", news.get("id"), model, err)
             except BudgetStorageError:
                 raise  # ошибки учёта нельзя превращать в платный повтор запасной моделью
@@ -385,7 +381,3 @@ class Classifier:
         if unavailable is not None:
             raise unavailable
         return None, "", False
-
-    def _spend(self, err: LLMError) -> None:
-        if err.usage and err.usage.cost_rub:
-            self.budget.add(err.usage)

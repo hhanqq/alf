@@ -136,6 +136,7 @@ services:
       QDRANT_URL: http://qdrant:6333
       CLASSIFY_MODEL: ${CLASSIFY_MODEL:-deepseek/deepseek-v4.1-flash}
       CLASSIFY_FALLBACK_MODEL: ${CLASSIFY_FALLBACK_MODEL:-z-ai/glm-5.3-flash}
+      LLM_CONCURRENCY: ${LLM_CONCURRENCY:-8}
       RANK_DAILY_BUDGET_RUB: ${RANK_DAILY_BUDGET_RUB:-100}
       INSIGHT_DAILY_BUDGET_RUB: ${INSIGHT_DAILY_BUDGET_RUB:-350}
       # 1 — LLM-проверка утверждений ответа чата по источникам (+1 вызов на вопрос); 0 — только проверка кодом.

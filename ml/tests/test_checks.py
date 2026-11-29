@@ -109,9 +109,9 @@ def test_insight_numbers_come_from_claim_sources():
            "risks": [{"text": "Расходы вырастут на 3%.", "kind": "model", "sources": ["news:1", "feature:okved"]}]}
     ins, dropped = check_insight(raw, sources)
     assert [c["text"] for c in ins["what_happened"]] == ["Ставка сохранена на уровне 14% 24 октября."]
-    assert ins["risks"] == [{"text": "Расходы вырастут на 3%.", "kind": "model",
-                             "sources": ["news:1", "feature:okved"]}]  # однозначные числа не проверяются
-    assert dropped == ["what_happened: Ставка снижена до 12%. — в источниках нет: 12"]
+    assert ins["risks"] == []
+    assert dropped == ["what_happened: Ставка снижена до 12%. — в источниках нет: 12%",
+                       "risks: Расходы вырастут на 3%. — в источниках нет: рост на 3%"]
 
 
 def test_versions_route_names_current_prompts():

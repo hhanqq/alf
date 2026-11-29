@@ -7,7 +7,9 @@ Sources — реестр ссылок, которые агент реально 
 import json
 import os
 import re
+from decimal import Decimal
 
+from .quantities import MONTHS, check_calculations, key, numbers
 from .taxonomy import FACTOR_TITLE
 
 # H-BV1: в bank_view модель выдумывает позицию банка и прикрепляет её к нерелевантному chunk
@@ -23,7 +25,6 @@ _DOC_QUOTED = re.compile(
 
 KINDS = ("fact", "alfa_analytics", "model")
 NEWS_BODY_CHARS = 40000  # текст новости в источнике разбора и чата; backend хранит до 20 000
-NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 PRODUCTS = ("loan", "deposit", "fx_hedge", "guarantee", "ved_support", "salary_project")
 # Какие префиксы ссылок подтверждают тип утверждения; model подтверждает любая существующая ссылка.
 KIND_PREFIXES = {"fact": ("news:", "market:", "counterparty:"), "alfa_analytics": ("chunk:", "forecast:")}
@@ -207,10 +208,23 @@ class Sources:
             return
         first, last = pts[0], pts[-1]
         unit = "%" if m["indicator"] == "key_rate" else " ₽"
-        change = (last["value"] / first["value"] - 1) * 100 if first["value"] else 0
+        first_value, last_value = (Decimal(str(point["value"])) for point in (first, last))
+        delta = last_value - first_value
+        changes = []
+        if delta:
+            direction = "рост" if delta > 0 else "снижение"
+            delta_unit = " п.п." if unit == "%" else unit
+            changes.append(f"{direction} на {key(abs(delta), delta_unit)}")
+        if first_value > 0:
+            relative = delta * 100 / first_value
+            if delta:
+                changes.append(f"{direction} на {abs(relative):.1f}% относительно начального значения")
+            else:
+                changes.append("изменение 0%")
+        change_text = " (" + ", ".join(changes) + ")" if changes else ""
         self.add(m["ref"], f"{MARKET_TITLES.get(m['indicator'], m['indicator'])} на {last['date']} — "
-                           f"{num(last['value'])}{unit}; на {first['date']} — {num(first['value'])}{unit} "
-                           f"(изменение {change:+.1f}%). Данные ЦБ.")
+                           f"{num(last['value'])}{unit}; на {first['date']} — {num(first['value'])}{unit}"
+                           f"{change_text}. Данные ЦБ.")
 
     def prompt_block(self) -> str:
         return "\n".join(f"[{ref}] {text}" for ref, text in self.text.items())
@@ -275,22 +289,14 @@ def check_claim_why(c, sources: Sources, block: str) -> tuple[dict | None, str]:
     return out, ""
 
 
-def numbers(text: str) -> set[str]:
-    """Числа текста в одном написании: «14,00» и «14» — одно число, «09» и «9» — тоже (даты 2026-09-11)."""
-    out = set()
-    for n in NUMBER.findall(text or ""):
-        n = n.replace(",", ".")
-        if "." in n:
-            n = n.rstrip("0").rstrip(".")
-        out.add(n.lstrip("0") or "0")
-    return out
-
-
 def unsupported_numbers(text: str, refs: list[str], sources: Sources, extra: str = "") -> list[str]:
-    """Числа утверждения, которых нет ни в одном его источнике, ни в словах пользователя (extra: вопрос и прежние
-    реплики — допущение «курс 100» берётся оттуда). Однозначные числа не проверяются: «1–2 квартала», «3 шага»."""
-    allowed = numbers(" ".join(sources.text.get(r, "") for r in refs) + " " + extra)
-    return sorted(n for n in numbers(text) if len(n.replace(".", "")) > 1 and n not in allowed)
+    """Однозначные целые без единицы допустимы в перечнях; даты и величины требуют источника."""
+    allowed = numbers(extra, evidence=True)
+    for ref in refs:
+        allowed.update(numbers(sources.text.get(ref, ""), evidence=True))
+    rest, missing = check_calculations(text, allowed)
+    missing.update(n for n in numbers(rest) - allowed if not (len(n) == 1 and n.isdigit()))
+    return sorted(missing)
 
 
 def refs_with_numbers(nums: list[str], sources: Sources, exclude: list[str]) -> list[str]:
@@ -299,14 +305,14 @@ def refs_with_numbers(nums: list[str], sources: Sources, exclude: list[str]) -> 
     из двух forecast:)."""
     want, out = set(nums), []
     for ref, text in sources.text.items():
-        if ref not in exclude and ref not in out and numbers(text) & want:
+        if ref not in exclude and ref not in out and numbers(text, evidence=True) & want:
             out.append(ref)
     return out
 
 
 def check_insight(raw: dict, sources: Sources) -> tuple[dict, list[str]]:
     """Приводит черновик к контракту Insight. Возвращает разбор и описания отброшенных утверждений.
-    Число утверждения (больше одной цифры) должно быть в одном из его источников."""
+    Числа с единицами и даты должны подтверждаться источниками утверждения."""
     ins, dropped = {}, []
     for block in BLOCKS:
         items = raw.get(block) if isinstance(raw.get(block), list) else []

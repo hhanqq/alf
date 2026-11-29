@@ -768,7 +768,7 @@ def test_chat_numbers_come_from_sources_or_user(setup):
 
 def test_numbers_normalized():
     from app.claims import numbers
-    assert numbers("14,00% и 81,10 ₽ на 2026-09-11") == {"14", "81.1", "2026", "9", "11"}
+    assert numbers("14,00% и 81,10 ₽ на 2026-09-11") == {"14%", "81.1 ₽", "2026-09-11"}
 
 
 def test_chat_short_path(setup):
@@ -934,3 +934,103 @@ def test_action_check_contradictory_verdict_is_invalid(setup):
     llm.hooks["verify"] = verify
     ins = run_insight(a)
     assert len(ins["actions"]) == 1
+
+
+@pytest.mark.parametrize(("text", "supported"), [
+    ("На 30.10.2026 ставка была 10,50%.", True),
+    ("На 31.10.2026 ставка была 10,5%.", False),
+    ("На 30 октября ставка была 10,5%.", True),
+    ("На 31 октября ставка была 10,5%.", False),
+    ("Ставка составляет 30%.", False),
+    ("Ставка составляет 0,5%.", False),
+    ("Ставка составляет 5%.", False),
+    ("Компания получила 10,5 ₽.", False),
+    ("Проверить в 1–2 этапа.", True),
+])
+def test_numeric_evidence_keeps_dates_and_units(text, supported):
+    from app.claims import Sources, check_insight
+
+    sources = Sources()
+    sources.add("news:1", "Ставка на 2026-10-30 составила 10,5%.")
+    insight, _ = check_insight({"what_happened": [
+        {"kind": "fact", "sources": ["news:1"], "text": text}]}, sources)
+    assert bool(insight["what_happened"]) == supported
+
+
+def test_chat_recovers_numeric_ref_only_from_matching_quantity():
+    from app.claims import Sources, refs_with_numbers, unsupported_numbers
+
+    sources = Sources()
+    sources.add("news:1", "Дата: 2026-10-30.")
+    sources.add("news:2", "Было 30 рублей.")
+    sources.add("news:3", "Ставка — 30 процентов.")
+    missing = unsupported_numbers("Ставка — 30%.", ["news:1"], sources)
+    assert refs_with_numbers(missing, sources, ["news:1"]) == ["news:3"]
+
+
+@pytest.mark.parametrize(("claim", "supported"), [
+    ("Ставка выросла с 10% до 10,5% (+0,5 п.п.).", True),
+    ("Ставка выросла с 10% до 10,5% (+5%).", True),
+    ("Ставка выросла с 10% до 10,5% (+0,5%).", False),
+    ("Ставка выросла с 10% до 11% (+1 п.п.).", False),
+    ("Разница ставок: 10,5% − 10% = 0,5 п.п.", True),
+    ("Разница ставок: 10,5% − 10% = 10%.", False),
+    ("Доля платежей: 25 млн ₽ / 100 млн ₽ × 100 = 25%.", True),
+    ("Доля платежей: 25 млрд ₽ / 100 млн ₽ × 100 = 25%.", False),
+    ("Доля платежей: 25 млн ₽ / 100 млн ₽ = 25%.", True),
+    ("Доля платежей: 25 млн ₽ / 0 млн ₽ = 0%.", False),
+    ("Ставка выросла на 0,5 п.п.", True),
+    ("Рост составил 5%.", True),
+    ("Ставка составляет 5%.", False),
+    ("Ставка снизилась на 0,5 п.п.", False),
+    ("Ставка составляет 30%.", False),
+])
+def test_claim_calculation_uses_cited_operands(claim, supported):
+    from app.claims import Sources, check_insight
+    sources = Sources()
+    sources.add("news:1", "Ставка на 2026-10-30 изменилась с 10% до 10,5%. Объём платежей 100 млн ₽, из них 25 млн ₽ одному получателю.")
+    raw = {"what_happened": [{"kind": "model", "sources": ["news:1"], "text": claim}]}
+    checked, _ = check_insight(raw, sources)
+    assert bool(checked["what_happened"]) == supported
+
+
+def test_market_series_supplies_calculated_points_to_chat():
+    from app.claims import Sources, unsupported_numbers
+    src = Sources()
+    src.market({"indicator": "key_rate", "ref": "market:key_rate",
+                "points": [{"date": "2026-10-01", "value": 10}, {"date": "2026-11-01", "value": 10.5}]})
+    assert not unsupported_numbers("Ставка выросла на 0,5 п.п.", ["market:key_rate"], src)
+    assert unsupported_numbers("Ставка выросла на 0,5%.", ["market:key_rate"], src)
+
+
+def test_market_decline_has_direction_and_compares_the_same_series():
+    from app.claims import Sources, unsupported_numbers
+    src = Sources()
+    for indicator, start, finish, correct, wrong in [
+        ("usd_rub", 100, 90, "Курс снизился на 10%.", "Курс вырос на 10%."),
+        ("key_rate", 16, 15, "Ставка снизилась на 1 п.п.", "Ставка выросла на 1 п.п."),
+    ]:
+        ref = "market:" + indicator
+        src.market({"indicator": indicator, "ref": ref,
+                    "points": [{"date": "2026-10-01", "value": start}, {"date": "2026-11-01", "value": finish}]})
+        assert not unsupported_numbers(correct, [ref], src)
+        assert unsupported_numbers(wrong, [ref], src)
+
+
+def test_computed_percent_supports_rounding_but_cannot_mix_two_reported_changes():
+    from app.claims import Sources, unsupported_numbers
+    src = Sources()
+    src.add("news:1", "В январе выручка выросла с 96 до 101 млн ₽; в июне — с 140 до 130 млн ₽.")
+    refs = ["news:1"]
+    assert not unsupported_numbers("Выручка выросла с 96 до 101 млн ₽ (≈+5,2%).", refs, src)
+    assert unsupported_numbers("Выручка упала с 96 до 101 млн ₽ (≈+5,2%).", refs, src)
+    assert unsupported_numbers("Выручка выросла с 96 до 130 млн ₽ (≈+35,4%).", refs, src)
+    assert unsupported_numbers("Выручка выросла с 96 до 101 млн ₽ (≈+5,3%).", refs, src)
+
+
+def test_approximate_money_difference_rounds_in_displayed_units():
+    from app.claims import Sources, unsupported_numbers
+    src = Sources()
+    src.add("news:1", "Выручка 25,36 млн руб., расходы 10 млн руб.")
+    assert not unsupported_numbers("25,36 млн руб. − 10 млн руб. ≈ 15,4 млн руб.", ["news:1"], src)
+    assert unsupported_numbers("25,36 млн руб. − 10 млн руб. ≈ 15,3 млн руб.", ["news:1"], src)

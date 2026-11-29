@@ -10,6 +10,7 @@ LLM оценивает «насколько событие влияет на р�
 """
 import asyncio
 import logging
+from functools import partial
 
 from .llm import LLM
 
@@ -39,7 +40,8 @@ MAX_CHECKS = 120    # потолок LLM-вызовов на один /v1/rank (
 
 class JudgeChecker:
     def __init__(self, llm: LLM, model: str, budget=None, concurrency: int = 8):
-        self.llm, self.model, self.budget = llm, model, budget
+        self.model, self.budget = model, budget
+        self.chat_json = llm.chat_json if budget is None else partial(budget.chat_json, llm)
         self.sem = asyncio.Semaphore(concurrency)
         self.cache: dict[tuple, int] = {}
 
@@ -58,10 +60,8 @@ class JudgeChecker:
             return 0  # бюджет ленты исчерпан — без надбавки, без кэша (повтор позже)
         async with self.sem:
             try:
-                raw, usage = await self.llm.chat_json(self.model, JUDGE_SYSTEM, user,
-                                                      max_tokens=300, retries=2, schema=JUDGE_SCHEMA)
-                if self.budget is not None:
-                    self.budget.add(usage)
+                raw, _ = await self.chat_json(self.model, JUDGE_SYSTEM, user,
+                                              max_tokens=300, schema=JUDGE_SCHEMA)
                 grade = raw.get("grade") if isinstance(raw, dict) else None
             except Exception as e:  # сбой проверки не должен ронять ленту
                 log.warning("judge-check %s failed: %s", key, e)

@@ -141,3 +141,34 @@ def test_analytics_bm25_then_hybrid(q, monkeypatch):
     assert morph and morph[0]["ref"] == "chunk:1"  # «ключевой ставки» находит «ключевую ставку»
     assert mode2 == "hybrid" and hybrid[0]["ref"] == "chunk:1" and "version" not in hybrid[0]
     assert ready2
+
+
+@pytest.mark.parametrize(("has_previous_version", "rollback"), [(False, False), (True, False), (True, True)])
+def test_analytics_retries_failed_load(q, monkeypatch, has_previous_version, rollback):
+    async def go():
+        client = q()
+        index = analytics.QdrantAnalytics(FakeEmbedder(), client)
+        await index.setup()
+        if has_previous_version:
+            await index.refresh(Tools(dict(CORPUS, version="old")))
+            await index.build
+            index.checked = 0
+
+        tools = Tools(CORPUS)
+        async def unavailable(*args, **kwargs):
+            raise ConnectionError("temporary Qdrant outage")
+
+        with monkeypatch.context() as patch:
+            # delete идёт после upsert: к этому моменту точки прежней версии уже могли измениться.
+            patch.setattr(client, "delete" if rollback else "count", unavailable)
+            with pytest.raises(ConnectionError):
+                await index.refresh(tools)
+        if rollback:
+            tools = Tools(dict(CORPUS, version="old"))
+        await index.refresh(tools)
+        assert not index.ready  # текст загружен, фоновые эмбеддинги ещё не записаны
+        hits, mode = await index.search(tools, ["прогноз ставки"], ["key_rate"])
+        assert mode == "hybrid" and hits and hits[0]["ref"] == "chunk:1"
+        assert index.ready and index.loaded == tools.corpus["version"] + ":no-theses"
+
+    asyncio.run(go())

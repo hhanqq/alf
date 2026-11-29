@@ -125,7 +125,8 @@ func TestRescoreKeepsOtherStories(t *testing.T) {
 		INSERT INTO news (id, source_id, url, title, published_at, story_id, status) OVERRIDING SYSTEM VALUE VALUES
 			(1, 'rbc', 'https://test.invalid/1', 'свежая', now() - interval '1 hour', 1, 'matched'),
 			(2, 'rbc', 'https://test.invalid/2', 'старая', now() - interval '30 days', 2, 'matched');
-		INSERT INTO news_enrichment (news_id, factors, model, prompt_version) VALUES (1, '{key_rate}', 'm', 'rank-v5'), (2, '{key_rate}', 'm', 'rank-v5');
+		INSERT INTO news_enrichment (news_id, factors, importance, key_facts, model, prompt_version) VALUES
+			(1, '{key_rate}', 0.7, '["Решение ЦБ"]', 'm', 'rank-v5'), (2, '{key_rate}', 0.1, '[]', 'm', 'rank-v5');
 		INSERT INTO feed_items (company_id, user_role, story_id, news_id, score, score_breakdown) VALUES
 			('C1', 'cfo', 1, 1, 999, '{}'), ('C1', 'cfo', 2, 2, 999, '{}');`)
 	if err != nil {
@@ -154,7 +155,10 @@ func TestRescoreKeepsOtherStories(t *testing.T) {
 		t.Errorf("rescored story: stale rows %d, new rows %d; story outside window rows %d, err %v", stale, fresh, old, err)
 	}
 	if len(got) != 1 || got[0].ID != 1 || got[0].Enrichment == nil || !slices.Equal(got[0].Enrichment.Factors, []string{"key_rate"}) {
-		t.Errorf("rescore sent to ML %+v", got)
+		t.Fatalf("rescore sent to ML %+v", got)
+	}
+	if e := got[0].Enrichment; e.Importance != 0.7 || !slices.Equal(e.KeyFacts, []string{"Решение ЦБ"}) {
+		t.Errorf("rescore changed ML inputs: importance %.17g, key facts %v", e.Importance, e.KeyFacts)
 	}
 }
 

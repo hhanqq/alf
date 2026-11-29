@@ -21,11 +21,11 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 from .analytics import AnalyticsIndex
-from .claims import (BLOCKS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
+from .claims import (BLOCKS, MONTHS, FORECAST_TITLES, MARKET_TITLES, PRODUCT_TITLES, Sources, all_claims, check_claim,
                      check_insight, num, refs_with_numbers, unsupported_numbers, unverified_news, MANUAL_NEWS_NOTE,
                      RELATED_NEWS_NOTE,
                      NEWS_CONTENT_RULES)
-from .llm import LLM, Budget, BudgetExceeded, LLMError, LLMUnavailable, Usage
+from .llm import LLM, Budget, BudgetExceeded, LocalBudgetExceeded, LLMError, LLMUnavailable, Usage
 from .taxonomy import FACTOR_TITLE, FACTORS, ROLES, canonical_role
 from .templates import FACTOR_CONDITIONS, FACTOR_TEMPLATES
 from .tools import ToolError, Tools
@@ -115,8 +115,6 @@ def plain(text: str) -> str:
 # ---------- тексты прогресса для пользователя ----------
 
 BLOCK_TITLES = {"what_happened": "что произошло", "why_it_matters": "почему это важно", "actions": "что сделать"}
-MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября",
-          "декабря"]
 _CAPS = re.compile(r"[А-ЯЁ]{4,}")
 _CAPS_KEEP = {"КНДР", "ОКВЭД"}
 
@@ -439,19 +437,19 @@ class Agent:
         for model in models:
             started = time.monotonic()
             try:
-                raw, usage = await self.llm.chat_json(model, system, user, max_tokens=max_tokens,
-                                                     temperature=temperature,
+                raw, usage = await self.budget.chat_json(self.llm, model, system, user, max_tokens=max_tokens,
+                                                       temperature=temperature,
                                                      **({"schema": schema} if schema else {}))
+            except LocalBudgetExceeded as e:
+                run.llm_off = BudgetError("исчерпан дневной лимит на разборы")
+                raise run.llm_off from e
             except BudgetExceeded as e:
-                self._spend(e)
                 run.llm_off = BudgetError("исчерпан бюджет ключа LLM", str(e))
                 raise run.llm_off from e
             except LLMError as e:
-                self._spend(e)
                 last, down = e, down and isinstance(e, LLMUnavailable)
                 log.warning("%s with %s: %s", title, model, e)
                 continue
-            self.budget.add(usage)
             run.cost_rub += usage.cost_rub
             await run.log("llm", title, f"{model}: {usage.tokens_in}→{usage.tokens_out} токенов, "
                                         f"{usage.cost_rub:.3f} ₽", usage, started)
@@ -460,10 +458,6 @@ class Agent:
             run.llm_off = LLMDown("языковая модель не отвечает", str(last))
             raise run.llm_off
         raise AgentError(f"LLM недоступна: {last}")
-
-    def _spend(self, e: LLMError) -> None:
-        if e.usage and e.usage.cost_rub:
-            self.budget.add(e.usage)
 
     async def _related_news(self, run: Run, primary_ref: str = "") -> None:
         """Старый backend отвечает 404/None; ошибки доступа/сервиса не превращаем в пустую выдачу."""
@@ -772,7 +766,7 @@ class Agent:
                        if rejected else "")
                     + ("Уже принятые утверждения — не дублируй:\n" + "".join(f"- {t}\n" for t in kept) if kept else "")
                     + "Верни JSON только с полями: " + ", ".join(empty) + ". Ссылки — только из списка ИСТОЧНИКИ, "
-                    "kind — по правилам, цифры и даты — только из источников.")
+                    "kind — по правилам, исходные числа и даты — из источников; покажи расчёт производной величины.")
         await run.say("llm", "Дописываю пустые разделы")
         try:
             raw, usage = await self._llm(run, self.models.draft, DRAFT_SYSTEM,
@@ -1582,6 +1576,8 @@ _TRIAGE_NOTE = {
                 "объясни, какого факта или признака не хватило."),
 }
 
+CALCULATION_RULES = """Уровни и даты бери из указанных источников. Вычисленный показатель допустим: покажи исходные величины с единицами и расчёт. Для изменения укажи «с A до B (+C п.п.)» или относительный прирост в процентах. Для доли покажи «часть / целое × 100 = результат%». Для округления используй ≈. Сопоставляй один показатель за подходящие периоды; расчёт из допущения пользователя помечай как условный."""
+
 DRAFT_SYSTEM = """Ты — аналитик корпоративного банка. Готовишь для руководителя компании персональный разбор новости.
 Утверждение — объект с полями text, kind и sources (правила — ниже). В actions у утверждения дополнительно
 product: loan (кредитование, рефинансирование), deposit (размещение ликвидности),
@@ -1594,7 +1590,7 @@ salary_project (зарплатный проект) или "" — если про
    kind=alfa_analytics — только пересказ позиции или прогноза Альфа-Банка из его материалов; ссылки chunk: или forecast:.
    Твои выводы из прогноза банка (что это значит для компании) — kind=model со ссылкой на forecast:/chunk: и feature:.
    kind=model — твой вывод; ссылайся на признаки компании (feature:...) и на новость.
-3. Все цифры, даты и названия — только из источников. Ничего не выдумывай.
+3. """ + CALCULATION_RULES + """ Названия бери из источников.
 4. what_happened: 2–4 факта. why_it_matters: 2–3 вывода, связывающих событие с бизнесом ЭТОЙ компании
    (отрасль, продукты банка, страны ВЭД, контрагенты, факторы чувствительности) и с интересами роли пользователя.
    risks: 0–3, opportunities: 0–3 — только при основании. Пустой список — нормальный ответ: у хорошей новости может
@@ -1657,7 +1653,7 @@ CHAT_RULES = """Правила: ответ — это claims, 1–5 утверж
 будет отброшено.
 fact — ссылки news:, market:, counterparty:; alfa_analytics — только пересказ позиции банка, ссылки chunk:, forecast:;
 твои выводы для компании — model (любой существующий ref).
-Цифры — только из источников. Если данных для ответа нет или ответить нельзя (посчитать ущерб в рублях, подтвердить
+""" + CALCULATION_RULES + """ Если данных для ответа нет или ответить нельзя (посчитать ущерб в рублях, подтвердить
 то, чего нет в материалах) — так и скажи утверждением kind=model со ссылкой на источник, которого для ответа
 не хватает (например, feature:profile или news:). Платёж не говорит о типе отношений
 (получатель — не обязательно поставщик). Без инвестиционных рекомендаций.

@@ -11,6 +11,8 @@ import os
 import re
 import tempfile
 import time
+from contextlib import nullcontext
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -21,7 +23,10 @@ log = logging.getLogger(__name__)
 
 
 class LLMError(Exception):
-    usage: "Usage | None" = None  # расход неудачного вызова: деньги за попытки уже списаны
+    def __init__(self, message: str, *, retryable: bool = False, usage: "Usage | None" = None):
+        super().__init__(message)
+        self.retryable = retryable
+        self.usage = usage
 
 
 class LLMUnavailable(LLMError):
@@ -30,6 +35,10 @@ class LLMUnavailable(LLMError):
 
 class BudgetExceeded(LLMError):
     pass
+
+
+class LocalBudgetExceeded(BudgetExceeded):
+    """Исчерпан локальный дневной лимит статьи расхода."""
 
 
 class BudgetStorageError(RuntimeError):
@@ -43,6 +52,11 @@ class Usage:
     tokens_out: int
     cost_rub: float
 
+    def accumulate(self, usage: "Usage") -> None:
+        self.tokens_in += usage.tokens_in
+        self.tokens_out += usage.tokens_out
+        self.cost_rub += usage.cost_rub
+
 
 @dataclass
 class Budget:
@@ -55,6 +69,10 @@ class Budget:
     tokens_out: int = 0
     by_model: dict = field(default_factory=dict)
     storage_path: Path | str | None = None
+    _settled: asyncio.Event = field(default_factory=asyncio.Event, init=False, repr=False, compare=False)
+    _pending: int = field(default=0, init=False, repr=False)
+    # Начальная оценка (₽), затем максимум фактических стоимостей попыток этого процесса.
+    _attempt_estimate: float = field(default=1.0, init=False, repr=False)
     _storage_error: str = field(default="", init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -147,12 +165,68 @@ class Budget:
 
     def add(self, u: Usage) -> None:
         self._roll()
+        self._attempt_estimate = max(self._attempt_estimate, u.cost_rub)
         self.spent_rub += u.cost_rub
         self.calls += 1
         self.tokens_in += u.tokens_in
         self.tokens_out += u.tokens_out
         self.by_model[u.model] = self.by_model.get(u.model, 0.0) + u.cost_rub
         self._persist()
+
+    async def chat_json(self, llm: "LLM", model: str, system: str, user: str,
+                        retries: int = 2, **options) -> tuple[dict, Usage]:
+        if isinstance(llm, LLM):
+            # Все статьи расхода делят один лимит параллельных HTTP-вызовов.
+            return await llm.chat_json(model, system, user, retries=retries, budget=self, **options)
+
+        async def send():
+            return await llm.chat_json(model, system, user, retries=0, **options)
+
+        return await _with_retries(model, retries, lambda: self.run_attempt(send))
+
+    async def run_attempt(self, send: Callable[[], Awaitable[tuple[dict, Usage]]],
+                          slot: asyncio.Semaphore | None = None) -> tuple[dict, Usage]:
+        while True:
+            # Ждём транспорт до допуска: к этому моменту цена предыдущей волны
+            # уже может изменить оценку. Ожидание денег освобождает слот для других бюджетов.
+            async with slot if slot is not None else nullcontext():
+                if self.exhausted():
+                    raise LocalBudgetExceeded("исчерпан локальный дневной лимит LLM")
+                remaining = self.limit_rub - self.spent_rub
+                if not self._pending or (self._pending + 1) * self._attempt_estimate <= remaining:
+                    self._pending += 1
+                    try:
+                        return await self._charged_attempt(send)
+                    finally:
+                        self._pending -= 1
+                        self._settled.set()
+                        self._settled = asyncio.Event()
+                settled = self._settled
+            await settled.wait()
+
+    async def _charged_attempt(self, send: Callable[[], Awaitable[tuple[dict, Usage]]]) -> tuple[dict, Usage]:
+        async def charge():
+            try:
+                raw, usage = await send()
+            except LLMError as err:
+                if err.usage and err.usage.cost_rub:
+                    self.add(err.usage)
+                raise
+            self.add(usage)
+            return raw, usage
+
+        request = asyncio.create_task(charge())
+        try:
+            return await asyncio.shield(request)
+        except asyncio.CancelledError:
+            while not request.done():
+                try:
+                    await asyncio.wait([request])
+                except asyncio.CancelledError:
+                    continue
+            if not request.cancelled():
+                request.exception()
+            raise
 
     def snapshot(self) -> dict:
         self._roll()
@@ -175,11 +249,35 @@ def parse_json(text: str) -> dict:
     text = _FENCE.sub("", text.strip())
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
-        raise LLMError("в ответе нет JSON-объекта")
+        raise LLMError("в ответе нет JSON-объекта", retryable=True)
     try:
         return json.loads(text[start:end + 1])
     except json.JSONDecodeError as e:
-        raise LLMError(f"невалидный JSON: {e}") from e
+        raise LLMError(f"невалидный JSON: {e}", retryable=True) from e
+
+
+async def _with_retries(model: str, retries: int,
+                        attempt: Callable[[], Awaitable[tuple[dict, Usage]]]) -> tuple[dict, Usage]:
+    """Суммарная стоимость всех попыток — для журнала вызывающей стороны."""
+    if retries < 0:
+        raise ValueError("retries must be nonnegative")
+    if retries == 0:
+        return await attempt()
+    total = Usage(model, 0, 0, 0.0)
+    for retry in range(retries + 1):
+        if retry:
+            await asyncio.sleep(min(8, 2 ** retry))
+        try:
+            raw, usage = await attempt()
+        except LLMError as err:
+            if err.usage:
+                total.accumulate(err.usage)
+            if not err.retryable or retry == retries:
+                err.usage = total
+                raise
+        else:
+            total.accumulate(usage)
+            return raw, total
 
 
 class LLM:
@@ -200,13 +298,11 @@ class LLM:
 
     async def chat_json(self, model: str, system: str, user: str, max_tokens: int = 800,
                         retries: int = 2, schema: dict | None = None,
-                        temperature: float = 0.0) -> tuple[dict, Usage]:
+                        temperature: float = 0.0, budget: Budget | None = None) -> tuple[dict, Usage]:
         """Один вызов с ответом-JSON. Не больше retries повторов на 429/5xx/таймаут и битый JSON.
 
         schema — JSON Schema ответа (structured output). Провайдер может соблюдать её не полностью,
         поэтому ответ всё равно проверяется кодом."""
-        if time.time() < self.key_blocked_until:
-            raise BudgetExceeded("дневной лимит ключа LLM-шлюза исчерпан до полуночи UTC")
         body = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -216,48 +312,47 @@ class LLM:
                                 if schema else {"type": "json_object"}),
             "reasoning": {"enabled": False},
         }
-        spent = Usage(model, 0, 0, 0.0)  # расход по всем попыткам, включая неудачные
-        last: LLMError | None = None
-        for attempt in range(retries + 1):
-            if attempt:
-                await asyncio.sleep(min(8, 2 ** attempt))
+        async def send():
+            if time.time() < self.key_blocked_until:
+                raise BudgetExceeded("дневной лимит ключа LLM-шлюза исчерпан до полуночи UTC")
             try:
-                async with self.sem:
-                    r = await self.http.post(self.base_url + "/chat/completions", json=body,
-                                             headers={"Authorization": "Bearer " + self.api_key})
-            except httpx.HTTPError as e:
-                last = LLMUnavailable(f"{model}: {type(e).__name__}")
-                continue
+                r = await self.http.post(self.base_url + "/chat/completions", json=body,
+                                         headers={"Authorization": "Bearer " + self.api_key})
+            except httpx.HTTPError as err:
+                raise LLMUnavailable(f"{model}: {type(err).__name__}", retryable=True) from err
             if r.status_code != 200:
                 text = r.text[:300]
-                # LiteLLM: «Budget has been exceeded…», «ExceededTokenBudget…». Одного слова budget мало: исчерпание
-                # блокирует разборы до конца дня, а слово бывает и в других ошибках.
                 if "budget" in text.lower() and "exceed" in text.lower():
                     self.key_blocked_until = max(self.key_blocked_until, _next_utc_midnight())
-                    last = BudgetExceeded(f"{model}: {text}")
-                    break
+                    raise BudgetExceeded(f"{model}: {text}")
                 if r.status_code in (429, 500, 502, 503, 504):
-                    last = LLMUnavailable(f"{model}: HTTP {r.status_code}: {text}")
-                    continue
-                last = LLMError(f"{model}: HTTP {r.status_code}: {text}")
-                break
-            data = r.json()
-            u = data.get("usage") or {}
-            spent.tokens_in += u.get("prompt_tokens") or 0
-            spent.tokens_out += u.get("completion_tokens") or 0
-            spent.cost_rub += float(u.get("cost") or 0)
-            choice = data["choices"][0]
-            content = choice["message"].get("content") or ""
-            if choice.get("finish_reason") == "length":
-                # Ответ оборван лимитом max_tokens: повтор с тем же лимитом оборвётся так же — не платим за него.
-                log.warning("%s: answer cut by max_tokens=%d (%d tokens out)", model, max_tokens,
-                            u.get("completion_tokens") or 0)
-                last = LLMError(f"{model}: ответ оборван лимитом max_tokens={max_tokens}")
-                break
+                    raise LLMUnavailable(f"{model}: HTTP {r.status_code}: {text}", retryable=True)
+                raise LLMError(f"{model}: HTTP {r.status_code}: {text}")
             try:
-                return parse_json(content), spent
-            except LLMError as e:
-                last = e
-        err = last or LLMError(model)
-        err.usage = spent
-        raise err
+                data = r.json()
+                u = data.get("usage") or {}
+                usage = Usage(model, u.get("prompt_tokens") or 0, u.get("completion_tokens") or 0,
+                              float(u.get("cost") or 0))
+            except (AttributeError, TypeError, ValueError) as err:
+                raise LLMError(f"{model}: не удалось прочитать ответ шлюза") from err
+            try:
+                choice = data["choices"][0]
+                if choice.get("finish_reason") == "length":
+                    raise LLMError(f"{model}: ответ оборван лимитом max_tokens={max_tokens}", usage=usage)
+                content = choice["message"]["content"]
+                if not isinstance(content, str):
+                    raise TypeError("expected text content")
+                return parse_json(content), usage
+            except (AttributeError, KeyError, IndexError, TypeError) as err:
+                raise LLMError(f"{model}: нет текстового сообщения", retryable=True, usage=usage) from err
+            except LLMError as err:
+                err.usage = usage
+                raise
+
+        async def attempt():
+            if budget is not None:
+                return await budget.run_attempt(send, self.sem)
+            async with self.sem:
+                return await send()
+
+        return await _with_retries(model, retries, attempt)

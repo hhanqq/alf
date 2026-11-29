@@ -416,14 +416,15 @@ def unsupported(claims: list[dict], snap: "Snapshot", extra: str = "") -> list[s
     """Утверждения с числами, которых нет ни в одном их источнике, ни в словах пользователя (extra), — та же
     функция, что в продукте (app.claims.unsupported_numbers), по снимку источников кейса: источник — текст агента
     (agent_texts) и расшифровка ссылки для судьи."""
-    from app.claims import numbers
+    from app.claims import Sources, unsupported_numbers
+    sources = Sources()
     seen = agent_texts(snap)
     out = []
     for c in claims:
         refs = c.get("sources") or []
-        allowed = numbers(" ".join(seen.get(r, "") + " " + source_text(snap.resolve(r) or {}) for r in refs)
-                          + " " + extra)
-        bad = sorted(n for n in numbers(c.get("text", "")) if len(n.replace(".", "")) > 1 and n not in allowed)
+        for ref in refs:
+            sources.add(ref, seen.get(ref, "") + " " + source_text(snap.resolve(ref) or {}))
+        bad = unsupported_numbers(c.get("text", ""), refs, sources, extra)
         if bad:
             out.append(f"{c.get('text', '')[:120]} — нет в источниках: {', '.join(bad)}")
     return out

@@ -85,15 +85,12 @@ class Deduper:
         user = f"НОВАЯ:\n{text}\n\nКАНДИДАТЫ:\n" + "\n".join(f"{i}. {c.text}" for i, c in enumerate(cands, 1))
         for model in self.models:
             try:
-                raw, usage = await self.llm.chat_json(model, SYSTEM, user, max_tokens=50, schema=SCHEMA)
-            except BudgetExceeded as e:
-                self._spend(e)
+                raw, usage = await self.budget.chat_json(self.llm, model, SYSTEM, user, max_tokens=50, schema=SCHEMA)
+            except BudgetExceeded:
                 return None
             except LLMError as e:
-                self._spend(e)
                 log.warning("dedup with %s: %s", model, e)
                 continue
-            self.budget.add(usage)
             self.stats.llm_calls += 1
             try:
                 n = int(raw.get("duplicate_of") or 0)
@@ -107,7 +104,3 @@ class Deduper:
 
     def snapshot(self) -> dict:
         return asdict(self.stats)
-
-    def _spend(self, e: LLMError) -> None:
-        if e.usage and e.usage.cost_rub:
-            self.budget.add(e.usage)

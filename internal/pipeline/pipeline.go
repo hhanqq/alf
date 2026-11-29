@@ -423,7 +423,7 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 	rows, err := p.db.Query(ctx, `
 		SELECT n.id, n.title, coalesce(n.summary, ''), n.source_id, coalesce(n.published_at, n.fetched_at), s.trust, n.story_id,
 			coalesce(e.event_type, ''), e.factors, e.okved_sections, e.okved_divisions, e.countries, e.currencies,
-			e.commodities, coalesce(e.importance, 0), coalesce(e.model, ''), coalesce(e.prompt_version, ''),
+			e.commodities, e.key_facts, coalesce(e.importance, 0), coalesce(e.model, ''), coalesce(e.prompt_version, ''),
 			e.markets, coalesce(e.impact, ''), coalesce(to_char(e.effective_date, 'YYYY-MM-DD'), '')
 		FROM news n
 		JOIN sources s ON s.id = n.source_id
@@ -446,9 +446,10 @@ func (p *Pipeline) Rescore(ctx context.Context, since time.Duration) (int, error
 		)
 		err := r.Scan(&it.ID, &it.Title, &it.Summary, &it.Source, &it.PublishedAt, &trust, &it.storyID,
 			&e.EventType, &e.Factors, &e.OkvedSections, &divisions, &e.Countries, &e.Currencies,
-			&e.Commodities, &imp, &e.Model, &e.PromptVersion, &e.Markets, &e.Impact, &e.EffectiveDate)
+			&e.Commodities, &e.KeyFacts, &imp, &e.Model, &e.PromptVersion, &e.Markets, &e.Impact, &e.EffectiveDate)
 		it.Trust = float64(trust)
-		e.Importance = float64(imp)
+		// ML emits importance to three decimal places; REAL can put 0.7 just below the admission threshold.
+		e.Importance = math.Round(float64(imp)*1000) / 1000
 		e.Relevant = true
 		for _, d := range divisions {
 			e.OkvedDivisions = append(e.OkvedDivisions, int(d))

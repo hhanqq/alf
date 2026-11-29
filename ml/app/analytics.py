@@ -54,7 +54,7 @@ class AnalyticsIndex:
 
     @property
     def ready(self) -> bool:
-        return bool(self.chunks) and self.version == self.loaded
+        return bool(self.loaded) and self.version == self.loaded
 
     def catalog(self) -> list[dict]:
         """Документы корпуса, новые сверху: планировщику — что есть в аналитике, прогнозам — дата документа."""
@@ -72,20 +72,23 @@ class AnalyticsIndex:
             if self.chunks and time.monotonic() - self.checked < CHECK_EVERY_S:
                 return
             corpus = await tools.get("analytics_corpus") or {"version": "", "chunks": []}
-            self.checked = time.monotonic()
             # Тезисы команды пересказывают распознанные страницы своими словами: в выдаче они дублировали исходный
             # фрагмент и занимали места других. В индекс идёт только текст документов банка.
             version = corpus["version"] + ":no-theses"
             chunks = [c for c in corpus.get("chunks") or [] if c.get("kind") != "thesis"]
-            if not chunks:
-                return  # корпус не пришёл — индекс не трогаем
-            if version == self.loaded or (self.build and not self.build.done()):
+            if not chunks or version == self.loaded:
+                self.checked = time.monotonic()
                 return
+            if self.build and not self.build.done():
+                return
+            # Qdrant обновляет точки на месте: даже частичная загрузка может затронуть прежнюю версию.
+            self.loaded = ""
+            ready = await self._load(version, chunks)
             self.chunks, self.loaded = chunks, version
-            if await self._load(version, chunks):
-                self.version = version
-                return
-            self.build = asyncio.create_task(self._build(version, chunks))
+            self.checked = time.monotonic()
+            self.version = version if ready else ""
+            if not ready:
+                self.build = asyncio.create_task(self._build(version, chunks))
 
     async def _load(self, version: str, chunks: list[dict]) -> bool:
         """Подготовка без векторов. True — индекс этой версии уже готов (например, после рестарта)."""

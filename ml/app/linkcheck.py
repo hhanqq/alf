@@ -10,6 +10,7 @@
 import asyncio
 import json
 import logging
+from functools import partial
 
 from .llm import LLM
 
@@ -45,7 +46,8 @@ MAX_CHECKS = 80     # потолок LLM-вызовов на один /v1/rank
 
 class LinkChecker:
     def __init__(self, llm: LLM, model: str, budget=None, concurrency: int = 8):
-        self.llm, self.model, self.budget = llm, model, budget
+        self.model, self.budget = model, budget
+        self.chat_json = llm.chat_json if budget is None else partial(budget.chat_json, llm)
         self.sem = asyncio.Semaphore(concurrency)
         self.cache: dict[tuple, str] = {}
 
@@ -64,10 +66,8 @@ class LinkChecker:
             return "none"  # бюджет ленты исчерпан — без надбавки, без кэша (повтор позже)
         async with self.sem:
             try:
-                raw, usage = await self.llm.chat_json(self.model, LINK_SYSTEM, user,
-                                                      max_tokens=600, retries=2, schema=LINK_SCHEMA)
-                if self.budget is not None:
-                    self.budget.add(usage)
+                raw, _ = await self.chat_json(self.model, LINK_SYSTEM, user,
+                                              max_tokens=600, schema=LINK_SCHEMA)
                 link = raw.get("link") if isinstance(raw, dict) else None
             except Exception as e:  # сбой проверки не должен ронять ленту
                 log.warning("link-check %s failed: %s", key, e)
