@@ -50,6 +50,11 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		s.serverError(w, r, err)
 		return
 	}
+	facts, err := currentClarifications(ctx, s.db, u, storyID, newsID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Accel-Buffering", "no")
@@ -62,7 +67,7 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		}
 	}
 
-	key := runKey{storyID: storyID, profileHash: profileHash, role: u.Role}
+	key := runKey{companyID: u.CompanyID, contextKey: facts.Key, storyID: storyID, profileHash: profileHash, role: u.Role}
 	if r.URL.Query().Get("refresh") != "1" {
 		var cached int64
 		hash, hashErr := s.currentNewsHash(ctx, newsID, run{CompanyID: u.CompanyID, Role: u.Role})
@@ -72,24 +77,28 @@ func (s *Server) generateInsight(w http.ResponseWriter, r *http.Request, u User)
 		}
 		requireContent := s.cfg.ContentFetch != nil || s.cfg.Web.Fetch != nil
 		err := s.db.QueryRow(ctx, `SELECT id FROM insights WHERE story_id = $1 AND profile_hash = $2 AND user_role = $3
-			AND company_id = $5 AND ($4::boolean AND `+production.ModelSQL("model")+`)
+			AND context_key=$10 AND company_id = $5 AND ($4::boolean AND `+production.ModelSQL("model")+`)
 			AND (coalesce(cardinality($8::text[]), 0) = 0 OR prompt_version = ANY($8::text[]))
 			AND (NOT $7::boolean OR (news_content_hash=$6 AND NOT EXISTS(SELECT 1 FROM news WHERE id=$9 AND content_scope<>'full' AND content_retry_after<=now())))
 			ORDER BY id DESC LIMIT 1`, storyID, profileHash, u.Role, s.cfg.IgnoreStubCache, u.CompanyID, hash, requireContent,
-			s.insightVersions(ctx), newsID).Scan(&cached)
+			s.insightVersions(ctx), newsID, key.contextKey).Scan(&cached)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			s.serverError(w, r, err)
+			return
+		}
 		if err == nil {
 			send("done", map[string]any{"insight_id": cached, "cached": true})
 			return
 		}
 	}
 	// refresh во время идущего запуска подключается к нему: второй платный запуск того же разбора не нужен.
-	run, _ := s.runs.join(key, func(run *liveRun) { s.runInsight(run, key, u, newsID) })
+	run, _ := s.runs.join(key, func(run *liveRun) { s.runInsight(run, key, u, newsID, facts.Facts) })
 	run.follow(ctx, send)
 }
 
 // runInsight — один запуск агента: от записи в agent_runs до сохранения разбора. Работает в фоне
 // с контекстом сервера, события отдаёт подписчикам через run.
-func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
+func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64, facts []mlapi.ConfirmedFact) {
 	ctx := s.bg
 	fail := func(runID int64, err error, msg string) {
 		s.finishRun(runID, err)
@@ -107,7 +116,7 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 	run.publish("run", map[string]int64{"run_id": runID})
 
 	ins, err := s.ml.Insight(ctx, mlapi.InsightRequest{
-		RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: key.storyID, NewsID: newsID,
+		ConfirmedFacts: facts, RunID: runID, CompanyID: u.CompanyID, UserRole: u.Role, StoryID: key.storyID, NewsID: newsID,
 		Tools: mlapi.ToolsAccess{BaseURL: s.cfg.ToolsBaseURL, Token: s.runToken(runID)},
 	}, func(st mlapi.Step) { run.publish("step", st) }, func(section mlapi.InsightSection) {
 		if err := s.publishInsightSection(ctx, run, key, u, newsID, section); err != nil {
@@ -137,7 +146,7 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 		fail(runID, err, "профиль компании недоступен")
 		return
 	}
-	validation, err := s.validate(saveCtx, &ins, f, u.Role)
+	validation, err := s.validate(saveCtx, &ins, f, facts, u.Role)
 	if err != nil {
 		s.log.Error("validate insight", "run", runID, "err", err)
 		fail(runID, err, "не удалось проверить источники разбора")
@@ -153,21 +162,54 @@ func (s *Server) runInsight(run *liveRun, key runKey, u User, newsID int64) {
 		fail(runID, err, "не удалось сохранить текст источника")
 		return
 	}
-	err = s.db.QueryRow(saveCtx, `
-		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, validation, model, prompt_version, agent_run_id,news_content_hash)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,$10)
-		ON CONFLICT (story_id, profile_hash, user_role) DO UPDATE SET payload = EXCLUDED.payload,
-			validation = EXCLUDED.validation, model = EXCLUDED.model, prompt_version = EXCLUDED.prompt_version,
-			agent_run_id = EXCLUDED.agent_run_id, news_content_hash=EXCLUDED.news_content_hash,created_at = now()
-		RETURNING id`, u.CompanyID, u.Role, key.storyID, key.profileHash, payload, validationJSON,
-		ins.Model, ins.PromptVersion, runID, contentHash).Scan(&insightID)
+	insightID, err = s.storeInsight(saveCtx, key, u, newsID, runID, ins, facts, payload, validationJSON, contentHash)
 	if err != nil {
 		s.log.Error("save insight", "run", runID, "err", err)
-		fail(runID, err, "не удалось сохранить разбор")
+		if errors.Is(err, errClarificationsChanged) {
+			fail(runID, err, "Уточнения изменились во время анализа. Пересоберите разбор.")
+		} else {
+			fail(runID, err, "Не удалось сохранить разбор")
+		}
 		return
 	}
 	s.finishRun(runID, nil)
 	run.finish("done", map[string]any{"insight_id": insightID, "cached": false})
+}
+
+var errClarificationsChanged = errors.New("clarifications changed during analysis")
+
+func (s *Server) storeInsight(ctx context.Context, key runKey, u User, newsID, runID int64, ins mlapi.Insight, facts []mlapi.ConfirmedFact, payload, validationJSON []byte, contentHash string) (int64, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,0))", u.CompanyID); err != nil {
+		return 0, err
+	}
+	current, err := currentClarifications(ctx, tx, u, key.storyID, newsID)
+	if err != nil {
+		return 0, err
+	}
+	if current.Key != key.contextKey {
+		return 0, errClarificationsChanged
+	}
+	if facts == nil {
+		facts = []mlapi.ConfirmedFact{}
+	}
+	var insightID int64
+	err = tx.QueryRow(ctx, `
+		INSERT INTO insights (company_id, user_role, story_id, profile_hash, payload, validation, model, prompt_version, agent_run_id,news_content_hash,context_key,applied_context)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,$10,$11,$12)
+		ON CONFLICT (company_id, story_id, profile_hash, user_role, context_key) DO UPDATE SET payload = EXCLUDED.payload,
+			validation = EXCLUDED.validation, model = EXCLUDED.model, prompt_version = EXCLUDED.prompt_version,
+			agent_run_id = EXCLUDED.agent_run_id, news_content_hash=EXCLUDED.news_content_hash,created_at = now()
+		RETURNING id`, u.CompanyID, u.Role, key.storyID, key.profileHash, payload, validationJSON,
+		ins.Model, ins.PromptVersion, runID, contentHash, key.contextKey, facts).Scan(&insightID)
+	if err != nil {
+		return 0, err
+	}
+	return insightID, tx.Commit(ctx)
 }
 
 // publishInsightSection пропускает только факты текущей основной опубликованной новости.
@@ -259,7 +301,7 @@ type Validation struct {
 
 // validate оставляет только существующие источники и проверяет соответствие типа утверждения источнику:
 // позиция банка — только из материалов банка, факт — из новости, рыночных данных или платежей.
-func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features, roles ...string) (Validation, error) {
+func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Features, facts []mlapi.ConfirmedFact, roles ...string) (Validation, error) {
 	var refs []string
 	for _, block := range claimBlocks(ins) {
 		for _, c := range *block {
@@ -270,6 +312,7 @@ func (s *Server) validate(ctx context.Context, ins *mlapi.Insight, f profile.Fea
 	if err != nil {
 		return Validation{}, err
 	}
+	addClarificationSources(known, facts)
 	return filterClaims(ins, known), nil
 }
 
@@ -360,15 +403,20 @@ func truncate(s string, n int) string {
 }
 
 type insightView struct {
-	ID         int64             `json:"id"`
-	StoryID    int64             `json:"story_id"`
-	CreatedAt  time.Time         `json:"created_at"`
-	Insight    mlapi.Insight     `json:"insight"`
-	Validation Validation        `json:"validation"`
-	Sources    map[string]Source `json:"sources"`
-	Trace      []traceStep       `json:"trace"`
-	News       mlapi.ToolNews    `json:"news"`
-	Feedback   *int              `json:"feedback"`
+	ContextTopics  map[string]string     `json:"context_topics"`
+	FeedbackReason string                `json:"feedback_reason,omitempty"`
+	AppliedContext []mlapi.ConfirmedFact `json:"applied_context,omitempty"`
+	CurrentContext []mlapi.ConfirmedFact `json:"current_context,omitempty"`
+	PreviousImpact []mlapi.Claim         `json:"previous_impact"`
+	ID             int64                 `json:"id"`
+	StoryID        int64                 `json:"story_id"`
+	CreatedAt      time.Time             `json:"created_at"`
+	Insight        mlapi.Insight         `json:"insight"`
+	Validation     Validation            `json:"validation"`
+	Sources        map[string]Source     `json:"sources"`
+	Trace          []traceStep           `json:"trace"`
+	News           mlapi.ToolNews        `json:"news"`
+	Feedback       *int                  `json:"feedback"`
 }
 
 type traceStep struct {
@@ -395,14 +443,18 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		newsID              int64
 	)
 	err := s.db.QueryRow(ctx, `
-		SELECT i.id, i.story_id, i.created_at, i.payload, i.validation, i.agent_run_id, coalesce(ar.news_id, f.news_id),
-			(SELECT rating FROM feedback fb WHERE fb.insight_id = i.id AND fb.user_id = $3 ORDER BY fb.id DESC LIMIT 1)
+		SELECT i.id, i.story_id, i.created_at, i.payload,i.applied_context,
+			(SELECT coalesce(prev.payload->'risks','[]') || coalesce(prev.payload->'opportunities','[]') FROM insights prev
+			 WHERE prev.company_id=i.company_id AND prev.user_role=i.user_role AND prev.profile_hash=i.profile_hash AND prev.story_id=i.story_id
+			 AND prev.id<i.id AND prev.context_key<>i.context_key ORDER BY prev.id DESC LIMIT 1), i.validation, i.agent_run_id, coalesce(ar.news_id, f.news_id),
+			(SELECT rating FROM feedback fb WHERE fb.insight_id = i.id AND fb.user_id = $3 ORDER BY fb.id DESC LIMIT 1),
+ coalesce((SELECT reason FROM feedback fb WHERE fb.insight_id=i.id AND fb.user_id=$3 ORDER BY fb.id DESC LIMIT 1),'')
 		FROM insights i
 		LEFT JOIN agent_runs ar ON ar.id = i.agent_run_id
 		LEFT JOIN feed_items f ON f.company_id = i.company_id AND f.user_role = i.user_role AND f.story_id = i.story_id
 		LEFT JOIN manual_events m ON m.story_id=i.story_id
 		WHERE i.id = $1 AND i.company_id = $2 AND i.user_role = $4 `+savedCreatedSQL("i", u)+` AND (m.story_id IS NULL OR (m.company_id=$2 AND m.user_role=$4))`, id, u.CompanyID, u.ID, u.Role).
-		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &validation, &runID, &newsID, &v.Feedback)
+		Scan(&v.ID, &v.StoryID, &v.CreatedAt, &payload, &v.AppliedContext, &v.PreviousImpact, &validation, &runID, &newsID, &v.Feedback, &v.FeedbackReason)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -441,6 +493,14 @@ func (s *Server) getInsight(w http.ResponseWriter, r *http.Request, u User) {
 		s.serverError(w, r, err)
 		return
 	}
+	addClarificationSources(v.Sources, v.AppliedContext)
+	v.ContextTopics = taxonomy.FactorTitle
+	current, err := currentClarifications(ctx, s.db, u, v.StoryID, newsID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	v.CurrentContext = current.Facts
 	for _, ref := range refs {
 		if strings.HasPrefix(ref, "news:") {
 			if _, ok := v.Sources[ref]; !ok {
@@ -696,7 +756,7 @@ func (s *Server) feedback(w http.ResponseWriter, r *http.Request, u User) {
 	}
 	tag, err := s.db.Exec(r.Context(), `
 		INSERT INTO feedback (user_id, insight_id, rating, reason, comment)
-		SELECT $1, i.id, $3, nullif($4, ''), nullif($5, '') FROM insights i WHERE i.id = $2 AND i.company_id = $6 AND i.user_role=$7`,
+		SELECT $1, i.id, $3, nullif($4, ''), nullif($5, '') FROM insights i WHERE i.id = $2 AND i.company_id = $6 AND i.user_role=$7 `+savedCreatedSQL("i", u),
 		u.ID, id, req.Rating, req.Reason, truncate(req.Comment, 2000), u.CompanyID, u.Role)
 	if err != nil {
 		s.serverError(w, r, err)

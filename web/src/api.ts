@@ -244,7 +244,21 @@ export interface NewsItem {
     enrichment?: { event_type?: string; factors?: string[] };
 }
 
+export interface ConfirmedFact {
+    ref: string;
+    topic: string;
+    subject: string;
+    statement: string;
+    valid_until: string;
+    confirmed_on: string;
+}
+
 export interface InsightView {
+    current_context?: ConfirmedFact[];
+    applied_context?: ConfirmedFact[];
+    context_topics?: Record<string,string>;
+    previous_impact?: Claim[] | null;
+    feedback_reason?: string;
     id: number;
     story_id: number;
     created_at: string;
@@ -517,10 +531,12 @@ export const api = {
     collection: (id:number,signal?:AbortSignal) => request<CollectionView>(`/api/collections/${id}`,{signal}),
     createCollection: (storyIds:number[],title:string,requestId:string) => request<CollectionView>('/api/collections',{method:'POST',body:JSON.stringify({story_ids:storyIds,title,request_id:requestId})}),
     askCollection: (id:number,question:string,requestId:string) => request<CollectionTurn>(`/api/collections/${id}/messages`,{method:'POST',body:JSON.stringify({question,request_id:requestId})}),
-    feedback: (id: number, rating: 1 | -1, reason: string) =>
+    saveClarification: (id: number, fact: {subject: string; statement: string; topic: string; valid_until: string; request_id: string; replaces?: string}) =>
+        request<ConfirmedFact[]>(`/api/insights/${id}/clarifications`, {method: 'POST', body: JSON.stringify(fact)}),
+    feedback: (id: number, rating: 1 | -1, reason: string, comment?: string) =>
         request<null>(`/api/insights/${id}/feedback`, {
             method: 'POST',
-            body: JSON.stringify({ rating, reason }),
+            body: JSON.stringify({ rating, reason, comment }),
         }),
     market: (indicator: string, days = 90) =>
         request<MarketData>(`/api/market?indicator=${indicator}&days=${days}`),

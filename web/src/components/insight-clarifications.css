@@ -1,0 +1,9 @@
+.insight-clarifications { margin-block: 12px 20px; }
+.clarification-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.insight-clarifications form { display: grid; gap: 12px; margin-block: 12px; max-width: 540px; }
+.insight-clarifications label { display: grid; gap: 4px; font-size: 14px; }
+.insight-clarifications :is(input,textarea,select) { box-sizing: border-box; width: 100%; padding: 9px 12px; border: 1px solid var(--color-light-border-secondary,#d6d6d8); border-radius: 10px; background: white; color: inherit; font: inherit; }
+.insight-clarifications textarea { min-height: 64px; resize: vertical; }
+.insight-clarifications small { display: block; color: var(--color-light-text-secondary,#646467); }
+.insight-clarifications ul { padding-inline-start: 20px; overflow-wrap: anywhere; }
+.insight-clarifications li + li { margin-top: 8px; }

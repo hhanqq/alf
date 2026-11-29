@@ -222,8 +222,9 @@ type feedSelection struct {
 
 type feedCandidate struct {
 	feedItem
-	full          *mlapi.Insight
-	hasAssessment bool
+	confirmedFacts []mlapi.ConfirmedFact
+	full           *mlapi.Insight
+	hasAssessment  bool
 }
 
 func (s *Server) feedItems(ctx context.Context, u User, limit int, selection feedSelection) ([]feedItem, error) {
@@ -269,7 +270,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 			coalesce(n.published_at, n.fetched_at), f.score::float8, f.score_breakdown,
 			e.factors, coalesce(e.event_type, ''),
 			(SELECT count(*) FROM news x WHERE x.story_id = f.story_id AND `+production.NewsSQL("x")+`), m.story_id IS NOT NULL,
-			i.id, i.payload, q.story_id IS NOT NULL,
+			i.id, i.payload, i.applied_context, q.story_id IS NOT NULL,
 			(SELECT ar.status FROM agent_runs ar WHERE ar.company_id = f.company_id AND ar.user_role = f.user_role
 			 AND ar.story_id = f.story_id AND ar.kind = 'insight' ORDER BY ar.id DESC LIMIT 1)
 		FROM feed_items f
@@ -278,7 +279,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 		JOIN news_enrichment e ON e.news_id = n.id
 		LEFT JOIN manual_events m ON m.story_id=f.story_id
 		LEFT JOIN company_profiles p ON p.company_id = f.company_id
-		LEFT JOIN LATERAL (SELECT i.id, i.payload FROM insights i
+		LEFT JOIN LATERAL (SELECT i.id, i.payload, i.applied_context FROM insights i
 			 WHERE i.story_id = f.story_id AND i.company_id = f.company_id AND i.user_role = f.user_role AND i.profile_hash = p.profile_hash
 			 AND ($4::boolean AND `+production.ModelSQL("i.model")+`)`+cachedInsightContentSQL(s, "n", u)+savedCreatedSQL("i", u)+` AND `+insightVersionSQL("6")+`
 			 ORDER BY i.id DESC LIMIT 1) i ON true
@@ -304,7 +305,7 @@ func (s *Server) feedCandidates(ctx context.Context, u User, selection feedSelec
 		var relevance, payload []byte
 		err := row.Scan(&c.StoryID, &c.NewsID, &c.Title, &c.Summary, &c.Source, &c.SourceID, &c.URL,
 			&c.PublishedAt, &c.Score, &relevance, &c.Factors, &c.EventType, &c.Sources, &c.IsManual, &c.InsightID,
-			&payload, &c.hasAssessment, &c.RunStatus)
+			&payload, &c.confirmedFacts, &c.hasAssessment, &c.RunStatus)
 		if err != nil {
 			return c, err
 		}

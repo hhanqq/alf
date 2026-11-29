@@ -118,7 +118,7 @@ func TestInsightRunPublishesValidatedSectionBeforeFinal(t *testing.T) {
 	run := newLiveRun()
 	finished := make(chan struct{})
 	go func() {
-		f.srv.runInsight(run, runKey{storyID: 1, profileHash: "h1", role: "cfo"}, f.user, 7)
+		f.srv.runInsight(run, runKey{storyID: 1, profileHash: "h1", role: "cfo"}, f.user, 7, nil)
 		close(finished)
 	}()
 	sectionSeen := make(chan map[string]any, 1)

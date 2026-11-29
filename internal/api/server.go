@@ -172,6 +172,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/stories/{id}/insight", user(s.generateInsight))
 	mux.HandleFunc("GET /api/insights/{id}", user(s.getInsight))
 	mux.HandleFunc("POST /api/insights/{id}/chat", user(s.chat))
+	mux.HandleFunc("POST /api/insights/{id}/clarifications", user(s.saveClarification))
 	mux.HandleFunc("POST /api/insights/{id}/feedback", user(s.feedback))
 	mux.HandleFunc("GET /api/market", user(s.market))
 	mux.HandleFunc("GET /api/analytics/docs", user(s.analyticsDocs))

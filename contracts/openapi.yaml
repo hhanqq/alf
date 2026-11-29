@@ -735,6 +735,12 @@ paths:
     get:
       tags: [insights]
       summary: Разбор с расшифровкой источников и трассой агента
+      description: >
+        applied_context фиксирует уточнения, переданные при подготовке этой версии.
+        current_context содержит действующие уточнения. Каждый факт содержит ref, topic,
+        subject, statement, confirmed_on и valid_until. context_topics задаёт темы для формы.
+        previous_impact содержит риски и возможности предыдущей версии при изменении контекста.
+        feedback_reason относится к последней оценке текущего пользователя.
       parameters: [{$ref: "#/components/parameters/id"}]
       responses:
         "200": {description: "insight (contracts/insight.schema.json), validation, sources, trace, news"}
@@ -755,6 +761,30 @@ paths:
       responses:
         "200": {description: "response (contracts/chat.schema.json), validation, sources"}
         "502": {description: ML-сервис не ответил}
+  /api/insights/{id}/clarifications:
+    post:
+      tags: [insights]
+      summary: Сохранить подтверждённое уточнение для текущего разбора или темы компании
+      parameters: [{$ref: "#/components/parameters/id"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, subject, statement]
+              properties:
+                request_id: {type: string, format: uuid}
+                subject: {type: string, maxLength: 160}
+                statement: {type: string, maxLength: 2000}
+                topic: {type: string, description: "Пустое значение — текущий сюжет и роль. Ключ context_topics — также следующие разборы компании по теме."}
+                valid_until: {type: string, description: "Включительно, YYYY-MM-DD или пустая строка"}
+                replaces: {type: string, description: "Точный ref редактируемой версии"}
+      responses:
+        "200": {description: Актуальные факты с ref и датами. Для применения нужна пересборка.}
+        "400": {description: Неверные поля}
+        "404": {description: Разбор недоступен этой компании и роли}
+        "409": {description: Изменившаяся версия факта, конфликт идентификатора запроса или истёкший срок}
   /api/insights/{id}/feedback:
     post:
       tags: [insights]

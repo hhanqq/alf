@@ -1045,3 +1045,18 @@ def test_approximate_money_difference_rounds_in_displayed_units():
     src.add("news:1", "Выручка 25,36 млн руб., расходы 10 млн руб.")
     assert not unsupported_numbers("25,36 млн руб. − 10 млн руб. ≈ 15,4 млн руб.", ["news:1"], src)
     assert unsupported_numbers("25,36 млн руб. − 10 млн руб. ≈ 15,3 млн руб.", ["news:1"], src)
+
+
+def test_confirmed_contract_condition_reaches_draft_and_verifier(setup):
+    agent, llm, _, _, _ = setup
+    fact = {"ref": "feature:clarification.9", "topic": "key_rate", "subject": "Кредит на оборот",
+            "statement": "Ставка фиксирована до погашения.", "confirmed_on": "2026-11-29", "valid_until": ""}
+
+    async def emit(_):
+        pass
+
+    asyncio.run(agent.insight({**REQ, "confirmed_facts": [fact]}, emit))
+    for stage in ("draft", "verify"):
+        prompts = [user for name, _, user in llm.calls if name == stage]
+        assert prompts and any(fact["ref"] in user and fact["statement"] in user for user in prompts)
+    assert agent_mod.layer_key({}, {"confirmed_facts": [fact]}, "") != agent_mod.layer_key({}, {}, "")

@@ -13,6 +13,8 @@ import (
 
 // runKey — ключ кэша разбора: один и тот же разбор нужен всем пользователям компании с этой ролью.
 type runKey struct {
+	companyID   string
+	contextKey  string
 	storyID     int64
 	profileHash string
 	role        string

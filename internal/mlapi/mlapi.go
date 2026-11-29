@@ -126,13 +126,23 @@ type ToolsAccess struct {
 	Token   string `json:"token"`    // Authorization: Bearer <token>
 }
 
+type ConfirmedFact struct {
+	Ref         string `json:"ref"`
+	Topic       string `json:"topic"`
+	Subject     string `json:"subject"`
+	Statement   string `json:"statement"`
+	ValidUntil  string `json:"valid_until"`
+	ConfirmedOn string `json:"confirmed_on"`
+}
+
 type InsightRequest struct {
-	RunID     int64       `json:"run_id"`
-	CompanyID string      `json:"company_id"`
-	UserRole  string      `json:"user_role"`
-	StoryID   int64       `json:"story_id"`
-	NewsID    int64       `json:"news_id"`
-	Tools     ToolsAccess `json:"tools"`
+	ConfirmedFacts []ConfirmedFact `json:"confirmed_facts,omitempty"`
+	RunID          int64           `json:"run_id"`
+	CompanyID      string          `json:"company_id"`
+	UserRole       string          `json:"user_role"`
+	StoryID        int64           `json:"story_id"`
+	NewsID         int64           `json:"news_id"`
+	Tools          ToolsAccess     `json:"tools"`
 }
 
 // InsightEvent — событие SSE-потока /v1/insight.

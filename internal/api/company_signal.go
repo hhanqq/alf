@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -104,7 +105,9 @@ func (s *Server) prepareFeedSignals(ctx context.Context, u User, page []feedCand
 	var refs []string
 	for i := range page {
 		c := &page[i]
-		c.Assessment = quick[c.StoryID]
+		if len(c.confirmedFacts) == 0 {
+			c.Assessment = quick[c.StoryID]
+		}
 		if c.Assessment == nil && c.full != nil {
 			for _, claims := range [][]mlapi.Claim{c.full.WhyItMatters, c.full.Risks, c.full.Opportunities, c.full.Actions} {
 				for _, claim := range claims {
@@ -130,7 +133,13 @@ func (s *Server) prepareFeedSignals(ctx context.Context, u User, page []feedCand
 		}
 	}
 	for i := range page {
-		page[i].Signal = page[i].companySignal(known)
+		sources := known
+		if len(page[i].confirmedFacts) > 0 {
+			sources = make(map[string]Source, len(known)+len(page[i].confirmedFacts))
+			maps.Copy(sources, known)
+			addClarificationSources(sources, page[i].confirmedFacts)
+		}
+		page[i].Signal = page[i].companySignal(sources)
 	}
 	return nil
 }

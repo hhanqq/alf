@@ -21,12 +21,13 @@ import { InformationCircleLineSIcon } from '@alfalab/icons-glyph/InformationCirc
 
 import { useSession } from '../App';
 import { useMobileLayout } from '../use-mobile-layout';
-import { api, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
+import { api, type ConfirmedFact, FeedItem, InsightView, NewsItem, TraceStep } from '../api';
 import { FEEDBACK_REASONS, fmtDateTime, fmtDay, isWebLink, PRODUCTS, STEP_KIND } from '../format';
 import { Claims, Legend, SourceChips } from './Claims';
 import {interleaveOutcomes} from './outcome-order';
 import { displaySourceName } from './SourceLogo';
 import '../decision-scanability.css';
+import { InsightClarifications } from './InsightClarifications';
 import { Market } from './Market';
 import { DatedBankAssessment, InsightChecks, InsightDecision, SourceMaterialMeta } from './InsightDecision';
 import './analysis-progress.css';
@@ -36,6 +37,13 @@ type Panel = 'sources' | 'trace' | null;
 export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, pending=false, stage='' }: { view: InsightView; item: FeedItem; onRegenerate: () => void; busy: boolean;partial?:boolean;pending?:boolean;stage?:string }) {
     const { notify } = useSession();
     const mobile = useMobileLayout();
+    const [savedContext, setSavedContext] = useState<{id: number; facts: ConfirmedFact[]}>();
+    const [feedback, setFeedback] = useState<{id: number; rating: number; reason: string}>();
+    const currentFeedback = feedback?.id === view.id ? feedback : {rating: view.feedback, reason: view.feedback_reason};
+    const clarifications = <InsightClarifications key={view.id} view={view} busy={busy} onRegenerate={onRegenerate}
+        facts={savedContext?.id === view.id ? savedContext.facts : view.current_context ?? []}
+        onSave={facts => setSavedContext({id:view.id,facts})} marked={currentFeedback.reason === 'not_relevant'}
+        onMark={()=>setFeedback({id:view.id,rating:-1,reason:'not_relevant'})}/>;
     const ins = view.insight;
     const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
     const analysisOrigin = partial ? 'Факты из публикации'
@@ -101,7 +109,8 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                     {mobile && !partial ? <AnalysisLegend origin={analysisOrigin} /> : <span>{analysisOrigin}</span>}
                 </div>
                 <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} compact={mobile} />
-                {mobile && !partial && <InsightChecks view={view} item={item} compact />}
+                {mobile && !partial && <><InsightChecks view={view} item={item} compact />
+                    {clarifications}</>}
                 {!partial&&<div className='decision-action-block'>
                     <AnswerSection title='Что стоит проверить'>
                         <Claims claims={ins.actions} cite={cite} onCite={onCite} onProduct={onProduct} emptyText='Действия пока не предложены.' />
@@ -128,7 +137,8 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 </section>}
                 <DatedBankAssessment view={view} cite={cite} onCite={onCite} compact={mobile} />
                 </section>
-                {!mobile && <InsightChecks view={view} item={item} />}
+                {!mobile && <><InsightChecks view={view} item={item} />
+                    {clarifications}</>}
                 <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
                 {panel === 'sources' && <SourceList order={order} view={view} flash={flash} onClose={closeSources} />}
                 <details className='event-analysis-details'><summary>Материалы и ход работы</summary>
@@ -141,7 +151,8 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 </details>
                 <AnswerActions
                     insightId={view.id}
-                    initial={view.feedback}
+                    initial={currentFeedback.rating}
+                    onFeedback={(rating,reason)=>setFeedback({id:view.id,rating,reason})}
                     onRegenerate={onRegenerate}
                     busy={busy}
                     panel={panel}
@@ -239,6 +250,7 @@ function NewsLinks({ news, item, storyId }: { news: NewsItem; item: FeedItem; st
 function AnswerActions(props: {
     insightId: number;
     initial: number | null;
+    onFeedback: (rating: number, reason: string) => void;
     onRegenerate: () => void;
     busy: boolean;
     panel: Panel;
@@ -265,6 +277,7 @@ function AnswerActions(props: {
         try {
             await api.feedback(props.insightId, r, reason);
             setRating(r);
+            props.onFeedback(r, reason);
             setAskReason(false);
             notify('Спасибо за оценку', 'Отзыв сохранён');
         } catch (error) {

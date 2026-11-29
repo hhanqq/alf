@@ -11,7 +11,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
-from .agent import CHAT_PROMPT_VERSION, PROMPT_VERSION as INSIGHT_VERSION, TEMPLATE_VERSION
+from .agent import CHAT_PROMPT_VERSION, TEMPLATE_VERSION
 from .agent import Agent, AgentError, AgentModels, ContextExceeded, InvalidAgentRequest, request_role
 from .assessment import PROMPT_VERSION as IMPACT_VERSION, QuickAssessment
 from .card_preview import CardPreview
@@ -122,10 +122,10 @@ async def health() -> PlainTextResponse:
 
 
 @app.get("/v1/versions")
-async def versions() -> dict:
+async def versions(request: Request) -> dict:
     """Версии промптов, которыми ML отвечает сейчас. Backend не отдаёт из кэша разбор, сделанный другой версией:
     после выката нового промпта старые разборы пересобираются при открытии."""
-    return {"insight": [INSIGHT_VERSION, TEMPLATE_VERSION], "chat": CHAT_PROMPT_VERSION, "impact": IMPACT_VERSION,
+    return {"insight": [request.app.state.c["agent"].insight_version, TEMPLATE_VERSION], "chat": CHAT_PROMPT_VERSION, "impact": IMPACT_VERSION,
             "rank": RANK_VERSION}
 
 
