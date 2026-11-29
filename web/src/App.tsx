@@ -6,6 +6,7 @@ import { AlfaBankLogoMIcon } from '@alfalab/icons-logotype/AlfaBankLogoMIcon';
 import { MobileAppNavigation } from './components/MobileAppNavigation';
 import { useMobileLayout } from './use-mobile-layout';
 import { DoorOpenLine24Icon } from '@alfalab/icons-glyph-26/DoorOpenLine24Icon';
+import { useAssistantViewport } from './components/useAssistantViewport';
 import { api, FeedItem, Profile, SESSION_CONTEXT_CHANGED_EVENT, SESSION_EXPIRED_EVENT, UnauthorizedError, User, type BackgroundWork, type SessionCompany } from './api';
 import { BackgroundWorkButton } from './components/BackgroundWorkButton';
 import { BankSignalExample } from './components/BankNewsSignal';
@@ -136,6 +137,8 @@ export function App() {
         return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
     }, [state,me]);
     const [page, arg, query] = useRoute();
+    const shell = useRef<HTMLDivElement>(null);
+    useAssistantViewport(shell, page === 'assistant' && state === 'ready' && !welcome, mobile);
     const localHost=['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
     const rateExample=localHost&&page===''&&new URLSearchParams(query).get('example')==='rate';
     const signalExample=localHost&&page==='bank'&&arg==='signal-example';
@@ -218,7 +221,6 @@ export function App() {
     const toggleSaved = (id:number) => {
         if (!me) return;
         setSavedIds(previous => {
-            if (!previous.includes(id) && !feed.some(item => item.story_id === id)) return previous;
             const next = previous.includes(id) ? previous.filter(value => value !== id) : [...previous,id];
             try { localStorage.setItem(savedKey(me),JSON.stringify(next)); } catch { notify('Не удалось сохранить на устройстве','Выбор доступен до закрытия страницы.'); }
             return next;
@@ -242,6 +244,7 @@ export function App() {
         : /^[1-9]\d*$/.test(chatParam) && Number.isSafeInteger(Number(chatParam)) ? Number(chatParam) : null;
     const signalLayout=routeParams.get('layout')==='brief'?'brief':'signal';
     const collectionMode=Boolean(collectionId)||routeParams.get('select')==='collection';
+    const historyPage = page === 'assistant' && !collectionMode && routeParams.get('history') === '1';
     const overviewPage=page==='analytics'||page==='companies';
     const contextPending=companyPending||Boolean(rolePending)||modePending;
     const analyticsNavigation=mobile ? null : <AnalyticsNavigation page={page} saved={savedIds.length} all={allCompanies} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})}/>;
@@ -263,7 +266,7 @@ export function App() {
     const rolePicker=<RoleSwitcher roles={roles} value={me.role} onSelect={role=>{void selectRole(role)}} disabled={contextPending}/>;
     const notifications=<span className='bank-header-notifications'><NotificationCenter key={`${me.id}:${me.company_id}:${me.role}:${me.mode}:${me.saved_at??''}:${allCompanies}`} aggregate={allCompanies}/></span>;
     return <SessionContext.Provider value={{me,profile,feed,feedUpdatedAt,feedIsArchive,reloadFeed,notify,savedIds,toggleSaved,openModeSelection,backgroundEnabled: backgroundWork?.enabled === true}}>
-        <div className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
+        <div ref={shell} className={`shell ab5-theme bank-shell ${mobile?'mk-frame':''} ${isAssistant?'shell--assistant':''}`}>
             <header className='topbar'>
                 {!mobile&&<Brand/>}
                 <div className='u5-header-tools'>
@@ -288,7 +291,7 @@ export function App() {
                 {page==='subscriptions' && <Subscriptions/>}
                 {page==='news' && <News key={`news:${query}`} initialFilter={new URLSearchParams(query).get('filter')??'all'} initialTopic={new URLSearchParams(query).get('topic')??'all'} briefingQuery={query}/>}
                 {page==='saved' && <SavedNews/>}
-                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage clarify={routeParams.get('view') === 'chat' && Boolean(arg)} storyId={arg?Number(arg):undefined} generalMode={!arg&&routeParams.get('select')!=='story'} generalChatId={generalChatId} returnTo={routeParams.get('returnTo')??undefined}/>)}
+                {page==='assistant' && (collectionMode?<CollectionAssistantPage key={`collection:${collectionId??'new'}`} collectionId={collectionId} start={routeParams.get('start')==='1'}/>:<AssistantPage clarify={routeParams.get('view') === 'chat' && Boolean(arg)} storyId={arg?Number(arg):undefined} generalMode={!arg&&routeParams.get('select')!=='story'} generalChatId={generalChatId} returnTo={routeParams.get('returnTo')??undefined} openHistory={historyPage}/>)}
                 {page==='bank-material'&&<BankMaterialPage id={arg??''}/>}
                 {page==='report' && <ReportPage key={`report:${collectionId??'new'}`} collectionId={collectionId}/>}
                 {page==='calendar' && <CalendarPage eventId={arg} initialFilter={new URLSearchParams(query).get('filter')??'company'}/>}
@@ -296,7 +299,7 @@ export function App() {
                 {page==='metrics' && <Metrics/>}
                 {page==='analytics' && <Home navigation={analyticsNavigation}/>}
             </main></div>
-            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
+            {mobile&&<MobileAppNavigation page={page} bankPage={page==='bank'?arg:undefined} historyPage={historyPage} all={allCompanies} overviewHref={analyticsHref} open={menu} onToggle={setMenu} onRequireCompany={(target,title)=>setCompanyRequest({page:target,title})} backgroundControl={backgroundControl}/>}
         </div>
         {note && <Notification visible title={note.title} onClose={()=>setNote(null)} onCloseTimeout={()=>setNote(null)} autoCloseDelay={4500}>{note.text}</Notification>}
     </SessionContext.Provider>;

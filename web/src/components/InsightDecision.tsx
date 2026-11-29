@@ -85,7 +85,7 @@ export function InsightChecks({ view, item, compact=false }: Pick<DecisionProps,
 }
 
 /** Дата относится к материалу-основанию, а не ко времени генерации ответа. */
-export function DatedBankAssessment({ view, cite, onCite }: Omit<DecisionProps, 'item'>) {
+export function DatedBankAssessment({ view, cite, onCite, compact=false }: Omit<DecisionProps, 'item'> & { compact?: boolean }) {
     const bankClaims = view.insight.bank_view.filter(claim => claim.kind === 'alfa_analytics');
     const otherClaims = view.insight.bank_view.filter(claim => claim.kind !== 'alfa_analytics');
     const materials=new Map<string,{sources:Source[];claims:Claim[]}>();
@@ -98,8 +98,8 @@ export function DatedBankAssessment({ view, cite, onCite }: Omit<DecisionProps, 
         else materials.set(key,{sources,claims:[claim]});
     }
     return <section className='decision-bank' aria-labelledby='decision-bank-title'>
-        <div className='decision-section-head'><BankMIcon aria-hidden='true' /><h3 id='decision-bank-title'>Оценка Альфа-Банка</h3></div>
-        <p className='decision-muted'>На дату материала. Не оценка вашей компании.</p>
+        <div className='decision-section-head'><BankMIcon aria-hidden='true' /><h3 id='decision-bank-title'>{compact ? 'Материалы Альфа-Банка' : 'Оценка Альфа-Банка'}</h3></div>
+        {!compact && <p className='decision-muted'>На дату материала. Не оценка вашей компании.</p>}
         {materials.size ? [...materials].map(([key,{sources,claims}]) => <section className='decision-bank-claim' key={key}>
             <header className='decision-bank-material'><h4>{sources[0]?.title??'Материал банка'}</h4><span>{sources[0]?.date?fmtDay(sources[0].date):'Дата не указана'}</span></header>
             {sources.some(source=>source.stale)&&<p className='decision-muted'>Материал помечен как устаревший. Проверьте применимость оценки.</p>}

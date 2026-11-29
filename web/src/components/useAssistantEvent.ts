@@ -7,10 +7,10 @@ type LookupState={key:string;status:'loading'|'error'|'notFound'};
 type EventCache={scope:string;items:FeedItem[]};
 
 /** A saved dialog stays available after its event leaves the feed: describe the story from its publications. */
-async function savedDialogEvent(storyId:number,role:string,signal:AbortSignal):Promise<FeedItem|null> {
+export async function savedDialogEvent(storyId:number,role:string,signal:AbortSignal):Promise<FeedItem|null> {
     const [dialog]=await api.conversations({story_id:storyId,role,limit:1},signal);
     if(!dialog)return null;
-    const story=await api.story(storyId);
+    const story=await api.story(storyId,signal);
     const news=story.news.at(-1);
     if(!news)return null;
     return {

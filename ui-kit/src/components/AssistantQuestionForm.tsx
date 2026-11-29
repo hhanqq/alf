@@ -7,7 +7,7 @@ import './assistant-materials.css';
 import { ResizableComposer } from './ResizableComposer';
 
 type QuestionFormProps = {
-    materials?: {storyHref: string; collectionHref: string};
+    materials?: {storyHref: string; collectionHref?: string};
     value: string;
     onChange: (value: string) => void;
     onSubmit: FormEventHandler<HTMLFormElement>;
@@ -45,6 +45,7 @@ function MaterialChoices({storyHref, collectionHref}: NonNullable<QuestionFormPr
         document.addEventListener('pointerdown', outside);
         return () => document.removeEventListener('pointerdown', outside);
     }, [open]);
+    if (!collectionHref) return <div className='assistant-materials'><a className='assistant-materials-link' href={storyHref} aria-label='Выбрать события'><DocumentsLinesMIcon aria-hidden='true'/></a></div>;
     return <details ref={details} className='assistant-materials'
         onToggle={event => setOpen(event.currentTarget.open)}
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}

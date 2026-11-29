@@ -1,15 +1,17 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@alfalab/core-components/button';
 import { IconButton } from '@alfalab/core-components/icon-button';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { LayoutSidebarExpandLine24Icon } from '@alfalab/icons-glyph-26/LayoutSidebarExpandLine24Icon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { PlusMIcon } from '@alfalab/icons-glyph/PlusMIcon';
+import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
 import { api, type CollectionSummary, type ConversationSummary } from '../api';
 import { collectionCount, collectionHref } from '../collection';
 import { assistantChatHref } from '../news-navigation';
 import { fmtDateTime } from '../format';
 import { useSession } from '../App';
+import { useMobileLayout } from '../use-mobile-layout';
 
 type HistoryState = { status: 'loading' | 'ready' | 'error'; items: ConversationSummary[]; error?: string };
 
@@ -40,12 +42,21 @@ export function useConversationHistory(role: string, revision: number) {
     return { ...history, retry: () => setAttempt(value => value + 1) };
 }
 
-export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, generalChatId, returnTo, revision = 0, collapsed, onToggleCollapse, mobileReturn }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; generalChatId?: number; returnTo?: string; revision?: number; collapsed: boolean; onToggleCollapse: () => void; mobileReturn?: ReactNode }) {
+export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat, onRetry, collectionId, generalChatId, returnTo, revision = 0, collapsed, onToggleCollapse, mobileReturn, openFromRoute = false }: { history: HistoryState; selectedId?: number; onSelectStory: (id: number) => void; onNewChat: () => void; onRetry: () => void; collectionId?: number; generalChatId?: number; returnTo?: string; revision?: number; collapsed: boolean; onToggleCollapse: () => void; mobileReturn?: ReactNode; openFromRoute?: boolean }) {
     const { me } = useSession();
+    const mobile = useMobileLayout();
     const scope = `${me.id}:${me.company_id}:${me.role}`;
     const [expanded, setExpanded] = useState(false), [retry, setRetry] = useState(0);
     const [collections, setCollections] = useState<{ scope: string; status: 'loading' | 'ready' | 'error'; items: CollectionSummary[] }>({ scope, status: 'loading', items: [] });
     const listId = useId();
+    const drawer = useRef<HTMLDialogElement>(null);
+    const drawerOpen = mobile && (expanded || openFromRoute);
+    useEffect(() => {
+        if (!drawerOpen || !drawer.current) return;
+        const dialog = drawer.current;
+        dialog.showModal();
+        return () => dialog.close();
+    }, [drawerOpen]);
     useEffect(() => {
         const controller = new AbortController();
         setCollections(current => current.scope === scope ? { ...current, status: 'loading' } : { scope, status: 'loading', items: [] });
@@ -64,6 +75,28 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
         ...items.map(item => ({ key: `collection:${item.id}`, title: item.title, detail: `Подборка · ${collectionCount(item.story_ids.length)}`, updatedAt: item.updated_at, current: item.id === collectionId, open: () => { window.location.hash = collectionHref(item.id); } })),
     ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const desktopToggleLabel=collapsed?'Развернуть историю':'Свернуть историю';
+    const closeDrawer = () => {
+        setExpanded(false);
+        if (openFromRoute) window.location.replace(assistantChatHref({returnTo}));
+    };
+    const content = <>
+        <div className='assistant-history-create'><Button block size={40} view='secondary' leftAddons={<PlusMIcon />} onClick={() => { onNewChat(); setExpanded(false); }}>Новый чат</Button></div>
+        {entries.map(item => <button key={item.key} type='button' aria-current={item.current ? 'true' : undefined} onClick={() => { item.open(); setExpanded(false); }}><span><strong>{item.title}</strong><small>{item.detail}</small><time dateTime={item.updatedAt}>{fmtDateTime(item.updatedAt)}</time></span><ChevronRightMIcon /></button>)}
+        {(history.status === 'loading' || collections.status === 'loading') && <div className='assistant-history-empty' role='status'><Spinner visible preset={24} /><span>Загружаем историю…</span></div>}
+        {history.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить историю</p><span>{history.error}</span><Button size={32} view='text' onClick={onRetry}>Повторить</Button></div>}
+        {collections.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить подборки</p><Button size={32} view='text' onClick={() => setRetry(value => value + 1)}>Повторить</Button></div>}
+        {!entries.length && history.status === 'ready' && collections.status === 'ready' && <div className='assistant-history-empty'><p>Здесь появятся ваши диалоги</p></div>}
+    </>;
+    if (mobile) return <aside className='assistant-history-rail' aria-label='История диалогов'>
+        <div className='reading-history-nav'>{mobileReturn}<button type='button' className='assistant-history-toggle' aria-haspopup='dialog' aria-expanded={drawerOpen} aria-controls={`${listId}-drawer`} onClick={() => setExpanded(true)}>История диалогов <ChevronRightMIcon aria-hidden='true'/></button></div>
+        {drawerOpen && <dialog id={`${listId}-drawer`} className='assistant-history-drawer' ref={drawer} aria-labelledby={`${listId}-title`}
+            onCancel={event => { event.preventDefault(); closeDrawer(); }} onClick={event => { if (event.target === drawer.current) closeDrawer(); }}>
+            <div className='assistant-history-drawer-content'>
+                <header><h2 id={`${listId}-title`}>История диалогов</h2><IconButton autoFocus type='button' view='secondary' size={48} icon={CrossMIcon} aria-label='Закрыть историю' onClick={closeDrawer}/></header>
+                <section className='assistant-history'>{content}</section>
+            </div>
+        </dialog>}
+    </aside>;
     return <aside className='assistant-history-rail' aria-label='История диалогов'>
         <div className='reading-history-nav'>{mobileReturn}<button type='button' className='assistant-history-toggle' aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>История диалогов <ChevronRightMIcon /></button></div>
         <div className='assistant-history-desktop-title'>
@@ -74,12 +107,7 @@ export function AssistantHistory({ history, selectedId, onSelectStory, onNewChat
         </div>
         <section id={listId} className={`assistant-history${expanded ? ' is-expanded' : ''}`}>
             <div className='assistant-history-title'><h2>История</h2></div>
-            <div className='assistant-history-create'><Button block size={40} view='secondary' leftAddons={<PlusMIcon />} onClick={() => { onNewChat(); setExpanded(false); }}>Новый чат</Button></div>
-            {entries.map(item => <button key={item.key} type='button' aria-current={item.current ? 'true' : undefined} onClick={() => { item.open(); setExpanded(false); }}><span><strong>{item.title}</strong><small>{item.detail}</small><time dateTime={item.updatedAt}>{fmtDateTime(item.updatedAt)}</time></span><ChevronRightMIcon /></button>)}
-            {(history.status === 'loading' || collections.status === 'loading') && <div className='assistant-history-empty' role='status'><Spinner visible preset={24} /><span>Загружаем историю…</span></div>}
-            {history.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить историю</p><span>{history.error}</span><Button size={32} view='text' onClick={onRetry}>Повторить</Button></div>}
-            {collections.status === 'error' && <div className='assistant-history-empty' role='alert'><p>Не удалось загрузить подборки</p><Button size={32} view='text' onClick={() => setRetry(value => value + 1)}>Повторить</Button></div>}
-            {!entries.length && history.status === 'ready' && collections.status === 'ready' && <div className='assistant-history-empty'><p>Здесь появятся ваши диалоги</p></div>}
+            {content}
         </section>
     </aside>;
 }

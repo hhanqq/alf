@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@alfalab/core-components/button';
 import { Gap } from '@alfalab/core-components/gap';
@@ -6,6 +6,7 @@ import { IconButton } from '@alfalab/core-components/icon-button';
 import { Link } from '@alfalab/core-components/link';
 import { Status } from '@alfalab/core-components/status';
 import { Tag } from '@alfalab/core-components/tag';
+import { TooltipDesktop } from '@alfalab/core-components/tooltip/desktop';
 import { Typography, Text } from '@alfalab/core-components/typography';
 import { ThumbUpMIcon } from '@alfalab/icons-glyph/ThumbUpMIcon';
 import { ThumbDownMIcon } from '@alfalab/icons-glyph/ThumbDownMIcon';
@@ -14,6 +15,9 @@ import { OutsideSIcon } from '@alfalab/icons-glyph/OutsideSIcon';
 import { ChevronDownSIcon } from '@alfalab/icons-glyph/ChevronDownSIcon';
 import { Spinner } from '@alfalab/core-components/spinner';
 import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon';
+import { ChartLineAscMIcon } from '@alfalab/icons-glyph/ChartLineAscMIcon';
+import { ExclamationCircleSIcon } from '@alfalab/icons-glyph/ExclamationCircleSIcon';
+import { InformationCircleLineSIcon } from '@alfalab/icons-glyph/InformationCircleLineSIcon';
 
 import { useSession } from '../App';
 import { useMobileLayout } from '../use-mobile-layout';
@@ -34,6 +38,8 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
     const mobile = useMobileLayout();
     const ins = view.insight;
     const outcomes = interleaveOutcomes(ins.risks,ins.opportunities);
+    const analysisOrigin = partial ? 'Факты из публикации'
+        : ins.model?.includes('rules-stub') ? 'Разбор по шаблону · требует проверки' : 'Оценка сервиса';
     const [panel, setPanel] = useState<Panel>(null);
     const [flash, setFlash] = useState<number | null>(null);
     const sourceTrigger = useRef<HTMLElement | null>(null);
@@ -90,7 +96,10 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 {mobile && order.length > 0 && <button type='button' className='reading-source-strip' onClick={() => onCite(1)}>
                     <span>Основания разбора · {order.length}</span><ChevronDownSIcon aria-hidden='true' />
                 </button>}
-                <div className='event-analysis-heading'><h2 tabIndex={-1}>Разбор события</h2><span>{partial?'Факты из публикации':ins.model?.includes('rules-stub')?'Разбор по шаблону · требует проверки':'Оценка сервиса'}</span></div>
+                <div className='event-analysis-heading'>
+                    <h2 tabIndex={-1}>Разбор события</h2>
+                    {mobile && !partial ? <AnalysisLegend origin={analysisOrigin} /> : <span>{analysisOrigin}</span>}
+                </div>
                 <InsightDecision view={view} item={item} cite={cite} onCite={onCite} visibleSections={partial?1:3} compact={mobile} />
                 {mobile && !partial && <InsightChecks view={view} item={item} compact />}
                 {!partial&&<div className='decision-action-block'>
@@ -102,10 +111,22 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 {partial&&panel==='sources'&&<SourceList order={order} view={view} flash={flash} onClose={closeSources}/>}
                 {!partial&&<><section className='event-analysis-outcomes' aria-label='Риски, возможности и оценка банка'><p className='event-analysis-headline'>{ins.headline}</p>
                 {outcomes.length > 0 && <section className='decision-outcomes' aria-label='Риски и возможности'>
-                    <header className='decision-outcomes-heading'><h3>Риски и возможности</h3><div className='decision-outcomes-counts'><span>Риски: {ins.risks.length}</span><span>Возможности: {ins.opportunities.length}</span></div></header>
+                    <header className='decision-outcomes-heading'>
+                        <h3>Риски и возможности</h3>
+                        <div className='decision-outcomes-counts'>
+                            {mobile ? <>
+                                <span className='decision-outcome-label' data-tone='risk'>
+                                    <ExclamationCircleSIcon aria-hidden='true' /><span className='sr-only'>Риски: </span>{ins.risks.length}
+                                </span>
+                                <span className='decision-outcome-label' data-tone='opportunity'>
+                                    <ChartLineAscMIcon aria-hidden='true' /><span className='sr-only'>Возможности: </span>{ins.opportunities.length}
+                                </span>
+                            </> : <><span>Риски: {ins.risks.length}</span><span>Возможности: {ins.opportunities.length}</span></>}
+                        </div>
+                    </header>
                     <Claims claims={outcomes.map(item=>item.claim)} cite={cite} onCite={onCite} renderLabel={index=><span className='decision-outcome-label' data-tone={outcomes[index].kind}>{outcomes[index].kind==='risk'?'Риск':'Возможность'}</span>}/>
                 </section>}
-                <DatedBankAssessment view={view} cite={cite} onCite={onCite} />
+                <DatedBankAssessment view={view} cite={cite} onCite={onCite} compact={mobile} />
                 </section>
                 {!mobile && <InsightChecks view={view} item={item} />}
                 <div className='decision-source-entry'><h3>Основания разбора</h3><SourceChips order={order} sources={view.sources} onOpen={onCite} /></div>
@@ -113,8 +134,10 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
                 <details className='event-analysis-details'><summary>Материалы и ход работы</summary>
                     <NewsLinks news={view.news} item={item} storyId={view.story_id} />
                     <details className='u5-disclosure'><summary>Рыночный контекст</summary><Market relevance={item.relevance} currencies={[]} /></details>
-                    <details className='u5-disclosure'><summary>Как читать разбор</summary><Legend /></details>
-                    <p className='event-analysis-note'>Выводы сервиса не являются позицией банка или инвестиционной рекомендацией.</p>
+                    {!mobile && <>
+                        <details className='u5-disclosure'><summary>Как читать разбор</summary><Legend /></details>
+                        <p className='event-analysis-note'>Выводы сервиса не являются позицией банка или инвестиционной рекомендацией.</p>
+                    </>}
                 </details>
                 <AnswerActions
                     insightId={view.id}
@@ -131,6 +154,48 @@ export function EventAnalysis({ view, item, onRegenerate, busy, partial=false, p
             </section>
         </>
     );
+}
+
+function AnalysisLegend({ origin }: { origin: string }) {
+    const [open, setOpen] = useState(false);
+    const hintId = useId();
+
+    useEffect(() => {
+        if (!open) return;
+        const dismiss = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+        };
+        document.addEventListener('keydown', dismiss, true);
+        return () => document.removeEventListener('keydown', dismiss, true);
+    }, [open]);
+
+    return <TooltipDesktop
+        open={open}
+        onOpen={() => setOpen(true)}
+        onClose={() => setOpen(false)}
+        onOpenDelay={120}
+        position='bottom-end'
+        fallbackPlacements={['top-end', 'bottom-start']}
+        offset={[0, 6]}
+        targetTag='span'
+        withTransition={false}
+        contentClassName='event-analysis-legend-popup'
+        content={<div id={hintId} role='tooltip'>
+            <strong>Как читать разбор</strong>
+            <Legend />
+            <p>Позиция банка относится к указанному материалу. Выводы AI не являются инвестиционной рекомендацией.</p>
+        </div>}
+    >
+        <button type='button' className='event-analysis-legend-trigger'
+            aria-label={`${origin}. Как читать разбор`} aria-expanded={open} aria-describedby={open ? hintId : undefined}
+            onClick={() => setOpen(true)}
+        >
+            <span>{origin}</span><InformationCircleLineSIcon aria-hidden='true' />
+        </button>
+    </TooltipDesktop>;
 }
 
 function AnswerSection({ title, children }: { title: string; children: ReactNode }) {

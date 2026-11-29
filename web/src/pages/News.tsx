@@ -16,6 +16,7 @@ import {CountBadge} from '../components/CountBadge';
 import {useNewsNavigation} from '../components/useNewsNavigation';
 import {assistantHref} from '../news-navigation';
 import {useMobileLayout} from '../use-mobile-layout';
+import {savedDialogEvent} from '../components/useAssistantEvent';
 
 function sectionFor(item:FeedItem,grouping:'topic'|'date') {
     if(grouping==='topic'){const type=EVENT_TYPES[item.event_type]?item.event_type:'other';return {id:`topic:${type}`,title:EVENT_TYPES[type]??'Другие события'};}
@@ -31,24 +32,34 @@ function missingSectionTitle(id:string){
 export function SavedNews() {
     const {savedIds, me} = useSession();
     const [archive, setArchive] = useState<FeedItem[]>([]);
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
+    const [loading, setLoading] = useState(savedIds.length > 0);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
-        setError('');
-        setLoading(true);
-        api.savedFeed(savedIds, controller.signal)
-            .then(items => { if (!controller.signal.aborted) setArchive(items); })
-            .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); })
+        setError(false);
+        setLoading(savedIds.length > 0);
+        void api.savedFeed(savedIds, controller.signal)
+            .then(async items => {
+                if (controller.signal.aborted) return;
+                const missing = new Set(savedIds);
+                for (const item of items) missing.delete(item.story_id);
+                const dialogs = await Promise.allSettled(Array.from(missing, id => savedDialogEvent(id, me.role, controller.signal)));
+                if (controller.signal.aborted) return;
+                setArchive([...items, ...dialogs.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : [])]);
+                setError(dialogs.some(result => result.status === 'rejected'));
+            })
+            .catch(() => { if (!controller.signal.aborted) setError(true); })
             .finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
     }, [attempt, savedIds, me.company_id, me.role, me.mode, me.saved_at]);
-    if (loading || error) return <section className="news-load-state" role={error ? 'alert' : 'status'}>
-        <h1>Сохранённые события</h1><p>{error ? 'Не удалось загрузить архив событий.' : 'Загружаем сохранённые события…'}</p>
+    const hasSaved = archive.some(item => savedIds.includes(item.story_id));
+    const status = (loading || error) ? <section className="news-load-state" role={error ? 'alert' : 'status'}>
+        <p>{error ? hasSaved ? 'Не удалось загрузить часть сохранённых событий.' : 'Не удалось загрузить сохранённые события.' : 'Загружаем сохранённые события…'}</p>
         {error && <Button view="secondary" size={48} onClick={() => setAttempt(value => value + 1)}>Повторить</Button>}
-    </section>;
-    return <News savedFeed={archive}/>;
+    </section> : null;
+    if (status && !hasSaved) return <><h1>Сохранённые события</h1>{status}</>;
+    return <><News savedFeed={archive}/>{status}</>;
 }
 
 export function News({initialFilter='all',initialTopic='all',savedFeed,briefingQuery=''}:{initialFilter?:string;initialTopic?:string;savedFeed?:FeedItem[];briefingQuery?:string}) {

@@ -1,7 +1,7 @@
 import type {CollectionView} from './api';
 
 export const COLLECTION_INITIAL_QUESTION='Сделайте общий вывод по выбранным событиям: что изменилось для компании, как связаны события, какие есть риски и возможности и что стоит проверить в первую очередь.';
-export const newRequestId=()=>crypto.randomUUID();
+export {newClientId as newRequestId} from './components/client-id';
 export const collectionHref=(id?:number)=>id?`#/assistant?collection=${id}`:'#/assistant?select=collection';
 export function collectionPeriod(view:Pick<CollectionView,'items'>){
     const dates=view.items.map(item=>Date.parse(item.published_at)).filter(Number.isFinite).sort((a,b)=>a-b);

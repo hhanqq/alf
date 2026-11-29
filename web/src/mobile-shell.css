@@ -11,15 +11,16 @@
         font-family: var(--font-family-system, 'Alfa Interface Sans', Arial, sans-serif);
     }
     .bank-shell.mk-frame {
-        --bank-header: calc(68px + env(safe-area-inset-top, 0px));
+        --bank-header: calc(76px + env(safe-area-inset-top, 0px));
         --mobile-dock-height: calc(60px + env(safe-area-inset-bottom, 0px));
         --analytics-nav-height: 0px;
         padding: 0 0 var(--mobile-dock-height);
         min-height: 100dvh;
         box-sizing: border-box;
     }
-    .bank-shell.mk-frame .main { padding-top: var(--bank-header); }
+    .bank-shell.mk-frame .main { padding-top: 0; }
     .bank-shell.mk-frame .topbar {
+        position: sticky;
         display: flex;
         padding: env(safe-area-inset-top, 0px) var(--mk-gutter) 0;
         background: var(--mk-canvas);
@@ -30,7 +31,7 @@
         width: 100%;
         grid-template-columns: 44px minmax(0,1fr) 44px;
         align-items: center;
-        gap: var(--mk-gap);
+        gap: 8px;
         margin: 0;
     }
     .bank-shell.mk-frame .topbar .role-switcher { grid-column: 1; grid-row: 1; }
@@ -39,15 +40,19 @@
         width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
     }
     .bank-shell.mk-frame .topbar .bank-company { grid-column: 2; grid-row: 1; }
-    .bank-shell.mk-frame .topbar .company-switch {
-        width: 100%; max-width: none; min-height: 52px; padding: 5px 12px;
-        display: flex; justify-content: center; align-items: center; gap: 3px;
+    .bank-shell.mk-frame .topbar .bank-company > .company-switch {
+        width: 100%; max-width: none; min-height: 56px; padding: 8px clamp(12px, 4vw, 16px);
+        display: flex; justify-content: center; align-items: center; gap: 8px;
         background: var(--mk-glass); border: 1px solid var(--mk-glass-line); border-radius: var(--mk-radius-pill);
         text-align: center;
     }
     .bank-shell.mk-frame .company-switch > .company-logo { display: none; }
+    .bank-shell.mk-frame .company-switch-text { display: grid; gap: 2px; }
     .bank-shell.mk-frame .company-switch-text strong { max-width: none; font-size: 14px; line-height: 18px; }
-    .bank-shell.mk-frame .company-switch-text small { display: block; font-size: 12px; line-height: 16px; color: var(--mk-muted); }
+    .bank-shell.mk-frame .company-switch-text small {
+        display: block; font-size: 12px; line-height: 16px; color: var(--mk-muted);
+        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
     .bank-shell.mk-frame .company-switch > svg { display: block; width: 12px; height: 12px; }
     .bank-shell.mk-frame .bank-header-notifications { grid-column: 3; grid-row: 1; }
     .bank-shell.mk-frame .notification-center-trigger > button {
@@ -72,6 +77,8 @@
         height: var(--mobile-dock-height);
         border-radius: var(--mk-radius) var(--mk-radius) 0 0;
     }
+    .mobile-app-dock.mk-dock :is(a, button) { white-space: nowrap; }
+    .mobile-app-dock.mk-dock .mk-dock-accent { font-size: clamp(10px, 3vw, 11px); }
     .mobile-app-more {
         position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%, 500px);
         max-width: 100%; max-height: min(84dvh,820px); padding: 0; border: 0;
@@ -132,6 +139,7 @@
     .notification-center-panel .notification-center-toolbar button { border-radius: var(--mk-radius-small); }
     .notification-center-panel .notification-center-header { padding: 16px; }
     .notification-center-panel .notification-center-header button { min-width: 44px; min-height: 44px; }
+    .notification-center-panel > footer.notification-center-footer { display: none; }
 
     .mobile-access { box-sizing: border-box; }
     .mobile-access .login { min-height: 100svh; padding: 24px 16px; display: block; background: transparent; }
@@ -150,18 +158,23 @@
     .mobile-access .workspace-mode-options { grid-template-columns: 1fr; }
     .mobile-access .workspace-mode-option { min-width: 0; padding: 14px; border-radius: var(--mk-radius-small); }
     .mobile-access .role-selection, .mobile-access .workspace-mode-page { background: transparent; }
-    .mobile-access .role-selection-top { padding: 16px; gap: 8px; }
-    .mobile-access .role-selection-top > div:last-child { gap: 8px; }
+    .mobile-access .role-selection { min-height: 0; }
+    .mobile-access .role-selection-top { align-items: center; padding: 16px var(--mk-gutter); gap: 8px; }
+    .mobile-access .role-selection-company { display: none; }
     .mobile-access .role-selection-main { padding: 12px var(--mk-gutter) 24px; }
     .mobile-access .role-selection-heading { text-align: left; margin: 12px 0 18px; }
     .mobile-access .role-selection-heading h1 { font-size: 26px; line-height: 32px; }
     .mobile-access .role-selection-grid { grid-template-columns: 1fr; gap: var(--mk-gap); }
     .mobile-access .role-option {
         display: grid; grid-template-columns: 56px minmax(0,1fr); align-content: center;
-        gap: 3px 14px; padding: 14px var(--mk-gutter); border-radius: var(--mk-radius);
+        gap: 3px 14px; padding: 14px var(--mk-gutter); border-radius: var(--mk-radius-small);
         text-align: left; background: var(--mk-surface);
     }
-    .mobile-access .role-option-portrait { width: 56px; height: 64px; border-radius: var(--mk-radius-control); grid-row: span 2; margin: 0; }
+    .mobile-access .role-option-portrait {
+        width: 56px; height: 64px; border-radius: var(--border-radius-12, 12px);
+        align-self: center; grid-row: span 2; margin: 0;
+    }
+    .mobile-access .role-option:hover:not(:disabled) .role-option-portrait { transform: none; }
     .mobile-access .role-option-title { font-size: 16px; line-height: 21px; align-self: end; text-wrap: wrap; }
     .mobile-access .role-option-description { margin: 0; max-width: none; text-wrap: wrap; align-self: start; }
     .mobile-access :is(.role-selection-error, .login-session-notice) { border-radius: var(--mk-radius-small); }

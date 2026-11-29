@@ -8,6 +8,7 @@ import {Spinner} from '@alfalab/core-components/spinner';
 import {ChevronRightMIcon} from '@alfalab/icons-glyph/ChevronRightMIcon';
 import {api,type CollectionView} from '../api';
 import {useSession} from '../App';
+import {useMobileLayout} from '../use-mobile-layout';
 import {COLLECTION_INITIAL_QUESTION,collectionCount,collectionHref,collectionPeriod,newRequestId} from '../collection';
 import {assistantChatHref,assistantHref} from '../news-navigation';
 import {clearNewGeneralDraft,conversationScope} from '../components/AssistantConversation';
@@ -19,6 +20,7 @@ import '../collection.css';
 
 const errorText=(error:unknown)=>error instanceof Error?error.message:'Не удалось загрузить подборку. Повторите попытку.';
 export function CollectionAssistantPage({collectionId,start=false}:{collectionId?:number;start?:boolean}) {
+    const mobile=useMobileLayout();
     const {compact,trackHeaderScroll}=useAssistantHeaderScroll(collectionId);
     const {me,feed,openModeSelection}=useSession();
     const live=canGenerate(me),modeKey=modeCacheKey(me);
@@ -49,11 +51,6 @@ export function CollectionAssistantPage({collectionId,start=false}:{collectionId
         const refresh=()=>{if(collectionId)setRevision(value=>value+1);};
         window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh);
     },[collectionId]);
-    useEffect(()=>{
-        const surface=area.current?.closest<HTMLElement>('.assistant-page');
-        const resize=()=>surface?.style.setProperty('--chat-viewport-height',`${window.visualViewport?.height??innerHeight}px`);
-        resize();window.visualViewport?.addEventListener('resize',resize);return()=>window.visualViewport?.removeEventListener('resize',resize);
-    },[loading,view?.id]);
     useLayoutEffect(()=>{if(follow.current&&area.current)area.current.scrollTop=area.current.scrollHeight;},[view?.turns,posting]);
     async function ask(text:string,initial=false,retry=false){
         const value=text.trim();if(!live||!view||!value||sending.current||pending)return;
@@ -93,7 +90,7 @@ export function CollectionAssistantPage({collectionId,start=false}:{collectionId
                 mobileReturn={<a className='reading-return' href='#/report'><ChevronRightMIcon aria-hidden='true'/>К отчёту</a>}
                 collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
             <div className='assistant-main'>
-                {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
+                {!live&&<ModeRequirement me={me} onSwitch={openModeSelection} mobileNotice={mobile}/>}
                 {!collectionId?<div className='collection-create'><CollectionSelection items={feed} value={selected} onChange={setSelected} disabled={creating}/><div className='collection-create-actions'><p>Получите общий вывод по выбранным публикациям и готовым разборам.</p>{error&&<p className='collection-error' role='alert'>{error}</p>}<Button view='primary' size={48} loading={creating} disabled={!selected.length||creating} onClick={()=>void create()}>{live?'Обсудить подборку':'Открыть подборку'}</Button><Button view='text' size={40} href={assistantChatHref({select:'story'})}>К одной новости</Button></div></div>:loading?<div className='assistant-no-events' role='status'><Spinner visible preset={24}/><p>Открываем подборку…</p></div>:!view?<div className='assistant-no-events' role='alert'><h2>Не удалось открыть подборку</h2><p>{error}</p><Button view='secondary' size={40} onClick={()=>setRevision(value=>value+1)}>Повторить</Button> <Button view='text' size={40} href={collectionHref()}>Выбрать события</Button></div>:<>
                     <details className='collection-context'><summary><span><strong>{view.title}</strong><small>{collectionPeriod(view)}</small></span><span>{collectionCount(view.items.length)}</span><ChevronRightMIcon/></summary><div><ol>{view.items.map(item=><li key={item.story_id}>{item.title}</li>)}</ol><p>Состав зафиксирован. Для другого набора событий начните новый разбор.</p><Button view='secondary' size={32} href={collectionHref()}>Выбрать другие события</Button></div></details>
                     <div className='assistant-dialogue'>
@@ -102,13 +99,13 @@ export function CollectionAssistantPage({collectionId,start=false}:{collectionId
                             {!view.turns?.length&&!posting&&<div className='collection-intro'><h2>Разберём события вместе</h2><p>Сопоставим факты, выделим общее влияние на компанию и вопросы, которые стоит проверить.</p><Button view='primary' size={40} disabled={!live} onClick={()=>void ask(COLLECTION_INITIAL_QUESTION,true)}>Сделать общий вывод</Button></div>}
                             {(view.turns??[]).map((turn,index)=><article className='assistant-turn' key={turn.id}><div className='assistant-user-question'><span>Вы</span><p>{turn.question===COLLECTION_INITIAL_QUESTION?'Сделайте общий вывод по этим новостям':turn.question}</p>{index===0&&<CollectionNewsPills items={view.items}/>}</div><div className='assistant-answer'>{turn.status==='pending'&&!live?<p role='status'>Ответ ещё не был готов при входе в сохранённые материалы.</p>:turn.status==='pending'?<div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>{index===0?'Готовим общий разбор…':'Готовим ответ по подборке…'}</span></div>:turn.status==='error'?<div className='assistant-response-error' role='alert'><p>{turn.error||'Не удалось подготовить ответ. Вопрос сохранён.'}</p><Button view='secondary' size={40} disabled={!live||busy} onClick={()=>void ask(turn.question,false,true)}>Повторить вопрос</Button></div>:<CollectionAnswer turn={turn} structured={turn.id===view.turns.find(item=>item.status==='done')?.id} panelId={`collection-${view.id}-turn-${turn.id}-sources`} activeSource={sources[turn.id]??null} onSource={ref=>selectSource(turn.id,ref)}/>}</div></article>)}
                             {posting&&!pending&&<div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Сохраняем вопрос…</span></div>}
-                            {!!suggestions.length&&<div className='assistant-followups' aria-label='Продолжить общий разбор'>{suggestions.map(text=><button type='button' key={text} disabled={!live} onClick={()=>fillQuestion(text)}>{text}<ChevronRightMIcon/></button>)}</div>}
+                            {!!suggestions.length&&(live||!mobile)&&<div className='assistant-followups' aria-label='Продолжить общий разбор'>{suggestions.map(text=><button type='button' key={text} disabled={!live} onClick={()=>fillQuestion(text)}>{text}<ChevronRightMIcon/></button>)}</div>}
                             {ready&&<div className='collection-export'><Button view='secondary' size={40} href={`#/report?collection=${view.id}`}>Включить общий вывод в отчёт</Button></div>}
                         </div>
                         {away&&<button className='collection-latest' onClick={()=>{follow.current=true;area.current?.scrollTo({top:area.current.scrollHeight,behavior:'smooth'});setAway(false);}}>К последнему ответу ↓</button>}
-                        <AssistantQuestionForm inputRef={input} value={question} onChange={setQuestion} onSubmit={submit}
+                        {(live||!mobile)&&<AssistantQuestionForm inputRef={input} value={question} onChange={setQuestion} onSubmit={submit}
                             disabled={!live} busy={busy} label='Вопрос по подборке' placeholder='Что хотите узнать по этим новостям?'
-                            sendLabel='Отправить вопрос по подборке'/>
+                            sendLabel='Отправить вопрос по подборке'/>}
                     </div>
                 </>}
             </div>

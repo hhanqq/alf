@@ -34,11 +34,12 @@ type StartProps = {
     notice?: ReactNode;
     disabled: boolean;
     storyHref: string;
-    collectionHref: string;
+    collectionHref?: string;
+    showPrompts?: boolean;
     onPrompt: (text: string) => void;
 };
 
-export function AssistantStart({composer, notice, disabled, storyHref, collectionHref, onPrompt}: StartProps) {
+export function AssistantStart({composer, notice, disabled, storyHref, collectionHref, showPrompts = true, onPrompt}: StartProps) {
     const [hello, setHello] = useState(() => greeting());
     useEffect(() => {
         const refresh = () => setHello(greeting());
@@ -63,19 +64,19 @@ export function AssistantStart({composer, notice, disabled, storyHref, collectio
         </header>
         {notice}
         {composer}
-        <div className='assistant-start-prompts' role='group' aria-label='Быстрые вопросы'>
+        {showPrompts&&<div className='assistant-start-prompts' role='group' aria-label='Быстрые вопросы'>
             {prompts.slice(0, 3).map(promptButton)}
-        </div>
+        </div>}
         <div className='assistant-start-panels'>
             <nav aria-label='Разбор новостей'>
                 <h2>Разбор новостей</h2>
-                <a href={storyHref}><NavigationNewsMIcon aria-hidden='true'/>Выбрать новость<ChevronRightMIcon aria-hidden='true'/></a>
-                <a href={collectionHref}><DocumentsLinesMIcon aria-hidden='true'/>Выбрать подборку<ChevronRightMIcon aria-hidden='true'/></a>
+                <a href={storyHref}><NavigationNewsMIcon aria-hidden='true'/>{collectionHref?'Выбрать новость':'Выбрать события'}<ChevronRightMIcon aria-hidden='true'/></a>
+                {collectionHref&&<a href={collectionHref}><DocumentsLinesMIcon aria-hidden='true'/>Выбрать подборку<ChevronRightMIcon aria-hidden='true'/></a>}
             </nav>
-            <section aria-label='Ещё темы'>
+            {showPrompts&&<section aria-label='Ещё темы'>
                 <h2>Ещё темы</h2>
                 {prompts.slice(3).map(promptButton)}
-            </section>
+            </section>}
         </div>
     </div>;
 }

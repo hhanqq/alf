@@ -16,6 +16,7 @@ import { LightningMIcon } from '@alfalab/icons-glyph/LightningMIcon';
 import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { api, ApiError, type ConversationMessage, type ConversationSummary, type FeedItem } from '../api';
 import { useSession } from '../App';
+import {useMobileLayout} from '../use-mobile-layout';
 import { newClientId } from './client-id';
 import { mergeMessages, toTurns } from './conversation-model';
 import { EventAnalysis } from './InsightPanel';
@@ -109,6 +110,7 @@ type ConversationProps = Pick<EventConversationProps, 'clarify' | 'scope' | 'onC
 
 function Conversation({scope, clarify, event, context, onChanged = () => {}, initialRequest, onInitialRequestUsed, requestedId, onAccepted, returnTo}: ConversationProps) {
     const { me,openModeSelection } = useSession();
+    const mobile=useMobileLayout();
     const live=canGenerate(me);
     const story = event?.story;
     const analysis = event?.analysis;
@@ -134,7 +136,6 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     const [openSources, setOpenSources] = useState<Record<string, string | null>>({});
     const analysisView=analysis?.view??analysis?.partial;
     const input = useRef<HTMLTextAreaElement | null>(null);
-    const dialogue = useRef<HTMLDivElement>(null);
     const attachInput = useCallback((field: HTMLTextAreaElement | null) => {
         input.current = field;
         if (clarify && live) field?.focus({preventScroll: true});
@@ -145,14 +146,6 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     useLayoutEffect(() => {
         if ((turns.length || outgoing) && followLatest.current && scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
     }, [messages, outgoing, stage, analysis?.view]);
-    useEffect(() => {
-        const surface = dialogue.current?.closest<HTMLElement>('.assistant-page');
-        const resize = () => surface?.style.setProperty('--chat-viewport-height', `${window.visualViewport?.height ?? window.innerHeight}px`);
-        resize();
-        window.visualViewport?.addEventListener('resize', resize);
-        window.addEventListener('resize', resize);
-        return () => {window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize); surface?.style.removeProperty('--chat-viewport-height');};
-    }, []);
     const active = useRef(true);
     const sendingRef = useRef(false);
     const controller = useRef<AbortController>();
@@ -319,28 +312,32 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
     const suggested = !outgoing && lastAnswer?.status === 'done' ? lastAnswer.answer?.response.suggested_questions?.slice(0, 3) ?? [] : [];
     const model = analysis?.view?.insight.model;
     const panelScope = story?.story_id ?? conversation?.id ?? 0;
+    const savedAnalysisMissing=Boolean(analysis&&!analysis.preparing&&!analysisView&&!analysis.error);
+    const rssDescription=story?usefulRssDescription(story.title,story.summary):null;
 
-    const notice = !live && <ModeRequirement me={me} onSwitch={openModeSelection}/>;
+    const notice = !live && <ModeRequirement me={me} onSwitch={openModeSelection} mobileNotice={mobile}
+        message={!clarify&&savedAnalysisMissing?'Для этой новости есть публикация. Чтобы подготовить разбор, включите живой сбор.':undefined}/>;
     const showStart = !story && load.status === 'ready' && outgoing === null && !conversation?.messages && !messages.length;
-    const materials = {storyHref: assistantChatHref({select:'story', returnTo}), collectionHref: collectionHref()};
-    const composer = <AssistantQuestionForm materials={!story && !showStart ? materials : undefined} inputRef={attachInput} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
+    const materials = {storyHref: assistantChatHref({select:'story', returnTo}), collectionHref: mobile?undefined:collectionHref()};
+    const composer = (live||!mobile) && <AssistantQuestionForm materials={!story && !showStart ? materials : undefined} inputRef={attachInput} value={draft.text} disabled={!live} busy={busy} onSubmit={submit}
             onChange={text=>setDraft({text,clientId:text===draft.text?draft.clientId:undefined})}
             label={story ? 'Вопрос по выбранному событию' : 'Вопрос помощнику'} placeholder={story ? 'Что хотите узнать об этом событии?' : 'О чём хотите спросить?'} sendLabel='Отправить вопрос'/>;
     if (showStart) {
-        return <div ref={dialogue} className='assistant-start-scroll assistant-start-backdrop'>
-            <AssistantStart composer={composer} disabled={!live || busy} onPrompt={fillQuestion}
+        return <div className='assistant-start-scroll assistant-start-backdrop'>
+            <AssistantStart composer={composer} disabled={!live || busy} showPrompts={live||!mobile} onPrompt={fillQuestion}
                 notice={<>{notice}{sendError && <p role='alert' className='assistant-storage-note'>Вопрос не отправлен. {sendError}</p>}</>}
                 {...materials}/>
         </div>;
     }
 
-    return <div ref={dialogue} className='assistant-dialogue'>
+    return <div className='assistant-dialogue'>
         {!story && <h1 className='sr-only'>Общий чат</h1>}
         {clarify && context}
         <div className='assistant-scroll' ref={scrollArea} role='region' aria-label='Разбор и переписка' tabIndex={0} onScroll={event => {const el = event.currentTarget; followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;}}>
         {!clarify && context}
+        {mobile&&notice}
         {!clarify && story && analysis && <>
-        {!live&&!analysis.preparing&&!analysisView&&!analysis.error&&<section className='assistant-saved-empty'><h2>Разбор ещё не сохранён</h2>{usefulRssDescription(story.title,story.summary)&&<NewsCardPreview status='ready' origin='rss' summary={usefulRssDescription(story.title,story.summary)} sourceUrl={story.url}/>}</section>}
+        {!live&&savedAnalysisMissing&&(!mobile||rssDescription)&&<section className='assistant-saved-empty'><h2>{mobile?'О публикации':'Разбор ещё не сохранён'}</h2>{rssDescription&&<NewsCardPreview status='ready' origin='rss' summary={rssDescription} sourceUrl={story.url}/>}</section>}
         {analysis.error && <div className='assistant-response-error' role='alert'><h2>{analysis.partial?'Не удалось завершить разбор':'Не удалось открыть разбор'}</h2><p>{analysis.error}</p><Button view='secondary' size={40} disabled={analysis.preparing} onClick={()=>void analysis.prepare().catch(()=>undefined)}>Повторить разбор</Button></div>}
         {analysis.preparing && !analysisView && <div className='event-analysis-loading' role='status'><Spinner visible preset={24}/><span>{analysis.stage}</span></div>}
         {analysisView && <EventAnalysis key={story.story_id} view={analysisView} item={story} partial={!analysis.view} pending={analysis.preparing} stage={analysis.stage} busy={!live || busy || analysis.preparing} onRegenerate={()=>{if(live&&!busy)void analysis.prepare(true).catch(()=>undefined);}} />}
@@ -369,12 +366,12 @@ function Conversation({scope, clarify, event, context, onChanged = () => {}, ini
                 <div className='assistant-response-pending' role='status'><Spinner visible preset={24} /><span>{stage || 'Отправляем вопрос…'}</span></div>
             </div></article>}
             {pollError && <div className='assistant-response-error' role='alert'><p>Не удалось обновить ответ: {pollError}</p><Button view='secondary' size={40} onClick={() => setPollAttempt(value => value + 1)}>Обновить</Button></div>}
-            {!!suggested.length && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
+            {!!suggested.length && (live||!mobile) && <div className='assistant-followups' aria-label='Продолжить разбор'>{suggested.map(text => <button type='button' key={text} disabled={!live || busy} onClick={() => fillQuestion(text)}>{text}<ChevronRightMIcon /></button>)}</div>}
         </div>}
-        {story && load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={!live || busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
+        {story && (live||!mobile) && load.status === 'ready' && turns.length === 0 && outgoing === null && <div className='assistant-quick-prompts' aria-label='Быстрые вопросы'>{PROMPTS.map(prompt => <button type='button' key={prompt.label} onClick={() => fillQuestion(prompt.question)} disabled={!live || busy}><MagnifierMIcon /><span>{prompt.label}</span></button>)}</div>}
         {sendError && <p className='assistant-storage-note' role='alert'>Вопрос не отправлен. {sendError}</p>}
         </div>
-        {notice}
+        {!mobile&&notice}
         {composer}
     </div>;
 }

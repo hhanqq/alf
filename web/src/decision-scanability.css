@@ -99,3 +99,80 @@
 .decision-source-close svg{flex:none;width:16px;height:16px}
 .decision-source-close:hover{background:#e8e3ef}
 .decision-source-close:focus-visible{outline:2px solid #7753b4;outline-offset:3px}
+
+@media (max-width: 760px) {
+    .event-analysis .event-analysis-heading {
+        align-items: center;
+        gap: 0 8px;
+        margin-bottom: 8px;
+    }
+    .event-analysis-legend-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        margin: 0;
+        padding: 0 4px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--mk-muted);
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+    }
+    .event-analysis-legend-trigger svg,
+    .event-analysis .decision-outcomes-counts svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+    }
+    .event-analysis-legend-popup.event-analysis-legend-popup {
+        box-sizing: border-box;
+        width: min(270px, calc(100vw - 32px));
+        padding: 12px;
+        font-size: 13px;
+        line-height: 18px;
+    }
+    .event-analysis-legend-popup .legend {
+        display: grid;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .event-analysis-legend-popup p {
+        margin: 8px 0 0;
+        color: var(--color-light-text-secondary);
+    }
+    .event-analysis .decision-outcomes-heading {
+        align-items: center;
+        gap: 6px 8px;
+    }
+    .event-analysis .decision-outcomes-counts {
+        flex: none;
+        gap: 4px;
+    }
+    .event-analysis .decision-outcomes-counts .decision-outcome-label {
+        gap: 4px;
+        padding-inline: 6px;
+        font-variant-numeric: tabular-nums;
+    }
+    .event-analysis .decision-bank-claim {
+        margin-top: 12px;
+    }
+    .event-analysis .decision-bank-claim + .decision-bank-claim {
+        margin-top: 24px;
+        border: 0;
+    }
+    .event-analysis .decision-bank-material {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 10px;
+    }
+    .event-analysis .decision-bank-claim > .claims > .claim {
+        padding: 0;
+        background: transparent;
+    }
+    .event-analysis .decision-bank-claim .cite {
+        background: var(--mk-control);
+    }
+}

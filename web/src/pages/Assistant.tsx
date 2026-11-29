@@ -16,7 +16,8 @@ import { ChevronRightMIcon } from '@alfalab/icons-glyph/ChevronRightMIcon';
 import { DocumentsLinesMIcon } from '@alfalab/icons-glyph/DocumentsLinesMIcon';
 import { useSession } from '../App';
 import {AssistantHistory, useConversationHistory} from '../components/AssistantHistory';
-import {collectionHref} from '../collection';
+import {collectionCount,collectionHref,newRequestId} from '../collection';
+import {CollectionSelection} from '../components/CollectionSelection';
 import { fmtDateTime } from '../format';
 import { AssistantConversation, GeneralConversation, clearNewGeneralDraft, conversationScope, dropLegacyHistory } from '../components/AssistantConversation';
 import {assistantChatHref,assistantHref,newsReturnTo} from '../news-navigation';
@@ -27,16 +28,17 @@ import '../assistant.css';
 import '../mobile-reading.css';
 
 /** A company/user key remounts the entire workspace before a different context is displayed. */
-type AssistantRoute = {clarify: boolean; storyId?: number; returnTo?: string; generalMode: boolean; generalChatId?: number | null};
-export function AssistantPage({ clarify, storyId, returnTo, generalMode, generalChatId }: AssistantRoute) {
+type AssistantRoute = {clarify: boolean; storyId?: number; returnTo?: string; generalMode: boolean; generalChatId?: number | null; openHistory?: boolean};
+export function AssistantPage({ clarify, storyId, returnTo, generalMode, generalChatId, openHistory }: AssistantRoute) {
     const { me } = useSession();
     const scope = conversationScope(me);
     useEffect(() => { dropLegacyHistory(); }, []);
-    return <AssistantWorkspace clarify={clarify} key={`${scope}:${modeCacheKey(me)}`} scope={scope} role={me.role} storyId={storyId} generalMode={generalMode} generalChatId={generalChatId} returnTo={newsReturnTo(returnTo)} />;
+    return <AssistantWorkspace clarify={clarify} key={`${scope}:${modeCacheKey(me)}`} scope={scope} role={me.role} storyId={storyId} generalMode={generalMode} generalChatId={generalChatId} returnTo={newsReturnTo(returnTo)} openHistory={openHistory}/>;
 }
 
-function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, returnTo, generalMode, generalChatId }: AssistantRoute & {scope: string; role: string}) {
+function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, returnTo, generalMode, generalChatId, openHistory }: AssistantRoute & {scope: string; role: string}) {
     const { feed, reloadFeed, notify,me,openModeSelection } = useSession();
+    const mobile=useMobileLayout();
     const live=canGenerate(me);
     const [newChatKey, setNewChatKey] = useState(0);
     const [adding, setAdding] = useState(false);
@@ -147,7 +149,7 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
             <div className='assistant-workspace' data-history-collapsed={historyCollapsed||undefined}>
                 <AssistantHistory history={history} onRetry={history.retry} revision={historyRevision} generalChatId={generalMode ? generalChatId ?? undefined : undefined} returnTo={returnTo} onNewChat={startNewChat} selectedId={adding || showingResults ? undefined : selected?.story_id} onSelectStory={selectEvent}
                     mobileReturn={<a className='reading-return' href={returnTo ?? '#/analytics'}><ChevronRightMIcon aria-hidden='true'/>{returnTo === '#/' ? 'На главную' : returnTo ? 'К подборке' : 'К сводке'}</a>}
-                    collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)}/>
+                    collapsed={historyCollapsed} onToggleCollapse={()=>setHistoryCollapsed(value=>!value)} openFromRoute={openHistory}/>
                 <div className='assistant-main'>
                     {generalMode ? <>
                         {generalChatId === null ? <div className='assistant-no-events' role='alert'>
@@ -157,7 +159,10 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
                             onAccepted={id=>{window.location.hash=assistantChatHref({chat:id, returnTo});}}
                             onChanged={()=>setHistoryRevision(value=>value+1)}/>}
                     </> : <>
-                        {!adding && (!selected || choosingEvent) && <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
+                        {!adding && (initialChoice || choosingEvent || !mobile && !selected) && (mobile ?
+                            <MobileEventSelection key={selected?.story_id ?? 'new'} items={events} currentId={selected?.story_id} live={live}
+                                onSelect={selectEvent} onSearch={openNewsSearch} onCancel={selected?()=>setChoosingEvent(false):undefined}/> :
+                            <section className='assistant-selection' aria-label='Выбор событий для разбора' data-intro={initialChoice||undefined}>
                             {initialChoice&&<header><h1>Что обсудим?</h1><p>Выберите одну новость или несколько событий для общего вывода.</p></header>}
                             <div className='assistant-selection-controls'>
                             <div className='assistant-event-select' ref={eventSelect}><Select label='Событие для разбора' optionProps={{'aria-label':'Событие для разбора'}} labelView='outer' size={48} block placeholder='Выберите событие' selected={selected?String(selected.story_id):null} options={[{key:'search',content:'Найти другую новость',disabled:!live},...events.map(item=>({key:String(item.story_id),content:item.title}))]} onChange={({selected:option})=>{if(option?.key==='search'){openNewsSearch();}else if(option){selectEvent(Number(option.key));}}}/></div>
@@ -166,7 +171,7 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
                             {initialChoice&&<footer><Button className='assistant-selection-search' size={40} view='text' disabled={!live} onClick={openNewsSearch}>Найти другую новость <ChevronRightMIcon/></Button></footer>}
                             {selected && choosingEvent && <footer><Button size={32} view='text' onClick={()=>setChoosingEvent(false)}>Отмена</Button></footer>}
                             {!live&&<ModeRequirement me={me} onSwitch={openModeSelection}/>}
-                        </section>}
+                        </section>)}
                         {adding ? <div className='assistant-research-dialogue'>
                             <div className='assistant-scroll assistant-research-transcript' role='region' aria-label='Поиск новости'>
                                 {submittedQuery ? <div className='assistant-user-question'><span>Вы</span><p>{submittedQuery}</p></div> : <div className='assistant-research-intro'><h2>Какую новость разберём?</h2><p>Опишите своими словами и задайте вопрос.</p><span>Например: «Китайские банки задерживают платежи. Это касается оплаты нашим поставщикам?»</span></div>}
@@ -177,17 +182,53 @@ function AssistantWorkspace({ clarify, scope, role, storyId: requestedStoryId, r
                             <NewsResearchForm onSubmit={findPublications} disabled={!live||searching||choosing!==null}/>
                         </div> : <>
                             {manualError&&<div className='assistant-manual-load-error' role='status'><span>Не удалось загрузить добавленные события.</span><Button size={32} view='text' onClick={()=>setManualRevision(value=>value+1)}>Повторить</Button></div>}
-                            {selected ? <>
+                            {selected && !(mobile&&choosingEvent) ? <>
                                 {selected.is_manual&&<details className='assistant-manual-context'><summary><strong>Добавлено вами</strong><span>Без внешней проверки</span></summary><p>{selected.summary}</p>{/^https?:\/\//.test(selected.url)&&<a href={selected.url} target='_blank' rel='noopener noreferrer'>Указанный источник</a>}</details>}
-                                <AssistantConversation clarify={clarify} key={`${scope}:${selected.story_id}:${clarify}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={clarify
+                                <AssistantConversation clarify={clarify} key={`${scope}:${selected.story_id}:${clarify}`} scope={scope} story={selected} initialRequest={initialQuestion?.storyId===selected.story_id?initialQuestion:undefined} onInitialRequestUsed={()=>setInitialQuestion(null)} context={clarify&&!mobile
                                     ? <header className='clarify-context'><span>Вопрос по новости</span><a href={assistantHref(selected.story_id,returnTo)}>{selected.title}</a></header>
-                                    : <EventContext item={selected} onChange={()=>setChoosingEvent(true)}/>}  onChanged={()=>setHistoryRevision(value=>value+1)}/>
+                                    : <EventContext item={selected} compact={clarify} onChange={()=>setChoosingEvent(true)}/>}  onChanged={()=>setHistoryRevision(value=>value+1)}/>
                             </> : eventStatus==='loading' ? <div className='assistant-no-events'><div className='assistant-response-pending' role='status'><Spinner visible preset={24}/><span>Открываем новость…</span></div></div> : eventStatus==='error' ? <div className='assistant-no-events' role='alert'><h2>Не удалось загрузить новость</h2><p>Повторите загрузку или выберите другое событие.</p><Button view='secondary' size={40} onClick={retryEvent}>Повторить</Button></div> : eventStatus==='notFound' ? <div className='assistant-no-events'><h2>Новость недоступна для выбранной компании и роли</h2><p>Выберите другое событие в подборке или найдите новость.</p><Button view='secondary' size={40} onClick={()=>{window.location.hash=returnTo??'#/news';}}>К подборке</Button> <Button view='text' size={40} onClick={openNewsSearch}>Найти другую новость</Button></div> : null}
                         </>}
                     </>}
                 </div>
             </div>
         </div>
+    </section>;
+}
+
+function MobileEventSelection({items,currentId,live,onSelect,onSearch,onCancel}:{items:FeedItem[];currentId?:number;live:boolean;onSelect:(id:number)=>void;onSearch:()=>void;onCancel?:()=>void}) {
+    const {me,openModeSelection}=useSession();
+    const [value,setValue]=useState<number[]>(()=>currentId?[currentId]:[]);
+    const [creating,setCreating]=useState(false);
+    const [error,setError]=useState('');
+    const attempt=useRef<{signature:string;id:string}>();
+    const mounted=useRef(false);
+    useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+    const ids=value.filter(id=>items.some(item=>item.story_id===id));
+    async function confirm() {
+        if(!ids.length||ids.length>100||creating)return;
+        if(ids.length===1){onSelect(ids[0]);return;}
+        setCreating(true);setError('');
+        try {
+            const signature=[...ids].sort((a,b)=>a-b).join(',');
+            if(attempt.current?.signature!==signature)attempt.current={signature,id:newRequestId()};
+            const collection=await api.createCollection(ids,`Общий разбор · ${collectionCount(ids.length)}`,attempt.current.id);
+            if(mounted.current)window.location.hash=`${collectionHref(collection.id)}${live?'&start=1':''}`;
+        } catch(reason) {
+            if(mounted.current)setError(reason instanceof Error?reason.message:'Не удалось открыть подборку. Попробуйте ещё раз.');
+        } finally {
+            if(mounted.current)setCreating(false);
+        }
+    }
+    return <section className='assistant-selection assistant-mobile-event-selection' aria-label='Выбор событий для разбора'>
+        {!live&&<ModeRequirement me={me} onSwitch={openModeSelection} mobileNotice/>}
+        <CollectionSelection items={items} value={value} onChange={setValue} disabled={creating} title='Что обсудим?'/>
+        {(error||ids.length>100)&&<p className='collection-error' role='alert'>{ids.length>100?'Выберите не больше 100 событий.':error}</p>}
+        <Button className='assistant-selection-confirm' view='primary' size={48} block loading={creating} disabled={!ids.length||ids.length>100||creating} onClick={()=>void confirm()}>{ids.length>1?(live?'Обсудить подборку':'Открыть подборку'):'Открыть событие'}</Button>
+        {(live||onCancel)&&<footer>
+            {live&&<Button className='assistant-selection-search' view='text' size={40} disabled={creating} onClick={onSearch}>Найти другую новость</Button>}
+            {onCancel&&<Button view='text' size={40} disabled={creating} onClick={onCancel}>Отмена</Button>}
+        </footer>}
     </section>;
 }
 
@@ -216,7 +257,7 @@ function ResearchResults({result,busyId,error,onChoose,onRetry}:{result:NewsRese
         </div>}
     </section>;
 }
-function EventContext({item,onChange}:{item:FeedItem;onChange:()=>void}) {
+function EventContext({item,onChange,compact}:{item:FeedItem;onChange:()=>void;compact?:boolean}) {
     const {savedIds,toggleSaved}=useSession();
     const mobile=useMobileLayout();
     const saved=savedIds.includes(item.story_id);
@@ -226,8 +267,8 @@ function EventContext({item,onChange}:{item:FeedItem;onChange:()=>void}) {
         size: 48,
         view: 'secondary',
     } as const;
-    return <header className='event-context'>
-        <div className='event-context-meta'><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={28}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · {fmtDateTime(item.published_at)}</span></div>
+    return <header className={`event-context${compact?' event-context--compact':''}`}>
+        <div className='event-context-meta'><SourceLogo source={item.source} sourceId={item.source_id} url={item.url} size={28}/><span>{displaySourceName({source:item.source,sourceId:item.source_id,url:item.url})} · <time dateTime={item.published_at}>{fmtDateTime(item.published_at)}</time></span></div>
         <h2>{item.title}</h2>
         {mobile ? <div className='event-context-actions mk-actions'>
             <Button {...action} onClick={onChange} aria-label='Сменить событие'>Сменить</Button>
@@ -235,7 +276,7 @@ function EventContext({item,onChange}:{item:FeedItem;onChange:()=>void}) {
                 aria-label='Открыть первоисточник' rightAddons={<OutsideSIcon aria-hidden='true' />}>
                 Оригинал
             </Button>}
-            <Button {...action} aria-pressed={saved}
+            <Button {...action} aria-pressed={saved} aria-label={saved?'Убрать новость из сохранённого':'Сохранить новость'}
                 leftAddons={<BookOpenCheckMIcon aria-hidden='true' />} onClick={()=>toggleSaved(item.story_id)}>
                 {saved ? 'Сохранено' : 'Сохранить'}
             </Button>

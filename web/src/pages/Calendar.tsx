@@ -52,6 +52,8 @@ export function CalendarPage({ eventId, initialFilter }: { eventId?: string; ini
     const due = CALENDAR_EVENTS.filter(event=>reminders[event.id]&&isReminderDue(event,reminders[event.id],now));
     const noSavedReminders=filter==='reminders'&&!Object.keys(reminders).length;
     const filteredReminders=filter==='reminders'&&!noSavedReminders;
+    const defaultRange=(scope:Filter)=>scope==='reminders'||mobile&&scope==='all'?'all':'upcoming';
+    const scopeTitle=filter==='reminders'?'События с напоминаниями':filter==='all'?'Расписание Банка России':'Ближайшие для вашей компании';
     const showUpcoming=()=>{setRange('upcoming');setDay(null);setMonth(today.slice(0,7));};
     const chooseMonth=(value:string)=>{setMonth(value);setDay(null);setRange('month');};
     const open=(id:string)=>{setSelected(id);setFilter('all');setTopic('all');setDay(null);setRange('all');requestAnimationFrame(()=>document.getElementById(`calendar-event-${id}`)?.scrollIntoView({block:'nearest',behavior:'smooth'}));};
@@ -59,12 +61,12 @@ export function CalendarPage({ eventId, initialFilter }: { eventId?: string; ini
         <header className='u5-calendar-heading'><div><h1 tabIndex={-1}>Календарь событий</h1><p>Что впереди и к чему подготовиться</p></div><span>Время — московское</span></header>
         {due.length>0&&<section className='u5-calendar-due' aria-label='Напоминания'><BellMIcon/><div><strong>Вы просили напомнить</strong>{due.map(event=><div key={event.id}><button onClick={()=>open(event.id)}>{event.title} · {formatCalendarDay(event.date)}</button><button aria-label={`Отметить напоминание просмотренным: ${event.title}`} onClick={()=>save(event.id,{...reminders[event.id],acknowledged:true})}><CrossMIcon/></button></div>)}</div></section>}
         <div className='u5-calendar-toolbar'>
-            <div className='u5-calendar-filters' aria-label='Подборка событий'>{([['company','Для компании'],['all','Все события'],['reminders','Мои напоминания']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);setDay(null);setRange(value==='reminders'?'all':'upcoming');}}>{label}{value==='reminders'&&Object.keys(reminders).length>0&&<span>{Object.keys(reminders).length}</span>}</button>)}</div>
+            <div className='u5-calendar-filters' role='group' aria-label='Подборка событий'>{([['company','Для компании'],['all','Все события'],['reminders','Мои напоминания']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);setDay(null);setRange(defaultRange(value));}}>{label}{value==='reminders'&&Object.keys(reminders).length>0&&<span>{Object.keys(reminders).length}</span>}</button>)}</div>
             <label className='u5-calendar-topic'><span className='sr-only'>Тема события</span><SelectField aria-label='Тема события' value={topic} onChange={event=>setTopic(event.target.value)}><option value='all'>Все темы</option>{Object.entries(CALENDAR_TOPICS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</SelectField></label>
         </div>
         <div className='u5-calendar-layout'>
             <div className='u5-calendar-agenda'>
-                <div className='u5-calendar-range'><h2>{day?formatCalendarDay(day):range==='month'?new Date(`${month}-01T12:00:00Z`).toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}):filter==='reminders'?'Выбранные события':'Ближайшие события'}</h2>{(day||range==='month')&&<button onClick={showUpcoming}>Все ближайшие <CrossMIcon/></button>}</div>
+                <div className='u5-calendar-range'><h2>{day?formatCalendarDay(day):range==='month'?new Date(`${month}-01T12:00:00Z`).toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}):mobile?scopeTitle:filter==='reminders'?'Выбранные события':'Ближайшие события'}</h2>{(day||range==='month')&&<button type='button' onClick={()=>{setDay(null);setRange(defaultRange(filter));}}>{defaultRange(filter)==='all'?'За все даты':'Все ближайшие'} <CrossMIcon/></button>}</div>
                 {visible.length>0?<div className='u5-calendar-groups'>{[...grouped.entries()].map(([key,events])=><section className='u5-calendar-group' key={key} aria-label={new Date(`${key}-01T12:00:00Z`).toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'})}>
                     {range!=='month'&&!day&&<h3>{new Date(`${key}-01T12:00:00Z`).toLocaleDateString('ru-RU',{month:'long',timeZone:'UTC'})}</h3>}
                     <ul>{events.map(event=>{const reminder=reminders[event.id];const expanded=selected===event.id;const state=calendarStatus(event,now);return <li id={`calendar-event-${event.id}`} key={event.id} className={expanded?'is-expanded':''}>
